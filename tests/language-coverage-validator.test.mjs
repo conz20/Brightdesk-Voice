@@ -74,6 +74,7 @@ test("accepts verified language coverage only with human, corpus, metric, and pl
   const input = copyCatalogue();
   const model = input.model_profiles.find((entry) => entry.model_id === "qwen3-asr-0.6b");
   model.platform_verification = "verified";
+  model.licence_evidence = "independently-reviewed";
   model.distribution_decision = "prototype-baseline";
 
   input.languages[0].recognition_status = "verified";
