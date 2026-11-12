@@ -5,7 +5,7 @@
  * Explicit flag required: --refresh-glottolog-v5.4
  */
 import { createHash } from "node:crypto";
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { publishGlottologSnapshot } from "./publish-glottolog-snapshot.mjs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -142,19 +142,7 @@ async function main() {
 
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
   const dataDirectory = resolve(root, "data/glottolog-languoid-inventory");
-  await rm(dataDirectory, { recursive: true, force: true });
-  await mkdir(dataDirectory, { recursive: true });
-
-  const recordFiles = [];
-  for (let start = 0; start < records.length; start += 2000) {
-    const subset = records.slice(start, start + 2000);
-    const fileName = "records-" + String(recordFiles.length + 1).padStart(3, "0") + ".json";
-    await writeFile(resolve(dataDirectory, fileName), JSON.stringify(subset) + "\n", "utf8");
-    recordFiles.push({
-      path: "data/glottolog-languoid-inventory/" + fileName,
-      record_count: subset.length,
-    });
-  }
+  const manifestPath = resolve(root, "data/glottolog-languoid-inventory.json");
 
   const manifest = {
     schema_version: 1,
@@ -181,15 +169,18 @@ async function main() {
       sign_language_count: categories.Sign_Language,
       dialect_count: levels.dialect,
     },
-    record_files: recordFiles,
   };
 
-  await writeFile(
-    resolve(root, "data/glottolog-languoid-inventory.json"),
-    JSON.stringify(manifest, null, 2) + "\n",
-    "utf8",
+  const published = await publishGlottologSnapshot({
+    dataDirectory,
+    manifestPath,
+    records,
+    manifest,
+  });
+  console.log(
+    "Wrote " + published.recordCount + " Glottolog records across " +
+    published.recordFiles.length + " shards.",
   );
-  console.log("Wrote " + records.length + " Glottolog records across " + recordFiles.length + " shards.");
 }
 
 function parseCsv(source) {
