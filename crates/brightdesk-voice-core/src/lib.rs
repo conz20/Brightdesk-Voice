@@ -802,6 +802,146 @@ pub trait LocalRecognizer: Send + Sync {
         -> Result<Box<dyn LocalRecognitionSession>, RecognitionError>;
 }
 
+
+/// Test-only support for exercising the recognizer pipeline without model weights.
+///
+/// Enable the crate's `test-support` feature to expose this module. The no-op
+/// recognizer consumes only frame counts, stores no audio samples, and always
+/// emits an empty transcript. Supply an explicit capability record so tests
+/// cannot accidentally mistake this helper for a real speech model.
+#[cfg(feature = "test-support")]
+pub mod testing {
+    use super::{
+        LocalRecognitionSession, LocalRecognizer, RecognitionError, RecognitionRequest,
+        RecognizerCapabilities, AudioChunk, TranscriptSegment,
+    };
+    use std::sync::atomic::{AtomicU64, Ordering};
+    use std::sync::Arc;
+
+    #[derive(Default)]
+    struct Counters {
+        sessions_started: AtomicU64,
+        chunks_received: AtomicU64,
+        frames_received: AtomicU64,
+        sessions_finished: AtomicU64,
+        sessions_cancelled: AtomicU64,
+    }
+
+    /// Content-free statistics emitted by the no-op test recognizer.
+    ///
+    /// This snapshot deliberately contains counts only. It cannot expose
+    /// sample data, transcript text, or a reference to caller-owned buffers.
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+    pub struct NoopStatsSnapshot {
+        sessions_started: u64,
+        chunks_received: u64,
+        frames_received: u64,
+        sessions_finished: u64,
+        sessions_cancelled: u64,
+    }
+
+    impl NoopStatsSnapshot {
+        /// Number of sessions successfully created after request validation.
+        pub const fn sessions_started(self) -> u64 {
+            self.sessions_started
+        }
+
+        /// Number of audio chunks accepted by the no-op session.
+        pub const fn chunks_received(self) -> u64 {
+            self.chunks_received
+        }
+
+        /// Number of complete interleaved frames counted across accepted chunks.
+        pub const fn frames_received(self) -> u64 {
+            self.frames_received
+        }
+
+        /// Number of sessions successfully finished.
+        pub const fn sessions_finished(self) -> u64 {
+            self.sessions_finished
+        }
+
+        /// Number of sessions cancelled.
+        pub const fn sessions_cancelled(self) -> u64 {
+            self.sessions_cancelled
+        }
+    }
+
+    /// A local test recognizer that consumes audio without recognising speech.
+    ///
+    /// It is available only with the `test-support` Cargo feature. It accepts
+    /// the capability record supplied by the caller, so tests remain explicit
+    /// about the language/mode/format combinations being validated.
+    pub struct NoopRecognizer {
+        capabilities: RecognizerCapabilities,
+        counters: Arc<Counters>,
+    }
+
+    impl NoopRecognizer {
+        /// Creates a no-op recognizer with an explicit synthetic capability set.
+        pub fn new(capabilities: RecognizerCapabilities) -> Self {
+            Self {
+                capabilities,
+                counters: Arc::new(Counters::default()),
+            }
+        }
+
+        /// Returns a content-free snapshot of pipeline activity.
+        pub fn stats(&self) -> NoopStatsSnapshot {
+            NoopStatsSnapshot {
+                sessions_started: self.counters.sessions_started.load(Ordering::Relaxed),
+                chunks_received: self.counters.chunks_received.load(Ordering::Relaxed),
+                frames_received: self.counters.frames_received.load(Ordering::Relaxed),
+                sessions_finished: self.counters.sessions_finished.load(Ordering::Relaxed),
+                sessions_cancelled: self.counters.sessions_cancelled.load(Ordering::Relaxed),
+            }
+        }
+    }
+
+    struct NoopSession {
+        counters: Arc<Counters>,
+    }
+
+    impl LocalRecognitionSession for NoopSession {
+        fn push_audio(
+            &mut self,
+            chunk: AudioChunk<'_>,
+        ) -> Result<Vec<TranscriptSegment>, RecognitionError> {
+            self.counters.chunks_received.fetch_add(1, Ordering::Relaxed);
+            let frames = u64::try_from(chunk.frame_count()).unwrap_or(u64::MAX);
+            self.counters.frames_received.fetch_add(frames, Ordering::Relaxed);
+
+            // Do not inspect, clone, store, or retain the borrowed sample slice.
+            Ok(Vec::new())
+        }
+
+        fn finish(&mut self) -> Result<Vec<TranscriptSegment>, RecognitionError> {
+            self.counters.sessions_finished.fetch_add(1, Ordering::Relaxed);
+            Ok(Vec::new())
+        }
+
+        fn cancel(&mut self) {
+            self.counters.sessions_cancelled.fetch_add(1, Ordering::Relaxed);
+        }
+    }
+
+    impl LocalRecognizer for NoopRecognizer {
+        fn capabilities(&self) -> &RecognizerCapabilities {
+            &self.capabilities
+        }
+
+        fn start_session_with_validated_request(
+            &self,
+            _request: RecognitionRequest,
+        ) -> Result<Box<dyn LocalRecognitionSession>, RecognitionError> {
+            self.counters.sessions_started.fetch_add(1, Ordering::Relaxed);
+            Ok(Box::new(NoopSession {
+                counters: Arc::clone(&self.counters),
+            }))
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
