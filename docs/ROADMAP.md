@@ -44,7 +44,8 @@ This roadmap records the owner-approved direction: Brightdesk-Voice will become 
 - [ ] Evaluate multilingual Whisper checkpoints alongside the English-only baseline; keep the model-card figure of 98 training languages separate from the 100 tokenizer language codes.
 - [ ] Use the Common Voice v27 scripted (295 locales) and v5 spontaneous (80 locales) inventories to prioritise evaluation gaps, without treating corpus presence as ASR support.
 - [ ] Add user language selection, optional confidence-aware language detection, and a way to lock/correct the language.
-- [ ] Expand the machine-readable language/model registry from its starter seed into a reviewed inventory of living spoken languages, dialects, regional variants, scripts, and platform/mode support, using BCP 47/IANA and Unicode CLDR.
+- [x] Establish an in-progress 363-entry BCP 47 research inventory, with 340 Common Voice locale identifiers, separate model-claim vs untested statuses, CLDR display-name coverage where available, and explicit IANA/macrolanguage distinctions.
+- [ ] Expand the inventory beyond current ASR tokenizer and Common Voice locale sources toward a reviewed, fuller inventory of living spoken languages, regional variants, scripts, and platform/mode support using BCP 47/IANA, CLDR, native names, and community review.
 - [ ] Keep the JSON Schema validator and regression tests passing in Node.js 24.22.2 CI.
 - [ ] Keep source-data licensing visible: do not redistribute raw SIL ISO 639-3 code tables; use standards-compliant identifiers and licensed locale data.
 - [ ] Preserve native scripts, right-to-left text, diacritics, combining marks, and locale-specific text formatting.
