@@ -37,7 +37,7 @@ Keep microphone/device I/O and product UI outside the recognition contract. No s
 
 **Costs and open work**
 - The contract must be compiled and tested with the pinned Brightdesk Rust toolchain.
-- Provider adapters must implement the session lifecycle and enforce the exact requested audio format on each chunk. The low-level provider factory is unsafe and must only be reached through the safe validated entry point; cancellation must be idempotent and non-panicking because the wrapper invokes it on drop and after failed finalisation.
+- Provider adapters are internal implementations behind a crate-private backend trait; product crates only consume the public safe recognizer interface. The validated wrapper enforces the requested audio format on each chunk. Cancellation must be idempotent and non-panicking because the wrapper invokes it on drop and after failed finalisation.
 - A feature-gated no-op provider and seven integration tests have been added for pipeline testing without model weights; 31 core unit tests now cover the language/audio/session contract, including automatic cancellation after active-session drop and failed finalisation. Their Rust execution remains pending. Real local model adapters, VAD/endpointing, model resource loading, and native platform verification remain future work.
 - A model's claimed language list does not prove recognition quality.
 
