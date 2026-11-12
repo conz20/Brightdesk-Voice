@@ -4281,7 +4281,9 @@
     "release": "Unicode CLDR 49 English language display names",
     "source_url": "https://github.com/unicode-org/cldr/tree/release-49/common/main",
     "attribution": "Unicode CLDR data is governed by the Unicode-3.0 licence; see https://www.unicode.org/copyright.html",
-    "fallback": "null means the release-49 English language-name table did not provide a matching entry; do not invent a name."
+    "fallback": "If CLDR 49 has no matching English display name, use the exact Description from the IANA Language Subtag Registry for a registered language subtag (File-Date 2026-06-14); otherwise leave null and require authoritative or community name review.",
+    "fallback_source": "IANA Language Subtag Registry (File-Date 2026-06-14)",
+    "fallback_source_url": "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
   },
   "identifier_policy": {
     "standard": "IETF BCP 47",
