@@ -471,6 +471,39 @@ impl RecognizerCapabilities {
                 .any(|known| known.eq_ignore_ascii_case(tag))
     }
 
+    /// Validate language metadata on a result before exposing it to a product.
+    ///
+    /// A missing language tag is allowed when the recognizer cannot make a
+    /// reliable per-result identification. A reported tag must be valid and
+    /// explicitly advertised by this recognizer.
+    pub fn validate_event(&self, event: &RecognitionEvent) -> Result<(), RecognitionError> {
+        let language_tag = match event {
+            RecognitionEvent::Partial { language_tag, .. } => language_tag.as_deref(),
+            RecognitionEvent::Final(segment) => segment.language_tag(),
+            RecognitionEvent::Completed => None,
+        };
+
+        let Some(tag) = language_tag else {
+            return Ok(());
+        };
+
+        if !has_language_tag_syntax(tag) {
+            return Err(RecognitionError::new(
+                RecognitionErrorKind::InvalidLanguageTag,
+                "The recognizer result contains an invalid BCP 47 language tag.",
+            ));
+        }
+
+        if !self.supports_language_tag(tag) {
+            return Err(RecognitionError::new(
+                RecognitionErrorKind::UnsupportedLanguage,
+                "The recognizer result reports a language outside its declared capabilities.",
+            ));
+        }
+
+        Ok(())
+    }
+
     /// Return the exact BCP 47 language tags advertised by this recognizer.
     pub fn supported_language_tags(&self) -> &[String] {
         &self.supported_language_tags
