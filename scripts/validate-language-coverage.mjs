@@ -249,7 +249,7 @@ function validateSemantics(catalogue, errors) {
 
     if (language.recognition_status === "model-claims-coverage") {
       const languageKey = canonicalLanguageTag(tag)?.toLowerCase();
-      const matchingClaim = languageKey !== null && linkedModels.some((model) =>
+      const matchingClaim = typeof languageKey === "string" && linkedModels.some((model) =>
         Array.isArray(model.language_tags) &&
         model.language_tags.some((modelTag) =>
           canonicalLanguageTag(modelTag)?.toLowerCase() === languageKey
@@ -277,9 +277,8 @@ function validateSemantics(catalogue, errors) {
 
       const hasVerifiedModel = linkedModels.some((model) =>
         model.platform_verification === "verified" &&
-        model.licence_evidence !== "restricted" &&
-        model.distribution_decision !== "blocked-pending-rights-review" &&
-        model.distribution_decision !== "rejected"
+        model.licence_evidence === "independently-reviewed" &&
+        model.distribution_decision === "prototype-baseline"
       );
 
       if (!hasIndependentReview || !hasVerifiedModel) {
