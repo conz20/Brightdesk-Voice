@@ -1,26 +1,67 @@
 # Brightdesk-Voice
 
-**Status:** private engineering research and prototype repository  
-**Release status:** not approved for customer use  
-**Customer product:** none — this is shared engineering infrastructure, not an eleventh Brightdesk product.
+**Role:** shared voice and dictation engine for the Brightdesk ecosystem  
+**Status:** active engineering; local dictation implementation in progress  
+**Release status:** not yet approved for customer release  
+**Product status:** shared infrastructure, not an eleventh Brightdesk product
 
-Brightdesk-Voice investigates local audio capture, playback, and a provider-neutral voice-processing pipeline for possible future Brightdesk use. The first milestone is a safe, measurable cross-platform audio proof of concept. No customer product is integrated at this stage.
+Brightdesk-Voice is the shared speech foundation for the ten approved Brightdesk products. Its first customer-facing capability is **local speech-to-text dictation**: capture speech from a microphone, transcribe it on the device, and return text to the product the person is using.
 
-## Non-negotiable boundaries
+The owner has authorised the work needed to make dictation functional, including the required Rust crates, native libraries, runtime components, model-resource work, documentation, and updates to the main branch. The project must not be kept artificially dependency-free.
 
-- Local processing by default; offline operation must remain possible.
-- No cloud inference, third-party voice API, subscription, telemetry, analytics, or customer-audio upload.
-- No automatic model or binary downloads from third-party hosts at runtime.
-- No chat-platform integrations.
-- No customer product integration or release without separate approval.
-- No pretrained weights, datasets, audio recordings, or binary artifacts in Git until provenance, licensing, size, security, and distribution have been approved.
-- Do not copy code from unlicensed or unverified reference projects.
-- Preserve Brightdesk's approved toolchain versions; do not downgrade them to satisfy a research dependency.
-- Keep source, documentation, and development history in GitHub. A developer workstation must not be a required source or storage location.
+## Brightdesk ecosystem
 
-## Foundation on main
+Brightdesk-Voice is shared engineering infrastructure. It is intended to provide one maintained dictation engine to:
 
-The initial engineering foundation has been merged into `main`.
+1. Pages
+2. Sheets
+3. Decks
+4. Notes
+5. Database
+6. Forms
+7. Lists
+8. Planner
+9. To Do
+10. Workspace
+
+These remain the only ten customer products. Voice is not a separate customer product or product tile. Each product will integrate the shared engine through a documented adapter and its own user interface.
+
+## Dictation goals
+
+- Microphone and input-device discovery on Windows, macOS, and Linux.
+- Explicit start, stop, cancel, permission-denied, and device-loss handling.
+- Bounded audio capture with safe callback behavior.
+- Audio format conversion and resampling where required by the recognizer.
+- Local speech recognition, including partial and final transcription results.
+- A clear path for punctuation, language resources, and Brightdesk dictionary support.
+- Text returned to the active product without silently sending it elsewhere.
+- Offline recognition after the required runtime and approved language resources are installed.
+
+Platform support is a target, not a claim of completion. Each operating system remains unverified until its build, microphone permissions, capture, recognition, shutdown, and packaging checks have passed.
+
+## Privacy and operating boundaries
+
+- Speech recognition runs locally. No cloud inference or third-party speech API is part of the dictation path.
+- Microphone capture is user-initiated, visibly indicated, and stoppable at any time.
+- Audio is transient and held in bounded memory by default. No background recording or automatic audio persistence.
+- Audio, transcripts, voice samples, embeddings, and document content must not be uploaded to Brightdesk-AI or another remote service.
+- No telemetry, analytics, advertising, crash reporting, customer accounts, subscriptions, or paid runtime services.
+- Logs may contain necessary operational errors and timing/device metadata only; never captured audio or dictated text.
+- Model and language resources are separate from code dependencies. They require their own provenance, licence, integrity, size, and redistribution checks and must use the Brightdesk-controlled resource process.
+- Build-time package acquisition must be pinned, recorded, and reproducible. Runtime dictation must not fetch arbitrary executables, libraries, or models from third-party hosts.
+
+## Dependencies and native components
+
+Use the packages and platform libraries needed to deliver reliable dictation. Direct and transitive dependencies are permitted when they are pinned, documented, licence-checked, security-reviewed, and tested. Native SDKs and operating-system libraries may be included or provisioned when required.
+
+Current engineering evaluation:
+
+- **CPAL 0.18.2** — cross-platform audio device access and microphone capture.
+- **Sherpa-ONNX 2.0.1** — local speech-recognition runtime with a Rust API, including streaming recognition.
+
+These are the selected prototype integration direction, not a claim that the full application has been built or verified. Their exact dependency trees, build artifacts, notices, platform behavior, and packaging still need to be checked. Model weights have separate licensing requirements; no model is approved merely because the engine library is permissively licensed.
+
+## Repository documentation
 
 - [Architecture](ARCHITECTURE.md)
 - [Threat model](docs/THREAT-MODEL.md)
@@ -33,16 +74,21 @@ The initial engineering foundation has been merged into `main`.
 - [Security policy](SECURITY.md)
 - [Repository licence decision](docs/LICENCE-DECISION.md)
 
-## Initial engineering sequence
+## Current implementation and verification
 
-1. Validate cross-platform audio device enumeration, capture, playback, cancellation, and device-loss recovery.
-2. Define and test a versioned provider-neutral conversion interface.
-3. Add reproducible latency, resource-use, dropout, and quality benchmarks.
-4. Complete dependency, model, licence, security, privacy, and offline-delivery review.
-5. Consider customer integration only through a separate, explicitly approved decision.
+The bounded audio-buffer prototype is on the [feature branch](https://github.com/conz20/Brightdesk-Voice/tree/feature/bounded-audio-buffer), with its work tracked in [draft PR #4](https://github.com/conz20/Brightdesk-Voice/pull/4). The branch contains 18 written Rust unit tests for capacity limits, FIFO ordering, wraparound, overflow, contention, poisoned locks, and reference-queue comparisons.
 
-## Verification status
+Those 18 tests have **not** been compiled or executed successfully. The buffer is a storage primitive; it is not yet microphone capture or speech recognition. Do not describe the current runtime as working until the relevant checks and platform tests pass.
 
-The foundation files are present on `main`. The first GitHub Actions run failed before any workflow step executed; no runner or job logs were recorded. CI is therefore **unverified**, not passing. No cross-platform audio behavior is claimed or implemented yet.
+GitHub Actions is still failing before runner allocation, with runner ID 0 and zero executed steps. The investigation is tracked in [issue #3](https://github.com/conz20/Brightdesk-Voice/issues/3). This is an infrastructure blocker, not a passing test result or a confirmed Rust source failure.
 
-No runtime dependency, model weights, customer-product integration, installer, or customer release has been approved.
+## Engineering sequence
+
+1. Verify and retain the bounded audio-buffer foundation.
+2. Implement device enumeration and bounded microphone capture.
+3. Add local speech recognition and a controlled model-resource layout.
+4. Add transcription lifecycle, partial/final results, punctuation, and language-resource support.
+5. Integrate the shared engine with the ten Brightdesk products.
+6. Verify privacy, performance, dependency notices, installers, and behavior on Windows, macOS, and Linux.
+
+No customer release or cross-platform support claim is made until its evidence is available.
