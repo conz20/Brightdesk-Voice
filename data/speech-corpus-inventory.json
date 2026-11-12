@@ -49,8 +49,8 @@
           "total_hours": 11.24,
           "validated_hours": 11.19,
           "canonical_tag": "abb",
-          "display_name": null,
-          "display_name_source": "needs-native-or-authoritative-name-review"
+          "display_name": "Bankon",
+          "display_name_source": "IANA Language Subtag Registry (File-Date 2026-06-14)"
         },
         {
           "tag": "abq",
@@ -60,8 +60,8 @@
           "total_hours": 19.26,
           "validated_hours": 6.1,
           "canonical_tag": "abq",
-          "display_name": null,
-          "display_name_source": "needs-native-or-authoritative-name-review"
+          "display_name": "Abaza",
+          "display_name_source": "IANA Language Subtag Registry (File-Date 2026-06-14)"
         },
         {
           "tag": "ady",
@@ -93,8 +93,8 @@
           "total_hours": 12.87,
           "validated_hours": 12.71,
           "canonical_tag": "ajg",
-          "display_name": null,
-          "display_name_source": "needs-native-or-authoritative-name-review"
+          "display_name": "Aja (Benin)",
+          "display_name_source": "IANA Language Subtag Registry (File-Date 2026-06-14)"
         },
         {
           "tag": "am",
@@ -181,8 +181,8 @@
           "total_hours": 11.12,
           "validated_hours": 11,
           "canonical_tag": "bag",
-          "display_name": null,
-          "display_name_source": "needs-native-or-authoritative-name-review"
+          "display_name": "Tuki",
+          "display_name_source": "IANA Language Subtag Registry (File-Date 2026-06-14)"
         },
         {
           "tag": "bas",
@@ -214,8 +214,8 @@
           "total_hours": 14.38,
           "validated_hours": 10.57,
           "canonical_tag": "bba",
-          "display_name": null,
-          "display_name_source": "needs-native-or-authoritative-name-review"
+          "display_name": "Baatonum",
+          "display_name_source": "IANA Language Subtag Registry (File-Date 2026-06-14)"
         },
         {
           "tag": "bbj",
@@ -236,8 +236,8 @@
           "total_hours": 12.16,
           "validated_hours": 11.17,
           "canonical_tag": "bbl",
-          "display_name": null,
-          "display_name_source": "needs-native-or-authoritative-name-review"
+          "display_name": "Bats",
+          "display_name_source": "IANA Language Subtag Registry (File-Date 2026-06-14)"
         },
         {
           "tag": "bce",
@@ -247,8 +247,8 @@
           "total_hours": 10.05,
           "validated_hours": 10.01,
           "canonical_tag": "bce",
-          "display_name": null,
-          "display_name_source": "needs-native-or-authoritative-name-review"
+          "display_name": "Bamenyam",
+          "display_name_source": "IANA Language Subtag Registry (File-Date 2026-06-14)"
         },
         {
           "tag": "bci",
@@ -258,8 +258,8 @@
           "total_hours": 14.35,
           "validated_hours": 11.26,
           "canonical_tag": "bci",
-          "display_name": null,
-          "display_name_source": "needs-native-or-authoritative-name-review"
+          "display_name": "Baoulé",
+          "display_name_source": "IANA Language Subtag Registry (File-Date 2026-06-14)"
         },
         {
           "tag": "be",
@@ -280,8 +280,8 @@
           "total_hours": 11.09,
           "validated_hours": 10.01,
           "canonical_tag": "beb",
-          "display_name": null,
-          "display_name_source": "needs-native-or-authoritative-name-review"
+          "display_name": "Bebele",
+          "display_name_source": "IANA Language Subtag Registry (File-Date 2026-06-14)"
         },
         {
           "tag": "bfd",
@@ -302,8 +302,8 @@
           "total_hours": 17.36,
           "validated_hours": 16.56,
           "canonical_tag": "bft",
-          "display_name": null,
-          "display_name_source": "needs-native-or-authoritative-name-review"
+          "display_name": "Balti",
+          "display_name_source": "IANA Language Subtag Registry (File-Date 2026-06-14)"
         },
         {
           "tag": "bg",
@@ -324,8 +324,8 @@
           "total_hours": 12.84,
           "validated_hours": 11.62,
           "canonical_tag": "bgp",
-          "display_name": null,
-          "display_name_source": "needs-native-or-authoritative-name-review"
+          "display_name": "Eastern Balochi",
+          "display_name_source": "IANA Language Subtag Registry (File-Date 2026-06-14)"
         },
         {
           "tag": "bkh",
