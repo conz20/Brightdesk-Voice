@@ -1,48 +1,113 @@
 # Architecture
 
-**Status:** proposed architecture with an initial dependency-free buffer primitive under review; no platform audio runtime is approved.
+**Status:** owner-approved direction for shared, local-first dictation; implementation and platform verification are in progress.
 
 ## Goal
 
-Build a local-first audio foundation for device enumeration, capture, playback, recovery, and optional voice processing behind a stable interface. The first deliverable is a cross-platform audio I/O proof of concept, not a customer-facing voice-conversion product.
+Build one shared voice engine that provides speech-to-text dictation to the ten approved Brightdesk products: Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do, and Workspace.
 
-## Proposed pipeline
+Brightdesk-Voice is engineering infrastructure, not a customer product of its own. The first target is local dictation, not voice conversion, a remote voice assistant, or cloud transcription.
 
-1. **Control plane:** owns device selection, lifecycle, cancellation, configuration, and typed errors.
-2. **Device adapters:** isolate operating-system APIs and report capabilities.
-3. **Capture boundary:** receives frames and places them into preallocated, bounded buffers.
-4. **Processing boundary:** passes frames through a provider-neutral contract. Audio I/O must work with this stage disabled.
-5. **Playback boundary:** drains bounded output buffers to the selected device.
-6. **Measurement boundary:** records timing and resource measurements, never audio content.
+## Dictation pipeline
 
-The dependency-free Rust crate currently contains a bounded in-memory sample buffer. It is a lower-level pipeline primitive, not an audio device implementation. The buffer allocates fixed storage once, uses try-lock access rather than waiting on the other endpoint, rejects a complete write when it does not fit, and reports samples dropped due to overflow, contention, or a poisoned mutex. Its maximum sample payload is bounded.
+1. **Product adapter:** a Brightdesk product requests dictation, provides the active insertion target, and receives transcript updates.
+2. **Control plane:** owns explicit start/stop/cancel, device selection, microphone permission state, lifecycle, and typed errors.
+3. **Device adapter:** enumerates input devices and opens the selected microphone using the appropriate operating-system backend.
+4. **Capture boundary:** converts supported hardware sample formats into a bounded, documented PCM representation and writes into preallocated buffers.
+5. **Audio preparation:** performs channel conversion, resampling, and bounded framing required by the chosen recognition model.
+6. **Speech activity and endpointing:** determines when speech begins and when a phrase is complete; silence must not be turned into invented words.
+7. **Local recognizer:** runs on-device speech-to-text and returns partial and final results through a provider-neutral interface.
+8. **Text boundary:** applies only documented transcript formatting and language/dictionary assistance. The product remains responsible for inserting text into the correct document or field.
+9. **Language and locale layer:** selects or detects language, model capability, script, locale formatting, and language resources. It preserves the user's native script and returns confidence/uncertainty metadata.
+10. **Measurement boundary:** records latency, resource use, device errors, buffer overflows, and recognition timing, never audio or dictated text.
 
-## Real-time callback rules
+The capture and audio-device layers must continue to work without a recognition model loaded. A recognition provider must not own microphone access or product UI state.
+
+## Engineering dependency direction
+
+The implementation is allowed to use the dependencies and native components needed for reliable dictation. Do not preserve a dependency-free constraint at the expense of a working feature.
+
+Current prototype direction:
+
+- **CPAL 0.18.2** for cross-platform device enumeration and audio capture. Its default native backends cover WASAPI on Windows, CoreAudio on macOS, and ALSA on Linux. Optional backends must be enabled only for a demonstrated requirement.
+- **Sherpa-ONNX 2.0.1** for on-device ASR through its Rust API. Its API includes online/streaming and offline recognizers. The Rust crate's default build downloads a version-matched native library archive from the project's versioned GitHub release unless an approved local library/archive directory is supplied.
+- **Brightdesk-owned bounded buffers** for communication between audio callbacks and worker threads. Do not copy an unbounded-channel pattern from a demonstration into production capture code.
+
+The prototype dependency choices still require an exact lockfile, complete transitive dependency review, native artifact hashes, legal notices, security checks, reproducible builds, and platform verification. The current CI runner problem means a manifest or code change must not be described as compiled or tested until a real check completes.
+
+## Audio callback rules
 
 Audio callbacks must be short and predictable. They must not perform file or network I/O, allocate memory, wait on blocking locks, invoke model inference, or write audio content to logs. Communication with worker threads must use bounded buffers with explicit overflow and underflow behavior. Queues must never grow without limit.
 
-The current buffer uses a mutex with non-blocking try-lock operations; it is not lock-free. A contended or poisoned operation returns immediately and reports a dropped or unavailable block. Do not hold its lock outside the short buffer operation. Callback suitability still needs measurement under representative load.
+The existing bounded-buffer prototype uses non-blocking try-lock operations; it is not lock-free. Its real-time suitability must be measured under representative load. Callback work should avoid per-callback allocation and must not block on recognition.
+
+## Recognition and model resources
+
+The ASR interface must define:
+- Supported sample rate, channel count, and PCM representation.
+- Model identity, version, expected file set, and required language.
+- Partial and final transcript semantics.
+- Endpointing, cancellation, reset, and shutdown behavior.
+- Model load errors, corrupt/missing-file errors, and memory/resource limits.
+- Timing and result metadata without storing speech content.
+
+Model code, model weights, training data, and language resources are separate licensing and provenance items. A model must not be bundled or offered for download until its chain of rights, exact source revision, integrity hash, use restrictions, notices, and redistribution conditions are documented. Deliver approved resources through the Brightdesk-controlled language-resource process. Do not download arbitrary models directly from third-party hosts at runtime.
+
+## Multilingual language and locale architecture
+
+Multilingual support is a core requirement, not an optional later add-on. The goal is the widest practical coverage of the world's spoken languages, including regional varieties and languages that are commonly under-served by speech-recognition models. An English-only recognizer may be used as a benchmark, but must never be the only model in the engine.
+
+The initial provider-neutral Rust contract is defined in `crates/brightdesk-voice-core`. It separates model capabilities, PCM format checks, language selection, confidence-aware detection, transcript segments, and typed failure states from microphone/device I/O. It is an interface only: no model adapter, microphone stream, or inference runtime is implemented by that crate yet. See [the recognition contract](docs/RECOGNITION-CONTRACT.md).
+
+The recognizer contract must accept and return:
+- BCP 47 language and locale tags, including script and region where useful.
+- A user-selected language, an optional automatic-detection result, and detection confidence.
+- The model's exact language/dialect capability metadata.
+- Native-script transcript text without forced transliteration or translation.
+- Segment-level language metadata where code-switching is supported.
+- Explicit capability and limitation information so the UI never promises unsupported coverage.
+
+Automatic detection must be confidence-aware. A user-selected language takes precedence; detection must not silently override it. If the language is uncertain, preserve the selection or ask the user rather than guessing.
+
+The text pipeline must preserve RTL order, combining marks, diacritics, tone marks, and script-specific orthography. Punctuation, capitalization, spacing, dates, numbers, decimal separators, quotation marks, and cursor movement must follow locale-specific rules rather than English defaults. Code-switching between languages must be evaluated per model and must not silently translate or transliterate the user's words.
+
+Use multiple approved models or language packs behind one stable engine API. Select a model using explicit user preference, language/locale capability, measured quality, model rights, and device resources. Do not hard-code a single model or language list into product code.
+
+Maintain the detailed language inventory, coverage levels, and acceptance criteria in [Brightdesk-Voice issue #5](https://github.com/conz20/Brightdesk-Voice/issues/5) and the [multilingual language catalogue pull request](https://github.com/conz20/Brightdesk-Voice/pull/6). Each language/locale/mode/platform must be separately verified with representative speakers and lawful test data. "Model lists this language" is not sufficient evidence of support.
+
+Sign languages are full languages but cannot be recognised by a microphone-only speech pipeline. They require a separate camera-based visual-language project with its own consent, privacy, dataset-rights, and human-evaluation design; do not claim sign-language coverage as speech dictation.
+
+## Product integration
+
+Each of the ten products will use the same shared engine contract. Product-specific UI controls:
+- Whether dictation is available in the current field or editor.
+- User-initiated start and stop.
+- A visible microphone-active state and permission explanation.
+- Insertion of partial/final text into the active location.
+- Handling of cancel, focus loss, device loss, and error states.
+
+The engine must not independently inspect product documents, persist transcripts, or send text to another service. No extra customer product is created.
 
 ## Lifecycle contract
 
-The implementation must support device enumeration and selection, capture/playback start and stop, idempotent cancellation and shutdown, device removal and reconnection, default-device changes, and clear errors when a device becomes unavailable. A failed device must not leave a background stream running indefinitely.
+The implementation must support device enumeration and selection, capture start and stop, idempotent cancellation and shutdown, device removal and reconnection, default-device changes, and clear errors when a device becomes unavailable. A failed device must not leave a background stream running indefinitely.
 
-## Provider-neutral conversion boundary
-
-A provider must not own device capture or playback. It receives validated frame blocks and explicit format/timing metadata, and returns bounded output or a typed failure. Versioning, initialization, cancellation, warm-up, frame accounting, latency reporting, and failure behavior must be defined before a provider is selected. No model or framework is selected here.
+Microphone permission denial, device busy, unsupported formats, no input device, recognizer initialization failure, model corruption, and worker shutdown must all return typed errors. Stop/cancel must release the stream and discard transient buffered audio.
 
 ## Privacy boundaries
 
+- Dictation is explicit and visible; no always-on microphone.
 - Audio is transient and in memory by default; no recording or persistence by default.
-- No network path is part of the audio pipeline.
-- Audio must never be sent to Brightdesk-AI or another remote service.
-- Logs may contain necessary device/timing/error metadata only; never audio frames, transcripts, embeddings, or voice samples.
-- Any future recording feature requires separate use-case, consent, retention, and owner approval.
+- No cloud inference or third-party voice API.
+- No network path in the capture or recognition loop.
+- Audio, transcripts, embeddings, voice samples, and document content must never be sent to Brightdesk-AI or another remote service.
+- Logs may contain necessary device/timing/error metadata only, never captured audio or dictated text.
+- Any future recording feature requires a separate use-case, clear consent, retention controls, and owner approval.
 
-## Platforms
+## Platforms and verification
 
-Windows, macOS, and Linux are evaluation targets. Support is not claimed until capture, playback, device changes, packaging, and tests are verified on each platform. Missing evidence must be labelled unverified.
+Windows, macOS, and Linux are required targets. Support is not claimed until the dependencies build, microphone permission and device lifecycle work, local recognition runs, shutdown is safe, and packaging/installer notices are verified on each platform. Missing evidence must be labelled unverified.
 
-## Open decisions
+## Open engineering work
 
-Audio backend and versions; supported formats and resampling; buffer/latency budgets; provider contract details; accelerator policy; build, packaging, signing, and distribution.
+Exact Cargo lockfile and native artifact checksums; streaming model and model-rights selection; resampling strategy; buffer/latency budgets; VAD/endpointing; product adapter API; hardware benchmarks; model-resource packaging; installer/legal notices; and separate Windows, macOS, and Linux acceptance evidence.

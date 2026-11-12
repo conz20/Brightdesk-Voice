@@ -1,0 +1,21 @@
+[package]
+name = "brightdesk-voice-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Provider-neutral local speech recognition contract for Brightdesk-Voice"
+
+[lib]
+path = "src/lib.rs"
+
+[features]
+default = []
+test-support = []
+
+[[test]]
+name = "noop_recognizer"
+path = "tests/noop_recognizer.rs"
+required-features = ["test-support"]
+
+[lints]
+workspace = true

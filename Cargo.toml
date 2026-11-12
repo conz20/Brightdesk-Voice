@@ -1,7 +1,7 @@
 [workspace]
 resolver = "2"
-members = ["crates/brightdesk-voice-audio"]
-default-members = ["crates/brightdesk-voice-audio"]
+members = ["crates/brightdesk-voice-audio", "crates/brightdesk-voice-core"]
+default-members = ["crates/brightdesk-voice-audio", "crates/brightdesk-voice-core"]
 
 [workspace.package]
 version = "0.1.0"

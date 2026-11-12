@@ -62,10 +62,10 @@ jobs:
         run: cargo fmt --all -- --check
 
       - name: Run dependency-locked Rust tests
-        run: cargo test --workspace --locked
+        run: cargo test --workspace --all-features --locked
 
       - name: Run Clippy with warnings denied
-        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+        run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 
       - name: Verify required documents are present
         shell: bash
@@ -82,7 +82,11 @@ jobs:
             crates/brightdesk-voice-audio/Cargo.toml
             crates/brightdesk-voice-audio/src/lib.rs
             crates/brightdesk-voice-audio/src/buffer.rs
+            crates/brightdesk-voice-core/Cargo.toml
+            crates/brightdesk-voice-core/src/lib.rs
             scripts/check-workflow-policy.sh
+            crates/brightdesk-voice-core/tests/noop_recognizer.rs
+            docs/RECOGNITION-CONTRACT.md
             docs/AUDIO-BUFFER-CONTRACT.md
             docs/THREAT-MODEL.md
             docs/DEPENDENCY-AND-LICENCE-POLICY.md
@@ -91,6 +95,7 @@ jobs:
             docs/BENCHMARKING.md
             docs/LICENCE-DECISION.md
             docs/DECISIONS/0001-provider-neutral-audio-pipeline.md
+            docs/DECISIONS/0004-provider-neutral-local-recognition-contract.md
           )
           for file in "${required[@]}"; do
             test -s "$file"

@@ -21,10 +21,13 @@ This roadmap is evidence-gated. Completing a document does not automatically app
 - [ ] Measure buffer contention, overflows, callback latency, and dropouts.
 - [ ] Record separate Windows, macOS, and Linux evidence; label missing evidence unverified.
 
-## Phase 2 — Provider-neutral processing contract
-- [ ] Define versioned input/output frame and timing contracts.
-- [ ] Define initialization, warm-up, cancellation, error, and shutdown.
-- [ ] Add a no-op provider so audio remains testable without a model.
+## Phase 2 — Provider-neutral local recognition contract
+- [ ] Verify the `brightdesk-voice-core` contract crate with the pinned Brightdesk Rust toolchain.
+- [ ] Define and verify a provider-neutral local recognizer/session trait, capability metadata, typed errors, and partial/final transcript segments.
+- [ ] Define and verify BCP 47 syntax handling that preserves specific language subtags and does not collapse macrolanguages.
+- [ ] Define and verify explicit language selection, confidence-aware automatic detection, and an unsupported/uncertain fallback.
+- [ ] Define and verify PCM format, channel/frame alignment, finite-sample, and model capability preflight checks.
+- [ ] Run and verify the feature-gated no-op local recognizer/session tests without model weights (implementation and seven integration tests are now present; Rust execution is pending).
 - [ ] Test malformed, late, missing, and oversized provider output.
 - [ ] Keep device adapters independent of model frameworks.
 
@@ -43,8 +46,21 @@ This roadmap is evidence-gated. Completing a document does not automatically app
 - [ ] Review dependency tree, notices, vulnerabilities, and artifact integrity.
 - [ ] Set measurable acceptance thresholds before making performance claims.
 
-## Phase 5 — Separate integration decision
-No customer-product integration is included in the current approval. Any proposal must identify the use case, product owner, UI/consent behavior, compatibility plan, support model, security review, release evidence, and rollback plan, then receive separate owner approval.
+## Phase 5 — Integration with the Brightdesk ecosystem
+The owner has authorised one shared dictation engine for the ten existing products. Voice is not a separate customer product.
+
+- [ ] Define the product-facing adapter API and insertion contract.
+- [ ] Add a Pages adapter.
+- [ ] Add a Sheets adapter.
+- [ ] Add a Decks adapter.
+- [ ] Add a Notes adapter.
+- [ ] Add a Database adapter.
+- [ ] Add a Forms adapter.
+- [ ] Add a Lists adapter.
+- [ ] Add a Planner adapter.
+- [ ] Add a To Do adapter.
+- [ ] Add a Workspace adapter.
+- [ ] Keep microphone controls, active-capture indication, consent, and transcript insertion owned by each product UI.
 
 ## Release status
 There is no customer-ready release, installer, or promise of voice conversion in any Brightdesk product.
