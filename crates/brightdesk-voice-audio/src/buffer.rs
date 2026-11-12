@@ -417,6 +417,27 @@ mod tests {
     }
 
     #[test]
+    fn poisoned_lock_rejects_access_and_counts_dropped_writes() {
+        let buffer = BoundedSampleBuffer::new(3).unwrap();
+
+        let panic_result = std::panic::catch_unwind(|| {
+            let _guard = buffer.state.lock().unwrap();
+            panic!("poison the buffer mutex for this test");
+        });
+        assert!(panic_result.is_err());
+
+        assert_eq!(
+            buffer.try_push(&[1.0, 2.0]),
+            Err(BufferWriteError::Poisoned)
+        );
+        assert_eq!(buffer.dropped_samples(), 2);
+
+        let mut output = [0.0; 2];
+        assert_eq!(buffer.try_pop(&mut output), Err(BufferReadError::Poisoned));
+        assert_eq!(buffer.try_stats(), Err(BufferReadError::Poisoned));
+    }
+
+    #[test]
     fn stats_report_capacity_queued_and_dropped_samples() {
         let buffer = BoundedSampleBuffer::new(3).unwrap();
         buffer.try_push(&[1.0, 2.0]).unwrap();
