@@ -137,9 +137,10 @@ test("records scripted and spontaneous speech datasets separately from ASR suppo
 
 test("keeps unique valid BCP 47 locale identifiers in each research corpus", () => {
   for (const corpus of corpusInventory.corpora) {
-    const canonicalTags = corpus.locales.map((entry) =>
-      Intl.getCanonicalLocales(entry.tag)[0].toLowerCase()
-    );
+    const canonicalTags = corpus.locales.map((entry) => {
+      assert.ok(Intl.getCanonicalLocales(entry.canonical_tag).length === 1);
+      return entry.canonical_tag.toLowerCase();
+    });
     assert.equal(corpus.locales.length, corpus.locale_count);
     assert.equal(new Set(canonicalTags).size, canonicalTags.length);
   }
