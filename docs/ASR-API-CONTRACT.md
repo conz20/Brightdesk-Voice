@@ -31,11 +31,12 @@ A provider must reject unsupported language/mode/format combinations before runn
 The provider advertises:
 - Streaming and/or utterance recognition modes.
 - Supported sample rates and channel counts.
+- The exact BCP 47 language tags the provider can recognise.
 - Automatic language identification support.
 - Partial transcript support.
 - Punctuation support.
 
-The shared API validates the requested mode, format, and optional features before a session starts. Partial results are only valid for streaming mode.
+The shared API validates the requested mode, format, exact language support, and optional features before a session starts. Provider language tags must be explicitly declared, valid, and unique without regard to case. A model cannot accept a language merely because it exists in Brightdesk's larger global catalogue. Partial results are only valid for streaming mode.
 
 ## Session lifecycle
 
