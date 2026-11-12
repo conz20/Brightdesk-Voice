@@ -4,7 +4,7 @@
 **Release status:** not approved for customer use  
 **Customer product:** none — this is shared engineering infrastructure, not an eleventh Brightdesk product.
 
-Brightdesk-Voice investigates local audio capture, playback, and a provider-neutral voice-processing pipeline for possible future Brightdesk use. The first milestone is a safe, measurable cross-platform audio proof of concept. No customer product is integrated at this stage.
+Brightdesk-Voice is the shared local speech-to-text dictation engine for Brightdesk Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do, and Workspace. It is shared infrastructure, not an eleventh product. Its approved direction is offline-first microphone dictation with local speech recognition. Product adapters are not yet delivered.
 
 ## Non-negotiable boundaries
 
@@ -12,7 +12,7 @@ Brightdesk-Voice investigates local audio capture, playback, and a provider-neut
 - No cloud inference, third-party voice API, subscription, telemetry, analytics, or customer-audio upload.
 - No automatic model or binary downloads from third-party hosts at runtime.
 - No chat-platform integrations.
-- No customer product integration or release without separate approval.
+- The approved customer scope is exactly the ten products named above; do not create another customer product or expand the product set.
 - No pretrained weights, datasets, audio recordings, or binary artifacts in Git until provenance, licensing, size, security, and distribution have been approved.
 - Do not copy code from unlicensed or unverified reference projects.
 - Preserve Brightdesk's approved toolchain versions; do not downgrade them to satisfy a research dependency.
@@ -23,6 +23,8 @@ Brightdesk-Voice investigates local audio capture, playback, and a provider-neut
 The initial engineering foundation has been merged into `main`.
 
 - [Architecture](ARCHITECTURE.md)
+- [ASR API contract](docs/ASR-API-CONTRACT.md)
+- [ADR 0003 — provider-neutral ASR API](docs/DECISIONS/0003-provider-neutral-asr-api.md)
 - [Threat model](docs/THREAT-MODEL.md)
 - [Dependency and licence policy](docs/DEPENDENCY-AND-LICENCE-POLICY.md)
 - [Model and dependency provenance register](docs/MODEL-AND-DEPENDENCY-PROVENANCE.md)
@@ -39,7 +41,7 @@ A dependency-free Rust workspace and bounded sample-buffer prototype are being p
 
 The buffer preallocates its storage, has a fixed capacity, uses non-blocking lock attempts, rejects overflowing writes atomically, and counts samples dropped because of overflow, contention, or a poisoned lock. Push/pop use up to two contiguous copies across ring wraparound. The 18 written unit tests cover FIFO order, wraparound, capacity limits including the exact configured maximum, exact-capacity writes, oversized-block rejection, atomic and wrapped overflow, empty writes and reads, partial reads, contention (including statistics access), poisoned locks, and deterministic reference-queue comparisons; they have not yet passed a Rust test run.
 
-This is a pipeline primitive only. It does not enumerate audio devices, open a microphone, play audio, or use CPAL. CPAL 0.18.2 remains a candidate only. The [static manifest audit](docs/CPAL-0.18.2-CANDIDATE-AUDIT.md) records its target dependencies and native build requirements; the full dependency, licence, security, platform, and offline-build review remains open.
+The ASR contract is not a working recognizer: it does not enumerate audio devices, open a microphone, run a model, or use CPAL/Sherpa ONNX. Those dependencies remain candidate-only until their complete build, licence, security, and offline distribution reviews are complete. CPAL 0.18.2 remains a candidate only. The [static manifest audit](docs/CPAL-0.18.2-CANDIDATE-AUDIT.md) records its target dependencies and native build requirements; the full dependency, licence, security, platform, and offline-build review remains open.
 
 ## Verification status
 
@@ -47,10 +49,10 @@ The new Rust tests and lint checks are defined in GitHub Actions, but have not b
 
 ## Next engineering sequence
 
-1. Verify the bounded buffer code with the pinned Brightdesk Rust toolchain.
+1. Verify the buffer and ASR API contracts with the pinned Brightdesk Rust toolchain.
 2. Complete CPAL 0.18.2's dependency and licence review before adoption.
-3. Add input/output device enumeration, test-signal playback, and transient capture with explicit lifecycle handling.
-4. Measure behavior separately on Windows, macOS, and Linux.
-5. Consider customer integration only through a separate, explicitly approved decision.
+3. Add a no-op recognizer and test the session lifecycle before connecting a real model.
+4. Complete local microphone capture and audio-device lifecycle handling.
+5. Integrate the shared dictation capability into the ten approved Brightdesk products after runtime and platform verification.
 
-No model weights, customer-product integration, installer, or customer release has been approved.
+No ASR model is approved for distribution yet. The dictation engine and product adapters are under development; no customer-ready release or installer is approved.
