@@ -246,8 +246,70 @@ impl BoundedSampleBuffer {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::{Arc, Barrier};
+    use std::sync::{mpsc, Arc};
     use std::thread;
+    use std::time::Duration;
+
+    fn run_while_another_thread_holds_lock<T, F>(
+        buffer: Arc<BoundedSampleBuffer>,
+        operation: F,
+    ) -> (T, bool)
+    where
+        T: Send + 'static,
+        F: FnOnce(Arc<BoundedSampleBuffer>) -> T + Send + 'static,
+    {
+        let (lock_ready_tx, lock_ready_rx) = mpsc::sync_channel(0);
+        let (release_tx, release_rx) = mpsc::sync_channel(0);
+
+        let lock_buffer = Arc::clone(&buffer);
+        let lock_thread = thread::spawn(move || {
+            let guard = lock_buffer
+                .state
+                .try_lock()
+                .expect("test lock should start unlocked");
+            lock_ready_tx
+                .send(())
+                .expect("test should be waiting for the lock");
+            release_rx
+                .recv()
+                .expect("test should release the held lock");
+            drop(guard);
+        });
+
+        lock_ready_rx
+            .recv_timeout(Duration::from_secs(5))
+            .expect("worker should acquire the test lock");
+
+        let (result_tx, result_rx) = mpsc::channel();
+        let operation_thread = thread::spawn(move || {
+            result_tx
+                .send(operation(buffer))
+                .expect("test should receive the operation result");
+        });
+
+        let result_while_locked = result_rx.recv_timeout(Duration::from_secs(5));
+        let returned_without_waiting = result_while_locked.is_ok();
+
+        release_tx
+            .send(())
+            .expect("lock holder should receive the release signal");
+        lock_thread.join().expect("lock holder should complete");
+
+        let result = match result_while_locked {
+            Ok(result) => result,
+            Err(mpsc::RecvTimeoutError::Timeout) => result_rx
+                .recv()
+                .expect("operation should finish after the lock is released"),
+            Err(mpsc::RecvTimeoutError::Disconnected) => {
+                panic!("operation thread ended without sending a result")
+            }
+        };
+        operation_thread
+            .join()
+            .expect("operation thread should complete");
+
+        (result, returned_without_waiting)
+    }
 
     #[test]
     fn rejects_zero_capacity() {
@@ -323,54 +385,29 @@ mod tests {
     }
 
     #[test]
-    fn callback_push_never_waits_for_a_lock_held_by_another_thread() {
+    fn callback_push_returns_contended_without_waiting_for_another_thread() {
         let buffer = Arc::new(BoundedSampleBuffer::new(4).unwrap());
-        let lock_acquired = Arc::new(Barrier::new(2));
-        let release_lock = Arc::new(Barrier::new(2));
+        let (result, returned_without_waiting) =
+            run_while_another_thread_holds_lock(buffer.clone(), |buffer| {
+                buffer.try_push(&[1.0, 2.0])
+            });
 
-        let worker_buffer = Arc::clone(&buffer);
-        let worker_lock_acquired = Arc::clone(&lock_acquired);
-        let worker_release_lock = Arc::clone(&release_lock);
-        let worker = thread::spawn(move || {
-            let guard = worker_buffer.state.try_lock().unwrap();
-            worker_lock_acquired.wait();
-            worker_release_lock.wait();
-            drop(guard);
-        });
-
-        lock_acquired.wait();
-        assert_eq!(
-            buffer.try_push(&[1.0, 2.0]),
-            Err(BufferWriteError::Contended)
-        );
+        assert!(returned_without_waiting);
+        assert_eq!(result, Err(BufferWriteError::Contended));
         assert_eq!(buffer.dropped_samples(), 2);
-
-        release_lock.wait();
-        worker.join().unwrap();
     }
 
     #[test]
-    fn callback_pop_never_waits_for_a_lock_held_by_another_thread() {
+    fn callback_pop_returns_contended_without_waiting_for_another_thread() {
         let buffer = Arc::new(BoundedSampleBuffer::new(4).unwrap());
-        let lock_acquired = Arc::new(Barrier::new(2));
-        let release_lock = Arc::new(Barrier::new(2));
+        let (result, returned_without_waiting) =
+            run_while_another_thread_holds_lock(buffer, |buffer| {
+                let mut output = [0.0; 2];
+                buffer.try_pop(&mut output)
+            });
 
-        let worker_buffer = Arc::clone(&buffer);
-        let worker_lock_acquired = Arc::clone(&lock_acquired);
-        let worker_release_lock = Arc::clone(&release_lock);
-        let worker = thread::spawn(move || {
-            let guard = worker_buffer.state.try_lock().unwrap();
-            worker_lock_acquired.wait();
-            worker_release_lock.wait();
-            drop(guard);
-        });
-
-        lock_acquired.wait();
-        let mut output = [0.0; 2];
-        assert_eq!(buffer.try_pop(&mut output), Err(BufferReadError::Contended));
-
-        release_lock.wait();
-        worker.join().unwrap();
+        assert!(returned_without_waiting);
+        assert_eq!(result, Err(BufferReadError::Contended));
     }
 
     #[test]
