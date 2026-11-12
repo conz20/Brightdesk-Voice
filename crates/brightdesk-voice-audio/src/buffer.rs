@@ -71,25 +71,25 @@ impl fmt::Display for BufferWriteError {
 
 impl Error for BufferWriteError {}
 
-/// A read could not be completed without blocking.
+/// A read or statistics snapshot could not be completed without blocking.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum BufferReadError {
+pub enum BufferAccessError {
     /// The buffer was being used by its other endpoint.
     Contended,
     /// A previous panic poisoned the internal mutex.
     Poisoned,
 }
 
-impl fmt::Display for BufferReadError {
+impl fmt::Display for BufferAccessError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Contended => write!(f, "sample buffer is busy; read was not performed"),
+            Self::Contended => write!(f, "sample buffer is busy; access was not performed"),
             Self::Poisoned => write!(f, "sample buffer lock is poisoned"),
         }
     }
 }
 
-impl Error for BufferReadError {}
+impl Error for BufferAccessError {}
 
 /// A non-blocking snapshot of buffer usage.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -200,15 +200,15 @@ impl BoundedSampleBuffer {
     /// Returns the number of samples copied. If the buffer is empty, returns
     /// zero and leaves output unchanged. Any unused tail of output is also
     /// left unchanged.
-    pub fn try_pop(&self, output: &mut [f32]) -> Result<usize, BufferReadError> {
+    pub fn try_pop(&self, output: &mut [f32]) -> Result<usize, BufferAccessError> {
         if output.is_empty() {
             return Ok(0);
         }
 
         let mut state = match self.state.try_lock() {
             Ok(state) => state,
-            Err(TryLockError::WouldBlock) => return Err(BufferReadError::Contended),
-            Err(TryLockError::Poisoned(_)) => return Err(BufferReadError::Poisoned),
+            Err(TryLockError::WouldBlock) => return Err(BufferAccessError::Contended),
+            Err(TryLockError::Poisoned(_)) => return Err(BufferAccessError::Poisoned),
         };
 
         let count = output.len().min(state.len);
@@ -237,11 +237,11 @@ impl BoundedSampleBuffer {
     }
 
     /// Tries to return a snapshot without waiting for the current user.
-    pub fn try_stats(&self) -> Result<BufferStats, BufferReadError> {
+    pub fn try_stats(&self) -> Result<BufferStats, BufferAccessError> {
         let state = match self.state.try_lock() {
             Ok(state) => state,
-            Err(TryLockError::WouldBlock) => return Err(BufferReadError::Contended),
-            Err(TryLockError::Poisoned(_)) => return Err(BufferReadError::Poisoned),
+            Err(TryLockError::WouldBlock) => return Err(BufferAccessError::Contended),
+            Err(TryLockError::Poisoned(_)) => return Err(BufferAccessError::Poisoned),
         };
 
         Ok(BufferStats {
@@ -572,7 +572,7 @@ mod tests {
             returned_without_waiting,
             "buffer operation waited for the other endpoint"
         );
-        assert_eq!(result, Err(BufferReadError::Contended));
+        assert_eq!(result, Err(BufferAccessError::Contended));
     }
 
     #[test]
@@ -585,7 +585,7 @@ mod tests {
             returned_without_waiting,
             "statistics waited for the buffer lock"
         );
-        assert_eq!(result, Err(BufferReadError::Contended));
+        assert_eq!(result, Err(BufferAccessError::Contended));
     }
 
     #[test]
@@ -605,8 +605,8 @@ mod tests {
         assert_eq!(buffer.dropped_samples(), 2);
 
         let mut output = [0.0; 2];
-        assert_eq!(buffer.try_pop(&mut output), Err(BufferReadError::Poisoned));
-        assert_eq!(buffer.try_stats(), Err(BufferReadError::Poisoned));
+        assert_eq!(buffer.try_pop(&mut output), Err(BufferAccessError::Poisoned));
+        assert_eq!(buffer.try_stats(), Err(BufferAccessError::Poisoned));
     }
 
     #[test]
