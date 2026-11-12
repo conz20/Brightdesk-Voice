@@ -781,7 +781,7 @@ impl LocalRecognitionSession for ValidatedRecognitionSession {
     }
 
     fn cancel(&mut self) {
-        if self.state == SessionState::Active {
+        if matches!(self.state, SessionState::Active | SessionState::Finishing) {
             // Change state first so repeated or re-entrant cancellation is harmless.
             self.state = SessionState::Cancelled;
             self.inner.cancel();
