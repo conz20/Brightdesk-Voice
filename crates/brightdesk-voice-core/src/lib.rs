@@ -733,6 +733,7 @@ pub trait LocalRecognitionSession: Send {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum SessionState {
     Active,
+    Finishing,
     Finished,
     Cancelled,
 }
@@ -748,7 +749,7 @@ impl LocalRecognitionSession for ValidatedRecognitionSession {
     fn push_audio(&mut self, chunk: AudioChunk<'_>) -> Result<Vec<TranscriptSegment>, RecognitionError> {
         match self.state {
             SessionState::Active => {}
-            SessionState::Finished => return Err(RecognitionError::SessionClosed),
+            SessionState::Finishing | SessionState::Finished => return Err(RecognitionError::SessionClosed),
             SessionState::Cancelled => return Err(RecognitionError::Cancelled),
         }
         if chunk.format() != self.expected_format {
@@ -760,12 +761,23 @@ impl LocalRecognitionSession for ValidatedRecognitionSession {
     fn finish(&mut self) -> Result<Vec<TranscriptSegment>, RecognitionError> {
         match self.state {
             SessionState::Active => {}
-            SessionState::Finished => return Err(RecognitionError::SessionClosed),
+            SessionState::Finishing | SessionState::Finished => return Err(RecognitionError::SessionClosed),
             SessionState::Cancelled => return Err(RecognitionError::Cancelled),
         }
-        // Close before delegating so a provider error cannot leave a reusable session.
-        self.state = SessionState::Finished;
-        self.inner.finish()
+        // Keep the wrapper non-reusable while the provider finalises. If it
+        // errors or unwinds, cancellation still releases its transient state.
+        self.state = SessionState::Finishing;
+        match self.inner.finish() {
+            Ok(segments) => {
+                self.state = SessionState::Finished;
+                Ok(segments)
+            }
+            Err(error) => {
+                self.state = SessionState::Cancelled;
+                self.inner.cancel();
+                Err(error)
+            }
+        }
     }
 
     fn cancel(&mut self) {
@@ -780,7 +792,7 @@ impl LocalRecognitionSession for ValidatedRecognitionSession {
 
 impl Drop for ValidatedRecognitionSession {
     fn drop(&mut self) {
-        if self.state == SessionState::Active {
+        if matches!(self.state, SessionState::Active | SessionState::Finishing) {
             // Signal cancellation before invoking provider code so cleanup is
             // exactly once even if the provider has re-entrant drop behavior.
             self.state = SessionState::Cancelled;
@@ -802,15 +814,22 @@ pub trait LocalRecognizer: Send + Sync {
     {
         self.capabilities().validate_request(&request)?;
         let expected_format = request.audio_format();
-        let inner = self.start_session_with_validated_request(request)?;
+        // SAFETY: the immutable capability record was checked above.
+        let inner = unsafe { self.start_session_with_validated_request(request)? };
         Ok(Box::new(ValidatedRecognitionSession {
             inner,
             expected_format,
             state: SessionState::Active,
         }))
     }
-    /// Creates a session for the request validated by `start_session`.
-    fn start_session_with_validated_request(&self, request: RecognitionRequest)
+    /// Low-level provider factory used by the safe `start_session` method.
+    ///
+    /// # Safety
+    ///
+    /// The request must have passed `self.capabilities().validate_request`
+    /// before calling this method. Direct calls that skip validation can start
+    /// a provider with unsupported languages, formats, modes, or resources.
+    unsafe unsafe fn start_session_with_validated_request(&self, request: RecognitionRequest)
         -> Result<Box<dyn LocalRecognitionSession>, RecognitionError>;
 }
 
@@ -942,7 +961,7 @@ pub mod testing {
             &self.capabilities
         }
 
-        fn start_session_with_validated_request(
+        unsafe fn start_session_with_validated_request(
             &self,
             _request: RecognitionRequest,
         ) -> Result<Box<dyn LocalRecognitionSession>, RecognitionError> {
@@ -1419,7 +1438,7 @@ mod tests {
                 &self.capabilities
             }
 
-            fn start_session_with_validated_request(
+            unsafe fn start_session_with_validated_request(
                 &self,
                 _request: RecognitionRequest,
             ) -> Result<Box<dyn LocalRecognitionSession>, RecognitionError> {
@@ -1471,7 +1490,7 @@ mod tests {
             &self.capabilities
         }
 
-        fn start_session_with_validated_request(
+        unsafe fn start_session_with_validated_request(
             &self,
             _request: RecognitionRequest,
         ) -> Result<Box<dyn LocalRecognitionSession>, RecognitionError> {
@@ -1513,7 +1532,7 @@ mod tests {
             &self.capabilities
         }
 
-        fn start_session_with_validated_request(
+        unsafe fn start_session_with_validated_request(
             &self,
             _request: RecognitionRequest,
         ) -> Result<Box<dyn LocalRecognitionSession>, RecognitionError> {
