@@ -28,6 +28,7 @@ The initial engineering foundation has been merged into `main`.
 - [Threat model](docs/THREAT-MODEL.md)
 - [Dependency and licence policy](docs/DEPENDENCY-AND-LICENCE-POLICY.md)
 - [Model and dependency provenance register](docs/MODEL-AND-DEPENDENCY-PROVENANCE.md)
+- [Sherpa-ONNX 2.0.1 candidate audit](docs/SHERPA-ONNX-2.0.1-CANDIDATE-AUDIT.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Benchmarking method](docs/BENCHMARKING.md)
 - [Architecture decision record](docs/DECISIONS/0001-provider-neutral-audio-pipeline.md)
