@@ -490,6 +490,9 @@ impl RecognizerCapabilities {
     ) -> LanguageResolution {
         match selection {
             LanguageSelection::Selected(tag) => LanguageResolution::UserSelected(tag.clone()),
+            LanguageSelection::Automatic if !self.supports_language_detection => {
+                LanguageResolution::NeedsUserSelection
+            }
             LanguageSelection::Automatic => match detection {
                 Some(value)
                     if value.confidence >= minimum_confidence
@@ -500,6 +503,19 @@ impl RecognizerCapabilities {
                 _ => LanguageResolution::NeedsUserSelection,
             },
         }
+    }
+
+    /// Resolves language using the preference and confidence threshold in a request.
+    pub fn resolve_request_language(
+        &self,
+        request: &RecognitionRequest,
+        detection: Option<&LanguageDetection>,
+    ) -> LanguageResolution {
+        self.resolve_language(
+            &request.language,
+            detection,
+            request.minimum_detection_confidence,
+        )
     }
 }
 
