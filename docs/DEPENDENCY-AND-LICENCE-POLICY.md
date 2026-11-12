@@ -28,7 +28,7 @@ No runtime dependency is approved.
 
 | Candidate | Evaluation role | Status |
 |---|---|---|
-| CPAL 0.18.2 | Possible cross-platform audio device I/O | Candidate only; tagged manifest reports Apache-2.0 and Rust 1.85 MSRV; complete dependency/licence/security/platform/offline review remains open |
+| CPAL 0.18.2 | Possible cross-platform audio device I/O | Candidate only; static audit of exact tag commit `e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7` recorded in `docs/CPAL-0.18.2-CANDIDATE-AUDIT.md`; full resolved dependency/licence/security/platform/offline review remains open |
 | MeanVC2 | Research benchmark only | Research lead; code, weights, datasets, dependencies, terms, and offline packaging require separate review |
 
 The initial audio proof of concept tracks CPAL 0.18.2 as a candidate only. Do not use an unpinned upstream branch or silently upgrade to unreleased versions. Optional backends must remain disabled unless a documented platform requirement justifies them; the ASIO feature is excluded from the first proof of concept because its documented SDK setup can download external artifacts.
