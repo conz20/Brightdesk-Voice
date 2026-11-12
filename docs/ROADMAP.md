@@ -39,9 +39,12 @@ This roadmap records the owner-approved direction: Brightdesk-Voice will become 
 - [ ] Measure recognition latency, real-time factor, CPU/RAM use, and audio dropouts.
 - [ ] Implement language/locale metadata and a BCP 47 language registry; do not hard-code English in the engine API.
 - [ ] Evaluate multilingual Whisper rather than treating the English-only `tiny.en` baseline as the final recognizer.
-- [ ] Evaluate multilingual Sherpa-ONNX candidates, including Qwen3-ASR and multilingual streaming models; record exact language/locale coverage and model rights.
+- [ ] Evaluate Qwen3-ASR 0.6B (30 languages plus 22 Chinese dialect/variety labels; Apache-2.0 declared; 1.88 GB weights) and record exact hardware, runtime and language quality.
+- [ ] Evaluate wider-coverage candidates such as Meta MMS (1,107 ASR languages claimed but CC-BY-NC-4.0; blocked pending rights review) and Nemotron 3.5 streaming ASR (40 locale claims with different readiness levels; rights review open).
+- [ ] Evaluate multilingual Whisper checkpoints alongside the English-only baseline.
 - [ ] Add user language selection, optional confidence-aware language detection, and a way to lock/correct the language.
-- [ ] Build a versioned coverage registry for living spoken languages, dialects, regional variants, scripts, and platform/mode support.
+- [ ] Expand the machine-readable language/model registry from its starter seed into a reviewed inventory of living spoken languages, dialects, regional variants, scripts, and platform/mode support, using BCP 47/IANA and Unicode CLDR.
+- [ ] Keep source-data licensing visible: do not redistribute raw SIL ISO 639-3 code tables; use standards-compliant identifiers and licensed locale data.
 - [ ] Preserve native scripts, right-to-left text, diacritics, combining marks, and locale-specific text formatting.
 - [ ] Evaluate code-switching without silent translation or transliteration.
 - [ ] Add punctuation/capitalisation behavior per language and locale; do not apply English rules globally.
