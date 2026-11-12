@@ -39,7 +39,7 @@ concurrency:
 jobs:
   documentation-and-catalogue:
     name: Documentation and multilingual catalogue checks
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 10
     steps:
       - name: Check out repository at a pinned action revision
@@ -82,6 +82,7 @@ jobs:
             schemas/language-coverage.schema.json
             scripts/validate-language-coverage.mjs
             tests/language-coverage-validator.test.mjs
+            tests/workflow-policy.test.mjs
             package.json
           )
           for file in "${required[@]}"; do
