@@ -1571,4 +1571,36 @@ mod tests {
         );
     }
 
+
+    #[test]
+    fn dropping_an_active_validated_session_cancels_the_provider_once() {
+        let recognizer = counting_recognizer();
+        let session = recognizer
+            .start_session(request(LanguageSelection::Selected(tag("en"))))
+            .unwrap();
+
+        drop(session);
+
+        assert_eq!(
+            recognizer.cancel_calls.load(std::sync::atomic::Ordering::SeqCst),
+            1
+        );
+    }
+
+    #[test]
+    fn dropping_a_finished_validated_session_does_not_cancel_the_provider() {
+        let recognizer = counting_recognizer();
+        let mut session = recognizer
+            .start_session(request(LanguageSelection::Selected(tag("en"))))
+            .unwrap();
+
+        session.finish().unwrap();
+        drop(session);
+
+        assert_eq!(
+            recognizer.cancel_calls.load(std::sync::atomic::Ordering::SeqCst),
+            0
+        );
+    }
+
 }
