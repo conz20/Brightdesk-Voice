@@ -12,6 +12,8 @@ on:
       - "rust-toolchain.toml"
       - "crates/**"
       - "docs/**"
+      - "scripts/**"
+      - "tests/**"
       - ".github/workflows/repository-foundation.yml"
   push:
     branches: [main]
@@ -25,6 +27,8 @@ on:
       - "rust-toolchain.toml"
       - "crates/**"
       - "docs/**"
+      - "scripts/**"
+      - "tests/**"
       - ".github/workflows/repository-foundation.yml"
 
 permissions:
