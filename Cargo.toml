@@ -1,0 +1,15 @@
+[workspace]
+resolver = "2"
+members = ["crates/brightdesk-voice-audio"]
+default-members = ["crates/brightdesk-voice-audio"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = "warn"
