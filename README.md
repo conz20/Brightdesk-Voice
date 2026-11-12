@@ -33,16 +33,24 @@ The initial engineering foundation has been merged into `main`.
 - [Security policy](SECURITY.md)
 - [Repository licence decision](docs/LICENCE-DECISION.md)
 
-## Initial engineering sequence
+## Current implementation branch
 
-1. Validate cross-platform audio device enumeration, capture, playback, cancellation, and device-loss recovery.
-2. Define and test a versioned provider-neutral conversion interface.
-3. Add reproducible latency, resource-use, dropout, and quality benchmarks.
-4. Complete dependency, model, licence, security, privacy, and offline-delivery review.
-5. Consider customer integration only through a separate, explicitly approved decision.
+A dependency-free Rust workspace and bounded sample-buffer prototype are being prepared on the [bounded-audio-buffer branch](https://github.com/conz20/Brightdesk-Voice/tree/feature/bounded-audio-buffer).
+
+The buffer preallocates its storage, has a fixed capacity, uses non-blocking lock attempts, rejects overflowing writes atomically, and counts samples dropped because of overflow or contention. Unit tests cover FIFO order, wraparound, capacity limits, atomic overflow, empty reads, contention, and statistics.
+
+This is a pipeline primitive only. It does not enumerate audio devices, open a microphone, play audio, or use CPAL. CPAL 0.18.2 remains a candidate pending a complete dependency, licence, security, platform, and offline-build review.
 
 ## Verification status
 
-The foundation files are present on `main`. The first GitHub Actions run failed before any workflow step executed; no runner or job logs were recorded. CI is therefore **unverified**, not passing. No cross-platform audio behavior is claimed or implemented yet.
+The new Rust tests and lint checks are defined in GitHub Actions, but have not been executed successfully. GitHub's current runner-startup issue is tracked in [issue #3](https://github.com/conz20/Brightdesk-Voice/issues/3). Do not treat the code as tested or cross-platform verified until the checks actually execute and pass.
 
-No runtime dependency, model weights, customer-product integration, installer, or customer release has been approved.
+## Next engineering sequence
+
+1. Verify the bounded buffer code with the pinned Brightdesk Rust toolchain.
+2. Complete CPAL 0.18.2's dependency and licence review before adoption.
+3. Add input/output device enumeration, test-signal playback, and transient capture with explicit lifecycle handling.
+4. Measure behavior separately on Windows, macOS, and Linux.
+5. Consider customer integration only through a separate, explicitly approved decision.
+
+No model weights, customer-product integration, installer, or customer release has been approved.
