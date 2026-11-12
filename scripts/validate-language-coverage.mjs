@@ -156,7 +156,12 @@ function validateSchemaValue(value, schema, path, errors) {
 function canonicalLanguageTag(tag) {
   if (typeof tag !== "string" || tag.length === 0) return null;
   try {
-    return Intl.getCanonicalLocales(tag)[0] ?? null;
+    // Validate syntax with Intl, but preserve the registered BCP 47 subtag.
+    // Locale-library aliases can collapse a specific language into a wider
+    // macrolanguage; IANA identity, not display-name aliasing, governs this
+    // registry's identity and duplicate checks.
+    Intl.getCanonicalLocales(tag);
+    return tag.toLowerCase();
   } catch {
     return null;
   }
