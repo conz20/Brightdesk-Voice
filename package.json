@@ -1,0 +1,14 @@
+{
+  "name": "brightdesk-voice-language-catalogue-tools",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.22.2"
+  },
+  "scripts": {
+    "validate:languages": "node scripts/validate-language-coverage.mjs",
+    "test": "node --test",
+    "check": "npm run validate:languages && npm test"
+  }
+}
