@@ -376,12 +376,38 @@ mod tests {
     }
 
     #[test]
+    fn empty_push_is_a_successful_no_op() {
+        let buffer = BoundedSampleBuffer::new(2).unwrap();
+
+        assert_eq!(buffer.try_push(&[]), Ok(()));
+        assert_eq!(
+            buffer.try_stats().unwrap(),
+            BufferStats {
+                capacity_samples: 2,
+                queued_samples: 0,
+                dropped_samples: 0,
+            }
+        );
+    }
+
+    #[test]
     fn empty_pop_returns_zero() {
         let buffer = BoundedSampleBuffer::new(2).unwrap();
         let mut output = [7.0; 2];
 
         assert_eq!(buffer.try_pop(&mut output).unwrap(), 0);
         assert_eq!(output, [7.0, 7.0]);
+    }
+
+    #[test]
+    fn partial_pop_preserves_the_unused_output_tail() {
+        let buffer = BoundedSampleBuffer::new(4).unwrap();
+        buffer.try_push(&[1.0, 2.0]).unwrap();
+
+        let mut output = [9.0; 4];
+        assert_eq!(buffer.try_pop(&mut output).unwrap(), 2);
+        assert_eq!(output, [1.0, 2.0, 9.0, 9.0]);
+        assert_eq!(buffer.try_stats().unwrap().queued_samples, 0);
     }
 
     #[test]
