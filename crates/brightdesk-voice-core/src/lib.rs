@@ -7,6 +7,9 @@
 use std::collections::HashSet;
 use std::fmt;
 
+/// Maximum borrowed PCM payload accepted in one recognizer input chunk (4 MiB).
+pub const MAX_AUDIO_CHUNK_BYTES: usize = 4 * 1024 * 1024;
+
 /// A structurally valid regular BCP 47 language tag.
 ///
 /// Case is normalised, but language identity is not rewritten: specific tags
@@ -265,6 +268,13 @@ impl PcmSamples<'_> {
     fn finite(&self) -> bool {
         match self { Self::F32(v) => v.iter().all(|sample| sample.is_finite()), Self::I16(_) => true }
     }
+    fn byte_len(&self) -> Option<usize> {
+        let bytes_per_sample = match self {
+            Self::F32(_) => std::mem::size_of::<f32>(),
+            Self::I16(_) => std::mem::size_of::<i16>(),
+        };
+        self.len().checked_mul(bytes_per_sample)
+    }
 }
 
 /// A validated audio block borrowing samples from its caller.
@@ -284,6 +294,10 @@ impl<'a> AudioChunk<'a> {
     ) -> Result<Self, RecognitionError> {
         if samples.format() != format.sample_format {
             return Err(RecognitionError::SampleFormatMismatch);
+        }
+        let payload_bytes = samples.byte_len().ok_or(RecognitionError::AudioChunkTooLarge)?;
+        if payload_bytes > MAX_AUDIO_CHUNK_BYTES {
+            return Err(RecognitionError::AudioChunkTooLarge);
         }
         if samples.len() == 0 {
             return Err(RecognitionError::EmptyAudioChunk);
@@ -641,6 +655,8 @@ pub enum RecognitionError {
     InvalidAudioFormat,
     /// No audio samples were supplied.
     EmptyAudioChunk,
+    /// The borrowed sample payload exceeds the 4 MiB per-chunk limit.
+    AudioChunkTooLarge,
     /// Interleaved samples do not form complete frames.
     AudioFrameAlignment,
     /// Sample slice does not match the declared PCM representation.
@@ -681,6 +697,7 @@ impl fmt::Display for RecognitionError {
             Self::CodeSwitchingUnavailable => "model does not declare code-switching support",
             Self::InvalidAudioFormat => "audio format requires non-zero sample rate and channels",
             Self::EmptyAudioChunk => "audio chunk contains no samples",
+            Self::AudioChunkTooLarge => "audio chunk exceeds the 4 MiB payload limit",
             Self::AudioFrameAlignment => "interleaved samples do not form complete frames",
             Self::SampleFormatMismatch => "audio samples do not match the declared sample format",
             Self::AudioFormatMismatch => "audio chunk format differs from the validated session format",
