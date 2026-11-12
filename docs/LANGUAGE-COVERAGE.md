@@ -77,7 +77,14 @@ Do not rely on one English-only model. Use a provider-neutral recognition interf
 - Automatic language identification must be confidence-aware. When uncertain, ask for or retain the user's selected language rather than silently guessing.
 - Model fallback must not silently translate, transliterate, or change the spoken language.
 
-The current research targets include multilingual Whisper, Qwen3-ASR, Nemotron 3.5 streaming ASR, and Meta MMS. Their coverage and distribution terms differ substantially. Qwen3-ASR 0.6B is an Apache-2.0 model that claims 30 languages plus 22 Chinese dialect/variety labels and offers streaming and offline inference; its 1.88 GB weight file still requires a device-resource and local-runtime assessment. Meta MMS claims ASR across 1,107 languages, but its model card lists CC-BY-NC-4.0, so it is blocked from Brightdesk distribution pending legal review. Nemotron 3.5 documents 40 language-locales with three different readiness levels; its rights review remains open. None of these claims is a Brightdesk support guarantee.
+Current research candidates include multilingual Whisper, Qwen3-ASR 0.6B/1.7B, Nemotron 3.5 streaming ASR, and Meta MMS. Their coverage, runtime, and distribution terms differ substantially.
+
+- Whisper's model card reports training data covering 98 languages, while the current official tokenizer exposes 100 language-code tokens. The catalogue records both values separately. A token is not a quality guarantee; the model card says results are uneven across languages and lower-resource languages can have lower accuracy. It also says Whisper is not real-time transcription out of the box.
+- Qwen3-ASR 0.6B and 1.7B declare Apache-2.0 and claim 30 languages plus 22 Chinese dialect/variety labels, with streaming and offline inference. The 1.7B checkpoint is a larger resource option. Both still need complete runtime, device, licence, and offline-packaging assessment.
+- Meta MMS claims ASR across 1,107 languages, but its model card lists CC-BY-NC-4.0, so it is blocked from Brightdesk distribution pending legal review.
+- Nemotron 3.5 documents 40 language-locales with three different readiness levels; its rights review remains open.
+
+None of these claims is a Brightdesk support guarantee.
 
 ## Sign languages
 
@@ -98,15 +105,26 @@ Sign languages are full languages, but microphone-based speech recognition canno
 The machine-readable catalogue in `data/language-coverage.json` separates language identifiers from model coverage claims. Its current state is intentionally `starter-seed-not-exhaustive`.
 
 
-- OpenAI Whisper's model card describes multilingual recognition and reports training data covering 98 different languages. It also explains that quality correlates with the amount of training data for a language: https://github.com/openai/whisper/blob/main/model-card.md
-- Whisper's official README distinguishes English-only checkpoints (for example, `tiny.en`) from multilingual checkpoints (for example, `tiny`, `base`, `small`, and larger variants): https://github.com/openai/whisper
+- OpenAI Whisper's model card reports training data for 98 non-English languages and warns that performance varies by language and training-data quantity: https://github.com/openai/whisper/blob/main/model-card.md
+- Whisper's official tokenizer defines 100 language codes; the registry stores canonical BCP 47 tags and records legacy aliases separately in limitations: https://github.com/openai/whisper/blob/main/whisper/tokenizer.py
+- Whisper's official README distinguishes English-only checkpoints such as `tiny.en` from multilingual checkpoints and points to the tokenizer for the available language codes: https://github.com/openai/whisper
 - Qwen's official Qwen3-ASR repository states that its 0.6B and 1.7B models support 30 languages and 22 Chinese dialects, with streaming and offline inference: https://github.com/QwenLM/Qwen3-ASR
-- The official Qwen3-ASR-0.6B model card declares Apache-2.0 and lists a 1.88 GB model weight file: https://huggingface.co/Qwen/Qwen3-ASR-0.6B
+- The official Qwen3-ASR-0.6B-hf and Qwen3-ASR-1.7B-hf model cards declare Apache-2.0: https://huggingface.co/Qwen/Qwen3-ASR-0.6B-hf and https://huggingface.co/Qwen/Qwen3-ASR-1.7B-hf
 - Sherpa's Nemotron 3.5 streaming documentation distinguishes 19 transcription-ready, 13 broad-coverage higher-error, and 8 adaptation-required locales: https://k2-fsa.github.io/sherpa/onnx/nemo/nemotron-streaming.html
 - Meta's MMS fine-tuned ASR checkpoint reports transcription for 1,107 languages across adapters, but uses CC-BY-NC-4.0: https://huggingface.co/facebook/mms-1b-all
 - Unicode CLDR 49 is the current locale-data reference used for localized names, scripts, and formatting: https://cldr.unicode.org/downloads/cldr-49
+- Mozilla Common Voice Scripted Speech v27.0 and Spontaneous Speech v5.0 provide locale-level evaluation corpus statistics; release metadata is tracked separately from model claims: https://github.com/common-voice/cv-dataset
 
 These sources establish model research directions, not Brightdesk support guarantees or automatic permission to redistribute every model. Each version, weight file, training-data basis, runtime, and target platform needs its own review.
+
+## Research corpus inventory
+
+The separate [speech corpus inventory](../data/speech-corpus-inventory.json) records two Mozilla Common Voice releases as development/evaluation resources, not as recognizer support:
+
+- Scripted Speech v27.0: 295 locales, 42,592.91 total hours, and 29,295.41 validated hours.
+- Spontaneous Speech v5.0: 80 locales, 541.45 total hours, and 301.99 validated hours.
+
+The inventory contains per-locale counts so evaluation planning can identify languages with small or unvalidated samples. Some locales have little data or no validated transcription. Corpus coverage is not equal to model coverage or acceptable recognition accuracy. The inventory contains metadata only; it does not include recordings or transcripts. Use corpus media only in controlled development/evaluation after checking the release, licence, contribution consent, and handling requirements. Do not bundle corpus media or fetch it during ordinary dictation, and never use customer audio or text as an evaluation corpus.
 
 ## Automated validation
 
