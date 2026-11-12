@@ -19,6 +19,7 @@ Brightdesk-Voice is shared infrastructure for exactly ten approved products: Pag
 - `AudioChunk` borrows caller-owned interleaved PCM samples and enforces a hard 4 MiB payload limit using the actual byte size of F32 or I16 samples. It rejects oversized or empty blocks, mismatched sample representation, incomplete channel frames, and non-finite floating-point samples. It does not copy or persist audio.
 - `TranscriptSegment` carries sequence number, partial/final state, optional language metadata, and optional offsets. Transcript text is returned unchanged; this crate does not translate, transliterate, normalise, or rewrite it.
 - `LocalRecognizer` and `LocalRecognitionSession` separate model sessions from audio-device code. Sessions support audio chunks, finish, and idempotent cancellation.
+- The feature-gated `testing::NoopRecognizer` accepts an explicit synthetic capability record, counts accepted chunks/frames, stores no samples, and always returns an empty transcript. It exercises session plumbing without model weights and is not a speech recognizer.
 - `RecognitionError` provides content-free failure types for unsupported formats/languages, missing or corrupt model resources, load/resource limits, cancellation, and invalid session state.
 
 ## Required provider behaviour
@@ -45,8 +46,14 @@ This is a local-only contract. A remote-only model cannot construct a valid capa
 
 Model weights are separate from the Rust crate and require independent source, hash, security, licence, and redistribution review. Do not download arbitrary model resources from a third-party host at ordinary runtime. Approved resources are delivered by the Brightdesk-controlled language-resource process.
 
+## No-op test recognizer
+
+Enable the crate's `test-support` feature to expose `testing::NoopRecognizer`. Supply a capability record in each test rather than relying on a fake global language list. It uses atomic counters only, does not copy or retain PCM data, does not load a model, and returns an empty transcript for every audio block. Its statistics expose only session/chunk/frame counts. It is for automated pipeline tests and must not be presented as a product recognizer.
+
+The CI test command enables all features so these tests are compiled. Normal Brightdesk builds do not enable `test-support` by default.
+
 ## Limits and unfinished work
 
-This crate is not a recognizer implementation. It does not open microphones, enumerate hardware, resample, perform VAD/endpointing, load model weights, run inference, or integrate a product UI. It has no model adapter and no approved model weights. The contract currently contains 28 written Rust unit tests, including exact-limit and over-limit F32/I16 chunk checks. They have not been compiled or run because Cargo/Rust is unavailable in the current environment and the private self-hosted macOS ARM64 runner has not yet completed a job.
+This crate is not a recognizer implementation. It does not open microphones, enumerate hardware, resample, perform VAD/endpointing, load model weights, run inference, or integrate a product UI. It has no model adapter and no approved model weights. The contract currently contains 28 written core unit tests and seven no-op recognizer integration tests, including session start, bounded audio consumption without retention, empty transcript behavior, finish, cancellation, and preflight rejection. They have not been compiled or run because Cargo/Rust is unavailable in the current environment and the private self-hosted macOS ARM64 runner has not yet completed a job.
 
 This work does not establish language coverage. A model's declared language list is not measured quality; each language, locale, platform, and mode requires lawful corpus evaluation and representative native/fluent-speaker review.
