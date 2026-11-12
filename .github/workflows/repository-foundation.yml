@@ -7,6 +7,10 @@ on:
       - "ARCHITECTURE.md"
       - "SECURITY.md"
       - "CONTRIBUTING.md"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "rust-toolchain.toml"
+      - "crates/**"
       - "docs/**"
       - ".github/workflows/repository-foundation.yml"
   push:
@@ -16,6 +20,10 @@ on:
       - "ARCHITECTURE.md"
       - "SECURITY.md"
       - "CONTRIBUTING.md"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "rust-toolchain.toml"
+      - "crates/**"
       - "docs/**"
       - ".github/workflows/repository-foundation.yml"
 
@@ -27,15 +35,30 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  documentation:
-    name: Required foundation documents
+  foundation:
+    name: Documentation and Rust workspace checks
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: Check out repository at a pinned action revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 1
+
+      - name: Install the pinned Brightdesk Rust toolchain
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        with:
+          toolchain: 1.99.1
+          components: rustfmt, clippy
+
+      - name: Check Rust formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run dependency-locked Rust tests
+        run: cargo test --workspace --locked
+
+      - name: Run Clippy with warnings denied
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
       - name: Verify required documents are present
         shell: bash
@@ -46,6 +69,12 @@ jobs:
             ARCHITECTURE.md
             SECURITY.md
             CONTRIBUTING.md
+            Cargo.toml
+            Cargo.lock
+            rust-toolchain.toml
+            crates/brightdesk-voice-audio/Cargo.toml
+            crates/brightdesk-voice-audio/src/lib.rs
+            crates/brightdesk-voice-audio/src/buffer.rs
             docs/THREAT-MODEL.md
             docs/DEPENDENCY-AND-LICENCE-POLICY.md
             docs/MODEL-AND-DEPENDENCY-PROVENANCE.md
