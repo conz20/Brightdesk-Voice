@@ -23,10 +23,10 @@ This roadmap is evidence-gated. Completing a document does not automatically app
 
 ## Phase 2 — Provider-neutral local recognition contract
 - [ ] Verify the `brightdesk-voice-core` contract crate with the pinned Brightdesk Rust toolchain.
-- [x] Define a provider-neutral local recognizer/session trait, capability metadata, typed errors, and partial/final transcript segments.
-- [x] Define BCP 47 syntax handling that preserves specific language subtags and does not collapse macrolanguages.
-- [x] Define explicit language selection, confidence-aware automatic detection, and an unsupported/uncertain fallback.
-- [x] Define PCM format, channel/frame alignment, finite-sample, and model capability preflight checks.
+- [ ] Define and verify a provider-neutral local recognizer/session trait, capability metadata, typed errors, and partial/final transcript segments.
+- [ ] Define and verify BCP 47 syntax handling that preserves specific language subtags and does not collapse macrolanguages.
+- [ ] Define and verify explicit language selection, confidence-aware automatic detection, and an unsupported/uncertain fallback.
+- [ ] Define and verify PCM format, channel/frame alignment, finite-sample, and model capability preflight checks.
 - [ ] Add a no-op local recognizer/session for pipeline tests without model weights.
 - [ ] Test malformed, late, missing, and oversized provider output.
 - [ ] Keep device adapters independent of model frameworks.
