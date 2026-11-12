@@ -91,3 +91,36 @@ jobs:
       - name: Check whitespace errors in the checked-out commit
         shell: bash
         run: git diff-tree --check --root --no-commit-id -r HEAD
+
+  runner_smoke:
+    name: Hosted runner without external actions
+    runs-on: ubuntu-slim
+    timeout-minutes: 2
+    steps:
+      - name: Confirm the hosted runner is allocated
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${RUNNER_NAME:-}"
+          test -n "${RUNNER_OS:-}"
+          test "${RUNNER_OS}" = "Linux"
+          printf 'Hosted runner allocated: %s (%s)\\n' "${RUNNER_NAME}" "${RUNNER_OS}"
+
+  checkout_smoke:
+    name: Hosted runner with pinned checkout action
+    runs-on: ubuntu-slim
+    needs: runner_smoke
+    timeout-minutes: 2
+    steps:
+      - name: Check out the repository with a current pinned revision
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 1
+
+      - name: Verify checked-out files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s README.md
+          test -s Cargo.toml
+          printf 'Pinned checkout succeeded.\\n'
