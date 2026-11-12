@@ -9,6 +9,7 @@
   "scripts": {
     "validate:languages": "node scripts/validate-language-coverage.mjs",
     "test": "node --test",
-    "check": "npm run validate:languages && npm test"
+    "check": "npm run validate:languages && npm test",
+    "build:global-language-inventory": "node scripts/build-global-language-inventory.mjs"
   }
 }
