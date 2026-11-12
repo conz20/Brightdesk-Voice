@@ -1214,4 +1214,117 @@ mod tests {
         assert_eq!(fake.start_calls.load(Ordering::SeqCst), 0);
     }
 
+    struct CountingSession {
+        cancel_calls: std::sync::Arc<std::sync::atomic::AtomicUsize>,
+    }
+
+    impl LocalRecognitionSession for CountingSession {
+        fn push_audio(
+            &mut self,
+            _chunk: AudioChunk<'_>,
+        ) -> Result<Vec<TranscriptSegment>, RecognitionError> {
+            Ok(Vec::new())
+        }
+
+        fn finish(&mut self) -> Result<Vec<TranscriptSegment>, RecognitionError> {
+            Ok(Vec::new())
+        }
+
+        fn cancel(&mut self) {
+            self.cancel_calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        }
+    }
+
+    struct CountingRecognizer {
+        capabilities: RecognizerCapabilities,
+        factory_calls: std::sync::Arc<std::sync::atomic::AtomicUsize>,
+        cancel_calls: std::sync::Arc<std::sync::atomic::AtomicUsize>,
+    }
+
+    impl LocalRecognizer for CountingRecognizer {
+        fn capabilities(&self) -> &RecognizerCapabilities {
+            &self.capabilities
+        }
+
+        fn start_session_with_validated_request(
+            &self,
+            _request: RecognitionRequest,
+        ) -> Result<Box<dyn LocalRecognitionSession>, RecognitionError> {
+            self.factory_calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            Ok(Box::new(CountingSession {
+                cancel_calls: self.cancel_calls.clone(),
+            }))
+        }
+    }
+
+    fn counting_recognizer() -> CountingRecognizer {
+        CountingRecognizer {
+            capabilities: capabilities(),
+            factory_calls: std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0)),
+            cancel_calls: std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0)),
+        }
+    }
+
+    #[test]
+    fn validated_session_rejects_audio_format_changes_after_session_start() {
+        let recognizer = counting_recognizer();
+        let mut session = recognizer
+            .start_session(request(LanguageSelection::Selected(tag("en"))))
+            .unwrap();
+
+        let changed_format = AudioFormat::new(48_000, 1, PcmSampleFormat::F32).unwrap();
+        let changed_chunk = AudioChunk::new(
+            changed_format,
+            PcmSamples::F32(&[0.1, 0.2]),
+        )
+        .unwrap();
+
+        assert_eq!(
+            session.push_audio(changed_chunk),
+            Err(RecognitionError::AudioFormatMismatch)
+        );
+        assert_eq!(
+            recognizer.factory_calls.load(std::sync::atomic::Ordering::SeqCst),
+            1
+        );
+    }
+
+    #[test]
+    fn validated_session_rejects_audio_and_finish_after_successful_finish() {
+        let recognizer = counting_recognizer();
+        let mut session = recognizer
+            .start_session(request(LanguageSelection::Selected(tag("en"))))
+            .unwrap();
+        session.finish().unwrap();
+
+        let format = AudioFormat::new(16_000, 1, PcmSampleFormat::F32).unwrap();
+        let chunk = AudioChunk::new(format, PcmSamples::F32(&[0.1])).unwrap();
+
+        assert_eq!(
+            session.push_audio(chunk),
+            Err(RecognitionError::SessionClosed)
+        );
+        assert_eq!(session.finish(), Err(RecognitionError::SessionClosed));
+    }
+
+    #[test]
+    fn validated_session_makes_cancellation_idempotent_and_rejects_later_audio() {
+        let recognizer = counting_recognizer();
+        let mut session = recognizer
+            .start_session(request(LanguageSelection::Selected(tag("en"))))
+            .unwrap();
+        session.cancel();
+        session.cancel();
+
+        let format = AudioFormat::new(16_000, 1, PcmSampleFormat::F32).unwrap();
+        let chunk = AudioChunk::new(format, PcmSamples::F32(&[0.1])).unwrap();
+
+        assert_eq!(session.push_audio(chunk), Err(RecognitionError::Cancelled));
+        assert_eq!(session.finish(), Err(RecognitionError::Cancelled));
+        assert_eq!(
+            recognizer.cancel_calls.load(std::sync::atomic::Ordering::SeqCst),
+            1
+        );
+    }
+
 }
