@@ -68,3 +68,19 @@ test('rejects an unterminated quoted CSV field', () => {
 test('computes the Git SHA-1 blob identity used to pin exact source files', () => {
   assert.equal(gitBlobSha('hello\n'), 'ce013625030ba8dba906f756967f9e9ca394464a');
 });
+
+test('committed discovery inventory is source-attributed and never asserts recognizer support', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const inventory = JSON.parse(await readFile(new URL('../data/global-language-inventory.json', import.meta.url), 'utf8'));
+  assert.equal(inventory.source.version, '5.4');
+  assert.equal(inventory.source.license, 'CC-BY-4.0');
+  assert.equal(inventory.counts.spoken_l1_languages, 7685);
+  assert.equal(inventory.counts.sign_languages, 228);
+  assert.equal(inventory.counts.total_records, 7913);
+  assert.equal(inventory.counts.missing_iso639_3.spoken, 485);
+  assert.equal(inventory.counts.missing_iso639_3.signed, 71);
+  assert.equal(inventory.languages.length, 7913);
+  assert.equal(new Set(inventory.languages.map((item) => item.glottocode)).size, 7913);
+  assert.equal(inventory.languages.some((item) => Object.hasOwn(item, 'bcp47')), false);
+  assert.equal(inventory.languages.some((item) => Object.hasOwn(item, 'recognition_status')), false);
+});
