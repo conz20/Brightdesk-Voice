@@ -62,7 +62,7 @@ Current engineering evaluation:
 - **CPAL 0.18.2** — cross-platform audio device access and microphone capture.
 - **Sherpa-ONNX 2.0.1** — local speech-recognition runtime with a Rust API. The first English model candidate is the official OpenAI Whisper `tiny.en` checkpoint, exported to ONNX through the pinned Sherpa tooling for utterance-level offline recognition.
 
-These are the selected prototype integration direction, not a claim that the full application has been built or verified. The official Whisper `tiny.en` checkpoint is an English-only baseline, not the multilingual solution. Multilingual Whisper, Qwen3-ASR, and streaming multilingual model families are being evaluated for wider language coverage; each model and its weights need separate provenance, rights, quality, and offline-delivery checks. See [Multilingual language coverage](docs/LANGUAGE-COVERAGE.md).
+These are the selected prototype integration direction, not a claim that the full application has been built or verified. The official Whisper `tiny.en` checkpoint is an English-only baseline, not the multilingual solution. Multilingual Whisper and Qwen3-ASR are being evaluated for wider language coverage. Whisper's model card reports 98 training languages while its tokenizer contains 100 language codes; Qwen3-ASR 0.6B and 1.7B claim 30 languages plus 22 Chinese dialect/variety labels. These are research claims, not verified Brightdesk support. Mozilla Common Voice provides additional evaluation material across 295 scripted-speech locales and 80 spontaneous-speech locales; dataset presence is not model support. Every model, dataset, and weight file still requires separate provenance, rights, quality, and offline-delivery checks. See [Multilingual language coverage](docs/LANGUAGE-COVERAGE.md) and the [speech corpus inventory](data/speech-corpus-inventory.json).
 
 ## Repository documentation
 
@@ -72,6 +72,7 @@ These are the selected prototype integration direction, not a claim that the ful
 - [Model and dependency provenance register](docs/MODEL-AND-DEPENDENCY-PROVENANCE.md)
 - [Multilingual language coverage](docs/LANGUAGE-COVERAGE.md)
 - [Machine-readable language/model coverage](data/language-coverage.json)
+- [Speech corpus inventory — Common Voice v27.0 and v5.0](data/speech-corpus-inventory.json)
 - [Coverage catalogue schema](schemas/language-coverage.schema.json)
 - [Roadmap](docs/ROADMAP.md)
 - [Benchmarking method](docs/BENCHMARKING.md)
@@ -90,7 +91,7 @@ npm run validate:languages
 npm test
 ```
 
-The validator checks JSON Schema constraints, BCP 47 tags, duplicate identifiers, model references, model language/variant counts, non-commercial licence restrictions, and evidence required before any language can be marked verified. Verification requires at least two native/fluent reviewers, a lawful evaluation corpus, measured quality metrics and thresholds, platform results, and an independently reviewed model licence. CI runs these checks on pull requests that touch the catalogue or its tooling.
+The validator checks JSON Schema constraints, BCP 47 tags, duplicate identifiers, model references, language/variant/token counts, non-commercial licence restrictions, and evidence required before any language can be marked verified. It keeps Whisper's 98 model-card training languages distinct from its 100 tokenizer language codes. Regression tests also check the separate Common Voice locale inventory and reproduce its per-locale aggregates. Verification requires at least two native/fluent reviewers, a lawful evaluation corpus, measured quality metrics and thresholds, platform results, and an independently reviewed model licence. CI runs these checks on pull requests that touch the catalogue or its tooling.
 
 ## Dictation implementation tracking
 
