@@ -81,6 +81,17 @@ These are the selected prototype integration direction, not a claim that the ful
 - [Security policy](SECURITY.md)
 - [Repository licence decision](docs/LICENCE-DECISION.md)
 
+## Language catalogue validation
+
+The machine-readable catalogue is checked by a dependency-free Node.js validator and regression tests. Use the exact Brightdesk Node.js version, 24.22.2:
+
+```bash
+npm run validate:languages
+npm test
+```
+
+The validator checks JSON Schema constraints, BCP 47 tags, duplicate identifiers, model references, model language/variant counts, licence restrictions, and evidence required before any language can be marked verified. CI runs these checks on pull requests that touch the catalogue or its tooling.
+
 ## Dictation implementation tracking
 
 The owner-approved implementation work is tracked in [issue #5 — shared local dictation runtime](https://github.com/conz20/Brightdesk-Voice/issues/5). This includes microphone capture, local ASR, model/resource rights, bounded streaming, and integration into the ten existing products.
