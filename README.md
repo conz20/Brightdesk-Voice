@@ -71,6 +71,8 @@ These are the selected prototype integration direction, not a claim that the ful
 - [Dependency and licence policy](docs/DEPENDENCY-AND-LICENCE-POLICY.md)
 - [Model and dependency provenance register](docs/MODEL-AND-DEPENDENCY-PROVENANCE.md)
 - [Multilingual language coverage](docs/LANGUAGE-COVERAGE.md)
+- [Machine-readable language/model coverage](data/language-coverage.json)
+- [Coverage catalogue schema](schemas/language-coverage.schema.json)
 - [Roadmap](docs/ROADMAP.md)
 - [Benchmarking method](docs/BENCHMARKING.md)
 - [Architecture decision record](docs/DECISIONS/0001-provider-neutral-audio-pipeline.md)
