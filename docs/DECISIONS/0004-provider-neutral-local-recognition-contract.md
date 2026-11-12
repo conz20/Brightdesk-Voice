@@ -38,7 +38,7 @@ Keep microphone/device I/O and product UI outside the recognition contract. No s
 **Costs and open work**
 - The contract must be compiled and tested with the pinned Brightdesk Rust toolchain.
 - Provider adapters must implement the session lifecycle and enforce the exact requested audio format on each chunk.
-- No-op providers, real local model adapters, VAD/endpointing, model resource loading, and native platform verification remain future work.
+- A feature-gated no-op provider and seven lifecycle integration tests have been added for pipeline testing without model weights; their Rust execution remains pending. Real local model adapters, VAD/endpointing, model resource loading, and native platform verification remain future work.
 - A model's claimed language list does not prove recognition quality.
 
 ## Revisit when
