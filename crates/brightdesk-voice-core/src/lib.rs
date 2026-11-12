@@ -1482,6 +1482,47 @@ mod tests {
         }
     }
 
+    struct FailingFinishSession {
+        cancel_calls: std::sync::Arc<std::sync::atomic::AtomicUsize>,
+    }
+
+    impl LocalRecognitionSession for FailingFinishSession {
+        fn push_audio(
+            &mut self,
+            _chunk: AudioChunk<'_>,
+        ) -> Result<Vec<TranscriptSegment>, RecognitionError> {
+            Ok(Vec::new())
+        }
+
+        fn finish(&mut self) -> Result<Vec<TranscriptSegment>, RecognitionError> {
+            Err(RecognitionError::ModelLoadFailed)
+        }
+
+        fn cancel(&mut self) {
+            self.cancel_calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        }
+    }
+
+    struct FailingFinishRecognizer {
+        capabilities: RecognizerCapabilities,
+        cancel_calls: std::sync::Arc<std::sync::atomic::AtomicUsize>,
+    }
+
+    impl LocalRecognizer for FailingFinishRecognizer {
+        fn capabilities(&self) -> &RecognizerCapabilities {
+            &self.capabilities
+        }
+
+        fn start_session_with_validated_request(
+            &self,
+            _request: RecognitionRequest,
+        ) -> Result<Box<dyn LocalRecognitionSession>, RecognitionError> {
+            Ok(Box::new(FailingFinishSession {
+                cancel_calls: self.cancel_calls.clone(),
+            }))
+        }
+    }
+
     fn counting_recognizer() -> CountingRecognizer {
         CountingRecognizer {
             capabilities: capabilities(),
@@ -1612,6 +1653,27 @@ mod tests {
         assert_eq!(
             recognizer.cancel_calls.load(std::sync::atomic::Ordering::SeqCst),
             0
+        );
+    }
+
+
+    #[test]
+    fn validated_session_cancels_provider_when_finish_fails() {
+        let cancel_calls = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let recognizer = FailingFinishRecognizer {
+            capabilities: capabilities(),
+            cancel_calls: cancel_calls.clone(),
+        };
+        let mut session = recognizer
+            .start_session(request(LanguageSelection::Selected(tag("en"))))
+            .unwrap();
+
+        assert_eq!(session.finish(), Err(RecognitionError::ModelLoadFailed));
+        drop(session);
+
+        assert_eq!(
+            cancel_calls.load(std::sync::atomic::Ordering::SeqCst),
+            1
         );
     }
 
