@@ -803,37 +803,54 @@ impl Drop for ValidatedRecognitionSession {
     }
 }
 
+// Provider implementations are internal to Brightdesk-Voice. Product crates
+// consume the public safe LocalRecognizer interface and cannot call the raw
+// session factory or accidentally skip request validation.
+mod recognizer_backend {
+    use super::{
+        LocalRecognitionSession, RecognitionError, RecognitionRequest,
+        RecognizerCapabilities,
+    };
+
+    pub trait RecognizerBackend: Send + Sync {
+        fn capabilities(&self) -> &RecognizerCapabilities;
+
+        fn create_session(
+            &self,
+            request: RecognitionRequest,
+        ) -> Result<Box<dyn LocalRecognitionSession>, RecognitionError>;
+    }
+}
+
 /// Provider-neutral interface for an approved offline recognizer.
 ///
-/// Implementations must validate capability and request compatibility before
-/// starting inference. They must not use cloud inference or access a network.
-pub trait LocalRecognizer: Send + Sync {
+/// The backend hook is private to this crate. Product code receives only the
+/// safe session-start method, which validates capabilities before audio can
+/// reach a provider. Recognizers must never use cloud inference or network I/O.
+#[allow(private_bounds)]
+pub trait LocalRecognizer: recognizer_backend::RecognizerBackend {
     /// Returns the immutable model capability record.
-    fn capabilities(&self) -> &RecognizerCapabilities;
-    /// Starts a session after validating the request.
-    fn start_session(&self, request: RecognitionRequest)
-        -> Result<Box<dyn LocalRecognitionSession>, RecognitionError>
-    {
+    fn capabilities(&self) -> &RecognizerCapabilities {
+        recognizer_backend::RecognizerBackend::capabilities(self)
+    }
+
+    /// Validates the request and starts a provider session.
+    fn start_session(
+        &self,
+        request: RecognitionRequest,
+    ) -> Result<Box<dyn LocalRecognitionSession>, RecognitionError> {
         self.capabilities().validate_request(&request)?;
         let expected_format = request.audio_format();
-        // SAFETY: the immutable capability record was checked above.
-        let inner = unsafe { self.start_session_with_validated_request(request)? };
+        let inner = recognizer_backend::RecognizerBackend::create_session(self, request)?;
         Ok(Box::new(ValidatedRecognitionSession {
             inner,
             expected_format,
             state: SessionState::Active,
         }))
     }
-    /// Low-level provider factory used by the safe `start_session` method.
-    ///
-    /// # Safety
-    ///
-    /// The request must have passed `self.capabilities().validate_request`
-    /// before calling this method. Direct calls that skip validation can start
-    /// a provider with unsupported languages, formats, modes, or resources.
-    unsafe fn start_session_with_validated_request(&self, request: RecognitionRequest)
-        -> Result<Box<dyn LocalRecognitionSession>, RecognitionError>;
 }
+
+impl<T: recognizer_backend::RecognizerBackend + ?Sized> LocalRecognizer for T {}
 
 
 /// Test-only support for exercising the recognizer pipeline without model weights.
@@ -958,12 +975,12 @@ pub mod testing {
         }
     }
 
-    impl LocalRecognizer for NoopRecognizer {
+    impl super::recognizer_backend::RecognizerBackend for NoopRecognizer {
         fn capabilities(&self) -> &RecognizerCapabilities {
             &self.capabilities
         }
 
-        unsafe fn start_session_with_validated_request(
+        fn create_session(
             &self,
             _request: RecognitionRequest,
         ) -> Result<Box<dyn LocalRecognitionSession>, RecognitionError> {
@@ -1435,12 +1452,12 @@ mod tests {
             start_calls: AtomicUsize,
         }
 
-        impl LocalRecognizer for FakeRecognizer {
+        impl super::recognizer_backend::RecognizerBackend for FakeRecognizer {
             fn capabilities(&self) -> &RecognizerCapabilities {
                 &self.capabilities
             }
 
-            unsafe fn start_session_with_validated_request(
+            fn create_session(
                 &self,
                 _request: RecognitionRequest,
             ) -> Result<Box<dyn LocalRecognitionSession>, RecognitionError> {
@@ -1487,12 +1504,12 @@ mod tests {
         cancel_calls: std::sync::Arc<std::sync::atomic::AtomicUsize>,
     }
 
-    impl LocalRecognizer for CountingRecognizer {
+    impl super::recognizer_backend::RecognizerBackend for CountingRecognizer {
         fn capabilities(&self) -> &RecognizerCapabilities {
             &self.capabilities
         }
 
-        unsafe fn start_session_with_validated_request(
+        fn create_session(
             &self,
             _request: RecognitionRequest,
         ) -> Result<Box<dyn LocalRecognitionSession>, RecognitionError> {
@@ -1529,12 +1546,12 @@ mod tests {
         cancel_calls: std::sync::Arc<std::sync::atomic::AtomicUsize>,
     }
 
-    impl LocalRecognizer for FailingFinishRecognizer {
+    impl super::recognizer_backend::RecognizerBackend for FailingFinishRecognizer {
         fn capabilities(&self) -> &RecognizerCapabilities {
             &self.capabilities
         }
 
-        unsafe fn start_session_with_validated_request(
+        fn create_session(
             &self,
             _request: RecognitionRequest,
         ) -> Result<Box<dyn LocalRecognitionSession>, RecognitionError> {
