@@ -6,7 +6,7 @@ Entries marked candidate or pending are not approved for production, redistribut
 
 | Item | Role | Source | Missing evidence | Decision |
 |---|---|---|---|---|
-| CPAL 0.18.2 | Possible cross-platform device I/O adapter | https://github.com/RustAudio/cpal/tree/v0.18.2 | Full direct/transitive dependency and licence audit, security review, Brightdesk OS baseline compatibility, reproducible offline build, and per-platform hardware tests | Candidate only; not approved |
+| CPAL 0.18.2 | Possible cross-platform device I/O adapter | Exact tag commit `e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7` | Full resolved dependency/licence/security review, offline build, native-library redistribution review, and per-platform hardware tests | Candidate only; static manifest audit recorded in [CPAL candidate audit](CPAL-0.18.2-CANDIDATE-AUDIT.md); not approved |
 
 ### CPAL 0.18.2 evidence snapshot — 12 November 2026
 
@@ -50,3 +50,17 @@ The archived Storytold realtime-voice-conversion project may be consulted only f
 11. Reviewer, decision date, conditions, and rejection rationale if applicable.
 
 A code licence does not automatically cover model weights or training datasets. A benchmark result is meaningful only with hardware, configuration, input conditions, and measurement method.
+
+
+### Manifest review update — 12 November 2026
+
+A static review of the exact CPAL 0.18.2 manifest has been recorded in [CPAL-0.18.2-CANDIDATE-AUDIT.md](CPAL-0.18.2-CANDIDATE-AUDIT.md).
+
+- The upstream tag resolves to commit `e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7`.
+- The default feature set is empty. Windows defaults to WASAPI, macOS to CoreAudio, and Linux to ALSA.
+- The direct target dependencies include Windows bindings 0.62, CoreAudio/Objective-C bindings, and Linux ALSA 0.11 plus libc 0.2; all targets use dasp_sample 0.11.
+- Linux requires ALSA development files at build time, even when optional JACK, PipeWire, or PulseAudio backends are selected.
+- Optional ASIO, JACK, PipeWire, PulseAudio, real-time scheduling, D-Bus, and WASM features remain excluded from the first native proof of concept.
+- Preliminary licence metadata has been checked for CPAL and several direct crates only. Full exact-version and transitive licence review is still incomplete.
+
+The manifest review is not an approval. No CPAL dependency has been added to Brightdesk. A Brightdesk-generated lockfile, source hashes, complete transitive notices, security advisory review, offline builds, and hardware verification on every claimed OS remain required.
