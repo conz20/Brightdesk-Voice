@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0.0",
-  "last_reviewed": "2026-11-12",
+  "last_reviewed": "2026-11-13",
   "inventory_scope": "starter-seed-not-exhaustive",
   "identifier_policy": {
     "primary_tag_standard": "IETF BCP 47",
@@ -11,36 +11,2108 @@
     "notes": "Use canonical BCP 47 tags and CLDR aliases. Do not embed or redistribute the SIL ISO 639-3 code tables as a copied public code-set archive: SIL permits incorporation into software with attribution but says products must not provide a means to redistribute the code set. Review the applicable terms before any data import. CLDR 49 supplies language display names, scripts, writing direction, locale formatting and aliases."
   },
   "languages": [
-    {"tag":"zh","display_name":"Chinese","endonym":null,"entry_kind":"macrolanguage","script":"Hans/Hant","direction":"ltr","recognition_status":"model-claims-coverage","model_ids":["qwen3-asr-0.6b"],"evidence":["https://huggingface.co/Qwen/Qwen3-ASR-0.6B"],"limitations":["Model lists Chinese; script, regional variety and locale quality must be tested separately."],"last_verified":null},
-    {"tag":"en","display_name":"English","endonym":"English","entry_kind":"language","script":"Latn","direction":"ltr","recognition_status":"model-claims-coverage","model_ids":["openai-whisper-tiny-en","qwen3-asr-0.6b"],"evidence":["https://github.com/openai/whisper","https://huggingface.co/Qwen/Qwen3-ASR-0.6B"],"limitations":["English-only Whisper tiny.en is an utterance-level baseline. Qwen lists English but this does not verify every accent or locale."],"last_verified":null},
-    {"tag":"yue","display_name":"Cantonese","endonym":null,"entry_kind":"language","script":"Hant","direction":"ltr","recognition_status":"model-claims-coverage","model_ids":["qwen3-asr-0.6b"],"evidence":["https://huggingface.co/Qwen/Qwen3-ASR-0.6B"],"limitations":["Hong Kong and Guangdong accent variants are listed separately by the model; evaluate Traditional Chinese output, regional vocabulary and script preferences."],"last_verified":null},
-    {"tag":"ar","display_name":"Arabic","endonym":"العربية","entry_kind":"macrolanguage","script":"Arab","direction":"rtl","recognition_status":"model-claims-coverage","model_ids":["qwen3-asr-0.6b"],"evidence":["https://huggingface.co/Qwen/Qwen3-ASR-0.6B"],"limitations":["Regional Arabic varieties, dialects and orthographic conventions require separate locale evaluation."],"last_verified":null},
-    {"tag":"de","display_name":"German","endonym":"Deutsch","entry_kind":"language","script":"Latn","direction":"ltr","recognition_status":"model-claims-coverage","model_ids":["qwen3-asr-0.6b"],"evidence":["https://huggingface.co/Qwen/Qwen3-ASR-0.6B"],"limitations":["Regional variants and compound-word accuracy need testing."],"last_verified":null},
-    {"tag":"fr","display_name":"French","endonym":"Français","entry_kind":"language","script":"Latn","direction":"ltr","recognition_status":"model-claims-coverage","model_ids":["qwen3-asr-0.6b"],"evidence":["https://huggingface.co/Qwen/Qwen3-ASR-0.6B"],"limitations":["France, Canadian and other regional varieties need separate evaluation."],"last_verified":null},
-    {"tag":"es","display_name":"Spanish","endonym":"Español","entry_kind":"language","script":"Latn","direction":"ltr","recognition_status":"model-claims-coverage","model_ids":["qwen3-asr-0.6b"],"evidence":["https://huggingface.co/Qwen/Qwen3-ASR-0.6B"],"limitations":["Regional varieties across the Americas and Europe need separate evaluation."],"last_verified":null},
-    {"tag":"pt","display_name":"Portuguese","endonym":"Português","entry_kind":"language","script":"Latn","direction":"ltr","recognition_status":"model-claims-coverage","model_ids":["qwen3-asr-0.6b"],"evidence":["https://huggingface.co/Qwen/Qwen3-ASR-0.6B"],"limitations":["Brazilian and European Portuguese must be tested separately."],"last_verified":null},
-    {"tag":"id","display_name":"Indonesian","endonym":"Bahasa Indonesia","entry_kind":"language","script":"Latn","direction":"ltr","recognition_status":"model-claims-coverage","model_ids":["qwen3-asr-0.6b"],"evidence":["https://huggingface.co/Qwen/Qwen3-ASR-0.6B"],"limitations":["Regional speech and code-switching need testing."],"last_verified":null},
-    {"tag":"it","display_name":"Italian","endonym":"Italiano","entry_kind":"language","script":"Latn","direction":"ltr","recognition_status":"model-claims-coverage","model_ids":["qwen3-asr-0.6b"],"evidence":["https://huggingface.co/Qwen/Qwen3-ASR-0.6B"],"limitations":["Regional accents and vocabulary need testing."],"last_verified":null},
-    {"tag":"ko","display_name":"Korean","endonym":"한국어","entry_kind":"language","script":"Kore","direction":"ltr","recognition_status":"model-claims-coverage","model_ids":["qwen3-asr-0.6b"],"evidence":["https://huggingface.co/Qwen/Qwen3-ASR-0.6B"],"limitations":["Honorifics, spacing and regional speech need testing."],"last_verified":null},
-    {"tag":"ru","display_name":"Russian","endonym":"Русский","entry_kind":"language","script":"Cyrl","direction":"ltr","recognition_status":"model-claims-coverage","model_ids":["qwen3-asr-0.6b"],"evidence":["https://huggingface.co/Qwen/Qwen3-ASR-0.6B"],"limitations":["Regional speech and punctuation require evaluation."],"last_verified":null},
-    {"tag":"th","display_name":"Thai","endonym":"ไทย","entry_kind":"language","script":"Thai","direction":"ltr","recognition_status":"model-claims-coverage","model_ids":["qwen3-asr-0.6b"],"evidence":["https://huggingface.co/Qwen/Qwen3-ASR-0.6B"],"limitations":["Word segmentation, spacing and tone-sensitive vocabulary require human review."],"last_verified":null},
-    {"tag":"vi","display_name":"Vietnamese","endonym":"Tiếng Việt","entry_kind":"language","script":"Latn","direction":"ltr","recognition_status":"model-claims-coverage","model_ids":["qwen3-asr-0.6b"],"evidence":["https://huggingface.co/Qwen/Qwen3-ASR-0.6B"],"limitations":["Tone marks and regional vocabulary must be preserved and tested."],"last_verified":null},
-    {"tag":"ja","display_name":"Japanese","endonym":"日本語","entry_kind":"language","script":"Jpan","direction":"ltr","recognition_status":"model-claims-coverage","model_ids":["qwen3-asr-0.6b"],"evidence":["https://huggingface.co/Qwen/Qwen3-ASR-0.6B"],"limitations":["Kanji selection, kana, punctuation and regional speech need testing."],"last_verified":null},
-    {"tag":"tr","display_name":"Turkish","endonym":"Türkçe","entry_kind":"language","script":"Latn","direction":"ltr","recognition_status":"model-claims-coverage","model_ids":["qwen3-asr-0.6b"],"evidence":["https://huggingface.co/Qwen/Qwen3-ASR-0.6B"],"limitations":["Turkish-specific characters and agglutinative morphology need testing."],"last_verified":null},
-    {"tag":"hi","display_name":"Hindi","endonym":"हिन्दी","entry_kind":"language","script":"Deva","direction":"ltr","recognition_status":"model-claims-coverage","model_ids":["qwen3-asr-0.6b"],"evidence":["https://huggingface.co/Qwen/Qwen3-ASR-0.6B"],"limitations":["Dialect, script, loanwords and code-switching require testing."],"last_verified":null},
-    {"tag":"ms","display_name":"Malay","endonym":"Bahasa Melayu","entry_kind":"macrolanguage","script":"Latn","direction":"ltr","recognition_status":"model-claims-coverage","model_ids":["qwen3-asr-0.6b"],"evidence":["https://huggingface.co/Qwen/Qwen3-ASR-0.6B"],"limitations":["National and regional varieties need testing."],"last_verified":null},
-    {"tag":"nl","display_name":"Dutch","endonym":"Nederlands","entry_kind":"language","script":"Latn","direction":"ltr","recognition_status":"model-claims-coverage","model_ids":["qwen3-asr-0.6b"],"evidence":["https://huggingface.co/Qwen/Qwen3-ASR-0.6B"],"limitations":["Belgian Dutch and Netherlands Dutch require separate evaluation."],"last_verified":null},
-    {"tag":"sv","display_name":"Swedish","endonym":"Svenska","entry_kind":"language","script":"Latn","direction":"ltr","recognition_status":"model-claims-coverage","model_ids":["qwen3-asr-0.6b"],"evidence":["https://huggingface.co/Qwen/Qwen3-ASR-0.6B"],"limitations":["Regional accents and minority-language interaction need testing."],"last_verified":null},
-    {"tag":"da","display_name":"Danish","endonym":"Dansk","entry_kind":"language","script":"Latn","direction":"ltr","recognition_status":"model-claims-coverage","model_ids":["qwen3-asr-0.6b"],"evidence":["https://huggingface.co/Qwen/Qwen3-ASR-0.6B"],"limitations":["Regional pronunciation and reduced speech need testing."],"last_verified":null},
-    {"tag":"fi","display_name":"Finnish","endonym":"Suomi","entry_kind":"language","script":"Latn","direction":"ltr","recognition_status":"model-claims-coverage","model_ids":["qwen3-asr-0.6b"],"evidence":["https://huggingface.co/Qwen/Qwen3-ASR-0.6B"],"limitations":["Inflection, long words and regional speech need testing."],"last_verified":null},
-    {"tag":"pl","display_name":"Polish","endonym":"Polski","entry_kind":"language","script":"Latn","direction":"ltr","recognition_status":"model-claims-coverage","model_ids":["qwen3-asr-0.6b"],"evidence":["https://huggingface.co/Qwen/Qwen3-ASR-0.6B"],"limitations":["Diacritics and regional speech need testing."],"last_verified":null},
-    {"tag":"cs","display_name":"Czech","endonym":"Čeština","entry_kind":"language","script":"Latn","direction":"ltr","recognition_status":"model-claims-coverage","model_ids":["qwen3-asr-0.6b"],"evidence":["https://huggingface.co/Qwen/Qwen3-ASR-0.6B"],"limitations":["Diacritics, inflection and regional speech need testing."],"last_verified":null},
-    {"tag":"fil","display_name":"Filipino","endonym":"Filipino","entry_kind":"language","script":"Latn","direction":"ltr","recognition_status":"model-claims-coverage","model_ids":["qwen3-asr-0.6b"],"evidence":["https://huggingface.co/Qwen/Qwen3-ASR-0.6B"],"limitations":["Tagalog/Filipino, regional languages and code-switching require careful evaluation."],"last_verified":null},
-    {"tag":"fa","display_name":"Persian","endonym":"فارسی","entry_kind":"macrolanguage","script":"Arab","direction":"rtl","recognition_status":"model-claims-coverage","model_ids":["qwen3-asr-0.6b"],"evidence":["https://huggingface.co/Qwen/Qwen3-ASR-0.6B"],"limitations":["Iranian, Dari and Tajik varieties and script choices require separate evaluation."],"last_verified":null},
-    {"tag":"el","display_name":"Greek","endonym":"Ελληνικά","entry_kind":"language","script":"Grek","direction":"ltr","recognition_status":"model-claims-coverage","model_ids":["qwen3-asr-0.6b"],"evidence":["https://huggingface.co/Qwen/Qwen3-ASR-0.6B"],"limitations":["Regional varieties and tonos preservation need testing."],"last_verified":null},
-    {"tag":"hu","display_name":"Hungarian","endonym":"Magyar","entry_kind":"language","script":"Latn","direction":"ltr","recognition_status":"model-claims-coverage","model_ids":["qwen3-asr-0.6b"],"evidence":["https://huggingface.co/Qwen/Qwen3-ASR-0.6B"],"limitations":["Accents, long compounds and inflection need testing."],"last_verified":null},
-    {"tag":"mk","display_name":"Macedonian","endonym":"Македонски","entry_kind":"language","script":"Cyrl","direction":"ltr","recognition_status":"model-claims-coverage","model_ids":["qwen3-asr-0.6b"],"evidence":["https://huggingface.co/Qwen/Qwen3-ASR-0.6B"],"limitations":["Regional speech and Cyrillic orthography need testing."],"last_verified":null},
-    {"tag":"ro","display_name":"Romanian","endonym":"Română","entry_kind":"language","script":"Latn","direction":"ltr","recognition_status":"model-claims-coverage","model_ids":["qwen3-asr-0.6b"],"evidence":["https://huggingface.co/Qwen/Qwen3-ASR-0.6B"],"limitations":["Romanian diacritics and regional speech need testing."],"last_verified":null}
+    {
+      "tag": "zh",
+      "display_name": "Chinese",
+      "endonym": null,
+      "entry_kind": "macrolanguage",
+      "script": "Hans/Hant",
+      "direction": "ltr",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "qwen3-asr-0.6b",
+        "openai-whisper-multilingual-family",
+        "qwen3-asr-1.7b"
+      ],
+      "evidence": [
+        "https://huggingface.co/Qwen/Qwen3-ASR-0.6B"
+      ],
+      "limitations": [
+        "Model lists Chinese; script, regional variety and locale quality must be tested separately."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "en",
+      "display_name": "English",
+      "endonym": "English",
+      "entry_kind": "language",
+      "script": "Latn",
+      "direction": "ltr",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-tiny-en",
+        "qwen3-asr-0.6b",
+        "openai-whisper-multilingual-family",
+        "qwen3-asr-1.7b"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper",
+        "https://huggingface.co/Qwen/Qwen3-ASR-0.6B"
+      ],
+      "limitations": [
+        "English-only Whisper tiny.en is an utterance-level baseline. Qwen lists English but this does not verify every accent or locale."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "yue",
+      "display_name": "Cantonese",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": "Hant",
+      "direction": "ltr",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "qwen3-asr-0.6b",
+        "openai-whisper-multilingual-family",
+        "qwen3-asr-1.7b"
+      ],
+      "evidence": [
+        "https://huggingface.co/Qwen/Qwen3-ASR-0.6B"
+      ],
+      "limitations": [
+        "Hong Kong and Guangdong accent variants are listed separately by the model; evaluate Traditional Chinese output, regional vocabulary and script preferences."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "ar",
+      "display_name": "Arabic",
+      "endonym": "العربية",
+      "entry_kind": "macrolanguage",
+      "script": "Arab",
+      "direction": "rtl",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "qwen3-asr-0.6b",
+        "openai-whisper-multilingual-family",
+        "qwen3-asr-1.7b"
+      ],
+      "evidence": [
+        "https://huggingface.co/Qwen/Qwen3-ASR-0.6B"
+      ],
+      "limitations": [
+        "Regional Arabic varieties, dialects and orthographic conventions require separate locale evaluation."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "de",
+      "display_name": "German",
+      "endonym": "Deutsch",
+      "entry_kind": "language",
+      "script": "Latn",
+      "direction": "ltr",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "qwen3-asr-0.6b",
+        "openai-whisper-multilingual-family",
+        "qwen3-asr-1.7b"
+      ],
+      "evidence": [
+        "https://huggingface.co/Qwen/Qwen3-ASR-0.6B"
+      ],
+      "limitations": [
+        "Regional variants and compound-word accuracy need testing."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "fr",
+      "display_name": "French",
+      "endonym": "Français",
+      "entry_kind": "language",
+      "script": "Latn",
+      "direction": "ltr",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "qwen3-asr-0.6b",
+        "openai-whisper-multilingual-family",
+        "qwen3-asr-1.7b"
+      ],
+      "evidence": [
+        "https://huggingface.co/Qwen/Qwen3-ASR-0.6B"
+      ],
+      "limitations": [
+        "France, Canadian and other regional varieties need separate evaluation."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "es",
+      "display_name": "Spanish",
+      "endonym": "Español",
+      "entry_kind": "language",
+      "script": "Latn",
+      "direction": "ltr",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "qwen3-asr-0.6b",
+        "openai-whisper-multilingual-family",
+        "qwen3-asr-1.7b"
+      ],
+      "evidence": [
+        "https://huggingface.co/Qwen/Qwen3-ASR-0.6B"
+      ],
+      "limitations": [
+        "Regional varieties across the Americas and Europe need separate evaluation."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "pt",
+      "display_name": "Portuguese",
+      "endonym": "Português",
+      "entry_kind": "language",
+      "script": "Latn",
+      "direction": "ltr",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "qwen3-asr-0.6b",
+        "openai-whisper-multilingual-family",
+        "qwen3-asr-1.7b"
+      ],
+      "evidence": [
+        "https://huggingface.co/Qwen/Qwen3-ASR-0.6B"
+      ],
+      "limitations": [
+        "Brazilian and European Portuguese must be tested separately."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "id",
+      "display_name": "Indonesian",
+      "endonym": "Bahasa Indonesia",
+      "entry_kind": "language",
+      "script": "Latn",
+      "direction": "ltr",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "qwen3-asr-0.6b",
+        "openai-whisper-multilingual-family",
+        "qwen3-asr-1.7b"
+      ],
+      "evidence": [
+        "https://huggingface.co/Qwen/Qwen3-ASR-0.6B"
+      ],
+      "limitations": [
+        "Regional speech and code-switching need testing."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "it",
+      "display_name": "Italian",
+      "endonym": "Italiano",
+      "entry_kind": "language",
+      "script": "Latn",
+      "direction": "ltr",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "qwen3-asr-0.6b",
+        "openai-whisper-multilingual-family",
+        "qwen3-asr-1.7b"
+      ],
+      "evidence": [
+        "https://huggingface.co/Qwen/Qwen3-ASR-0.6B"
+      ],
+      "limitations": [
+        "Regional accents and vocabulary need testing."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "ko",
+      "display_name": "Korean",
+      "endonym": "한국어",
+      "entry_kind": "language",
+      "script": "Kore",
+      "direction": "ltr",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "qwen3-asr-0.6b",
+        "openai-whisper-multilingual-family",
+        "qwen3-asr-1.7b"
+      ],
+      "evidence": [
+        "https://huggingface.co/Qwen/Qwen3-ASR-0.6B"
+      ],
+      "limitations": [
+        "Honorifics, spacing and regional speech need testing."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "ru",
+      "display_name": "Russian",
+      "endonym": "Русский",
+      "entry_kind": "language",
+      "script": "Cyrl",
+      "direction": "ltr",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "qwen3-asr-0.6b",
+        "openai-whisper-multilingual-family",
+        "qwen3-asr-1.7b"
+      ],
+      "evidence": [
+        "https://huggingface.co/Qwen/Qwen3-ASR-0.6B"
+      ],
+      "limitations": [
+        "Regional speech and punctuation require evaluation."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "th",
+      "display_name": "Thai",
+      "endonym": "ไทย",
+      "entry_kind": "language",
+      "script": "Thai",
+      "direction": "ltr",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "qwen3-asr-0.6b",
+        "openai-whisper-multilingual-family",
+        "qwen3-asr-1.7b"
+      ],
+      "evidence": [
+        "https://huggingface.co/Qwen/Qwen3-ASR-0.6B"
+      ],
+      "limitations": [
+        "Word segmentation, spacing and tone-sensitive vocabulary require human review."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "vi",
+      "display_name": "Vietnamese",
+      "endonym": "Tiếng Việt",
+      "entry_kind": "language",
+      "script": "Latn",
+      "direction": "ltr",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "qwen3-asr-0.6b",
+        "openai-whisper-multilingual-family",
+        "qwen3-asr-1.7b"
+      ],
+      "evidence": [
+        "https://huggingface.co/Qwen/Qwen3-ASR-0.6B"
+      ],
+      "limitations": [
+        "Tone marks and regional vocabulary must be preserved and tested."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "ja",
+      "display_name": "Japanese",
+      "endonym": "日本語",
+      "entry_kind": "language",
+      "script": "Jpan",
+      "direction": "ltr",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "qwen3-asr-0.6b",
+        "openai-whisper-multilingual-family",
+        "qwen3-asr-1.7b"
+      ],
+      "evidence": [
+        "https://huggingface.co/Qwen/Qwen3-ASR-0.6B"
+      ],
+      "limitations": [
+        "Kanji selection, kana, punctuation and regional speech need testing."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "tr",
+      "display_name": "Turkish",
+      "endonym": "Türkçe",
+      "entry_kind": "language",
+      "script": "Latn",
+      "direction": "ltr",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "qwen3-asr-0.6b",
+        "openai-whisper-multilingual-family",
+        "qwen3-asr-1.7b"
+      ],
+      "evidence": [
+        "https://huggingface.co/Qwen/Qwen3-ASR-0.6B"
+      ],
+      "limitations": [
+        "Turkish-specific characters and agglutinative morphology need testing."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "hi",
+      "display_name": "Hindi",
+      "endonym": "हिन्दी",
+      "entry_kind": "language",
+      "script": "Deva",
+      "direction": "ltr",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "qwen3-asr-0.6b",
+        "openai-whisper-multilingual-family",
+        "qwen3-asr-1.7b"
+      ],
+      "evidence": [
+        "https://huggingface.co/Qwen/Qwen3-ASR-0.6B"
+      ],
+      "limitations": [
+        "Dialect, script, loanwords and code-switching require testing."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "ms",
+      "display_name": "Malay",
+      "endonym": "Bahasa Melayu",
+      "entry_kind": "macrolanguage",
+      "script": "Latn",
+      "direction": "ltr",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "qwen3-asr-0.6b",
+        "openai-whisper-multilingual-family",
+        "qwen3-asr-1.7b"
+      ],
+      "evidence": [
+        "https://huggingface.co/Qwen/Qwen3-ASR-0.6B"
+      ],
+      "limitations": [
+        "National and regional varieties need testing."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "nl",
+      "display_name": "Dutch",
+      "endonym": "Nederlands",
+      "entry_kind": "language",
+      "script": "Latn",
+      "direction": "ltr",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "qwen3-asr-0.6b",
+        "openai-whisper-multilingual-family",
+        "qwen3-asr-1.7b"
+      ],
+      "evidence": [
+        "https://huggingface.co/Qwen/Qwen3-ASR-0.6B"
+      ],
+      "limitations": [
+        "Belgian Dutch and Netherlands Dutch require separate evaluation."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "sv",
+      "display_name": "Swedish",
+      "endonym": "Svenska",
+      "entry_kind": "language",
+      "script": "Latn",
+      "direction": "ltr",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "qwen3-asr-0.6b",
+        "openai-whisper-multilingual-family",
+        "qwen3-asr-1.7b"
+      ],
+      "evidence": [
+        "https://huggingface.co/Qwen/Qwen3-ASR-0.6B"
+      ],
+      "limitations": [
+        "Regional accents and minority-language interaction need testing."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "da",
+      "display_name": "Danish",
+      "endonym": "Dansk",
+      "entry_kind": "language",
+      "script": "Latn",
+      "direction": "ltr",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "qwen3-asr-0.6b",
+        "openai-whisper-multilingual-family",
+        "qwen3-asr-1.7b"
+      ],
+      "evidence": [
+        "https://huggingface.co/Qwen/Qwen3-ASR-0.6B"
+      ],
+      "limitations": [
+        "Regional pronunciation and reduced speech need testing."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "fi",
+      "display_name": "Finnish",
+      "endonym": "Suomi",
+      "entry_kind": "language",
+      "script": "Latn",
+      "direction": "ltr",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "qwen3-asr-0.6b",
+        "openai-whisper-multilingual-family",
+        "qwen3-asr-1.7b"
+      ],
+      "evidence": [
+        "https://huggingface.co/Qwen/Qwen3-ASR-0.6B"
+      ],
+      "limitations": [
+        "Inflection, long words and regional speech need testing."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "pl",
+      "display_name": "Polish",
+      "endonym": "Polski",
+      "entry_kind": "language",
+      "script": "Latn",
+      "direction": "ltr",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "qwen3-asr-0.6b",
+        "openai-whisper-multilingual-family",
+        "qwen3-asr-1.7b"
+      ],
+      "evidence": [
+        "https://huggingface.co/Qwen/Qwen3-ASR-0.6B"
+      ],
+      "limitations": [
+        "Diacritics and regional speech need testing."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "cs",
+      "display_name": "Czech",
+      "endonym": "Čeština",
+      "entry_kind": "language",
+      "script": "Latn",
+      "direction": "ltr",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "qwen3-asr-0.6b",
+        "openai-whisper-multilingual-family",
+        "qwen3-asr-1.7b"
+      ],
+      "evidence": [
+        "https://huggingface.co/Qwen/Qwen3-ASR-0.6B"
+      ],
+      "limitations": [
+        "Diacritics, inflection and regional speech need testing."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "fil",
+      "display_name": "Filipino",
+      "endonym": "Filipino",
+      "entry_kind": "language",
+      "script": "Latn",
+      "direction": "ltr",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "qwen3-asr-0.6b",
+        "openai-whisper-multilingual-family",
+        "qwen3-asr-1.7b"
+      ],
+      "evidence": [
+        "https://huggingface.co/Qwen/Qwen3-ASR-0.6B"
+      ],
+      "limitations": [
+        "Tagalog/Filipino, regional languages and code-switching require careful evaluation."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "fa",
+      "display_name": "Persian",
+      "endonym": "فارسی",
+      "entry_kind": "macrolanguage",
+      "script": "Arab",
+      "direction": "rtl",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "qwen3-asr-0.6b",
+        "openai-whisper-multilingual-family",
+        "qwen3-asr-1.7b"
+      ],
+      "evidence": [
+        "https://huggingface.co/Qwen/Qwen3-ASR-0.6B"
+      ],
+      "limitations": [
+        "Iranian, Dari and Tajik varieties and script choices require separate evaluation."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "el",
+      "display_name": "Greek",
+      "endonym": "Ελληνικά",
+      "entry_kind": "language",
+      "script": "Grek",
+      "direction": "ltr",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "qwen3-asr-0.6b",
+        "openai-whisper-multilingual-family",
+        "qwen3-asr-1.7b"
+      ],
+      "evidence": [
+        "https://huggingface.co/Qwen/Qwen3-ASR-0.6B"
+      ],
+      "limitations": [
+        "Regional varieties and tonos preservation need testing."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "hu",
+      "display_name": "Hungarian",
+      "endonym": "Magyar",
+      "entry_kind": "language",
+      "script": "Latn",
+      "direction": "ltr",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "qwen3-asr-0.6b",
+        "openai-whisper-multilingual-family",
+        "qwen3-asr-1.7b"
+      ],
+      "evidence": [
+        "https://huggingface.co/Qwen/Qwen3-ASR-0.6B"
+      ],
+      "limitations": [
+        "Accents, long compounds and inflection need testing."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "mk",
+      "display_name": "Macedonian",
+      "endonym": "Македонски",
+      "entry_kind": "language",
+      "script": "Cyrl",
+      "direction": "ltr",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "qwen3-asr-0.6b",
+        "openai-whisper-multilingual-family",
+        "qwen3-asr-1.7b"
+      ],
+      "evidence": [
+        "https://huggingface.co/Qwen/Qwen3-ASR-0.6B"
+      ],
+      "limitations": [
+        "Regional speech and Cyrillic orthography need testing."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "ro",
+      "display_name": "Romanian",
+      "endonym": "Română",
+      "entry_kind": "language",
+      "script": "Latn",
+      "direction": "ltr",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "qwen3-asr-0.6b",
+        "openai-whisper-multilingual-family",
+        "qwen3-asr-1.7b"
+      ],
+      "evidence": [
+        "https://huggingface.co/Qwen/Qwen3-ASR-0.6B"
+      ],
+      "limitations": [
+        "Romanian diacritics and regional speech need testing."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "ca",
+      "display_name": "Catalan",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token ca (catalan); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "he",
+      "display_name": "Hebrew",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token he (hebrew); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "uk",
+      "display_name": "Ukrainian",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token uk (ukrainian); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "ta",
+      "display_name": "Tamil",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token ta (tamil); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "no",
+      "display_name": "Norwegian",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token no (norwegian); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "ur",
+      "display_name": "Urdu",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token ur (urdu); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "hr",
+      "display_name": "Croatian",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token hr (croatian); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "bg",
+      "display_name": "Bulgarian",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token bg (bulgarian); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "lt",
+      "display_name": "Lithuanian",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token lt (lithuanian); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "la",
+      "display_name": "Latin",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token la (latin); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "mi",
+      "display_name": "Māori",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token mi (maori); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "ml",
+      "display_name": "Malayalam",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token ml (malayalam); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "cy",
+      "display_name": "Welsh",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token cy (welsh); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "sk",
+      "display_name": "Slovak",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token sk (slovak); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "te",
+      "display_name": "Telugu",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token te (telugu); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "lv",
+      "display_name": "Latvian",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token lv (latvian); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "bn",
+      "display_name": "Bangla",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token bn (bengali); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "sr",
+      "display_name": "Serbian",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token sr (serbian); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "az",
+      "display_name": "Azerbaijani",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token az (azerbaijani); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "sl",
+      "display_name": "Slovenian",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token sl (slovenian); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "kn",
+      "display_name": "Kannada",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token kn (kannada); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "et",
+      "display_name": "Estonian",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token et (estonian); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "br",
+      "display_name": "Breton",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token br (breton); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "eu",
+      "display_name": "Basque",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token eu (basque); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "is",
+      "display_name": "Icelandic",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token is (icelandic); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "hy",
+      "display_name": "Armenian",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token hy (armenian); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "ne",
+      "display_name": "Nepali",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token ne (nepali); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "mn",
+      "display_name": "Mongolian",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token mn (mongolian); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "bs",
+      "display_name": "Bosnian",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token bs (bosnian); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "kk",
+      "display_name": "Kazakh",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token kk (kazakh); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "sq",
+      "display_name": "Albanian",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token sq (albanian); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "sw",
+      "display_name": "Swahili",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token sw (swahili); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "gl",
+      "display_name": "Galician",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token gl (galician); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "mr",
+      "display_name": "Marathi",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token mr (marathi); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "pa",
+      "display_name": "Punjabi",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token pa (punjabi); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "si",
+      "display_name": "Sinhala",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token si (sinhala); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "km",
+      "display_name": "Khmer",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token km (khmer); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "sn",
+      "display_name": "Shona",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token sn (shona); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "yo",
+      "display_name": "Yoruba",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token yo (yoruba); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "so",
+      "display_name": "Somali",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token so (somali); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "af",
+      "display_name": "Afrikaans",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token af (afrikaans); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "oc",
+      "display_name": "Occitan",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token oc (occitan); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "ka",
+      "display_name": "Georgian",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token ka (georgian); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "be",
+      "display_name": "Belarusian",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token be (belarusian); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "tg",
+      "display_name": "Tajik",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token tg (tajik); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "sd",
+      "display_name": "Sindhi",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token sd (sindhi); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "gu",
+      "display_name": "Gujarati",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token gu (gujarati); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "am",
+      "display_name": "Amharic",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token am (amharic); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "yi",
+      "display_name": "Yiddish",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token yi (yiddish); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "lo",
+      "display_name": "Lao",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token lo (lao); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "uz",
+      "display_name": "Uzbek",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token uz (uzbek); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "fo",
+      "display_name": "Faroese",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token fo (faroese); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "ht",
+      "display_name": "Haitian Creole",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token ht (haitian creole); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "ps",
+      "display_name": "Pashto",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token ps (pashto); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "tk",
+      "display_name": "Turkmen",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token tk (turkmen); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "nn",
+      "display_name": "Norwegian Nynorsk",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token nn (nynorsk); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "mt",
+      "display_name": "Maltese",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token mt (maltese); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "sa",
+      "display_name": "Sanskrit",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token sa (sanskrit); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "lb",
+      "display_name": "Luxembourgish",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token lb (luxembourgish); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "my",
+      "display_name": "Burmese",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token my (myanmar); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "bo",
+      "display_name": "Tibetan",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token bo (tibetan); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "mg",
+      "display_name": "Malagasy",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token mg (malagasy); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "as",
+      "display_name": "Assamese",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token as (assamese); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "tt",
+      "display_name": "Tatar",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token tt (tatar); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "haw",
+      "display_name": "Hawaiian",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token haw (hawaiian); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "ln",
+      "display_name": "Lingala",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token ln (lingala); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "ha",
+      "display_name": "Hausa",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token ha (hausa); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "ba",
+      "display_name": "Bashkir",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token ba (bashkir); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "jv",
+      "display_name": "Javanese",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token jw (javanese); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "su",
+      "display_name": "Sundanese",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://github.com/openai/whisper/blob/main/README.md"
+      ],
+      "limitations": [
+        "The upstream Whisper tokenizer uses the language token su (sundanese); this is a model language-code claim, not a measured dictation-quality result.",
+        "Evaluate accuracy, orthography, scripts, regional varieties, and speaker diversity with lawful evaluation material and native/fluent reviewers before claiming verified support."
+      ],
+      "last_verified": null
+    }
   ],
   "model_profiles": [
     {
@@ -53,61 +2125,251 @@
       "distribution_decision": "prototype-baseline",
       "parameter_count": null,
       "largest_single_file_bytes": null,
-      "asr_modes": ["utterance"],
+      "asr_modes": [
+        "utterance"
+      ],
       "claimed_language_count": 1,
       "claimed_locale_count": null,
       "claimed_variant_count": null,
-      "language_tags": ["en"],
+      "language_tags": [
+        "en"
+      ],
       "variant_names": [],
       "readiness_counts": {},
       "language_identification": false,
       "platform_verification": "not-assessed",
-      "evidence_urls": ["https://github.com/openai/whisper/blob/main/whisper/__init__.py", "https://github.com/openai/whisper/blob/main/model-card.md"],
-      "limitations": ["English-only checkpoint. Prototype baseline only; it must never be the only Brightdesk speech model.", "The official source checkpoint SHA-256 is recorded in docs/MODEL-AND-DEPENDENCY-PROVENANCE.md.", "Whisper inference is utterance-based rather than native low-latency streaming."]
+      "evidence_urls": [
+        "https://github.com/openai/whisper/blob/main/whisper/__init__.py",
+        "https://github.com/openai/whisper/blob/main/model-card.md"
+      ],
+      "limitations": [
+        "English-only checkpoint. Prototype baseline only; it must never be the only Brightdesk speech model.",
+        "The official source checkpoint SHA-256 is recorded in docs/MODEL-AND-DEPENDENCY-PROVENANCE.md.",
+        "Whisper inference is utterance-based rather than native low-latency streaming."
+      ]
     },
     {
       "model_id": "openai-whisper-multilingual-family",
       "provider": "OpenAI",
-      "model_name": "Whisper multilingual checkpoints",
+      "model_name": "Whisper multilingual checkpoints (100 tokenizer language codes)",
       "source_url": "https://github.com/openai/whisper",
       "licence": "MIT",
       "licence_evidence": "upstream-declared",
       "distribution_decision": "research-candidate",
       "parameter_count": null,
       "largest_single_file_bytes": null,
-      "asr_modes": ["utterance"],
+      "asr_modes": [
+        "utterance"
+      ],
       "claimed_language_count": 98,
       "claimed_locale_count": null,
       "claimed_variant_count": null,
-      "language_tags": [],
+      "language_tags": [
+        "en",
+        "zh",
+        "de",
+        "es",
+        "ru",
+        "ko",
+        "fr",
+        "ja",
+        "pt",
+        "tr",
+        "pl",
+        "ca",
+        "nl",
+        "ar",
+        "sv",
+        "it",
+        "id",
+        "hi",
+        "fi",
+        "vi",
+        "he",
+        "uk",
+        "el",
+        "ms",
+        "cs",
+        "ro",
+        "da",
+        "hu",
+        "ta",
+        "no",
+        "th",
+        "ur",
+        "hr",
+        "bg",
+        "lt",
+        "la",
+        "mi",
+        "ml",
+        "cy",
+        "sk",
+        "te",
+        "fa",
+        "lv",
+        "bn",
+        "sr",
+        "az",
+        "sl",
+        "kn",
+        "et",
+        "mk",
+        "br",
+        "eu",
+        "is",
+        "hy",
+        "ne",
+        "mn",
+        "bs",
+        "kk",
+        "sq",
+        "sw",
+        "gl",
+        "mr",
+        "pa",
+        "si",
+        "km",
+        "sn",
+        "yo",
+        "so",
+        "af",
+        "oc",
+        "ka",
+        "be",
+        "tg",
+        "sd",
+        "gu",
+        "am",
+        "yi",
+        "lo",
+        "uz",
+        "fo",
+        "ht",
+        "ps",
+        "tk",
+        "nn",
+        "mt",
+        "sa",
+        "lb",
+        "my",
+        "bo",
+        "fil",
+        "mg",
+        "as",
+        "tt",
+        "haw",
+        "ln",
+        "ha",
+        "ba",
+        "jv",
+        "su",
+        "yue"
+      ],
       "variant_names": [],
       "readiness_counts": {},
       "language_identification": true,
       "platform_verification": "not-assessed",
-      "evidence_urls": ["https://github.com/openai/whisper/blob/main/model-card.md", "https://github.com/openai/whisper"],
-      "limitations": ["The model card reports 98 languages; quality varies by language and training-data quantity.", "Record each selected checkpoint separately with immutable source and file hashes.", "Do not infer dialect or locale support from the overall language count."]
+      "evidence_urls": [
+        "https://github.com/openai/whisper/blob/main/model-card.md",
+        "https://github.com/openai/whisper/blob/main/README.md",
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py"
+      ],
+      "limitations": [
+        "The upstream model card describes training data covering 98 languages; the current upstream tokenizer exposes 100 language codes. The registry records both figures separately and does not treat token count as a measured language-quality result.",
+        "Upstream Whisper language tokens include legacy aliases tl and jw; these are recorded using canonical BCP 47 tags fil and jv respectively.",
+        "Recognition quality varies by language and training-data quantity. Low-resource languages, accents, dialects, and locale variants need separate native-speaker evaluation.",
+        "Record each selected checkpoint separately with immutable source and file hashes. Do not infer dialect or locale support from a tokenizer code alone.",
+        "Whisper decoding is utterance-based rather than native low-latency streaming."
+      ],
+      "language_token_count": 100
     },
     {
       "model_id": "qwen3-asr-0.6b",
       "provider": "Qwen",
-      "model_name": "Qwen3-ASR-0.6B",
-      "source_url": "https://huggingface.co/Qwen/Qwen3-ASR-0.6B",
+      "model_name": "Qwen3-ASR-0.6B (Hugging Face Transformers checkpoint)",
+      "source_url": "https://huggingface.co/Qwen/Qwen3-ASR-0.6B-hf",
       "licence": "Apache-2.0",
       "licence_evidence": "upstream-declared",
       "distribution_decision": "research-candidate",
       "parameter_count": 600000000,
       "largest_single_file_bytes": 1880000000,
-      "asr_modes": ["streaming", "offline"],
+      "asr_modes": [
+        "streaming",
+        "offline"
+      ],
       "claimed_language_count": 30,
       "claimed_locale_count": null,
       "claimed_variant_count": 22,
-      "language_tags": ["zh","en","yue","ar","de","fr","es","pt","id","it","ko","ru","th","vi","ja","tr","hi","ms","nl","sv","da","fi","pl","cs","fil","fa","el","hu","mk","ro"],
-      "variant_names": ["Anhui","Dongbei","Fujian","Gansu","Guizhou","Hebei","Henan","Hubei","Hunan","Jiangxi","Ningxia","Shandong","Shaanxi","Shanxi","Sichuan","Tianjin","Yunnan","Zhejiang","Cantonese (Hong Kong accent)","Cantonese (Guangdong accent)","Wu language","Minnan language"],
+      "language_tags": [
+        "zh",
+        "en",
+        "yue",
+        "ar",
+        "de",
+        "fr",
+        "es",
+        "pt",
+        "id",
+        "it",
+        "ko",
+        "ru",
+        "th",
+        "vi",
+        "ja",
+        "tr",
+        "hi",
+        "ms",
+        "nl",
+        "sv",
+        "da",
+        "fi",
+        "pl",
+        "cs",
+        "fil",
+        "fa",
+        "el",
+        "hu",
+        "mk",
+        "ro"
+      ],
+      "variant_names": [
+        "Anhui",
+        "Dongbei",
+        "Fujian",
+        "Gansu",
+        "Guizhou",
+        "Hebei",
+        "Henan",
+        "Hubei",
+        "Hunan",
+        "Jiangxi",
+        "Ningxia",
+        "Shandong",
+        "Shaanxi",
+        "Shanxi",
+        "Sichuan",
+        "Tianjin",
+        "Yunnan",
+        "Zhejiang",
+        "Cantonese (Hong Kong accent)",
+        "Cantonese (Guangdong accent)",
+        "Wu language",
+        "Minnan language"
+      ],
       "readiness_counts": {},
       "language_identification": true,
       "platform_verification": "not-assessed",
-      "evidence_urls": ["https://github.com/QwenLM/Qwen3-ASR", "https://huggingface.co/Qwen/Qwen3-ASR-0.6B"],
-      "limitations": ["Upstream reports 30 languages plus 22 Chinese dialect/variety labels; this is 52 language/variety claims, not 52 independently verified locales.", "The model.safetensors file is approximately 1.88 GB. Measure RAM/CPU/GPU behavior on Brightdesk target machines.", "The upstream model card documents Python/PyTorch setup; a suitable local Brightdesk runtime and offline packaging path still need engineering work.", "Claims do not establish quality for every accent, locale, or code-switching pattern."]
+      "evidence_urls": [
+        "https://github.com/QwenLM/Qwen3-ASR",
+        "https://huggingface.co/Qwen/Qwen3-ASR-0.6B-hf"
+      ],
+      "limitations": [
+        "Upstream reports 30 languages plus 22 Chinese dialect/variety labels; this is 52 language/variety claims, not 52 independently verified locales.",
+        "The model.safetensors file is approximately 1.88 GB. Measure RAM/CPU/GPU behavior on Brightdesk target machines.",
+        "The upstream model card documents Python/PyTorch setup; a suitable local Brightdesk runtime and offline packaging path still need engineering work.",
+        "Claims do not establish quality for every accent, locale, or code-switching pattern."
+      ]
     },
     {
       "model_id": "meta-mms-1b-all",
@@ -119,7 +2381,9 @@
       "distribution_decision": "blocked-pending-rights-review",
       "parameter_count": 1000000000,
       "largest_single_file_bytes": null,
-      "asr_modes": ["utterance"],
+      "asr_modes": [
+        "utterance"
+      ],
       "claimed_language_count": 1107,
       "claimed_locale_count": null,
       "claimed_variant_count": null,
@@ -128,8 +2392,15 @@
       "readiness_counts": {},
       "language_identification": false,
       "platform_verification": "not-assessed",
-      "evidence_urls": ["https://huggingface.co/facebook/mms-1b-all", "https://ai.meta.com/blog/multilingual-model-speech-recognition/"],
-      "limitations": ["The model card says it can transcribe 1,107 languages and is fine-tuned on 1,162 languages using adapters.", "CC-BY-NC-4.0 is a non-commercial licence. Do not bundle, redistribute, or select this model for Brightdesk until legal review confirms that the intended Brightdesk use and distribution are permitted.", "One billion parameters creates substantial memory and compute needs; low-resource hardware suitability is unverified."]
+      "evidence_urls": [
+        "https://huggingface.co/facebook/mms-1b-all",
+        "https://ai.meta.com/blog/multilingual-model-speech-recognition/"
+      ],
+      "limitations": [
+        "The model card says it can transcribe 1,107 languages and is fine-tuned on 1,162 languages using adapters.",
+        "CC-BY-NC-4.0 is a non-commercial licence. Do not bundle, redistribute, or select this model for Brightdesk until legal review confirms that the intended Brightdesk use and distribution are permitted.",
+        "One billion parameters creates substantial memory and compute needs; low-resource hardware suitability is unverified."
+      ]
     },
     {
       "model_id": "nvidia-nemotron-3-5-asr-streaming-0-6b",
@@ -141,17 +2412,117 @@
       "distribution_decision": "blocked-pending-rights-review",
       "parameter_count": 600000000,
       "largest_single_file_bytes": null,
-      "asr_modes": ["streaming"],
+      "asr_modes": [
+        "streaming"
+      ],
       "claimed_language_count": null,
       "claimed_locale_count": 40,
       "claimed_variant_count": null,
       "language_tags": [],
       "variant_names": [],
-      "readiness_counts": {"transcription-ready":19,"broad-coverage-higher-error":13,"adaptation-required":8},
+      "readiness_counts": {
+        "transcription-ready": 19,
+        "broad-coverage-higher-error": 13,
+        "adaptation-required": 8
+      },
       "language_identification": true,
       "platform_verification": "not-assessed",
-      "evidence_urls": ["https://k2-fsa.github.io/sherpa/onnx/nemo/nemotron-streaming.html"],
-      "limitations": ["The catalogue distinguishes 19 transcription-ready locales, 13 broad-coverage locales with higher error rates, and 8 adaptation-required locales.", "Model-weight, training-data, and redistribution rights have not been established in this review.", "Do not report all 40 locales as equally ready or supported."]
+      "evidence_urls": [
+        "https://k2-fsa.github.io/sherpa/onnx/nemo/nemotron-streaming.html"
+      ],
+      "limitations": [
+        "The catalogue distinguishes 19 transcription-ready locales, 13 broad-coverage locales with higher error rates, and 8 adaptation-required locales.",
+        "Model-weight, training-data, and redistribution rights have not been established in this review.",
+        "Do not report all 40 locales as equally ready or supported."
+      ]
+    },
+    {
+      "model_id": "qwen3-asr-1.7b",
+      "provider": "Qwen",
+      "model_name": "Qwen3-ASR-1.7B (Hugging Face Transformers checkpoint)",
+      "source_url": "https://huggingface.co/Qwen/Qwen3-ASR-1.7B-hf",
+      "licence": "Apache-2.0",
+      "licence_evidence": "upstream-declared",
+      "distribution_decision": "research-candidate",
+      "parameter_count": 1700000000,
+      "largest_single_file_bytes": null,
+      "asr_modes": [
+        "streaming",
+        "offline"
+      ],
+      "claimed_language_count": 30,
+      "claimed_locale_count": null,
+      "claimed_variant_count": 22,
+      "language_tags": [
+        "zh",
+        "en",
+        "yue",
+        "ar",
+        "de",
+        "fr",
+        "es",
+        "pt",
+        "id",
+        "it",
+        "ko",
+        "ru",
+        "th",
+        "vi",
+        "ja",
+        "tr",
+        "hi",
+        "ms",
+        "nl",
+        "sv",
+        "da",
+        "fi",
+        "pl",
+        "cs",
+        "fil",
+        "fa",
+        "el",
+        "hu",
+        "mk",
+        "ro"
+      ],
+      "variant_names": [
+        "Anhui",
+        "Dongbei",
+        "Fujian",
+        "Gansu",
+        "Guizhou",
+        "Hebei",
+        "Henan",
+        "Hubei",
+        "Hunan",
+        "Jiangxi",
+        "Ningxia",
+        "Shandong",
+        "Shaanxi",
+        "Shanxi",
+        "Sichuan",
+        "Tianjin",
+        "Yunnan",
+        "Zhejiang",
+        "Cantonese (Hong Kong accent)",
+        "Cantonese (Guangdong accent)",
+        "Wu language",
+        "Minnan language"
+      ],
+      "readiness_counts": {},
+      "language_identification": true,
+      "platform_verification": "not-assessed",
+      "evidence_urls": [
+        "https://github.com/QwenLM/Qwen3-ASR",
+        "https://huggingface.co/Qwen/Qwen3-ASR-1.7B-hf"
+      ],
+      "limitations": [
+        "Upstream reports 30 languages plus 22 Chinese dialect/variety labels; this is 52 language/variety claims, not 52 independently verified locales.",
+        "The 1.7B parameter profile is larger than the 0.6B option. Brightdesk target-device RAM, CPU/GPU, latency, thermal, and battery measurements have not been run.",
+        "The upstream Transformers path uses Python/PyTorch dependencies. A pinned, local, offline-capable Brightdesk runtime and packaging strategy still require engineering review.",
+        "Upstream model loading may automatically download weights. Brightdesk must not use that behavior at ordinary runtime; any model delivery must use the Brightdesk-controlled, integrity-checked language-resource process.",
+        "Claims do not establish quality for every accent, locale, or code-switching pattern."
+      ]
     }
   ]
 }
