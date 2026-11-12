@@ -44,6 +44,7 @@ This roadmap records the owner-approved direction: Brightdesk-Voice will become 
 - [ ] Evaluate multilingual Whisper checkpoints alongside the English-only baseline.
 - [ ] Add user language selection, optional confidence-aware language detection, and a way to lock/correct the language.
 - [ ] Expand the machine-readable language/model registry from its starter seed into a reviewed inventory of living spoken languages, dialects, regional variants, scripts, and platform/mode support, using BCP 47/IANA and Unicode CLDR.
+- [ ] Keep the JSON Schema validator and regression tests passing in Node.js 24.22.2 CI.
 - [ ] Keep source-data licensing visible: do not redistribute raw SIL ISO 639-3 code tables; use standards-compliant identifiers and licensed locale data.
 - [ ] Preserve native scripts, right-to-left text, diacritics, combining marks, and locale-specific text formatting.
 - [ ] Evaluate code-switching without silent translation or transliteration.
