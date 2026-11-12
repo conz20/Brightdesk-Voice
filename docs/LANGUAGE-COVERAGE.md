@@ -42,7 +42,7 @@ The snapshot is derived from Glottolog 5.4, released 10 November 2026, under **C
 
 Sources: [Glottolog 5.4 data](https://github.com/glottolog/glottolog-cldf/tree/v5.4/cldf), [release](https://github.com/glottolog/glottolog-cldf/releases/tag/v5.4), and [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
-The snapshot records the exact Git blob SHA-1 identifiers for its two source CSV files. The developer-only refresh command is `npm run import:glottolog`; it requires the explicit `--refresh-glottolog-v5.4` flag and verifies both pinned source hashes. It is never run at customer install or runtime and does not download speech models, audio or transcripts.
+The snapshot records the exact Git blob SHA-1 identifiers for its two source CSV files. The developer-only refresh command is `npm run import:glottolog -- --refresh-glottolog-v5.4`; the explicit flag is required before any source data is downloaded, and both pinned source hashes are verified. It is never run at customer install or runtime and does not download speech models, audio or transcripts.
 
 This is a reference source, not proof that every community variety, preferred endonym or sign language has been comprehensively enumerated. Continue recording omissions and preferred names through reviewed evidence rather than silently expanding model support.
 
