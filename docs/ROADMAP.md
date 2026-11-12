@@ -1,48 +1,83 @@
 # Roadmap
 
-This roadmap is evidence-gated. Completing a document does not automatically approve the next phase.
+This roadmap records the owner-approved direction: Brightdesk-Voice will become the shared local dictation engine for the ten approved Brightdesk products. It is not an eleventh product. A checked box requires evidence; a written plan is not implementation.
 
 ## Phase 0 — Repository foundation
+
 - [x] Private repository exists.
-- [x] Scope and customer-product boundary recorded.
-- [x] Initial architecture, threat model, and provenance rules drafted.
-- [x] Foundation pull request reviewed and merged by the owner.
-- [ ] Confirm the live Brightdesk toolchain and repository policies.
+- [x] Scope, privacy boundaries, architecture, and provenance rules recorded.
+- [x] Initial engineering foundation merged into main.
+- [x] Owner authorised the dependencies, native components, documentation changes, and main-branch updates required for dictation.
+- [ ] Restore working GitHub-hosted runner allocation and complete a passing CI run.
 
-## Phase 1 — Audio I/O proof of concept
-- [ ] Select an audio backend only after version, licence, and platform review.
-- [ ] Enumerate input and output devices.
-- [ ] Capture and play a bounded test signal.
-- [ ] Support cancellation and idempotent shutdown.
-- [ ] Handle device removal, default-device changes, and reconnection.
-- [ ] Keep audio transient and out of logs and persistent storage.
-- [ ] Test buffer bounds, lifecycle, malformed configuration, and recovery.
-- [ ] Record separate Windows, macOS, and Linux evidence; label missing evidence unverified.
+## Phase 1 — Audio device I/O
 
-## Phase 2 — Provider-neutral processing contract
-- [ ] Define versioned input/output frame and timing contracts.
-- [ ] Define initialization, warm-up, cancellation, error, and shutdown.
-- [ ] Add a no-op provider so audio remains testable without a model.
-- [ ] Test malformed, late, missing, and oversized provider output.
-- [ ] Keep device adapters independent of model frameworks.
+- [ ] Add pinned CPAL 0.18.2 dependency and record its exact resolved dependency tree.
+- [ ] Build device enumeration and input-device selection.
+- [ ] Implement microphone capture for supported sample formats using bounded, preallocated buffers.
+- [ ] Add channel conversion and resampling where required.
+- [ ] Handle permissions, no-device, device-busy, stream errors, device removal, default-device changes, and reconnection.
+- [ ] Implement stop, cancel, and idempotent shutdown.
+- [ ] Test callback behavior, buffer bounds, overflow/underflow, contention, and lifecycle.
+- [ ] Record Windows, macOS, and Linux hardware evidence separately.
 
-## Phase 3 — Benchmark and candidate evaluation
-- [ ] Build a reproducible benchmark harness.
-- [ ] Measure end-to-end latency, real-time factor, CPU/RAM/GPU use, and dropouts.
-- [ ] Define quality evaluation and human-review conditions.
-- [ ] Publish hardware, OS, driver, format, buffer, and run conditions.
-- [ ] Review code, model, weights, and dataset rights independently.
-- [ ] Demonstrate offline installation and execution without third-party downloads.
+## Phase 2 — Local speech-to-text
 
-## Phase 4 — Security and misuse review
-- [ ] Complete privacy and threat-model review.
-- [ ] Approve consent and active-capture indication requirements.
-- [ ] Complete voice-rights and anti-impersonation review.
-- [ ] Review dependency tree, notices, vulnerabilities, and artifact integrity.
-- [ ] Set measurable acceptance thresholds before making performance claims.
+- [ ] Add pinned Sherpa-ONNX 2.0.1 Rust integration and record all Rust and native runtime dependencies.
+- [ ] Verify the native build archives for each supported OS/architecture, including their hashes and legal notices.
+- [ ] Define a versioned ASR interface independent of capture and product UI.
+- [ ] Select a streaming or chunked recognizer that meets latency and quality requirements.
+- [ ] Confirm model-weight and training-data rights independently from the engine-library licence.
+- [ ] Add a controlled model-resource layout with integrity checking and clear missing/corrupt-model errors.
+- [ ] Implement partial results, final results, endpointing, cancellation, and recognizer reset.
+- [ ] Verify recognition locally with representative speech samples without uploading them.
 
-## Phase 5 — Separate integration decision
-No customer-product integration is included in the current approval. Any proposal must identify the use case, product owner, UI/consent behavior, compatibility plan, support model, security review, release evidence, and rollback plan, then receive separate owner approval.
+## Phase 3 — Dictation quality and language resources
+
+- [ ] Add voice activity detection and endpointing that avoid truncating speech or inventing words from silence.
+- [ ] Measure recognition latency, real-time factor, CPU/RAM use, and audio dropouts.
+- [ ] Test Australian English and the required initial language set.
+- [ ] Add punctuation/capitalisation behavior and document its limits.
+- [ ] Connect approved Brightdesk language resources and dictionary assistance.
+- [ ] Test names, technical terms, numbers, punctuation, corrections, and mixed-language edge cases.
+- [ ] Keep raw audio and dictated content out of logs, telemetry, and persistent storage.
+
+## Phase 4 — Integration with the Brightdesk ecosystem
+
+The owner has authorised integration into the existing ten products. No separate product-creation decision is needed.
+
+- [ ] Define and document the shared product-facing API.
+- [ ] Add a product adapter for Pages.
+- [ ] Add a product adapter for Sheets.
+- [ ] Add a product adapter for Decks.
+- [ ] Add a product adapter for Notes.
+- [ ] Add a product adapter for Database.
+- [ ] Add a product adapter for Forms.
+- [ ] Add a product adapter for Lists.
+- [ ] Add a product adapter for Planner.
+- [ ] Add a product adapter for To Do.
+- [ ] Add a product adapter for Workspace.
+- [ ] Ensure each product owns its dictation controls, microphone-active indication, permissions messaging, and transcript insertion target.
+- [ ] Verify that Voice remains shared infrastructure and is not presented as product eleven.
+
+## Phase 5 — Packaging and release verification
+
+- [ ] Verify Windows, macOS, and Linux builds with the pinned Brightdesk toolchain.
+- [ ] Include required native libraries and approved model resources in the appropriate package/resource delivery path.
+- [ ] Generate complete third-party legal notices and model-resource notices.
+- [ ] Verify SHA-256 manifests and offline install/operation.
+- [ ] Test install, upgrade, repair, remove, and preservation of product documents/settings.
+- [ ] Verify microphone permission and privacy behavior in packaged builds.
+- [ ] Complete performance, security, dependency, and accessibility reviews.
+- [ ] Publish no support or release claims until evidence exists for the target platform.
+
+## Current blockers
+
+- GitHub Actions creates jobs but repeatedly fails before assigning a runner (runner ID 0, no name, zero steps, no logs). See [issue #3](https://github.com/conz20/Brightdesk-Voice/issues/3).
+- The 18 buffer tests on [draft PR #4](https://github.com/conz20/Brightdesk-Voice/pull/4) are written but have not been compiled or executed successfully.
+- This execution environment has no Rust compiler or Cargo and cannot reach the official Rust distribution host, so a local Rust verification could not be performed here.
+- No model has been approved for redistribution. Runtime-library permission does not resolve model-weight licensing.
 
 ## Release status
-There is no customer-ready release, installer, or promise of voice conversion in any Brightdesk product.
+
+Brightdesk-Voice is an active engineering component. Dictation is the approved product capability, but implementation, CI, model rights, packaging, and platform acceptance remain incomplete. Do not describe dictation as working or customer-ready until the relevant checks pass.
