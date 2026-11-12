@@ -90,3 +90,29 @@ test("accepts verified language coverage only with human, corpus, metric, and pl
 
   assert.deepEqual(validateCatalogue(input, schema), []);
 });
+
+
+test("accepts a tokenizer language-token count distinct from the model-card language count", () => {
+  const input = copyCatalogue();
+  const model = input.model_profiles.find((entry) =>
+    entry.model_id === "openai-whisper-multilingual-family"
+  );
+  model.claimed_language_count = 98;
+  model.language_token_count = 2;
+  model.language_tags = ["en", "fr"];
+
+  assert.deepEqual(validateCatalogue(input, schema), []);
+});
+
+test("rejects a tokenizer language-token count that disagrees with its explicit tag list", () => {
+  const input = copyCatalogue();
+  const model = input.model_profiles.find((entry) =>
+    entry.model_id === "openai-whisper-multilingual-family"
+  );
+  model.claimed_language_count = 98;
+  model.language_token_count = 3;
+  model.language_tags = ["en", "fr"];
+
+  const errors = validateCatalogue(input, schema);
+  assert.ok(errors.some((error) => error.includes("language_token_count")));
+});
