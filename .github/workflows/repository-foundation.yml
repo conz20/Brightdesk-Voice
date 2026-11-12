@@ -32,12 +32,12 @@ permissions:
 
 concurrency:
   group: voice-foundation-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   foundation:
     name: Documentation and Rust workspace checks
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 10
     steps:
       - name: Check out repository at a pinned action revision
@@ -75,6 +75,9 @@ jobs:
             crates/brightdesk-voice-audio/Cargo.toml
             crates/brightdesk-voice-audio/src/lib.rs
             crates/brightdesk-voice-audio/src/buffer.rs
+            crates/brightdesk-voice-core/Cargo.toml
+            crates/brightdesk-voice-core/src/lib.rs
+            docs/RECOGNITION-CONTRACT.md
             docs/AUDIO-BUFFER-CONTRACT.md
             docs/THREAT-MODEL.md
             docs/DEPENDENCY-AND-LICENCE-POLICY.md
@@ -83,6 +86,7 @@ jobs:
             docs/BENCHMARKING.md
             docs/LICENCE-DECISION.md
             docs/DECISIONS/0001-provider-neutral-audio-pipeline.md
+            docs/DECISIONS/0003-provider-neutral-local-recognition-contract.md
           )
           for file in "${required[@]}"; do
             test -s "$file"
