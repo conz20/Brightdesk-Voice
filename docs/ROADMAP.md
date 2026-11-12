@@ -12,7 +12,7 @@ This roadmap is evidence-gated. Completing a document does not automatically app
 
 ## Phase 1 — Audio I/O proof of concept
 - [ ] Review and verify the bounded in-memory sample-buffer prototype (currently on a feature branch; not merged or test-passed).
-- [ ] Complete CPAL 0.18.2 dependency, licence, notice, security, and compatibility review before adoption.
+- [ ] Complete CPAL 0.18.2 dependency, licence, notice, security, and compatibility review before adoption (see [static manifest audit](CPAL-0.18.2-CANDIDATE-AUDIT.md); full review remains open).
 - [ ] Add an approved audio backend with an exact locked dependency set.
 - [ ] Enumerate input and output devices.
 - [ ] Capture and play a bounded generated test signal without persisting microphone content.
