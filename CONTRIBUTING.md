@@ -16,6 +16,8 @@ This is a private engineering repository. Contributions must preserve the scope 
 - Handle device loss, cancellation, and malformed input explicitly.
 - Keep device I/O independent of model-provider code.
 - Do not introduce remote processing, telemetry, analytics, or automatic third-party downloads.
+- Keep model inference on a dedicated worker thread; never call it from a real-time audio callback.
+- Preserve Unicode transcript text and language/locale metadata; do not silently translate or transliterate.
 - Do not downgrade approved Brightdesk toolchain versions.
 
 ## Pull requests
@@ -24,4 +26,4 @@ Every pull request should describe the change and its purpose, tests and platfor
 Compilation alone does not prove platform support. Capture, playback, device changes, cancellation, and packaging evidence are required.
 
 ## Releases
-Do not create public releases, publish packages, distribute model assets, or integrate this repository into a customer product without separate explicit approval.
+The owner has approved the shared dictation engine's integration scope across the ten existing Brightdesk products. Do not create an eleventh product. Do not create public releases, publish packages, or distribute model assets until their separate release and rights gates pass.
