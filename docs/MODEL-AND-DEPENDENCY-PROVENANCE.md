@@ -93,7 +93,7 @@ A comparative research note records the first model evaluation plan: [Offline AS
 
 - Nemotron 3.5 streaming ASR: 40 language-locales are split into 19 transcription-ready, 13 higher-error broad-coverage, and 8 adaptation-required. Its OpenMDW-1.1 licence and all source/data/export rights must be checked.
 - Qwen3-ASR: the official base model claims 30 languages and 22 Chinese dialect/variety labels and declares Apache-2.0. The Sherpa int8 export is an 878,702,423-byte archive; the release asset digest is recorded in the evaluation. Conversion provenance and notices remain open.
-- Whisper multilingual remains a comparison baseline. The existing \`tiny.en\` checkpoint is English-only.
+- Whisper multilingual remains a comparison baseline. The existing `tiny.en` checkpoint is English-only.
 - Meta MMS-1B-all remains blocked while its public checkpoint declares CC-BY-NC-4.0.
 
 The Qwen and Nemotron packs are optional resource candidates, not installer defaults. No model binaries, third-party converter scripts, Rust dependencies, or runtime downloads were added by this documentation work.
