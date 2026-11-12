@@ -390,6 +390,21 @@ mod tests {
     }
 
     #[test]
+    fn rejects_a_block_larger_than_an_empty_buffer_without_partial_write() {
+        let buffer = BoundedSampleBuffer::new(2).unwrap();
+
+        assert_eq!(
+            buffer.try_push(&[1.0, 2.0, 3.0]),
+            Err(BufferWriteError::Full {
+                requested: 3,
+                available: 2,
+            })
+        );
+        assert_eq!(buffer.try_stats().unwrap().queued_samples, 0);
+        assert_eq!(buffer.dropped_samples(), 3);
+    }
+
+    #[test]
     fn accepts_a_write_that_exactly_fills_the_buffer() {
         let buffer = BoundedSampleBuffer::new(3).unwrap();
 
