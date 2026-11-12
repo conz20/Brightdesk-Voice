@@ -10,6 +10,17 @@ No language should be ruled out simply because it is uncommon, has fewer trainin
 
 This is an ambitious coverage goal, not a claim that every language is currently supported. Model availability, audio data, training-data rights, accuracy, and device requirements differ significantly.
 
+## Discovery inventory is separate from recognition coverage
+
+The [global language discovery inventory](GLOBAL-LANGUAGE-INVENTORY.md) is a separate source-attributed reference dataset derived from Glottolog 5.4. It contains 7,685 spoken L1 category records and 228 sign-language category records, including source classifications marked extinct or not classified. It is not an exhaustive list of every language or variety, and it does not establish that any model recognises an entry.
+
+Keep the two datasets separate:
+
+- `data/global-language-inventory.json` uses Glottocodes as source identifiers, preserves missing ISO 639-3 values as null, and separates spoken from signed languages.
+- `data/language-coverage.json` uses BCP 47 tags and records model claims, evaluation evidence, recognition modes, platform status, and verification state.
+
+Never derive BCP 47 tags from Glottocodes or guessed ISO mappings. Never mark a language as recognised, experimental, usable, or verified solely because it appears in the discovery inventory. Sign languages are not microphone-ASR languages and remain a separate visual-language research and engineering track.
+
 ## What multilingual means
 
 The engine and product adapters must handle:
