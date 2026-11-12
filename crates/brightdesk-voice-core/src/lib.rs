@@ -829,7 +829,7 @@ pub trait LocalRecognizer: Send + Sync {
     /// The request must have passed `self.capabilities().validate_request`
     /// before calling this method. Direct calls that skip validation can start
     /// a provider with unsupported languages, formats, modes, or resources.
-    unsafe unsafe fn start_session_with_validated_request(&self, request: RecognitionRequest)
+    unsafe fn start_session_with_validated_request(&self, request: RecognitionRequest)
         -> Result<Box<dyn LocalRecognitionSession>, RecognitionError>;
 }
 
