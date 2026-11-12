@@ -76,6 +76,8 @@ These are the selected prototype integration direction, not a claim that the ful
 - [Global language discovery inventory — Glottolog 5.4](data/global-language-inventory.json)
 - [Global language discovery inventory method and limitations](docs/GLOBAL-LANGUAGE-INVENTORY.md)
 - [Global language inventory JSON Schema](schemas/global-language-inventory.schema.json)
+- [Full Glottolog 5.4 languoid inventory](data/glottolog-languoid-inventory.json)
+- [Full Glottolog languoid inventory JSON Schema](schemas/glottolog-languoid-inventory.schema.json)
 - [Coverage catalogue schema](schemas/language-coverage.schema.json)
 - [Roadmap](docs/ROADMAP.md)
 - [Benchmarking method](docs/BENCHMARKING.md)
@@ -102,6 +104,15 @@ The in-progress registry contains 363 distinct BCP 47 entries: 101 with model la
 
 The separate [Glottolog 5.4 discovery inventory](data/global-language-inventory.json) records 7,685 source-classified spoken L1 language records and 228 sign-language records. It is not a claim that all records are living languages, that Brightdesk supports these languages, or that all languages worldwide are represented. It preserves missing ISO 639-3 values as null and does not invent BCP 47 tags. Sign languages are kept separate from microphone dictation. See [method and limitations](docs/GLOBAL-LANGUAGE-INVENTORY.md). The discovery inventory does not replace or expand the BCP 47/model-evidence recognition catalogue.
 
+
+## Full Glottolog languoid inventory
+
+The full [Glottolog 5.4 languoid inventory](data/glottolog-languoid-inventory.json) contains 27,275 source records across 13,773 dialect-level, 8,623 language-level and 4,879 family-level entries. Its categories include 7,685 **Spoken L1 Language** records and 228 **Sign Language** records, alongside other source classifications. The 7,913 records in the focused inventory above are included within this broader source snapshot; the two datasets overlap and their counts must not be added together.
+
+These are source taxonomy records, not a count of currently living languages, a complete census of every language community, or a claim of Brightdesk recognition support. The snapshot preserves Glottolog categories and hierarchy without guessing BCP 47 or ISO language identifiers. Sign languages remain separate from microphone dictation.
+
+The snapshot is derived from Glottolog 5.4 under CC BY 4.0. Its source files, exact Git blob hashes, attribution and limitations are documented in [Multilingual language coverage](docs/LANGUAGE-COVERAGE.md). A developer may refresh it only with \`npm run import:glottolog -- --refresh-glottolog-v5.4\`; the importer verifies the pinned source hashes, stages the new shards and manifest, and restores the previous snapshot if publication fails. Customer products never download or refresh this third-party source at install or runtime.
+
 ## Dictation implementation tracking
 
 The owner-approved implementation work is tracked in [issue #5 — shared local dictation runtime](https://github.com/conz20/Brightdesk-Voice/issues/5). This includes microphone capture, local ASR, model/resource rights, bounded streaming, and integration into the ten existing products.
@@ -110,7 +121,7 @@ The owner-approved implementation work is tracked in [issue #5 — shared local 
 
 The bounded audio-buffer prototype is on the [feature branch](https://github.com/conz20/Brightdesk-Voice/tree/feature/bounded-audio-buffer), with its work tracked in [draft PR #4](https://github.com/conz20/Brightdesk-Voice/pull/4). The branch contains 18 written Rust unit tests for capacity limits, FIFO ordering, wraparound, overflow, contention, poisoned locks, and reference-queue comparisons. Those tests have **not** been compiled or executed successfully.
 
-The BCP 47 recognition catalogue and evidence validator are on [draft PR #6](https://github.com/conz20/Brightdesk-Voice/pull/6). It contains 363 tag entries, 101 model claims, and 262 entries awaiting model evaluation; 19 Node.js tests are written but remain unverified under the required Node.js 24.22.2 CI runtime. A separate Glottolog 5.4 discovery inventory and its pinned builder are being added on this branch; the source-derived 7,913 records are discovery references only, not recognition support.
+The BCP 47 recognition catalogue and evidence validator are on [draft PR #6](https://github.com/conz20/Brightdesk-Voice/pull/6). It contains 363 tag entries, 101 model claims, and 262 entries awaiting model evaluation; 19 Node.js tests are written but remain unverified under the required Node.js 24.22.2 CI runtime. A full Glottolog 5.4 languoid snapshot is also being added here: 27,275 source taxonomy records across families, languages and dialects. It contains the 7,913 selected Spoken L1 and Sign Language records in the focused discovery inventory described above; the two datasets overlap and their counts must not be added. Both are discovery references, not recognition support.
 
 The provider-neutral local recognition contract is on [draft PR #7](https://github.com/conz20/Brightdesk-Voice/pull/7), with 22 written Rust unit tests. It defines the future recognizer-adapter boundary; it does not capture microphone audio or perform speech recognition. Its Rust checks have not completed.
 

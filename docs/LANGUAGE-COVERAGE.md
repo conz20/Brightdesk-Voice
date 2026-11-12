@@ -12,14 +12,28 @@ This is an ambitious coverage goal, not a claim that every language is currently
 
 ## Discovery inventory is separate from recognition coverage
 
-The [global language discovery inventory](GLOBAL-LANGUAGE-INVENTORY.md) is a separate source-attributed reference dataset derived from Glottolog 5.4. It contains 7,685 spoken L1 category records and 228 sign-language category records, including source classifications marked extinct or not classified. It is not an exhaustive list of every language or variety, and it does not establish that any model recognises an entry.
+Glottolog 5.4 discovery data is separate from recognition coverage. The full [languoid snapshot](../data/glottolog-languoid-inventory.json) contains 27,275 source records across language families, languages and dialects. The focused [global language discovery inventory](GLOBAL-LANGUAGE-INVENTORY.md) is a companion projection containing 7,913 records selected from that same source: 7,685 Spoken L1 Language and 228 Sign Language records. The focused set overlaps the full snapshot; do not add their counts together. Neither dataset is an exhaustive census of every language or variety, and neither establishes model recognition.
 
 Keep the two datasets separate:
 
-- `data/global-language-inventory.json` uses Glottocodes as source identifiers, preserves missing ISO 639-3 values as null, and separates spoken from signed languages.
+- `data/glottolog-languoid-inventory.json` preserves the full Glottolog languoid hierarchy, including family, language and dialect levels, with Glottocodes and source categories.
+- `data/global-language-inventory.json` is a focused projection of Spoken L1 Language and Sign Language records. It preserves missing ISO 639-3 values as null and keeps spoken and signed modalities separate.
 - `data/language-coverage.json` uses BCP 47 tags and records model claims, evaluation evidence, recognition modes, platform status, and verification state.
 
-Never derive BCP 47 tags from Glottocodes or guessed ISO mappings. Never mark a language as recognised, experimental, usable, or verified solely because it appears in the discovery inventory. Sign languages are not microphone-ASR languages and remain a separate visual-language research and engineering track.
+Never derive BCP 47 tags from Glottocodes or guessed ISO mappings. Never mark a language as recognised, experimental, usable, or verified solely because it appears in either discovery dataset. Sign languages are not microphone-ASR languages and remain a separate visual-language research and engineering track.
+
+
+## Full Glottolog 5.4 source snapshot
+
+The full Glottolog dataset contains 27,275 languoids: 13,773 dialect-level records, 8,623 language-level records and 4,879 family-level records. The source classifies 7,685 records as Spoken L1 Language and 228 as Sign Language. Other categories include artificial languages, mixed languages, pidgins, speech registers, unattested and unclassifiable records, bookkeeping entries, and family/pseudo-family classifications. These are the source's taxonomy counts, not a count of currently living spoken languages.
+
+The existing 7,913-record focused inventory is a projection of the same Glottolog release. It retains the Spoken L1 Language and Sign Language categories and selected additional metadata, including ISO 639-3 only where Glottolog supplies it. Those 7,913 records are also present in the 27,275-record snapshot; the two counts overlap.
+
+The full snapshot is derived from Glottolog 5.4, released 10 November 2026, under **CC BY 4.0**. Required attribution:
+
+> Hammarström, Harald & Forkel, Robert & Haspelmath, Martin & Bank, Sebastian. 2026. *Glottolog 5.4*. Leipzig: Max Planck Institute for Evolutionary Anthropology.
+
+The manifest records the exact Git blob SHA-1 identifiers for both source CSV files. A developer-only refresh requires the explicit command \`npm run import:glottolog -- --refresh-glottolog-v5.4\`; the importer downloads only the pinned source files, verifies both hashes, stages every shard and the manifest before replacing the previous snapshot, and restores the old files if publication fails. If rollback is incomplete, it retains recovery files and reports their location. Customer products do not run this importer or download Glottolog at install or runtime.
 
 ## What multilingual means
 

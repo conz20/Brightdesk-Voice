@@ -11,6 +11,8 @@ The existing `data/language-coverage.json` registry records language tags, model
 
 Do not infer BCP 47 tags from Glottocodes or ISO 639-3 codes. Do not infer speech-recognition support from a language appearing in this inventory.
 
+The companion [`data/glottolog-languoid-inventory.json`](../data/glottolog-languoid-inventory.json) contains the full 27,275-record Glottolog languoid taxonomy, including family, language and dialect levels. It contains the same 7,913 Spoken L1 Language and Sign Language records represented by this focused projection, so those counts overlap. Use the full snapshot for broad taxonomy discovery and this focused inventory for the additional fields and category-specific workflow documented here.
+
 ## Source and method
 
 This dataset is derived from the official [Glottolog 5.4 CLDF release](https://github.com/glottolog/glottolog-cldf/releases/tag/v5.4), published 10 November 2026.
@@ -22,7 +24,7 @@ Citation: Hammarström, Harald & Forkel, Robert & Haspelmath, Martin & Bank, Seb
 - Language table: `cldf/languages.csv`, Git blob `ae726f85d573b462c0ab95d9c83c63f3e8faa17a`
 - Category/value table: `cldf/values.csv`, Git blob `ac9258f5371765310f44bcb883f99bbf3cfe3508`
 
-The builder joins `values.csv::Language_ID` to `languages.csv::Glottocode`, selecting only Glottolog's `category-Spoken_L1_Language` and `category-Sign_Language` classifications. Family, dialect, pseudo-language, and other category records are not treated as separate spoken-L1 or signed-language records here. Source endangerment classifications are retained separately.
+The focused builder joins `values.csv::Language_ID` to `languages.csv::Glottocode`, selecting only Glottolog's `category-Spoken_L1_Language` and `category-Sign_Language` classifications. Family, dialect, pseudo-language, and other category records are not treated as separate spoken-L1 or signed-language records here. The companion full snapshot retains all 27,275 languoids, including those family and dialect records. Source endangerment classifications are retained separately.
 
 ## Current source-derived counts
 
@@ -35,6 +37,12 @@ The builder joins `values.csv::Language_ID` to `languages.csv::Glottocode`, sele
 | Sign-language records without an ISO 639-3 code in this source | 71 |
 
 The spoken L1 category includes 972 records Glottolog classifies as extinct and 11 without an endangerment classification. The signed-language category includes 3 records classified as extinct and 52 without an endangerment classification. See `counts.endangerment_status` for the complete breakdown.
+
+## Companion full languoid snapshot
+
+The broader `data/glottolog-languoid-inventory.json` manifest and its 14 numbered shards retain all 27,275 Glottolog 5.4 languoids: 13,773 dialect-level records, 8,623 language-level records, and 4,879 family-level records. This includes the same 7,913 Spoken L1 Language and Sign Language category records selected by the focused projection. These datasets overlap; their counts are not additive. The full snapshot has its own strict schema and developer-only importer, with both source Git blob hashes pinned and CC BY 4.0 attribution retained.
+
+The full snapshot supports broader taxonomy discovery; this document continues to describe the 7,913-record focused projection and its additional source metadata.
 
 ## Important boundaries
 

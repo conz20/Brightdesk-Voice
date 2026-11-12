@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "source": {
+    "dataset": "Glottolog 5.4",
+    "version": "5.4",
+    "release_date": "2026-11-10",
+    "citation": "Hammarström, Harald & Forkel, Robert & Haspelmath, Martin & Bank, Sebastian. 2026. Glottolog 5.4. Leipzig: Max Planck Institute for Evolutionary Anthropology.",
+    "license": "CC BY 4.0",
+    "license_url": "https://creativecommons.org/licenses/by/4.0/",
+    "dataset_url": "https://github.com/glottolog/glottolog-cldf/tree/v5.4/cldf",
+    "release_url": "https://github.com/glottolog/glottolog-cldf/releases/tag/v5.4",
+    "source_files": [
+      {
+        "path": "cldf/languages.csv",
+        "git_blob_sha1": "ae726f85d573b462c0ab95d9c83c63f3e8faa17a"
+      },
+      {
+        "path": "cldf/values.csv",
+        "git_blob_sha1": "ac9258f5371765310f44bcb883f99bbf3cfe3508"
+      }
+    ],
+    "transformation": "Joined Glottolog Level and Category by Glottocode. Retained names, Glottocodes, record categories, family/language relationships, macroareas, country codes and documentation dates. Deliberately omitted ISO 639-3 code columns, coordinates and raw bibliography rows. This is a discovery index, not a speech-recognition support list or BCP 47 registry."
+  },
+  "counts": {
+    "record_count": 27275,
+    "level_counts": {
+      "dialect": 13773,
+      "family": 4879,
+      "language": 8623
+    },
+    "category_counts": {
+      "Artificial_Language": 31,
+      "Bookkeeping": 380,
+      "Dialect": 13773,
+      "Family": 4673,
+      "Mixed_Language": 4,
+      "Pidgin": 87,
+      "Pseudo_Family": 206,
+      "Sign_Language": 228,
+      "Speech_Register": 20,
+      "Spoken_L1_Language": 7685,
+      "Unattested": 64,
+      "Unclassifiable": 124
+    },
+    "spoken_l1_language_count": 7685,
+    "sign_language_count": 228,
+    "dialect_count": 13773
+  },
+  "record_files": [
+    {
+      "path": "data/glottolog-languoid-inventory/records-001.json",
+      "record_count": 2000
+    },
+    {
+      "path": "data/glottolog-languoid-inventory/records-002.json",
+      "record_count": 2000
+    },
+    {
+      "path": "data/glottolog-languoid-inventory/records-003.json",
+      "record_count": 2000
+    },
+    {
+      "path": "data/glottolog-languoid-inventory/records-004.json",
+      "record_count": 2000
+    },
+    {
+      "path": "data/glottolog-languoid-inventory/records-005.json",
+      "record_count": 2000
+    },
+    {
+      "path": "data/glottolog-languoid-inventory/records-006.json",
+      "record_count": 2000
+    },
+    {
+      "path": "data/glottolog-languoid-inventory/records-007.json",
+      "record_count": 2000
+    },
+    {
+      "path": "data/glottolog-languoid-inventory/records-008.json",
+      "record_count": 2000
+    },
+    {
+      "path": "data/glottolog-languoid-inventory/records-009.json",
+      "record_count": 2000
+    },
+    {
+      "path": "data/glottolog-languoid-inventory/records-010.json",
+      "record_count": 2000
+    },
+    {
+      "path": "data/glottolog-languoid-inventory/records-011.json",
+      "record_count": 2000
+    },
+    {
+      "path": "data/glottolog-languoid-inventory/records-012.json",
+      "record_count": 2000
+    },
+    {
+      "path": "data/glottolog-languoid-inventory/records-013.json",
+      "record_count": 2000
+    },
+    {
+      "path": "data/glottolog-languoid-inventory/records-014.json",
+      "record_count": 1275
+    }
+  ]
+}

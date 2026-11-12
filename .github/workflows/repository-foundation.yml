@@ -81,6 +81,13 @@ jobs:
             docs/GLOBAL-LANGUAGE-INVENTORY.md
             data/language-coverage.json
             data/global-language-inventory.json
+            data/glottolog-languoid-inventory.json
+            schemas/glottolog-languoid-inventory.schema.json
+            scripts/import-glottolog-inventory.mjs
+            scripts/publish-glottolog-snapshot.mjs
+            tests/glottolog-inventory.test.mjs
+            tests/glottolog-importer.test.mjs
+            tests/glottolog-snapshot-publisher.test.mjs
             data/speech-corpus-inventory.json
             schemas/language-coverage.schema.json
             schemas/global-language-inventory.schema.json
