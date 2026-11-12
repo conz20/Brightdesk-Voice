@@ -90,6 +90,7 @@ jobs:
             docs/LICENCE-DECISION.md
             docs/DECISIONS/0001-provider-neutral-audio-pipeline.md
             docs/ASR-API-CONTRACT.md
+            docs/SHERPA-ONNX-2.0.1-CANDIDATE-AUDIT.md
             docs/DECISIONS/0003-provider-neutral-asr-api.md
           )
           for file in "${required[@]}"; do
