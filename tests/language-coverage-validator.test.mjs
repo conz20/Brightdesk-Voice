@@ -81,6 +81,7 @@ test("accepts verified language coverage only with human, corpus, metric, and pl
   input.languages[0].verification = {
     human_reviewers: ["reviewer-01", "reviewer-02"],
     evaluation_corpus_id: "public-consented-test-set-v1",
+    dataset_rights: "consented",
     metrics: [{ name: "WER", value: 0.08, threshold: 0.12, unit: "ratio" }],
     platform_results: ["Windows x64", "macOS arm64"],
     reviewed_at: "2026-11-12"
