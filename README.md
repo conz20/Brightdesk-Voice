@@ -37,7 +37,7 @@ The initial engineering foundation has been merged into `main`.
 
 A dependency-free Rust workspace and bounded sample-buffer prototype are being prepared on the [bounded-audio-buffer branch](https://github.com/conz20/Brightdesk-Voice/tree/feature/bounded-audio-buffer).
 
-The buffer preallocates its storage, has a fixed capacity, uses non-blocking lock attempts, rejects overflowing writes atomically, and counts samples dropped because of overflow, contention, or a poisoned lock. Push/pop use up to two contiguous copies across ring wraparound. The 14 written unit tests cover FIFO order, wraparound, capacity limits, exact-capacity writes, atomic and wrapped overflow, empty writes and reads, partial reads, contention, poisoned locks, and statistics; they have not yet passed a Rust test run.
+The buffer preallocates its storage, has a fixed capacity, uses non-blocking lock attempts, rejects overflowing writes atomically, and counts samples dropped because of overflow, contention, or a poisoned lock. Push/pop use up to two contiguous copies across ring wraparound. The 15 written unit tests cover FIFO order, wraparound, capacity limits, exact-capacity writes, oversized-block rejection, atomic and wrapped overflow, empty writes and reads, partial reads, contention, poisoned locks, and statistics; they have not yet passed a Rust test run.
 
 This is a pipeline primitive only. It does not enumerate audio devices, open a microphone, play audio, or use CPAL. CPAL 0.18.2 remains a candidate only. The [static manifest audit](docs/CPAL-0.18.2-CANDIDATE-AUDIT.md) records its target dependencies and native build requirements; the full dependency, licence, security, platform, and offline-build review remains open.
 
