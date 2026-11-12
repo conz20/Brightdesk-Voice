@@ -1,4 +1,4 @@
-//! Bounded, non-blocking sample storage for real-time audio callbacks.
+//! Bounded sample storage for a future audio processing boundary.
 //!
 //! The buffer allocates its storage once in BoundedSampleBuffer::new.
 //! Callback-side reads and writes use Mutex::try_lock: they never wait for
@@ -98,7 +98,7 @@ pub struct BufferStats {
     pub capacity_samples: usize,
     /// Number of samples currently queued.
     pub queued_samples: usize,
-    /// Samples discarded because a write encountered contention or overflow.
+    /// Samples discarded because of contention, overflow, or a poisoned mutex.
     pub dropped_samples: u64,
 }
 
@@ -109,7 +109,7 @@ struct BufferState {
     len: usize,
 }
 
-/// Fixed-capacity sample storage suitable for a real-time processing boundary.
+/// Prototype fixed-capacity sample storage for an audio processing boundary.
 ///
 /// Memory is allocated once during construction and is never grown. Callback
 /// code must use try_push and try_pop, which return immediately if the lock is
@@ -152,9 +152,9 @@ impl BoundedSampleBuffer {
 
     /// Attempts to enqueue a complete block without waiting for the reader.
     ///
-    /// The write is all-or-nothing. On contention or insufficient capacity,
-    /// no part of input is written and its sample count is added to the drop
-    /// counter. Empty writes are successful no-ops.
+    /// The write is all-or-nothing. On contention, a poisoned mutex, or
+    /// insufficient capacity, no part of input is written and its sample count
+    /// is added to the drop counter. Empty writes are successful no-ops.
     pub fn try_push(&self, input: &[f32]) -> Result<(), BufferWriteError> {
         if input.is_empty() {
             return Ok(());
@@ -216,7 +216,7 @@ impl BoundedSampleBuffer {
         Ok(count)
     }
 
-    /// Returns the total number of samples discarded by full or contended writes.
+    /// Returns the total samples discarded by full, contended, or poisoned writes.
     #[must_use]
     pub fn dropped_samples(&self) -> u64 {
         self.dropped_samples.load(Ordering::Relaxed)
