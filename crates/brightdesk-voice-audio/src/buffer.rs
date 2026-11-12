@@ -181,11 +181,16 @@ impl BoundedSampleBuffer {
             });
         }
 
-        for sample in input {
-            let write_index = (state.read_index + state.len) % self.capacity;
-            state.samples[write_index] = *sample;
-            state.len += 1;
+        let write_index = (state.read_index + state.len) % self.capacity;
+        let first_segment_len = input.len().min(self.capacity - write_index);
+        let (first_segment, second_segment) = input.split_at(first_segment_len);
+
+        state.samples[write_index..write_index + first_segment_len]
+            .copy_from_slice(first_segment);
+        if !second_segment.is_empty() {
+            state.samples[..second_segment.len()].copy_from_slice(second_segment);
         }
+        state.len += input.len();
 
         Ok(())
     }
@@ -207,10 +212,19 @@ impl BoundedSampleBuffer {
         };
 
         let count = output.len().min(state.len);
-        for slot in output.iter_mut().take(count) {
-            *slot = state.samples[state.read_index];
-            state.read_index = (state.read_index + 1) % self.capacity;
+        let read_index = state.read_index;
+        let first_segment_len = count.min(self.capacity - read_index);
+
+        output[..first_segment_len]
+            .copy_from_slice(&state.samples[read_index..read_index + first_segment_len]);
+
+        let second_segment_len = count - first_segment_len;
+        if second_segment_len > 0 {
+            output[first_segment_len..count]
+                .copy_from_slice(&state.samples[..second_segment_len]);
         }
+
+        state.read_index = (read_index + count) % self.capacity;
         state.len -= count;
 
         Ok(count)
