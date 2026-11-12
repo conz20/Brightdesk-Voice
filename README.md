@@ -81,6 +81,7 @@ These are the selected prototype integration direction, not a claim that the ful
 - [Benchmarking method](docs/BENCHMARKING.md)
 - [Architecture decision record — provider-neutral audio pipeline](docs/DECISIONS/0001-provider-neutral-audio-pipeline.md)
 - [Architecture decision record — multilingual language catalogue and model adapters](docs/DECISIONS/0002-multilingual-language-catalogue-and-model-adapters.md)
+- [Architecture decision record — do not adopt k4a-sys-temp](docs/DECISIONS/0003-do-not-adopt-k4a-sys-temp.md)
 - [Contribution guide](CONTRIBUTING.md)
 - [Third-party notices and data attribution](THIRD_PARTY_NOTICES.md)
 - [Security policy](SECURITY.md)
