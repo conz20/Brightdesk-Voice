@@ -30,6 +30,4 @@ Brightdesk-Voice investigates local audio capture, playback, and a provider-neut
 
 ## Repository status
 
-This repository is being bootstrapped. Architecture and policy documents are being prepared before selecting runtime dependencies or implementing audio behavior.
-
-See [the engineering roadmap](docs/ROADMAP.md) once the foundation branch is available.
+The initial architecture, threat model, dependency policy, provenance register, roadmap, and documentation checks are awaiting owner review in the [foundation pull request](https://github.com/conz20/Brightdesk-Voice/pull/1). No runtime dependency or audio-processing implementation has been approved yet.
