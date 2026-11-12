@@ -7,7 +7,7 @@
 
 Brightdesk-Voice is the shared speech foundation for the ten approved Brightdesk products. Its first customer-facing capability is **local speech-to-text dictation**: capture speech from a microphone, transcribe it on the device, and return text to the product the person is using.
 
-The owner has authorised the work needed to make dictation functional, including the required Rust crates, native libraries, runtime components, model-resource work, documentation, and updates to the main branch. The project must not be kept artificially dependency-free.
+The owner has authorised the work needed to make dictation functional, including the required Rust crates, native libraries, runtime components, model-resource work, documentation, and testing. All repository changes must be made on dedicated feature branches and submitted as draft pull requests. Do not commit directly to `main`, approve or merge work, mark it ready for review, release, publish, or deploy without the owner's explicit review. The project must not be kept artificially dependency-free.
 
 ## Brightdesk ecosystem
 
@@ -73,6 +73,9 @@ These are the selected prototype integration direction, not a claim that the ful
 - [Multilingual language coverage](docs/LANGUAGE-COVERAGE.md)
 - [Machine-readable language/model coverage](data/language-coverage.json)
 - [Speech corpus inventory — Common Voice v27.0 and v5.0](data/speech-corpus-inventory.json)
+- [Global language discovery inventory — Glottolog 5.4](data/global-language-inventory.json)
+- [Global language discovery inventory method and limitations](docs/GLOBAL-LANGUAGE-INVENTORY.md)
+- [Global language inventory JSON Schema](schemas/global-language-inventory.schema.json)
 - [Coverage catalogue schema](schemas/language-coverage.schema.json)
 - [Roadmap](docs/ROADMAP.md)
 - [Benchmarking method](docs/BENCHMARKING.md)
@@ -93,15 +96,23 @@ npm test
 
 The in-progress registry contains 363 distinct BCP 47 entries: 101 with model language-code claims and 262 still awaiting model evaluation. It includes 340 locale identifiers from two Common Voice evaluation releases (295 scripted and 80 spontaneous; 35 occur in both). Display names are sourced from CLDR 49 where available and from exact IANA registry descriptions for 11 additional tags; 202 of 340 have sourced English names and 138 still need authoritative or community name review. It is not a complete world-language inventory and none of the model claims are verified Brightdesk support. The validator checks schema constraints, BCP 47 tag identity, duplicate identifiers, model references, language/variant/token counts, licence restrictions, and verification evidence. It preserves specific IANA subtags instead of collapsing languages into their broader macrolanguages. Whisper's 98 model-card training languages are kept separate from its 100 tokenizer language codes. Regression tests also check corpus locale links and reproduce per-locale aggregate totals. Verification requires at least two native/fluent reviewers, a lawful evaluation corpus, measured quality metrics and thresholds, platform results, and an independently reviewed model licence. CI runs these checks on pull requests that touch the catalogue or its tooling.
 
+## Global language discovery inventory
+
+The separate [Glottolog 5.4 discovery inventory](data/global-language-inventory.json) records 7,685 source-classified spoken L1 language records and 228 sign-language records. It is not a claim that all records are living languages, that Brightdesk supports these languages, or that all languages worldwide are represented. It preserves missing ISO 639-3 values as null and does not invent BCP 47 tags. Sign languages are kept separate from microphone dictation. See [method and limitations](docs/GLOBAL-LANGUAGE-INVENTORY.md). The discovery inventory does not replace or expand the BCP 47/model-evidence recognition catalogue.
+
 ## Dictation implementation tracking
 
 The owner-approved implementation work is tracked in [issue #5 — shared local dictation runtime](https://github.com/conz20/Brightdesk-Voice/issues/5). This includes microphone capture, local ASR, model/resource rights, bounded streaming, and integration into the ten existing products.
 
 ## Current implementation and verification
 
-The bounded audio-buffer prototype is on the [feature branch](https://github.com/conz20/Brightdesk-Voice/tree/feature/bounded-audio-buffer), with its work tracked in [draft PR #4](https://github.com/conz20/Brightdesk-Voice/pull/4). The branch contains 18 written Rust unit tests for capacity limits, FIFO ordering, wraparound, overflow, contention, poisoned locks, and reference-queue comparisons.
+The bounded audio-buffer prototype is on the [feature branch](https://github.com/conz20/Brightdesk-Voice/tree/feature/bounded-audio-buffer), with its work tracked in [draft PR #4](https://github.com/conz20/Brightdesk-Voice/pull/4). The branch contains 18 written Rust unit tests for capacity limits, FIFO ordering, wraparound, overflow, contention, poisoned locks, and reference-queue comparisons. Those tests have **not** been compiled or executed successfully.
 
-Those 18 tests have **not** been compiled or executed successfully. The buffer is a storage primitive; it is not yet microphone capture or speech recognition. Do not describe the current runtime as working until the relevant checks and platform tests pass.
+The BCP 47 recognition catalogue and evidence validator are on [draft PR #6](https://github.com/conz20/Brightdesk-Voice/pull/6). It contains 363 tag entries, 101 model claims, and 262 entries awaiting model evaluation; 19 Node.js tests are written but remain unverified under the required Node.js 24.22.2 CI runtime. A separate Glottolog 5.4 discovery inventory and its pinned builder are being added on this branch; the source-derived 7,913 records are discovery references only, not recognition support.
+
+The provider-neutral local recognition contract is on [draft PR #7](https://github.com/conz20/Brightdesk-Voice/pull/7), with 22 written Rust unit tests. It defines the future recognizer-adapter boundary; it does not capture microphone audio or perform speech recognition. Its Rust checks have not completed.
+
+All three implementation pull requests remain draft and unmerged. Do not describe the buffer, microphone capture, or recognition runtime as working until the relevant checks and platform tests pass.
 
 GitHub Actions is still failing before runner allocation, with runner ID 0 and zero executed steps. The investigation is tracked in [issue #3](https://github.com/conz20/Brightdesk-Voice/issues/3). This is an infrastructure blocker, not a passing test result or a confirmed Rust source failure.
 
