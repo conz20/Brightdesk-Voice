@@ -15,6 +15,8 @@ fn streaming_capabilities() -> RecognizerCapabilities {
         true,
         true,
     )
+    .with_supported_language_tags(vec!["en-AU".to_owned(), "zh-Hant-TW".to_owned()])
+    .unwrap()
 }
 
 #[test]
@@ -277,7 +279,9 @@ fn rejects_punctuation_when_provider_does_not_advertise_it() {
         false,
         false,
         false,
-    );
+    )
+    .with_supported_language_tags(vec!["en-AU".to_owned()])
+    .unwrap();
     let config = RecognitionConfig::new(
         RecognitionMode::Utterance,
         LanguageSelection::fixed("en-AU").unwrap(),
@@ -314,4 +318,36 @@ fn audio_chunks_borrow_the_callers_sample_storage_without_copying() {
     let chunk = AudioChunk::new(&samples, format, 0, Duration::ZERO).unwrap();
 
     assert!(std::ptr::eq(chunk.samples().as_ptr(), samples.as_ptr()));
+}
+
+#[test]
+fn rejects_languages_not_advertised_by_the_selected_provider() {
+    let capabilities = streaming_capabilities();
+    let config = RecognitionConfig::new(
+        RecognitionMode::Streaming,
+        LanguageSelection::fixed("fr-FR").unwrap(),
+    );
+    let format = AudioFormat::new(16_000, 1).unwrap();
+
+    assert_eq!(
+        capabilities.validate(&config, format).unwrap_err().kind(),
+        RecognitionErrorKind::UnsupportedLanguage
+    );
+}
+
+#[test]
+fn provider_language_capabilities_are_case_insensitive_and_explicit() {
+    let capabilities = streaming_capabilities();
+    assert_eq!(
+        capabilities.supported_language_tags(),
+        &["en-AU".to_owned(), "zh-Hant-TW".to_owned()]
+    );
+
+    let config = RecognitionConfig::new(
+        RecognitionMode::Streaming,
+        LanguageSelection::fixed("EN-au").unwrap(),
+    );
+    assert!(capabilities
+        .validate(&config, AudioFormat::new(16_000, 1).unwrap())
+        .is_ok());
 }
