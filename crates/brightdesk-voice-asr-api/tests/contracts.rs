@@ -150,7 +150,7 @@ fn rejects_partial_results_for_utterance_mode() {
     let capabilities = streaming_capabilities();
     let config = RecognitionConfig::new(
         RecognitionMode::Utterance,
-        LanguageSelection::Fixed("en-AU".to_owned()).unwrap(),
+        LanguageSelection::fixed("en-AU").unwrap(),
     )
     .with_partial_results(true);
     let format = AudioFormat::new(16_000, 1).unwrap();
@@ -163,12 +163,12 @@ fn rejects_partial_results_for_utterance_mode() {
 
 #[test]
 fn validates_language_tags_without_rewriting_the_callers_value() {
-    let tag = LanguageSelection::Fixed("zh-Hant-TW".to_owned()).unwrap();
+    let tag = LanguageSelection::fixed("zh-Hant-TW").unwrap();
     assert_eq!(tag.language_tag(), Some("zh-Hant-TW"));
 
-    assert!(LanguageSelection::Fixed("en--AU".to_owned()).is_err());
-    assert!(LanguageSelection::Fixed(" en-AU".to_owned()).is_err());
-    assert!(LanguageSelection::Fixed(String::new()).is_err());
+    assert!(LanguageSelection::fixed("en--AU").is_err());
+    assert!(LanguageSelection::fixed(" en-AU").is_err());
+    assert!(LanguageSelection::fixed("").is_err());
 }
 
 #[test]
