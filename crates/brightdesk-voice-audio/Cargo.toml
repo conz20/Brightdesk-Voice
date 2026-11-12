@@ -1,0 +1,12 @@
+[package]
+name = "brightdesk-voice-audio"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Bounded, local audio pipeline primitives for Brightdesk-Voice"
+
+[lib]
+path = "src/lib.rs"
+
+[lints]
+workspace = true
