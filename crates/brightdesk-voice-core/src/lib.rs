@@ -25,6 +25,7 @@ mod tests {
             vec![1, 2],
             true,
             true,
+            true,
         )
         .expect("test capabilities should be valid")
     }
@@ -164,6 +165,7 @@ mod tests {
             vec![1],
             false,
             false,
+            true,
         )
         .unwrap();
 
@@ -193,6 +195,7 @@ mod tests {
             vec![1],
             false,
             false,
+            true,
         )
         .unwrap();
 
@@ -290,14 +293,14 @@ mod tests {
     #[test]
     fn transcript_segments_preserve_exact_unicode_text_and_language_metadata() {
         let text = "مرحبا e\u{301} — १२३";
-        let segment = TranscriptSegment::new(
+        let segment = TranscriptSegment::try_new(
             7,
             text,
             Some(tag("ar")),
             SegmentFinality::Partial,
             Some(120),
             Some(450),
-        );
+        ).unwrap();
 
         assert_eq!(segment.sequence_number(), 7);
         assert_eq!(segment.text(), text);
@@ -335,6 +338,7 @@ mod tests {
                 vec![1],
                 false,
                 false,
+                true,
             ),
             Err(RecognitionError::InvalidCapabilities)
         );
@@ -350,6 +354,7 @@ mod tests {
                 vec![1],
                 false,
                 false,
+                true,
             ),
             Err(RecognitionError::InvalidCapabilities)
         );
@@ -365,6 +370,7 @@ mod tests {
                 vec![1],
                 false,
                 false,
+                true,
             ),
             Err(RecognitionError::InvalidCapabilities)
         );
