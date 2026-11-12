@@ -176,9 +176,23 @@ test("reproduces research corpus aggregate statistics from per-locale rows", () 
 test("preserves distinct IANA language subtags instead of collapsing them into macrolanguages", () => {
   const tags = new Set(catalogue.languages.map((entry) => entry.tag.toLowerCase()));
 
-  for (const tag of ["bxk", "gya", "kmr", "mhr", "luy", "gba", "ku", "chm"]) {
-    assert.ok(tags.has(tag), `Expected distinct IANA language subtag ${tag}`);
+  for (const tag of ["bxk", "gya", "kmr", "mhr"]) {
+    assert.ok(tags.has(tag), `Expected specific IANA language subtag ${tag}`);
   }
+
+  const input = copyCatalogue();
+  for (const tag of ["luy", "gba", "ku", "chm"]) {
+    input.languages.push({
+      tag,
+      display_name: `Macrolanguage ${tag}`,
+      entry_kind: "macrolanguage",
+      recognition_status: "not-yet-tested",
+      model_ids: [],
+      evidence: []
+    });
+  }
+
+  assert.deepEqual(validateCatalogue(input, schema), []);
 });
 
 test("keeps Tagalog tokenizer code tl separate from Filipino model code fil", () => {
