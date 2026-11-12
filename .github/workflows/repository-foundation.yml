@@ -1,0 +1,63 @@
+name: Repository foundation
+
+on:
+  pull_request:
+    paths:
+      - "README.md"
+      - "ARCHITECTURE.md"
+      - "SECURITY.md"
+      - "CONTRIBUTING.md"
+      - "docs/**"
+      - ".github/workflows/repository-foundation.yml"
+  push:
+    branches: [main]
+    paths:
+      - "README.md"
+      - "ARCHITECTURE.md"
+      - "SECURITY.md"
+      - "CONTRIBUTING.md"
+      - "docs/**"
+      - ".github/workflows/repository-foundation.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: voice-foundation-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  documentation:
+    name: Required foundation documents
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository at a pinned action revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 1
+
+      - name: Verify required documents are present
+        shell: bash
+        run: |
+          set -euo pipefail
+          required=(
+            README.md
+            ARCHITECTURE.md
+            SECURITY.md
+            CONTRIBUTING.md
+            docs/THREAT-MODEL.md
+            docs/DEPENDENCY-AND-LICENCE-POLICY.md
+            docs/MODEL-AND-DEPENDENCY-PROVENANCE.md
+            docs/ROADMAP.md
+            docs/BENCHMARKING.md
+            docs/LICENCE-DECISION.md
+            docs/DECISIONS/0001-provider-neutral-audio-pipeline.md
+          )
+          for file in "${required[@]}"; do
+            test -s "$file"
+          done
+
+      - name: Check whitespace errors in the checked-out commit
+        shell: bash
+        run: git diff-tree --check --root --no-commit-id -r HEAD
