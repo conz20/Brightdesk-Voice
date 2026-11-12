@@ -16,7 +16,7 @@
   "properties": {
     "schema_version": {
       "type": "string",
-      "const": "1.0.0"
+      "const": "1.1.0"
     },
     "last_reviewed": {
       "type": "string",
@@ -234,6 +234,14 @@
                   "internal-authorised"
                 ]
               }
+            }
+          },
+          "corpus_ids": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
             }
           }
         }
