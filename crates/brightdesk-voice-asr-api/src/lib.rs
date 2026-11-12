@@ -15,6 +15,8 @@ use std::fmt;
 use std::time::Duration;
 
 /// The largest sample payload accepted in one recognition chunk (4 MiB).
+pub const ASR_API_VERSION: u16 = 1;
+/// The largest sample payload accepted in one recognition chunk (4 MiB).
 pub const MAX_AUDIO_CHUNK_BYTES: usize = 4 * 1024 * 1024;
 /// Lower supported bound for a PCM audio format.
 pub const MIN_SAMPLE_RATE_HZ: u32 = 8_000;
@@ -365,7 +367,7 @@ impl RecognizerCapabilities {
             ));
         }
 
-        if matches!(config.language, LanguageSelection::Automatic)
+        if matches!(&config.language, LanguageSelection::Automatic)
             && !self.language_identification
         {
             return Err(RecognitionError::new(
