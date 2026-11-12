@@ -153,13 +153,17 @@ function validateSchemaValue(value, schema, path, errors) {
   }
 }
 
-function isValidLanguageTag(tag) {
-  if (typeof tag !== "string" || tag.length === 0) return false;
+function canonicalLanguageTag(tag) {
+  if (typeof tag !== "string" || tag.length === 0) return null;
   try {
-    return Intl.getCanonicalLocales(tag).length === 1;
+    return Intl.getCanonicalLocales(tag)[0] ?? null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+function isValidLanguageTag(tag) {
+  return canonicalLanguageTag(tag) !== null;
 }
 
 function validateSemantics(catalogue, errors) {
@@ -244,15 +248,15 @@ function validateSemantics(catalogue, errors) {
     }
 
     if (language.recognition_status === "model-claims-coverage") {
-      const matchingClaim = linkedModels.some((model) =>
+      const languageKey = canonicalLanguageTag(tag)?.toLowerCase();
+      const matchingClaim = languageKey !== null && linkedModels.some((model) =>
         Array.isArray(model.language_tags) &&
         model.language_tags.some((modelTag) =>
-          Intl.getCanonicalLocales(modelTag)[0].toLowerCase() ===
-          Intl.getCanonicalLocales(tag)[0].toLowerCase()
+          canonicalLanguageTag(modelTag)?.toLowerCase() === languageKey
         )
       );
       if (!matchingClaim) {
-        errors.push(`language ${tag}: model-claims-coverage is not backed by a linked model that lists this language tag`);
+        errors.push(`language ${tag}: linked model does not claim language tag ${tag}`);
       }
     }
 
