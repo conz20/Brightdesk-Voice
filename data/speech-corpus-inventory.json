@@ -1093,9 +1093,10 @@
           "reported_contributors": 33,
           "total_hours": 10.44,
           "validated_hours": 9.75,
-          "canonical_tag": "gba",
-          "display_name": "Gbaya",
-          "display_name_source": "Unicode CLDR 49 en"
+          "canonical_tag": "gya",
+          "display_name": "Northwest Gbaya",
+          "display_name_source": "IANA Language Subtag Registry (File-Date 2026-06-14)",
+          "identifier_note": "Specific language tag with IANA macrolanguage gba; do not replace with the macrolanguage tag."
         },
         {
           "tag": "ha",
@@ -1282,7 +1283,8 @@
           "validated_hours": 7.19,
           "canonical_tag": "ik",
           "display_name": "Inupiaq",
-          "display_name_source": "Unicode CLDR 49 en"
+          "display_name_source": "IANA Language Subtag Registry (File-Date 2026-06-14)",
+          "identifier_note": "The source dataset uses ipk; the corresponding IANA BCP 47 language subtag is ik (Inupiaq). Keep the original source tag for provenance."
         },
         {
           "tag": "is",
@@ -1456,9 +1458,10 @@
           "reported_contributors": 709,
           "total_hours": 111.26,
           "validated_hours": 79.39,
-          "canonical_tag": "ku",
-          "display_name": "Kurdish",
-          "display_name_source": "Unicode CLDR 49 en"
+          "canonical_tag": "kmr",
+          "display_name": "Northern Kurdish",
+          "display_name_source": "IANA Language Subtag Registry (File-Date 2026-06-14)",
+          "identifier_note": "Specific language tag with IANA macrolanguage ku; do not replace with the macrolanguage tag."
         },
         {
           "tag": "ko",
@@ -1753,9 +1756,10 @@
           "reported_contributors": 500,
           "total_hours": 301.42,
           "validated_hours": 280.85,
-          "canonical_tag": "chm",
-          "display_name": "Mari",
-          "display_name_source": "Unicode CLDR 49 en"
+          "canonical_tag": "mhr",
+          "display_name": "Eastern Mari",
+          "display_name_source": "IANA Language Subtag Registry (File-Date 2026-06-14)",
+          "identifier_note": "Specific language tag with IANA macrolanguage chm; do not replace with the macrolanguage tag."
         },
         {
           "tag": "mk",
@@ -3443,9 +3447,10 @@
           "validated_hours": 10.03,
           "validated_transcriptions": 2059,
           "pending_transcriptions": 0,
-          "canonical_tag": "luy",
-          "display_name": "Luyia",
-          "display_name_source": "Unicode CLDR 49 en"
+          "canonical_tag": "bxk",
+          "display_name": "Bukusu",
+          "display_name_source": "IANA Language Subtag Registry (File-Date 2026-06-14)",
+          "identifier_note": "Specific language tag with IANA macrolanguage luy; do not replace with the macrolanguage tag."
         },
         {
           "tag": "ca",
@@ -4277,5 +4282,12 @@
     "source_url": "https://github.com/unicode-org/cldr/tree/release-49/common/main",
     "attribution": "Unicode CLDR data is governed by the Unicode-3.0 licence; see https://www.unicode.org/copyright.html",
     "fallback": "null means the release-49 English language-name table did not provide a matching entry; do not invent a name."
+  },
+  "identifier_policy": {
+    "standard": "IETF BCP 47",
+    "registry_url": "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry",
+    "registry_file_date": "2026-06-14",
+    "canonicalization": "Preserve specific language subtags registered by IANA, including those related to a macrolanguage. Apply an IANA Preferred-Value only where the registry marks a subtag deprecated and supplies that value. Do not replace a valid specific-language subtag with a broader macrolanguage simply because Intl.DisplayNames or Intl.getCanonicalLocales returns an alias.",
+    "source_locale_policy": "Retain the dataset's original locale in tag. Store the corresponding IANA language identifier in canonical_tag; document any source-code to BCP 47 mapping in identifier_note."
   }
 }
