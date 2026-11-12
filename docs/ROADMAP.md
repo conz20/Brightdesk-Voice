@@ -26,7 +26,8 @@ This roadmap records the owner-approved direction: Brightdesk-Voice will become 
 - [ ] Add pinned Sherpa-ONNX 2.0.1 Rust integration and record all Rust and native runtime dependencies.
 - [ ] Verify the native build archives for each supported OS/architecture, including their hashes and legal notices.
 - [ ] Define a versioned ASR interface independent of capture and product UI.
-- [ ] Select a streaming or chunked recognizer that meets latency and quality requirements.
+- [ ] Prototype utterance-level English dictation using the official MIT-licensed Whisper `tiny.en` checkpoint and Sherpa-ONNX OfflineRecognizer; measure end-of-phrase latency and Australian-English accuracy.
+- [ ] Evaluate a separately licensed streaming ASR model for live partial text. Do not use the Zipformer export while original checkpoint rights remain unclear.
 - [ ] Confirm model-weight and training-data rights independently from the engine-library licence.
 - [ ] Add a controlled model-resource layout with integrity checking and clear missing/corrupt-model errors.
 - [ ] Implement partial results, final results, endpointing, cancellation, and recognizer reset.
