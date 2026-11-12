@@ -562,6 +562,19 @@ mod tests {
     }
 
     #[test]
+    fn stats_returns_contended_without_waiting_for_another_thread() {
+        let buffer = Arc::new(BoundedSampleBuffer::new(4).unwrap());
+        let (result, returned_without_waiting) =
+            run_while_another_thread_holds_lock(buffer, |buffer| buffer.try_stats());
+
+        assert!(
+            returned_without_waiting,
+            "statistics waited for the buffer lock"
+        );
+        assert_eq!(result, Err(BufferReadError::Contended));
+    }
+
+    #[test]
     fn poisoned_lock_rejects_access_and_counts_dropped_writes() {
         let buffer = BoundedSampleBuffer::new(3).unwrap();
 
