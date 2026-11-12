@@ -393,6 +393,13 @@
             "items": {
               "type": "string"
             }
+          },
+          "language_token_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
           }
         }
       }
