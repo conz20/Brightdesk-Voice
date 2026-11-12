@@ -73,6 +73,8 @@ These are the selected prototype integration direction, not a claim that the ful
 - [Multilingual language coverage](docs/LANGUAGE-COVERAGE.md)
 - [Machine-readable language/model coverage](data/language-coverage.json)
 - [Speech corpus inventory — Common Voice v27.0 and v5.0](data/speech-corpus-inventory.json)
+- [Global Glottolog 5.4 languoid inventory](data/glottolog-languoid-inventory.json)
+- [Global languoid inventory schema](schemas/glottolog-languoid-inventory.schema.json)
 - [Coverage catalogue schema](schemas/language-coverage.schema.json)
 - [Roadmap](docs/ROADMAP.md)
 - [Benchmarking method](docs/BENCHMARKING.md)
@@ -92,6 +94,15 @@ npm test
 ```
 
 The in-progress registry contains 363 distinct BCP 47 entries: 101 with model language-code claims and 262 still awaiting model evaluation. It includes 340 locale identifiers from two Common Voice evaluation releases (295 scripted and 80 spontaneous; 35 occur in both). It is not a complete world-language inventory and none of the model claims are verified Brightdesk support. The validator checks schema constraints, BCP 47 tag identity, duplicate identifiers, model references, language/variant/token counts, licence restrictions, and verification evidence. It preserves specific IANA subtags instead of collapsing languages into their broader macrolanguages. Whisper's 98 model-card training languages are kept separate from its 100 tokenizer language codes. Regression tests also check corpus locale links and reproduce per-locale aggregate totals. Verification requires at least two native/fluent reviewers, a lawful evaluation corpus, measured quality metrics and thresholds, platform results, and an independently reviewed model licence. CI runs these checks on pull requests that touch the catalogue or its tooling.
+
+
+## Global language and variety discovery
+
+The separate [Glottolog 5.4 languoid inventory](data/glottolog-languoid-inventory.json) contains **27,275 source records** across 13,773 dialect-level, 8,623 language-level and 4,879 family-level entries. Its source categories include 7,685 records classified as **Spoken L1 Language** and 228 as **Sign Language**. These are Glottolog taxonomy records, not a count of currently living languages or a claim of Brightdesk recognition support. The full inventory also preserves other Glottolog categories such as pidgins, mixed languages, speech registers, unattested entries and unclassifiable records.
+
+The source release, CC BY 4.0 attribution, transformation and limitations are documented in [Multilingual language coverage](docs/LANGUAGE-COVERAGE.md). The data uses Glottocodes, not BCP 47 tags; it keeps dialect, family, spoken and signed classifications distinct and does not invent missing language identifiers. Sign languages are a separate visual-language research area, not microphone dictation.
+
+A developer may refresh this pinned metadata snapshot only with the explicit command \`npm run import:glottolog -- --refresh-glottolog-v5.4\`. The importer verifies both source Git blob hashes, prepares the complete replacement in a staging directory, and preserves the previous snapshot if publishing fails. This is never run by a customer product at install or runtime and does not download speech models, audio or transcripts.
 
 ## Dictation implementation tracking
 
