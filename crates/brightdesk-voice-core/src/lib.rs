@@ -850,6 +850,7 @@ pub trait LocalRecognizer: recognizer_backend::RecognizerBackend {
     }
 }
 
+#[allow(private_bounds)]
 impl<T: recognizer_backend::RecognizerBackend + ?Sized> LocalRecognizer for T {}
 
 
