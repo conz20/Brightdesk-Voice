@@ -14,7 +14,7 @@
 use std::fmt;
 use std::time::Duration;
 
-/// The largest sample payload accepted in one recognition chunk (4 MiB).
+/// Version of the provider-neutral recognizer contract.
 pub const ASR_API_VERSION: u16 = 1;
 /// The largest sample payload accepted in one recognition chunk (4 MiB).
 pub const MAX_AUDIO_CHUNK_BYTES: usize = 4 * 1024 * 1024;
