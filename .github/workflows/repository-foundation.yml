@@ -75,6 +75,7 @@ jobs:
             crates/brightdesk-voice-audio/Cargo.toml
             crates/brightdesk-voice-audio/src/lib.rs
             crates/brightdesk-voice-audio/src/buffer.rs
+            docs/AUDIO-BUFFER-CONTRACT.md
             docs/THREAT-MODEL.md
             docs/DEPENDENCY-AND-LICENCE-POLICY.md
             docs/MODEL-AND-DEPENDENCY-PROVENANCE.md
