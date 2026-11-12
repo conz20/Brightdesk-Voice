@@ -52,8 +52,14 @@ Enable the crate's `test-support` feature to expose `testing::NoopRecognizer`. S
 
 The CI test command enables all features so these tests are compiled. Normal Brightdesk builds do not enable `test-support` by default.
 
+## Provider session safety and cleanup
+
+Use the safe `LocalRecognizer::start_session` entry point. The low-level provider factory is an `unsafe` trait method because it must only receive a request already validated against the recognizer's declared capabilities. Calling that factory directly without validation can start an unsupported language, format, or mode.
+
+The validated wrapper rejects further input while a session is finalising or after it closes. If provider `finish` returns an error, the wrapper marks the session cancelled and calls the provider cleanup hook exactly once. If the wrapper is dropped while active (or unwinding from finalisation), it also cancels the provider. A successful finish does not trigger a second cancellation.
+
 ## Limits and unfinished work
 
-This crate is not a recognizer implementation. It does not open microphones, enumerate hardware, resample, perform VAD/endpointing, load model weights, run inference, or integrate a product UI. It has no model adapter and no approved model weights. The contract currently contains 30 written core unit tests and seven no-op recognizer integration tests, including session start, bounded audio consumption without retention, empty transcript behavior, finish, cancellation, and preflight rejection. They have not been compiled or run because Cargo/Rust is unavailable in the current environment and the private self-hosted macOS ARM64 runner has not yet completed a job.
+This crate is not a recognizer implementation. It does not open microphones, enumerate hardware, resample, perform VAD/endpointing, load model weights, run inference, or integrate a product UI. It has no model adapter and no approved model weights. The contract currently contains 31 written core unit tests and seven no-op recognizer integration tests, including session start, bounded audio consumption without retention, empty transcript behavior, finish, cancellation, and preflight rejection. They have not been compiled or run because Cargo/Rust is unavailable in the current environment and the private self-hosted macOS ARM64 runner has not yet completed a job.
 
 This work does not establish language coverage. A model's declared language list is not measured quality; each language, locale, platform, and mode requires lawful corpus evaluation and representative native/fluent-speaker review.
