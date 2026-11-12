@@ -21,9 +21,10 @@ This roadmap is evidence-gated. Completing a document does not automatically app
 - [ ] Measure buffer contention, overflows, callback latency, and dropouts.
 - [ ] Record separate Windows, macOS, and Linux evidence; label missing evidence unverified.
 
-## Phase 2 — Provider-neutral processing contract
-- [ ] Define versioned input/output frame and timing contracts.
-- [ ] Define initialization, warm-up, cancellation, error, and shutdown.
+## Phase 2 — Provider-neutral ASR contract
+- [x] Define versioned borrowed PCM input, language selection, provider capability, transcript event, and timing contracts in brightdesk-voice-asr-api v1.
+- [x] Define worker-thread-only provider operations for start, input finish, event polling, cancellation, and reset.
+- [ ] Define provider warm-up, shutdown, and detailed lifecycle guarantees.
 - [ ] Add a no-op provider so audio remains testable without a model.
 - [ ] Test malformed, late, missing, and oversized provider output.
 - [ ] Keep device adapters independent of model frameworks.
@@ -43,8 +44,12 @@ This roadmap is evidence-gated. Completing a document does not automatically app
 - [ ] Review dependency tree, notices, vulnerabilities, and artifact integrity.
 - [ ] Set measurable acceptance thresholds before making performance claims.
 
-## Phase 5 — Separate integration decision
-No customer-product integration is included in the current approval. Any proposal must identify the use case, product owner, UI/consent behavior, compatibility plan, support model, security review, release evidence, and rollback plan, then receive separate owner approval.
+## Phase 5 — Ten-product integration
+The owner has approved shared dictation integration into the existing ten products. Voice remains infrastructure, not product eleven.
+- [ ] Define the shared product-facing dictation API and active-microphone indication.
+- [ ] Add adapters for Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do, and Workspace.
+- [ ] Keep transcript insertion under each product's control and never upload audio or dictated text.
+- [ ] Verify permissions, accessibility, cancellation, and transcript insertion in each product.
 
 ## Release status
-There is no customer-ready release, installer, or promise of voice conversion in any Brightdesk product.
+There is no customer-ready release or installer. Dictation is the approved capability, but audio capture, local recognition, platform verification, and ten product adapters remain incomplete.
