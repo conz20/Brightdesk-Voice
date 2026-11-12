@@ -1383,4 +1383,35 @@ mod tests {
         );
     }
 
+    #[test]
+    fn audio_chunks_accept_the_exact_four_mebibyte_payload_limit() {
+        let format = AudioFormat::new(16_000, 1, PcmSampleFormat::F32).unwrap();
+        let samples = vec![0.0_f32; MAX_AUDIO_CHUNK_BYTES / std::mem::size_of::<f32>()];
+        let chunk = AudioChunk::new(format, PcmSamples::F32(&samples)).unwrap();
+
+        assert_eq!(chunk.frame_count(), samples.len());
+    }
+
+    #[test]
+    fn audio_chunks_reject_payloads_above_four_mebibytes() {
+        let format = AudioFormat::new(16_000, 1, PcmSampleFormat::F32).unwrap();
+        let samples = vec![0.0_f32; MAX_AUDIO_CHUNK_BYTES / std::mem::size_of::<f32>() + 1];
+
+        assert_eq!(
+            AudioChunk::new(format, PcmSamples::F32(&samples)),
+            Err(RecognitionError::AudioChunkTooLarge)
+        );
+    }
+
+    #[test]
+    fn audio_chunk_limit_uses_the_actual_sample_representation_size() {
+        let format = AudioFormat::new(16_000, 1, PcmSampleFormat::I16).unwrap();
+        let samples = vec![0_i16; MAX_AUDIO_CHUNK_BYTES / std::mem::size_of::<i16>() + 1];
+
+        assert_eq!(
+            AudioChunk::new(format, PcmSamples::I16(&samples)),
+            Err(RecognitionError::AudioChunkTooLarge)
+        );
+    }
+
 }
