@@ -298,7 +298,7 @@ mod tests {
         let result = match result_while_locked {
             Ok(result) => result,
             Err(mpsc::RecvTimeoutError::Timeout) => result_rx
-                .recv()
+                .recv_timeout(Duration::from_secs(5))
                 .expect("operation should finish after the lock is released"),
             Err(mpsc::RecvTimeoutError::Disconnected) => {
                 panic!("operation thread ended without sending a result")
@@ -388,11 +388,14 @@ mod tests {
     fn callback_push_returns_contended_without_waiting_for_another_thread() {
         let buffer = Arc::new(BoundedSampleBuffer::new(4).unwrap());
         let (result, returned_without_waiting) =
-            run_while_another_thread_holds_lock(buffer.clone(), |buffer| {
+            run_while_another_thread_holds_lock(Arc::clone(&buffer), |buffer| {
                 buffer.try_push(&[1.0, 2.0])
             });
 
-        assert!(returned_without_waiting);
+        assert!(
+            returned_without_waiting,
+            "buffer operation waited for the other endpoint"
+        );
         assert_eq!(result, Err(BufferWriteError::Contended));
         assert_eq!(buffer.dropped_samples(), 2);
     }
@@ -406,7 +409,10 @@ mod tests {
                 buffer.try_pop(&mut output)
             });
 
-        assert!(returned_without_waiting);
+        assert!(
+            returned_without_waiting,
+            "buffer operation waited for the other endpoint"
+        );
         assert_eq!(result, Err(BufferReadError::Contended));
     }
 
