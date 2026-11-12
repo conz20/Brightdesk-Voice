@@ -74,6 +74,10 @@ These are the selected prototype integration direction, not a claim that the ful
 - [Security policy](SECURITY.md)
 - [Repository licence decision](docs/LICENCE-DECISION.md)
 
+## Dictation implementation tracking
+
+The owner-approved implementation work is tracked in [issue #5 — shared local dictation runtime](https://github.com/conz20/Brightdesk-Voice/issues/5). This includes microphone capture, local ASR, model/resource rights, bounded streaming, and integration into the ten existing products.
+
 ## Current implementation and verification
 
 The bounded audio-buffer prototype is on the [feature branch](https://github.com/conz20/Brightdesk-Voice/tree/feature/bounded-audio-buffer), with its work tracked in [draft PR #4](https://github.com/conz20/Brightdesk-Voice/pull/4). The branch contains 18 written Rust unit tests for capacity limits, FIFO ordering, wraparound, overflow, contention, poisoned locks, and reference-queue comparisons.
