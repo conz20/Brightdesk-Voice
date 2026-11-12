@@ -351,3 +351,63 @@ fn provider_language_capabilities_are_case_insensitive_and_explicit() {
         .validate(&config, AudioFormat::new(16_000, 1).unwrap())
         .is_ok());
 }
+
+#[test]
+fn rejects_duplicate_provider_language_tags_even_when_case_differs() {
+    let result = RecognizerCapabilities::new(
+        vec![RecognitionMode::Streaming],
+        vec![16_000],
+        vec![1],
+        true,
+        true,
+        false,
+    )
+    .with_supported_language_tags(vec!["en-AU".to_owned(), "EN-au".to_owned()]);
+
+    assert_eq!(
+        result.unwrap_err().kind(),
+        RecognitionErrorKind::InvalidConfiguration
+    );
+}
+
+#[test]
+fn rejects_invalid_provider_language_tags() {
+    let result = RecognizerCapabilities::new(
+        vec![RecognitionMode::Streaming],
+        vec![16_000],
+        vec![1],
+        true,
+        true,
+        false,
+    )
+    .with_supported_language_tags(vec!["en--AU".to_owned()]);
+
+    assert_eq!(
+        result.unwrap_err().kind(),
+        RecognitionErrorKind::InvalidLanguageTag
+    );
+}
+
+#[test]
+fn rejects_fixed_language_when_provider_advertises_no_languages() {
+    let capabilities = RecognizerCapabilities::new(
+        vec![RecognitionMode::Utterance],
+        vec![16_000],
+        vec![1],
+        false,
+        false,
+        false,
+    );
+    let config = RecognitionConfig::new(
+        RecognitionMode::Utterance,
+        LanguageSelection::fixed("en-AU").unwrap(),
+    );
+
+    assert_eq!(
+        capabilities
+            .validate(&config, AudioFormat::new(16_000, 1).unwrap())
+            .unwrap_err()
+            .kind(),
+        RecognitionErrorKind::UnsupportedLanguage
+    );
+}
