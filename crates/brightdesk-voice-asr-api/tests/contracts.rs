@@ -411,3 +411,54 @@ fn rejects_fixed_language_when_provider_advertises_no_languages() {
         RecognitionErrorKind::UnsupportedLanguage
     );
 }
+
+#[test]
+fn rejects_automatic_detection_when_provider_has_no_declared_language_coverage() {
+    let capabilities = RecognizerCapabilities::new(
+        vec![RecognitionMode::Streaming],
+        vec![16_000],
+        vec![1],
+        true,
+        true,
+        false,
+    );
+    let config = RecognitionConfig::new(
+        RecognitionMode::Streaming,
+        LanguageSelection::Automatic,
+    );
+
+    assert_eq!(
+        capabilities
+            .validate(&config, AudioFormat::new(16_000, 1).unwrap())
+            .unwrap_err()
+            .kind(),
+        RecognitionErrorKind::UnsupportedLanguageIdentification
+    );
+}
+
+#[test]
+fn validates_fixed_language_tags_even_if_enum_variant_bypasses_constructor() {
+    let capabilities = streaming_capabilities();
+    let config = RecognitionConfig::new(
+        RecognitionMode::Streaming,
+        LanguageSelection::Fixed("en--AU".to_owned()),
+    );
+
+    assert_eq!(
+        capabilities
+            .validate(&config, AudioFormat::new(16_000, 1).unwrap())
+            .unwrap_err()
+            .kind(),
+        RecognitionErrorKind::InvalidLanguageTag
+    );
+}
+
+#[test]
+fn exposes_exact_provider_language_support_for_detected_language_results() {
+    let capabilities = streaming_capabilities();
+
+    assert!(capabilities.supports_language_tag("en-au"));
+    assert!(capabilities.supports_language_tag("zh-hant-tw"));
+    assert!(!capabilities.supports_language_tag("fr-FR"));
+    assert!(!capabilities.supports_language_tag("bad--tag"));
+}
