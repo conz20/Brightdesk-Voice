@@ -80,9 +80,16 @@ test("accepts verified language coverage only with human, corpus, metric, and pl
   model.licence_evidence = "independently-reviewed";
   model.distribution_decision = "prototype-baseline";
 
-  input.languages[0].recognition_status = "verified";
-  input.languages[0].last_verified = "2026-11-12";
-  input.languages[0].verification = {
+  const language = input.languages.find((entry) =>
+    Array.isArray(entry.model_ids) &&
+    entry.model_ids.includes(model.model_id) &&
+    model.language_tags.includes(entry.tag)
+  );
+  assert.ok(language, "the verification fixture must use a language claimed by the selected model");
+
+  language.recognition_status = "verified";
+  language.last_verified = "2026-11-12";
+  language.verification = {
     human_reviewers: ["reviewer-01", "reviewer-02"],
     evaluation_corpus_id: "public-consented-test-set-v1",
     dataset_rights: "consented",
