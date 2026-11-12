@@ -245,3 +245,73 @@ fn recognizer_trait_objects_are_send_for_worker_thread_ownership() {
     fn assert_send<T: Send>() {}
     assert_send::<Box<dyn SpeechRecognizer>>();
 }
+
+#[test]
+fn rejects_recognition_modes_not_advertised_by_the_provider() {
+    let capabilities = RecognizerCapabilities::new(
+        vec![RecognitionMode::Utterance],
+        vec![16_000],
+        vec![1],
+        true,
+        false,
+        false,
+    );
+    let config = RecognitionConfig::new(
+        RecognitionMode::Streaming,
+        LanguageSelection::fixed("en-AU").unwrap(),
+    );
+    let format = AudioFormat::new(16_000, 1).unwrap();
+
+    assert_eq!(
+        capabilities.validate(&config, format).unwrap_err().kind(),
+        RecognitionErrorKind::UnsupportedMode
+    );
+}
+
+#[test]
+fn rejects_punctuation_when_provider_does_not_advertise_it() {
+    let capabilities = RecognizerCapabilities::new(
+        vec![RecognitionMode::Utterance],
+        vec![16_000],
+        vec![1],
+        false,
+        false,
+        false,
+    );
+    let config = RecognitionConfig::new(
+        RecognitionMode::Utterance,
+        LanguageSelection::fixed("en-AU").unwrap(),
+    )
+    .with_punctuation(true);
+    let format = AudioFormat::new(16_000, 1).unwrap();
+
+    assert_eq!(
+        capabilities.validate(&config, format).unwrap_err().kind(),
+        RecognitionErrorKind::UnsupportedFeature
+    );
+}
+
+#[test]
+fn rejects_invalid_language_metadata_in_final_transcript() {
+    assert_eq!(
+        TranscriptSegment::new(
+            1,
+            "spoken words".to_owned(),
+            Duration::ZERO,
+            Duration::from_millis(500),
+            Some("en--AU".to_owned()),
+        )
+        .unwrap_err()
+        .kind(),
+        RecognitionErrorKind::InvalidTranscript
+    );
+}
+
+#[test]
+fn audio_chunks_borrow_the_callers_sample_storage_without_copying() {
+    let format = AudioFormat::new(16_000, 1).unwrap();
+    let samples = [0.1_f32, -0.2, 0.3];
+    let chunk = AudioChunk::new(&samples, format, 0, Duration::ZERO).unwrap();
+
+    assert!(std::ptr::eq(chunk.samples().as_ptr(), samples.as_ptr()));
+}
