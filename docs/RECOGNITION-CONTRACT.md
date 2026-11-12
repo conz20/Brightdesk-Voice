@@ -54,7 +54,7 @@ The CI test command enables all features so these tests are compiled. Normal Bri
 
 ## Provider session safety and cleanup
 
-Use the safe `LocalRecognizer::start_session` entry point. The low-level provider factory is an `unsafe` trait method because it must only receive a request already validated against the recognizer's declared capabilities. Calling that factory directly without validation can start an unsupported language, format, or mode.
+Use the safe `LocalRecognizer::start_session` entry point. The raw provider factory lives behind a private, crate-internal backend trait; product crates cannot call it or implement an alternate provider through this internal hook. The public start method validates the request against the recognizer's declared capabilities before invoking the backend.
 
 The validated wrapper rejects further input while a session is finalising or after it closes. If provider `finish` returns an error, the wrapper marks the session cancelled and calls the provider cleanup hook exactly once. If the wrapper is dropped while active (or unwinding from finalisation), it also cancels the provider. A successful finish does not trigger a second cancellation.
 
