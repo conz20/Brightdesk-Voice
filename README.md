@@ -57,9 +57,9 @@ Use the packages and platform libraries needed to deliver reliable dictation. Di
 Current engineering evaluation:
 
 - **CPAL 0.18.2** — cross-platform audio device access and microphone capture.
-- **Sherpa-ONNX 2.0.1** — local speech-recognition runtime with a Rust API, including streaming recognition.
+- **Sherpa-ONNX 2.0.1** — local speech-recognition runtime with a Rust API. The first English model candidate is the official OpenAI Whisper `tiny.en` checkpoint, exported to ONNX through the pinned Sherpa tooling for utterance-level offline recognition.
 
-These are the selected prototype integration direction, not a claim that the full application has been built or verified. Their exact dependency trees, build artifacts, notices, platform behavior, and packaging still need to be checked. Model weights have separate licensing requirements; no model is approved merely because the engine library is permissively licensed.
+These are the selected prototype integration direction, not a claim that the full application has been built or verified. The official Whisper `tiny.en` source checkpoint is MIT-licensed; its immutable source URL and SHA-256 are recorded in the provenance register. The converted ONNX files still need to be generated, hashed, and verified before delivery. This first model is utterance-based rather than live token streaming; recognition latency and Australian-English accuracy must be measured. Other model weights have separate licensing requirements.
 
 ## Repository documentation
 
