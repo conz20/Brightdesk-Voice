@@ -1,0 +1,37 @@
+# Bounded sample buffer contract
+
+**Status:** prototype implementation under review. Not yet validated on an audio device or in a successful CI run.
+
+## Purpose
+
+Provide bounded temporary sample storage between future audio capture, processing, and playback stages. The primitive must be safe Rust and must not require any runtime dependency.
+
+## Capacity and memory
+
+- Samples are stored as interleaved f32 values.
+- Capacity is fixed when the buffer is constructed.
+- Storage is allocated once; push/pop operations never resize it.
+- Capacity must be greater than zero and cannot exceed 1,048,576 samples (4 MiB of sample payload).
+- The buffer does not persist, log, transmit, or otherwise export its contents.
+
+## Callback-facing behavior
+
+- Use non-blocking try-lock access; never wait for the other endpoint.
+- A write is all-or-nothing.
+- If there is not enough capacity, reject the entire block and increment the dropped-sample counter by the number of samples rejected.
+- If a lock is contended, return immediately; a write records the block as dropped.
+- A read copies at most the number of samples requested and available.
+- A read on an empty buffer returns zero and does not modify the caller's output.
+- Buffer statistics are also read without waiting.
+
+## Contention trade-off
+
+This implementation uses std::sync::Mutex::try_lock. It is non-blocking from the caller's perspective, but it is not lock-free. Under contention, audio data may be dropped rather than waiting. Its callback cost and dropout rate must be measured on real hardware before it is approved for use in the audio callback path.
+
+## Tests supplied
+
+Unit tests cover invalid capacities, FIFO order, wraparound, all-or-nothing overflow, dropped-sample accounting, empty reads, contended reads and writes, and stats. These tests are present but are **not yet verified as passing** because GitHub Actions runner startup is still failing.
+
+## Explicit non-goals
+
+This primitive does not enumerate devices, request microphone permission, capture microphone input, play a test signal, resample audio, perform voice conversion, or establish support for Windows, macOS, or Linux.
