@@ -462,3 +462,68 @@ fn exposes_exact_provider_language_support_for_detected_language_results() {
     assert!(!capabilities.supports_language_tag("fr-FR"));
     assert!(!capabilities.supports_language_tag("bad--tag"));
 }
+
+#[test]
+fn validates_detected_languages_on_partial_events() {
+    let capabilities = streaming_capabilities();
+    let supported = RecognitionEvent::Partial {
+        revision: 1,
+        text: "hello".to_owned(),
+        language_tag: Some("en-au".to_owned()),
+    };
+    let unsupported = RecognitionEvent::Partial {
+        revision: 2,
+        text: "bonjour".to_owned(),
+        language_tag: Some("fr-FR".to_owned()),
+    };
+
+    assert!(capabilities.validate_event(&supported).is_ok());
+    assert_eq!(
+        capabilities.validate_event(&unsupported).unwrap_err().kind(),
+        RecognitionErrorKind::UnsupportedLanguage
+    );
+}
+
+#[test]
+fn validates_detected_languages_on_final_events() {
+    let capabilities = streaming_capabilities();
+    let supported = TranscriptSegment::new(
+        1,
+        "你好".to_owned(),
+        Duration::ZERO,
+        Duration::from_millis(300),
+        Some("zh-Hant-TW".to_owned()),
+    )
+    .unwrap();
+    let unsupported = TranscriptSegment::new(
+        2,
+        "bonjour".to_owned(),
+        Duration::ZERO,
+        Duration::from_millis(300),
+        Some("fr-FR".to_owned()),
+    )
+    .unwrap();
+
+    assert!(capabilities
+        .validate_event(&RecognitionEvent::Final(supported))
+        .is_ok());
+    assert_eq!(
+        capabilities
+            .validate_event(&RecognitionEvent::Final(unsupported))
+            .unwrap_err()
+            .kind(),
+        RecognitionErrorKind::UnsupportedLanguage
+    );
+}
+
+#[test]
+fn permits_unspecified_result_language_when_provider_has_no_reliable_detection() {
+    let capabilities = streaming_capabilities();
+    let event = RecognitionEvent::Partial {
+        revision: 1,
+        text: "some spoken words".to_owned(),
+        language_tag: None,
+    };
+
+    assert!(capabilities.validate_event(&event).is_ok());
+}
