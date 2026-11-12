@@ -326,6 +326,59 @@ mod tests {
     }
 
     #[test]
+    fn matches_reference_queue_across_deterministic_operation_sequences() {
+        use std::collections::VecDeque;
+
+        for capacity in 1..=5 {
+            let buffer = BoundedSampleBuffer::new(capacity).unwrap();
+            let mut expected = VecDeque::new();
+            let mut expected_dropped = 0_u64;
+
+            for step in 0..64 {
+                let input_len = step % (capacity + 2);
+                let input: Vec<f32> = (0..input_len)
+                    .map(|sample| (step * 10 + sample) as f32)
+                    .collect();
+                let available = capacity - expected.len();
+
+                if input_len == 0 || input_len <= available {
+                    assert_eq!(buffer.try_push(&input), Ok(()));
+                    expected.extend(input.iter().copied());
+                } else {
+                    assert_eq!(
+                        buffer.try_push(&input),
+                        Err(BufferWriteError::Full {
+                            requested: input_len,
+                            available,
+                        })
+                    );
+                    expected_dropped += input_len as u64;
+                }
+
+                let output_len = (step * 3) % (capacity + 2);
+                let expected_count = output_len.min(expected.len());
+                let mut output = vec![-1.0; output_len];
+
+                assert_eq!(buffer.try_pop(&mut output), Ok(expected_count));
+
+                for actual in output.iter().take(expected_count) {
+                    assert_eq!(*actual, expected.pop_front().unwrap());
+                }
+                assert!(output[expected_count..].iter().all(|sample| *sample == -1.0));
+
+                assert_eq!(
+                    buffer.try_stats().unwrap(),
+                    BufferStats {
+                        capacity_samples: capacity,
+                        queued_samples: expected.len(),
+                        dropped_samples: expected_dropped,
+                    }
+                );
+            }
+        }
+    }
+
+    #[test]
     fn rejects_zero_capacity() {
         assert_eq!(
             BoundedSampleBuffer::new(0).unwrap_err(),
