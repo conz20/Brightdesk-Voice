@@ -6,7 +6,7 @@ This roadmap is evidence-gated. Completing a document does not automatically app
 - [x] Private repository exists.
 - [x] Scope and customer-product boundary recorded.
 - [x] Initial architecture, threat model, and provenance rules drafted.
-- [ ] Foundation pull request reviewed and merged by the owner.
+- [x] Foundation pull request reviewed and merged by the owner.
 - [ ] Confirm the live Brightdesk toolchain and repository policies.
 
 ## Phase 1 — Audio I/O proof of concept
