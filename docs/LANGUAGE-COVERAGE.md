@@ -27,7 +27,7 @@ The engine and product adapters must handle:
 
 ## Language inventory and coverage registry
 
-Maintain a versioned registry containing every language and locale evaluated, including:
+Maintain a versioned, machine-readable registry containing every language and locale evaluated. The current seed catalogue is deliberately marked **not exhaustive**; it records model claims and does not pretend that the listed languages are already verified. The initial catalogue is [`data/language-coverage.json`](../data/language-coverage.json), validated by [`schemas/language-coverage.schema.json`](../schemas/language-coverage.schema.json). Expand it using the source and identifier policy below. Each entry must include:
 
 1. Canonical language name and endonym (where available).
 2. BCP 47 language tag, with script and region subtags when applicable.
@@ -43,6 +43,17 @@ Maintain a versioned registry containing every language and locale evaluated, in
 12. Resource size, RAM/CPU/GPU needs, licence, notices, and offline delivery status.
 
 A language must never be labelled fully supported just because a model lists it as an input. Require representative testing with native or fluent speakers and publish the limitation level.
+
+### Identifier and source-data policy
+
+- Use **IETF BCP 47** language tags as the canonical identifiers for engine APIs and saved preferences. Consult the [IANA Language Subtag Registry](https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry) and apply registered preferred-value aliases.
+- Use **Unicode CLDR 49** for localized language and script display names, likely subtags, script and writing-direction metadata, and locale-specific formatting. CLDR uses BCP 47-based identifiers and supplies important language and locale infrastructure: https://cldr.unicode.org/ and https://cldr.unicode.org/downloads/cldr-49
+- Use **ISO 639-3** as a language-discovery and cross-reference source for individual languages, including living, extinct and ancient identifiers. Do not mirror the raw SIL code tables or expose them as a downloadable data export. SIL's terms allow incorporation into software with attribution but require that the product not provide a means to redistribute the code set. Any import or redistribution must retain the required attribution and be checked against the current SIL terms: https://iso639-3.sil.org/code_tables/download_tables
+- Keep language identity distinct from writing script, locale, dialect, and model support. Do not assume that a base language code means all locales or scripts are supported.
+- Preserve endonyms and alternative names where their data source permits their use. Never replace a community's preferred name with a model vendor's label without review.
+
+The machine-readable seed is a **model coverage catalogue plus an initial language index**, not a complete inventory of the world's living languages. The long-term inventory must be expanded and maintained against the official language-tag and locale standards without violating source-data terms.
+
 
 ## Coverage levels
 
@@ -66,7 +77,7 @@ Do not rely on one English-only model. Use a provider-neutral recognition interf
 - Automatic language identification must be confidence-aware. When uncertain, ask for or retain the user's selected language rather than silently guessing.
 - Model fallback must not silently translate, transliterate, or change the spoken language.
 
-The first research targets include multilingual Whisper models and multilingual Sherpa-ONNX model families. Current Sherpa-ONNX documentation lists a Qwen3-ASR 0.6B model for 30 named languages, and other current model documentation describes multilingual streaming model variants. These are research leads only: model-weight licence, upstream training data, security, performance, packaging, and offline delivery must be reviewed independently.
+The current research targets include multilingual Whisper, Qwen3-ASR, Nemotron 3.5 streaming ASR, and Meta MMS. Their coverage and distribution terms differ substantially. Qwen3-ASR 0.6B is an Apache-2.0 model that claims 30 languages plus 22 Chinese dialect/variety labels and offers streaming and offline inference; its 1.88 GB weight file still requires a device-resource and local-runtime assessment. Meta MMS claims ASR across 1,107 languages, but its model card lists CC-BY-NC-4.0, so it is blocked from Brightdesk distribution pending legal review. Nemotron 3.5 documents 40 language-locales with three different readiness levels; its rights review remains open. None of these claims is a Brightdesk support guarantee.
 
 ## Sign languages
 
@@ -84,12 +95,18 @@ Sign languages are full languages, but microphone-based speech recognition canno
 
 ## Initial model research evidence
 
+The machine-readable catalogue in `data/language-coverage.json` separates language identifiers from model coverage claims. Its current state is intentionally `starter-seed-not-exhaustive`.
+
+
 - OpenAI Whisper's model card describes multilingual recognition and reports training data covering 98 different languages. It also explains that quality correlates with the amount of training data for a language: https://github.com/openai/whisper/blob/main/model-card.md
 - Whisper's official README distinguishes English-only checkpoints (for example, `tiny.en`) from multilingual checkpoints (for example, `tiny`, `base`, `small`, and larger variants): https://github.com/openai/whisper
-- Sherpa-ONNX's Qwen3-ASR 0.6B documentation names 30 languages and multiple Chinese regional varieties: https://k2-fsa.github.io/sherpa/onnx/qwen3-asr/pretrained.html
-- Sherpa-ONNX publishes a growing catalogue of online and offline ASR models, including language-specific and multilingual candidates: https://k2-fsa.github.io/sherpa/onnx/pretrained_models/index.html
+- Qwen's official Qwen3-ASR repository states that its 0.6B and 1.7B models support 30 languages and 22 Chinese dialects, with streaming and offline inference: https://github.com/QwenLM/Qwen3-ASR
+- The official Qwen3-ASR-0.6B model card declares Apache-2.0 and lists a 1.88 GB model weight file: https://huggingface.co/Qwen/Qwen3-ASR-0.6B
+- Sherpa's Nemotron 3.5 streaming documentation distinguishes 19 transcription-ready, 13 broad-coverage higher-error, and 8 adaptation-required locales: https://k2-fsa.github.io/sherpa/onnx/nemo/nemotron-streaming.html
+- Meta's MMS fine-tuned ASR checkpoint reports transcription for 1,107 languages across adapters, but uses CC-BY-NC-4.0: https://huggingface.co/facebook/mms-1b-all
+- Unicode CLDR 49 is the current locale-data reference used for localized names, scripts, and formatting: https://cldr.unicode.org/downloads/cldr-49
 
-These sources establish model research directions, not Brightdesk support guarantees or model redistribution rights.
+These sources establish model research directions, not Brightdesk support guarantees or automatic permission to redistribute every model. Each version, weight file, training-data basis, runtime, and target platform needs its own review.
 
 ## Acceptance requirements
 
