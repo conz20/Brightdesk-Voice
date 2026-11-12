@@ -84,3 +84,19 @@ test('committed discovery inventory is source-attributed and never asserts recog
   assert.equal(inventory.languages.some((item) => Object.hasOwn(item, 'bcp47')), false);
   assert.equal(inventory.languages.some((item) => Object.hasOwn(item, 'recognition_status')), false);
 });
+
+test('validates the committed discovery inventory against its dedicated JSON Schema', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const inventory = JSON.parse(await readFile(new URL('../data/global-language-inventory.json', import.meta.url), 'utf8'));
+  const schema = JSON.parse(await readFile(new URL('../schemas/global-language-inventory.schema.json', import.meta.url), 'utf8'));
+  const { validateDocumentAgainstSchema } = await import('../scripts/validate-language-coverage.mjs');
+
+  assert.deepEqual(validateDocumentAgainstSchema(inventory, schema), []);
+
+  const corrupted = structuredClone(inventory);
+  corrupted.languages[0].unexpected_field = true;
+  assert.ok(
+    validateDocumentAgainstSchema(corrupted, schema).some((error) => error.includes('additional property')),
+    'Unexpected fields must be rejected by the global discovery schema'
+  );
+});
