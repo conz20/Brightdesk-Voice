@@ -31,7 +31,7 @@ This implementation uses std::sync::Mutex::try_lock. It is non-blocking from the
 
 ## Tests supplied
 
-Unit tests cover invalid capacities, FIFO order, wraparound, exact-capacity writes, oversized-block rejection, all-or-nothing overflow including after wraparound, dropped-sample accounting, empty writes and reads, partial reads that preserve unused output, real cross-thread lock contention, poisoned-lock errors, statistics, and deterministic operation sequences checked against a reference queue. These tests are present but are **not yet verified as passing** because GitHub Actions runner startup is still failing.
+Unit tests cover invalid capacities, FIFO order, wraparound, exact-capacity writes, oversized-block rejection, all-or-nothing overflow including after wraparound, dropped-sample accounting, empty writes and reads, partial reads that preserve unused output, real cross-thread lock contention for writes, reads, and statistics, poisoned-lock errors, and deterministic operation sequences checked against a reference queue. These tests are present but are **not yet verified as passing** because GitHub Actions runner startup is still failing.
 
 ## Explicit non-goals
 
