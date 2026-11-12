@@ -15,13 +15,13 @@ Build a local-first audio foundation for device enumeration, capture, playback, 
 5. **Playback boundary:** drains bounded output buffers to the selected device.
 6. **Measurement boundary:** records timing and resource measurements, never audio content.
 
-The dependency-free Rust crate currently contains a bounded in-memory sample buffer. It is a lower-level pipeline primitive, not an audio device implementation. The buffer allocates fixed storage once, uses try-lock access rather than waiting on the other endpoint, rejects a complete write when it does not fit, and reports samples dropped due to overflow or contention. Its maximum sample payload is bounded.
+The dependency-free Rust crate currently contains a bounded in-memory sample buffer. It is a lower-level pipeline primitive, not an audio device implementation. The buffer allocates fixed storage once, uses try-lock access rather than waiting on the other endpoint, rejects a complete write when it does not fit, and reports samples dropped due to overflow, contention, or a poisoned mutex. Its maximum sample payload is bounded.
 
 ## Real-time callback rules
 
 Audio callbacks must be short and predictable. They must not perform file or network I/O, allocate memory, wait on blocking locks, invoke model inference, or write audio content to logs. Communication with worker threads must use bounded buffers with explicit overflow and underflow behavior. Queues must never grow without limit.
 
-The current buffer uses a mutex with non-blocking try-lock operations; it is not lock-free. A contended operation returns immediately and reports a dropped or unavailable block. Do not hold its lock outside the short buffer operation. Callback suitability still needs measurement under representative load.
+The current buffer uses a mutex with non-blocking try-lock operations; it is not lock-free. A contended or poisoned operation returns immediately and reports a dropped or unavailable block. Do not hold its lock outside the short buffer operation. Callback suitability still needs measurement under representative load.
 
 ## Lifecycle contract
 
