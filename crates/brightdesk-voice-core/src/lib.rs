@@ -727,6 +727,8 @@ pub trait LocalRecognitionSession: Send {
     /// Completes the session and returns remaining final segments.
     fn finish(&mut self) -> Result<Vec<TranscriptSegment>, RecognitionError>;
     /// Cancels the session and discards transient audio; repeated calls are safe.
+    /// Implementations must not panic because the validated wrapper also calls
+    /// this method from `Drop`, including during unwinding from `finish`.
     fn cancel(&mut self);
 }
 
