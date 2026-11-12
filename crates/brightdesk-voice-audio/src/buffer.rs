@@ -390,6 +390,43 @@ mod tests {
     }
 
     #[test]
+    fn accepts_a_write_that_exactly_fills_the_buffer() {
+        let buffer = BoundedSampleBuffer::new(3).unwrap();
+
+        assert_eq!(buffer.try_push(&[1.0, 2.0, 3.0]), Ok(()));
+        assert_eq!(buffer.try_stats().unwrap().queued_samples, 3);
+
+        let mut output = [0.0; 3];
+        assert_eq!(buffer.try_pop(&mut output).unwrap(), 3);
+        assert_eq!(output, [1.0, 2.0, 3.0]);
+        assert_eq!(buffer.dropped_samples(), 0);
+    }
+
+    #[test]
+    fn wrapped_overflow_rejects_the_entire_block_without_corrupting_queued_samples() {
+        let buffer = BoundedSampleBuffer::new(4).unwrap();
+        buffer.try_push(&[1.0, 2.0, 3.0]).unwrap();
+
+        let mut first = [0.0; 2];
+        assert_eq!(buffer.try_pop(&mut first).unwrap(), 2);
+        assert_eq!(first, [1.0, 2.0]);
+
+        buffer.try_push(&[4.0, 5.0]).unwrap();
+        assert_eq!(
+            buffer.try_push(&[6.0, 7.0]),
+            Err(BufferWriteError::Full {
+                requested: 2,
+                available: 1,
+            })
+        );
+
+        let mut remaining = [0.0; 3];
+        assert_eq!(buffer.try_pop(&mut remaining).unwrap(), 3);
+        assert_eq!(remaining, [3.0, 4.0, 5.0]);
+        assert_eq!(buffer.dropped_samples(), 2);
+    }
+
+    #[test]
     fn empty_push_is_a_successful_no_op() {
         let buffer = BoundedSampleBuffer::new(2).unwrap();
 
