@@ -39,6 +39,7 @@ fn starts_a_test_session_without_loading_a_model_or_emitting_text() {
     assert_eq!(recognizer.stats().sessions_started(), 1);
     assert_eq!(recognizer.stats().chunks_received(), 0);
     drop(session);
+    assert_eq!(recognizer.stats().sessions_cancelled(), 1);
 }
 
 #[test]
