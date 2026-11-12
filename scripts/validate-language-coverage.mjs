@@ -302,9 +302,14 @@ function validateSemantics(catalogue, errors) {
  * Validate a language coverage catalogue against its JSON Schema and
  * Brightdesk-specific evidence rules. Returns an empty array when valid.
  */
-export function validateCatalogue(catalogue, schema) {
+export function validateDocumentAgainstSchema(document, schema) {
   const errors = [];
-  validateSchemaValue(catalogue, schema, "$", errors);
+  validateSchemaValue(document, schema, "$", errors);
+  return errors;
+}
+
+export function validateCatalogue(catalogue, schema) {
+  const errors = validateDocumentAgainstSchema(catalogue, schema);
 
   if (catalogue && typeof catalogue === "object" && !Array.isArray(catalogue)) {
     validateSemantics(catalogue, errors);
@@ -320,14 +325,22 @@ export function validateFiles(cataloguePath, schemaPath) {
 }
 
 function main() {
-  const cataloguePath = resolve(process.cwd(), "data/language-coverage.json");
-  const schemaPath = resolve(process.cwd(), "schemas/language-coverage.schema.json");
+  const root = process.cwd();
+  const cataloguePath = resolve(root, "data/language-coverage.json");
+  const schemaPath = resolve(root, "schemas/language-coverage.schema.json");
+  const globalInventoryPath = resolve(root, "data/global-language-inventory.json");
+  const globalSchemaPath = resolve(root, "schemas/global-language-inventory.schema.json");
 
   let result;
+  let globalInventory;
+  let globalErrors;
   try {
     result = validateFiles(cataloguePath, schemaPath);
+    globalInventory = JSON.parse(readFileSync(globalInventoryPath, "utf8"));
+    const globalSchema = JSON.parse(readFileSync(globalSchemaPath, "utf8"));
+    globalErrors = validateDocumentAgainstSchema(globalInventory, globalSchema);
   } catch (error) {
-    console.error(`Unable to read or parse the language catalogue: ${error.message}`);
+    console.error(`Unable to read or validate Brightdesk language data: ${error.message}`);
     process.exitCode = 1;
     return;
   }
@@ -336,11 +349,18 @@ function main() {
     console.error("Language coverage validation failed:");
     for (const error of result.errors) console.error(`- ${error}`);
     process.exitCode = 1;
-    return;
   }
 
+  if (globalErrors.length > 0) {
+    console.error("Global language discovery inventory validation failed:");
+    for (const error of globalErrors) console.error(`- ${error}`);
+    process.exitCode = 1;
+  }
+
+  if (process.exitCode === 1) return;
+
   console.log(
-    `Validated ${result.catalogue.languages.length} language entries and ${result.catalogue.model_profiles.length} model profiles (${result.catalogue.inventory_scope}).`
+    `Validated ${result.catalogue.languages.length} BCP 47 recognition entries, ${result.catalogue.model_profiles.length} model profiles, and ${globalInventory.languages.length} Glottolog discovery records.`
   );
 }
 
