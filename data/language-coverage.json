@@ -1072,6 +1072,27 @@
       "last_verified": null
     },
     {
+      "tag": "bxk",
+      "display_name": "Bukusu",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "not-yet-tested",
+      "model_ids": [],
+      "corpus_ids": [
+        "mozilla-common-voice-spontaneous-v5"
+      ],
+      "evidence": [
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/spontaneous-speech/sps-corpus-5.0-2026-09-11.json"
+      ],
+      "limitations": [
+        "IANA identifies Bukusu (also Lubukusu) as a specific language with macrolanguage luy; preserve bxk rather than collapsing it to luy.",
+        "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
+      ],
+      "last_verified": null
+    },
+    {
       "tag": "byv",
       "display_name": "Medumba",
       "endonym": null,
@@ -1155,27 +1176,6 @@
       ],
       "evidence": [
         "https://github.com/common-voice/cv-dataset/blob/main/datasets/spontaneous-speech/sps-corpus-5.0-2026-09-11.json"
-      ],
-      "limitations": [
-        "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
-      ],
-      "last_verified": null
-    },
-    {
-      "tag": "chm",
-      "display_name": "Mari",
-      "endonym": null,
-      "entry_kind": "language",
-      "script": null,
-      "direction": "unknown",
-      "recognition_status": "not-yet-tested",
-      "model_ids": [],
-      "corpus_ids": [
-        "mozilla-common-voice-scripted-v27"
-      ],
-      "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
@@ -2041,7 +2041,6 @@
       "recognition_status": "model-claims-coverage",
       "model_ids": [
         "qwen3-asr-0.6b",
-        "openai-whisper-multilingual-family",
         "qwen3-asr-1.7b"
       ],
       "evidence": [
@@ -2205,27 +2204,6 @@
       "evidence": [
         "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
         "https://github.com/common-voice/cv-dataset/blob/main/datasets/spontaneous-speech/sps-corpus-5.0-2026-09-11.json"
-      ],
-      "limitations": [
-        "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
-      ],
-      "last_verified": null
-    },
-    {
-      "tag": "gba",
-      "display_name": "Gbaya",
-      "endonym": null,
-      "entry_kind": "language",
-      "script": null,
-      "direction": "unknown",
-      "recognition_status": "not-yet-tested",
-      "model_ids": [],
-      "corpus_ids": [
-        "mozilla-common-voice-scripted-v27"
-      ],
-      "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
@@ -2542,6 +2520,27 @@
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
         "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "gya",
+      "display_name": "Northwest Gbaya",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "not-yet-tested",
+      "model_ids": [],
+      "corpus_ids": [
+        "mozilla-common-voice-scripted-v27"
+      ],
+      "evidence": [
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+      ],
+      "limitations": [
+        "IANA identifies Northwest Gbaya as a specific language with macrolanguage gba; preserve gya rather than collapsing it to gba.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -3418,6 +3417,27 @@
       ]
     },
     {
+      "tag": "kmr",
+      "display_name": "Northern Kurdish",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "not-yet-tested",
+      "model_ids": [],
+      "corpus_ids": [
+        "mozilla-common-voice-scripted-v27"
+      ],
+      "evidence": [
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+      ],
+      "limitations": [
+        "IANA identifies Northern Kurdish as a specific language with macrolanguage ku; preserve kmr rather than collapsing it to ku.",
+        "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
+      ],
+      "last_verified": null
+    },
+    {
       "tag": "kn",
       "display_name": "Kannada",
       "endonym": null,
@@ -3488,27 +3508,6 @@
     {
       "tag": "ksf",
       "display_name": "Bafia",
-      "endonym": null,
-      "entry_kind": "language",
-      "script": null,
-      "direction": "unknown",
-      "recognition_status": "not-yet-tested",
-      "model_ids": [],
-      "corpus_ids": [
-        "mozilla-common-voice-scripted-v27"
-      ],
-      "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
-      ],
-      "limitations": [
-        "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
-      ],
-      "last_verified": null
-    },
-    {
-      "tag": "ku",
-      "display_name": "Kurdish",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -3988,27 +3987,6 @@
       "last_verified": null
     },
     {
-      "tag": "luy",
-      "display_name": "Luyia",
-      "endonym": null,
-      "entry_kind": "language",
-      "script": null,
-      "direction": "unknown",
-      "recognition_status": "not-yet-tested",
-      "model_ids": [],
-      "corpus_ids": [
-        "mozilla-common-voice-spontaneous-v5"
-      ],
-      "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/spontaneous-speech/sps-corpus-5.0-2026-09-11.json"
-      ],
-      "limitations": [
-        "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
-      ],
-      "last_verified": null
-    },
-    {
       "tag": "lv",
       "display_name": "Latvian",
       "endonym": null,
@@ -4314,6 +4292,27 @@
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
         "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
+      ],
+      "last_verified": null
+    },
+    {
+      "tag": "mhr",
+      "display_name": "Eastern Mari",
+      "endonym": null,
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "not-yet-tested",
+      "model_ids": [],
+      "corpus_ids": [
+        "mozilla-common-voice-scripted-v27"
+      ],
+      "evidence": [
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+      ],
+      "limitations": [
+        "IANA identifies Eastern Mari as a specific language with macrolanguage chm; preserve mhr rather than collapsing it to chm.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -7098,6 +7097,28 @@
       ]
     },
     {
+      "tag": "tl",
+      "display_name": "Tagalog",
+      "endonym": "Tagalog",
+      "entry_kind": "language",
+      "script": null,
+      "direction": "unknown",
+      "recognition_status": "model-claims-coverage",
+      "model_ids": [
+        "openai-whisper-multilingual-family"
+      ],
+      "corpus_ids": [],
+      "evidence": [
+        "https://github.com/openai/whisper/blob/main/whisper/tokenizer.py",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
+      ],
+      "limitations": [
+        "Whisper uses the IANA-registered tl language tag for Tagalog. This is distinct from the fil (Filipino) tag used by Qwen3-ASR.",
+        "The tokenizer code is a model claim, not a measured dictation-quality result. Native-speaker evaluation is required."
+      ],
+      "last_verified": null
+    },
+    {
       "tag": "tli",
       "display_name": "Tlingit",
       "endonym": null,
@@ -8198,106 +8219,106 @@
       "claimed_locale_count": null,
       "claimed_variant_count": null,
       "language_tags": [
-        "en",
-        "zh",
-        "de",
-        "es",
-        "ru",
-        "ko",
-        "fr",
-        "ja",
-        "pt",
-        "tr",
-        "pl",
-        "ca",
-        "nl",
-        "ar",
-        "sv",
-        "it",
-        "id",
-        "hi",
-        "fi",
-        "vi",
-        "he",
-        "uk",
-        "el",
-        "ms",
-        "cs",
-        "ro",
-        "da",
-        "hu",
-        "ta",
-        "no",
-        "th",
-        "ur",
-        "hr",
-        "bg",
-        "lt",
-        "la",
-        "mi",
-        "ml",
-        "cy",
-        "sk",
-        "te",
-        "fa",
-        "lv",
-        "bn",
-        "sr",
-        "az",
-        "sl",
-        "kn",
-        "et",
-        "mk",
-        "br",
-        "eu",
-        "is",
-        "hy",
-        "ne",
-        "mn",
-        "bs",
-        "kk",
-        "sq",
-        "sw",
-        "gl",
-        "mr",
-        "pa",
-        "si",
-        "km",
-        "sn",
-        "yo",
-        "so",
         "af",
-        "oc",
-        "ka",
-        "be",
-        "tg",
-        "sd",
-        "gu",
         "am",
-        "yi",
-        "lo",
-        "uz",
-        "fo",
-        "ht",
-        "ps",
-        "tk",
-        "nn",
-        "mt",
-        "sa",
-        "lb",
-        "my",
-        "bo",
-        "fil",
-        "mg",
+        "ar",
         "as",
-        "tt",
-        "haw",
-        "ln",
-        "ha",
+        "az",
         "ba",
+        "be",
+        "bg",
+        "bn",
+        "bo",
+        "br",
+        "bs",
+        "ca",
+        "cs",
+        "cy",
+        "da",
+        "de",
+        "el",
+        "en",
+        "es",
+        "et",
+        "eu",
+        "fa",
+        "fi",
+        "fo",
+        "fr",
+        "gl",
+        "gu",
+        "ha",
+        "haw",
+        "he",
+        "hi",
+        "hr",
+        "ht",
+        "hu",
+        "hy",
+        "id",
+        "is",
+        "it",
+        "ja",
         "jv",
+        "ka",
+        "kk",
+        "km",
+        "kn",
+        "ko",
+        "la",
+        "lb",
+        "ln",
+        "lo",
+        "lt",
+        "lv",
+        "mg",
+        "mi",
+        "mk",
+        "ml",
+        "mn",
+        "mr",
+        "ms",
+        "mt",
+        "my",
+        "ne",
+        "nl",
+        "nn",
+        "no",
+        "oc",
+        "pa",
+        "pl",
+        "ps",
+        "pt",
+        "ro",
+        "ru",
+        "sa",
+        "sd",
+        "si",
+        "sk",
+        "sl",
+        "sn",
+        "so",
+        "sq",
+        "sr",
         "su",
-        "yue"
+        "sv",
+        "sw",
+        "ta",
+        "te",
+        "tg",
+        "th",
+        "tk",
+        "tl",
+        "tr",
+        "tt",
+        "uk",
+        "ur",
+        "uz",
+        "vi",
+        "yi",
+        "yo",
+        "yue",
+        "zh"
       ],
       "variant_names": [],
       "readiness_counts": {},
@@ -8310,7 +8331,7 @@
       ],
       "limitations": [
         "The upstream model card describes training data covering 98 languages; the current upstream tokenizer exposes 100 language codes. The registry records both figures separately and does not treat token count as a measured language-quality result.",
-        "Upstream Whisper language tokens include legacy aliases tl and jw; these are recorded using canonical BCP 47 tags fil and jv respectively.",
+        "The tokenizer exposes tl (Tagalog) as a distinct language code. It also contains the legacy jw code, whose IANA Preferred-Value is jv (Javanese). Do not merge Tagalog and Filipino into one identifier.",
         "Recognition quality varies by language and training-data quantity. Low-resource languages, accents, dialects, and locale variants need separate native-speaker evaluation.",
         "Record each selected checkpoint separately with immutable source and file hashes. Do not infer dialect or locale support from a tokenizer code alone.",
         "Whisper decoding is utterance-based rather than native low-latency streaming."
