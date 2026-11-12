@@ -404,17 +404,21 @@ impl RecognizerCapabilities {
         }
 
         match &config.language {
-            LanguageSelection::Automatic if !self.language_identification => {
+            LanguageSelection::Automatic
+                if !self.language_identification || self.supported_language_tags.is_empty() => {
                 return Err(RecognitionError::new(
                     RecognitionErrorKind::UnsupportedLanguageIdentification,
                     "The selected recognizer cannot identify the spoken language automatically.",
                 ));
             }
+            LanguageSelection::Fixed(tag) if !has_language_tag_syntax(tag) => {
+                return Err(RecognitionError::new(
+                    RecognitionErrorKind::InvalidLanguageTag,
+                    "The selected language tag is not in the supported BCP 47 syntax.",
+                ));
+            }
             LanguageSelection::Fixed(tag)
-                if !self
-                    .supported_language_tags
-                    .iter()
-                    .any(|known| known.eq_ignore_ascii_case(tag)) =>
+                if !self.supports_language_tag(tag) =>
             {
                 return Err(RecognitionError::new(
                     RecognitionErrorKind::UnsupportedLanguage,
@@ -456,6 +460,15 @@ impl RecognizerCapabilities {
     /// Return the supported interleaved channel counts.
     pub fn channel_counts(&self) -> &[u16] {
         &self.channel_counts
+    }
+
+    /// Check whether this recognizer explicitly advertises a valid BCP 47 tag.
+    pub fn supports_language_tag(&self, tag: &str) -> bool {
+        has_language_tag_syntax(tag)
+            && self
+                .supported_language_tags
+                .iter()
+                .any(|known| known.eq_ignore_ascii_case(tag))
     }
 
     /// Return the exact BCP 47 language tags advertised by this recognizer.
