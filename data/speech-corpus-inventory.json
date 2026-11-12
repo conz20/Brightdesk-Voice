@@ -1,0 +1,3150 @@
+{
+  "schema_version": "1.0.0",
+  "last_reviewed": "2026-11-13",
+  "purpose": "Research-only inventory of publicly available speech-evaluation corpus locales. Dataset presence is not ASR model support and is not Brightdesk verification.",
+  "policy": {
+    "metadata_only": true,
+    "no_audio_or_transcripts_included": true,
+    "no_customer_audio_or_text": true,
+    "no_runtime_downloads": true,
+    "runtime_distribution": "Do not bundle or fetch corpus media during ordinary dictation. Use only in controlled development/evaluation after rights, consent, provenance, and local-handling review.",
+    "license_note": "Mozilla Data Collective lists the Common Voice datasets as CC0-1.0. The upstream cv-dataset repository has its own source-code licence; the corpus licence and metadata repository licence are separate."
+  },
+  "corpora": [
+    {
+      "corpus_id": "mozilla-common-voice-scripted-v27",
+      "publisher": "Mozilla Common Voice",
+      "corpus_name": "Common Voice Scripted Speech",
+      "release": "27.0",
+      "released_at": "2026-09-11",
+      "licence": "CC0-1.0",
+      "licence_evidence": "Mozilla Data Collective dataset listing",
+      "source_url": "https://commonvoice.mozilla.org/en/datasets",
+      "metadata_source_url": "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+      "source_repository_url": "https://github.com/common-voice/cv-dataset",
+      "locale_count": 295,
+      "aggregate": {
+        "total_hours": 42592.91,
+        "validated_hours": 29295.41,
+        "clips": 32349999,
+        "validated_clips": 22006566
+      },
+      "locales": [
+        {
+          "tag": "ab",
+          "clips": 158625,
+          "validated_clips": 135878,
+          "reported_contributors": 1303,
+          "total_hours": 242.64,
+          "validated_hours": 207.84
+        },
+        {
+          "tag": "abb",
+          "clips": 7922,
+          "validated_clips": 7887,
+          "reported_contributors": 22,
+          "total_hours": 11.24,
+          "validated_hours": 11.19
+        },
+        {
+          "tag": "abq",
+          "clips": 9701,
+          "validated_clips": 3076,
+          "reported_contributors": 35,
+          "total_hours": 19.26,
+          "validated_hours": 6.1
+        },
+        {
+          "tag": "ady",
+          "clips": 64088,
+          "validated_clips": 53849,
+          "reported_contributors": 171,
+          "total_hours": 95.66,
+          "validated_hours": 80.38
+        },
+        {
+          "tag": "af",
+          "clips": 1011,
+          "validated_clips": 480,
+          "reported_contributors": 70,
+          "total_hours": 1.71,
+          "validated_hours": 0.81
+        },
+        {
+          "tag": "ajg",
+          "clips": 19398,
+          "validated_clips": 19158,
+          "reported_contributors": 23,
+          "total_hours": 12.87,
+          "validated_hours": 12.71
+        },
+        {
+          "tag": "am",
+          "clips": 1728,
+          "validated_clips": 1092,
+          "reported_contributors": 56,
+          "total_hours": 3.07,
+          "validated_hours": 1.94
+        },
+        {
+          "tag": "an",
+          "clips": 14040,
+          "validated_clips": 13277,
+          "reported_contributors": 53,
+          "total_hours": 17.83,
+          "validated_hours": 16.86
+        },
+        {
+          "tag": "ar",
+          "clips": 136832,
+          "validated_clips": 80696,
+          "reported_contributors": 1679,
+          "total_hours": 158.27,
+          "validated_hours": 93.34
+        },
+        {
+          "tag": "as",
+          "clips": 4739,
+          "validated_clips": 1856,
+          "reported_contributors": 53,
+          "total_hours": 7.69,
+          "validated_hours": 3.01
+        },
+        {
+          "tag": "ast",
+          "clips": 1720,
+          "validated_clips": 866,
+          "reported_contributors": 34,
+          "total_hours": 2.1,
+          "validated_hours": 1.05
+        },
+        {
+          "tag": "az",
+          "clips": 1036,
+          "validated_clips": 439,
+          "reported_contributors": 48,
+          "total_hours": 1.56,
+          "validated_hours": 0.66
+        },
+        {
+          "tag": "ba",
+          "clips": 218518,
+          "validated_clips": 210466,
+          "reported_contributors": 930,
+          "total_hours": 268.71,
+          "validated_hours": 258.81
+        },
+        {
+          "tag": "bag",
+          "clips": 7106,
+          "validated_clips": 7028,
+          "reported_contributors": 14,
+          "total_hours": 11.12,
+          "validated_hours": 11
+        },
+        {
+          "tag": "bas",
+          "clips": 12496,
+          "validated_clips": 11139,
+          "reported_contributors": 57,
+          "total_hours": 13.56,
+          "validated_hours": 12.09
+        },
+        {
+          "tag": "bax",
+          "clips": 8669,
+          "validated_clips": 7780,
+          "reported_contributors": 14,
+          "total_hours": 11.84,
+          "validated_hours": 10.62
+        },
+        {
+          "tag": "bba",
+          "clips": 8531,
+          "validated_clips": 6273,
+          "reported_contributors": 14,
+          "total_hours": 14.38,
+          "validated_hours": 10.57
+        },
+        {
+          "tag": "bbj",
+          "clips": 7514,
+          "validated_clips": 7242,
+          "reported_contributors": 31,
+          "total_hours": 12.75,
+          "validated_hours": 12.29
+        },
+        {
+          "tag": "bbl",
+          "clips": 4982,
+          "validated_clips": 4580,
+          "reported_contributors": 23,
+          "total_hours": 12.16,
+          "validated_hours": 11.17
+        },
+        {
+          "tag": "bce",
+          "clips": 6141,
+          "validated_clips": 6117,
+          "reported_contributors": 14,
+          "total_hours": 10.05,
+          "validated_hours": 10.01
+        },
+        {
+          "tag": "bci",
+          "clips": 7167,
+          "validated_clips": 5623,
+          "reported_contributors": 18,
+          "total_hours": 14.35,
+          "validated_hours": 11.26
+        },
+        {
+          "tag": "be",
+          "clips": 1422808,
+          "validated_clips": 1365759,
+          "reported_contributors": 8624,
+          "total_hours": 1894.92,
+          "validated_hours": 1818.94
+        },
+        {
+          "tag": "beb",
+          "clips": 7471,
+          "validated_clips": 6742,
+          "reported_contributors": 33,
+          "total_hours": 11.09,
+          "validated_hours": 10.01
+        },
+        {
+          "tag": "bfd",
+          "clips": 7178,
+          "validated_clips": 6454,
+          "reported_contributors": 36,
+          "total_hours": 11.18,
+          "validated_hours": 10.05
+        },
+        {
+          "tag": "bft",
+          "clips": 10547,
+          "validated_clips": 10062,
+          "reported_contributors": 155,
+          "total_hours": 17.36,
+          "validated_hours": 16.56
+        },
+        {
+          "tag": "bg",
+          "clips": 14306,
+          "validated_clips": 11619,
+          "reported_contributors": 155,
+          "total_hours": 21.74,
+          "validated_hours": 17.66
+        },
+        {
+          "tag": "bgp",
+          "clips": 8536,
+          "validated_clips": 7721,
+          "reported_contributors": 30,
+          "total_hours": 12.84,
+          "validated_hours": 11.62
+        },
+        {
+          "tag": "bkh",
+          "clips": 7480,
+          "validated_clips": 5614,
+          "reported_contributors": 13,
+          "total_hours": 13.29,
+          "validated_hours": 9.98
+        },
+        {
+          "tag": "bkm",
+          "clips": 7796,
+          "validated_clips": 7573,
+          "reported_contributors": 27,
+          "total_hours": 11.74,
+          "validated_hours": 11.41
+        },
+        {
+          "tag": "blk",
+          "clips": 25,
+          "validated_clips": 0,
+          "reported_contributors": 2,
+          "total_hours": 0.01,
+          "validated_hours": 0
+        },
+        {
+          "tag": "bn",
+          "clips": 1052384,
+          "validated_clips": 44795,
+          "reported_contributors": 23019,
+          "total_hours": 1277.89,
+          "validated_hours": 54.39
+        },
+        {
+          "tag": "bnm",
+          "clips": 7943,
+          "validated_clips": 7680,
+          "reported_contributors": 21,
+          "total_hours": 15.82,
+          "validated_hours": 15.3
+        },
+        {
+          "tag": "bnn",
+          "clips": 8235,
+          "validated_clips": 7278,
+          "reported_contributors": 20,
+          "total_hours": 11.64,
+          "validated_hours": 10.29
+        },
+        {
+          "tag": "br",
+          "clips": 41010,
+          "validated_clips": 38541,
+          "reported_contributors": 299,
+          "total_hours": 37.68,
+          "validated_hours": 35.41
+        },
+        {
+          "tag": "brh",
+          "clips": 5095,
+          "validated_clips": 5086,
+          "reported_contributors": 18,
+          "total_hours": 9.93,
+          "validated_hours": 9.91
+        },
+        {
+          "tag": "bri",
+          "clips": 9175,
+          "validated_clips": 8838,
+          "reported_contributors": 15,
+          "total_hours": 10.8,
+          "validated_hours": 10.41
+        },
+        {
+          "tag": "bsh",
+          "clips": 6844,
+          "validated_clips": 6765,
+          "reported_contributors": 14,
+          "total_hours": 10,
+          "validated_hours": 9.89
+        },
+        {
+          "tag": "bsk",
+          "clips": 9302,
+          "validated_clips": 8615,
+          "reported_contributors": 27,
+          "total_hours": 11.01,
+          "validated_hours": 10.2
+        },
+        {
+          "tag": "btv",
+          "clips": 9283,
+          "validated_clips": 9113,
+          "reported_contributors": 16,
+          "total_hours": 10.46,
+          "validated_hours": 10.26
+        },
+        {
+          "tag": "bum",
+          "clips": 7957,
+          "validated_clips": 7777,
+          "reported_contributors": 22,
+          "total_hours": 10.29,
+          "validated_hours": 10.05
+        },
+        {
+          "tag": "byv",
+          "clips": 7719,
+          "validated_clips": 7719,
+          "reported_contributors": 96,
+          "total_hours": 13.24,
+          "validated_hours": 13.24
+        },
+        {
+          "tag": "ca",
+          "clips": 2732403,
+          "validated_clips": 2352488,
+          "reported_contributors": 36990,
+          "total_hours": 3940.31,
+          "validated_hours": 3392.44
+        },
+        {
+          "tag": "cjk",
+          "clips": 8519,
+          "validated_clips": 7333,
+          "reported_contributors": 45,
+          "total_hours": 13.89,
+          "validated_hours": 11.96
+        },
+        {
+          "tag": "ckb",
+          "clips": 172154,
+          "validated_clips": 122120,
+          "reported_contributors": 2069,
+          "total_hours": 196.08,
+          "validated_hours": 139.09
+        },
+        {
+          "tag": "cnh",
+          "clips": 6188,
+          "validated_clips": 2465,
+          "reported_contributors": 301,
+          "total_hours": 6.04,
+          "validated_hours": 2.4
+        },
+        {
+          "tag": "cpy",
+          "clips": 8272,
+          "validated_clips": 8162,
+          "reported_contributors": 15,
+          "total_hours": 10.15,
+          "validated_hours": 10.02
+        },
+        {
+          "tag": "cs",
+          "clips": 217230,
+          "validated_clips": 65867,
+          "reported_contributors": 1146,
+          "total_hours": 269.18,
+          "validated_hours": 81.61
+        },
+        {
+          "tag": "cut",
+          "clips": 5616,
+          "validated_clips": 5481,
+          "reported_contributors": 15,
+          "total_hours": 10.34,
+          "validated_hours": 10.09
+        },
+        {
+          "tag": "cux",
+          "clips": 9350,
+          "validated_clips": 9016,
+          "reported_contributors": 11,
+          "total_hours": 10.64,
+          "validated_hours": 10.26
+        },
+        {
+          "tag": "cv",
+          "clips": 20456,
+          "validated_clips": 17510,
+          "reported_contributors": 122,
+          "total_hours": 28.64,
+          "validated_hours": 24.52
+        },
+        {
+          "tag": "cy",
+          "clips": 116163,
+          "validated_clips": 90894,
+          "reported_contributors": 1938,
+          "total_hours": 158.67,
+          "validated_hours": 124.15
+        },
+        {
+          "tag": "da",
+          "clips": 14327,
+          "validated_clips": 11502,
+          "reported_contributors": 302,
+          "total_hours": 16.2,
+          "validated_hours": 13
+        },
+        {
+          "tag": "dag",
+          "clips": 23101,
+          "validated_clips": 13749,
+          "reported_contributors": 69,
+          "total_hours": 27.55,
+          "validated_hours": 16.4
+        },
+        {
+          "tag": "dar",
+          "clips": 13068,
+          "validated_clips": 9822,
+          "reported_contributors": 49,
+          "total_hours": 20.66,
+          "validated_hours": 15.53
+        },
+        {
+          "tag": "dav",
+          "clips": 49630,
+          "validated_clips": 8264,
+          "reported_contributors": 24,
+          "total_hours": 55.95,
+          "validated_hours": 9.31
+        },
+        {
+          "tag": "de",
+          "clips": 1019724,
+          "validated_clips": 953365,
+          "reported_contributors": 20558,
+          "total_hours": 1491.92,
+          "validated_hours": 1394.83
+        },
+        {
+          "tag": "dmk",
+          "clips": 10779,
+          "validated_clips": 10648,
+          "reported_contributors": 10,
+          "total_hours": 10.31,
+          "validated_hours": 10.18
+        },
+        {
+          "tag": "dml",
+          "clips": 6482,
+          "validated_clips": 6115,
+          "reported_contributors": 5,
+          "total_hours": 10.83,
+          "validated_hours": 10.22
+        },
+        {
+          "tag": "dru",
+          "clips": 6693,
+          "validated_clips": 6576,
+          "reported_contributors": 20,
+          "total_hours": 10.55,
+          "validated_hours": 10.36
+        },
+        {
+          "tag": "dsb",
+          "clips": 20,
+          "validated_clips": 0,
+          "reported_contributors": 3,
+          "total_hours": 0.03,
+          "validated_hours": 0
+        },
+        {
+          "tag": "dua",
+          "clips": 8095,
+          "validated_clips": 7018,
+          "reported_contributors": 13,
+          "total_hours": 14.44,
+          "validated_hours": 12.52
+        },
+        {
+          "tag": "dv",
+          "clips": 43361,
+          "validated_clips": 26642,
+          "reported_contributors": 394,
+          "total_hours": 61.67,
+          "validated_hours": 37.89
+        },
+        {
+          "tag": "dyu",
+          "clips": 295,
+          "validated_clips": 219,
+          "reported_contributors": 35,
+          "total_hours": 0.51,
+          "validated_hours": 0.38
+        },
+        {
+          "tag": "ebr",
+          "clips": 2019,
+          "validated_clips": 1544,
+          "reported_contributors": 7,
+          "total_hours": 2.33,
+          "validated_hours": 1.78
+        },
+        {
+          "tag": "eko",
+          "clips": 4026,
+          "validated_clips": 3952,
+          "reported_contributors": 7,
+          "total_hours": 8.43,
+          "validated_hours": 8.27
+        },
+        {
+          "tag": "el",
+          "clips": 29467,
+          "validated_clips": 17653,
+          "reported_contributors": 456,
+          "total_hours": 33.96,
+          "validated_hours": 20.34
+        },
+        {
+          "tag": "en",
+          "clips": 2591456,
+          "validated_clips": 1929854,
+          "reported_contributors": 100546,
+          "total_hours": 3795.9,
+          "validated_hours": 2826.8
+        },
+        {
+          "tag": "eo",
+          "clips": 1157835,
+          "validated_clips": 855559,
+          "reported_contributors": 1902,
+          "total_hours": 1956.6,
+          "validated_hours": 1445.79
+        },
+        {
+          "tag": "es",
+          "clips": 1683737,
+          "validated_clips": 440794,
+          "reported_contributors": 26960,
+          "total_hours": 2282.72,
+          "validated_hours": 597.6
+        },
+        {
+          "tag": "esu",
+          "clips": 7224,
+          "validated_clips": 7219,
+          "reported_contributors": 4,
+          "total_hours": 7.62,
+          "validated_hours": 7.62
+        },
+        {
+          "tag": "et",
+          "clips": 37180,
+          "validated_clips": 28375,
+          "reported_contributors": 1127,
+          "total_hours": 69.4,
+          "validated_hours": 52.96
+        },
+        {
+          "tag": "eto",
+          "clips": 11063,
+          "validated_clips": 10556,
+          "reported_contributors": 26,
+          "total_hours": 9.9,
+          "validated_hours": 9.45
+        },
+        {
+          "tag": "eu",
+          "clips": 464938,
+          "validated_clips": 312998,
+          "reported_contributors": 11056,
+          "total_hours": 702.34,
+          "validated_hours": 472.82
+        },
+        {
+          "tag": "ewo",
+          "clips": 7991,
+          "validated_clips": 7571,
+          "reported_contributors": 31,
+          "total_hours": 14.36,
+          "validated_hours": 13.61
+        },
+        {
+          "tag": "fa",
+          "clips": 395173,
+          "validated_clips": 341785,
+          "reported_contributors": 4668,
+          "total_hours": 431.44,
+          "validated_hours": 373.15
+        },
+        {
+          "tag": "fan",
+          "clips": 8078,
+          "validated_clips": 7709,
+          "reported_contributors": 43,
+          "total_hours": 9.87,
+          "validated_hours": 9.41
+        },
+        {
+          "tag": "fi",
+          "clips": 18019,
+          "validated_clips": 12310,
+          "reported_contributors": 253,
+          "total_hours": 23.19,
+          "validated_hours": 15.84
+        },
+        {
+          "tag": "fmp",
+          "clips": 5599,
+          "validated_clips": 5210,
+          "reported_contributors": 32,
+          "total_hours": 12.23,
+          "validated_hours": 11.38
+        },
+        {
+          "tag": "fr",
+          "clips": 869961,
+          "validated_clips": 792011,
+          "reported_contributors": 21116,
+          "total_hours": 1217.36,
+          "validated_hours": 1108.28
+        },
+        {
+          "tag": "fub",
+          "clips": 7934,
+          "validated_clips": 7686,
+          "reported_contributors": 21,
+          "total_hours": 13.37,
+          "validated_hours": 12.95
+        },
+        {
+          "tag": "fue",
+          "clips": 7265,
+          "validated_clips": 7146,
+          "reported_contributors": 10,
+          "total_hours": 10.75,
+          "validated_hours": 10.58
+        },
+        {
+          "tag": "fy-NL",
+          "clips": 159767,
+          "validated_clips": 53214,
+          "reported_contributors": 2106,
+          "total_hours": 215.37,
+          "validated_hours": 71.73
+        },
+        {
+          "tag": "ga-IE",
+          "clips": 15406,
+          "validated_clips": 13473,
+          "reported_contributors": 282,
+          "total_hours": 16.42,
+          "validated_hours": 14.36
+        },
+        {
+          "tag": "gej",
+          "clips": 16773,
+          "validated_clips": 16426,
+          "reported_contributors": 20,
+          "total_hours": 11.38,
+          "validated_hours": 11.14
+        },
+        {
+          "tag": "ggg",
+          "clips": 11080,
+          "validated_clips": 6684,
+          "reported_contributors": 24,
+          "total_hours": 12.27,
+          "validated_hours": 7.4
+        },
+        {
+          "tag": "gid",
+          "clips": 5314,
+          "validated_clips": 5111,
+          "reported_contributors": 16,
+          "total_hours": 10.33,
+          "validated_hours": 9.93
+        },
+        {
+          "tag": "gig",
+          "clips": 12159,
+          "validated_clips": 12130,
+          "reported_contributors": 20,
+          "total_hours": 10.1,
+          "validated_hours": 10.08
+        },
+        {
+          "tag": "giz",
+          "clips": 6648,
+          "validated_clips": 6494,
+          "reported_contributors": 32,
+          "total_hours": 10.28,
+          "validated_hours": 10.05
+        },
+        {
+          "tag": "gjk",
+          "clips": 8724,
+          "validated_clips": 8548,
+          "reported_contributors": 23,
+          "total_hours": 10.97,
+          "validated_hours": 10.75
+        },
+        {
+          "tag": "gju",
+          "clips": 11741,
+          "validated_clips": 11081,
+          "reported_contributors": 7,
+          "total_hours": 10.67,
+          "validated_hours": 10.07
+        },
+        {
+          "tag": "gl",
+          "clips": 290451,
+          "validated_clips": 240211,
+          "reported_contributors": 6611,
+          "total_hours": 402.56,
+          "validated_hours": 332.93
+        },
+        {
+          "tag": "gn",
+          "clips": 25864,
+          "validated_clips": 4048,
+          "reported_contributors": 314,
+          "total_hours": 33.02,
+          "validated_hours": 5.16
+        },
+        {
+          "tag": "gsw",
+          "clips": 1135,
+          "validated_clips": 495,
+          "reported_contributors": 46,
+          "total_hours": 1.81,
+          "validated_hours": 0.79
+        },
+        {
+          "tag": "gv",
+          "clips": 6590,
+          "validated_clips": 6302,
+          "reported_contributors": 9,
+          "total_hours": 10.58,
+          "validated_hours": 10.12
+        },
+        {
+          "tag": "gwc",
+          "clips": 9788,
+          "validated_clips": 7421,
+          "reported_contributors": 22,
+          "total_hours": 15.36,
+          "validated_hours": 11.64
+        },
+        {
+          "tag": "gwt",
+          "clips": 7738,
+          "validated_clips": 7681,
+          "reported_contributors": 5,
+          "total_hours": 12.29,
+          "validated_hours": 12.2
+        },
+        {
+          "tag": "gya",
+          "clips": 7400,
+          "validated_clips": 6914,
+          "reported_contributors": 33,
+          "total_hours": 10.44,
+          "validated_hours": 9.75
+        },
+        {
+          "tag": "ha",
+          "clips": 10663,
+          "validated_clips": 3582,
+          "reported_contributors": 64,
+          "total_hours": 12.97,
+          "validated_hours": 4.35
+        },
+        {
+          "tag": "haz",
+          "clips": 8325,
+          "validated_clips": 8319,
+          "reported_contributors": 9,
+          "total_hours": 10.53,
+          "validated_hours": 10.52
+        },
+        {
+          "tag": "he",
+          "clips": 5654,
+          "validated_clips": 4189,
+          "reported_contributors": 60,
+          "total_hours": 7.21,
+          "validated_hours": 5.34
+        },
+        {
+          "tag": "hem",
+          "clips": 6441,
+          "validated_clips": 5974,
+          "reported_contributors": 41,
+          "total_hours": 10.73,
+          "validated_hours": 9.95
+        },
+        {
+          "tag": "hi",
+          "clips": 19061,
+          "validated_clips": 11203,
+          "reported_contributors": 485,
+          "total_hours": 26.74,
+          "validated_hours": 15.71
+        },
+        {
+          "tag": "hno",
+          "clips": 9407,
+          "validated_clips": 9120,
+          "reported_contributors": 36,
+          "total_hours": 10.47,
+          "validated_hours": 10.15
+        },
+        {
+          "tag": "hr",
+          "clips": 30,
+          "validated_clips": 20,
+          "reported_contributors": 2,
+          "total_hours": 0.03,
+          "validated_hours": 0.02
+        },
+        {
+          "tag": "hsb",
+          "clips": 6994,
+          "validated_clips": 2066,
+          "reported_contributors": 41,
+          "total_hours": 15.09,
+          "validated_hours": 4.45
+        },
+        {
+          "tag": "ht",
+          "clips": 30,
+          "validated_clips": 29,
+          "reported_contributors": 3,
+          "total_hours": 0.04,
+          "validated_hours": 0.04
+        },
+        {
+          "tag": "hu",
+          "clips": 117618,
+          "validated_clips": 90347,
+          "reported_contributors": 1683,
+          "total_hours": 181.03,
+          "validated_hours": 139.06
+        },
+        {
+          "tag": "hux",
+          "clips": 10608,
+          "validated_clips": 9285,
+          "reported_contributors": 13,
+          "total_hours": 11.42,
+          "validated_hours": 9.99
+        },
+        {
+          "tag": "hy-AM",
+          "clips": 41697,
+          "validated_clips": 26369,
+          "reported_contributors": 1084,
+          "total_hours": 62.54,
+          "validated_hours": 39.55
+        },
+        {
+          "tag": "ia",
+          "clips": 14783,
+          "validated_clips": 12234,
+          "reported_contributors": 72,
+          "total_hours": 17.26,
+          "validated_hours": 14.28
+        },
+        {
+          "tag": "ibb",
+          "clips": 7274,
+          "validated_clips": 3106,
+          "reported_contributors": 19,
+          "total_hours": 18.18,
+          "validated_hours": 7.76
+        },
+        {
+          "tag": "id",
+          "clips": 60923,
+          "validated_clips": 30901,
+          "reported_contributors": 678,
+          "total_hours": 67.53,
+          "validated_hours": 34.25
+        },
+        {
+          "tag": "ig",
+          "clips": 12633,
+          "validated_clips": 1895,
+          "reported_contributors": 188,
+          "total_hours": 19.05,
+          "validated_hours": 2.85
+        },
+        {
+          "tag": "ipk",
+          "clips": 3264,
+          "validated_clips": 3264,
+          "reported_contributors": 2,
+          "total_hours": 7.19,
+          "validated_hours": 7.19
+        },
+        {
+          "tag": "is",
+          "clips": 414,
+          "validated_clips": 111,
+          "reported_contributors": 8,
+          "total_hours": 0.73,
+          "validated_hours": 0.19
+        },
+        {
+          "tag": "it",
+          "clips": 284667,
+          "validated_clips": 240628,
+          "reported_contributors": 7350,
+          "total_hours": 430.5,
+          "validated_hours": 363.9
+        },
+        {
+          "tag": "ja",
+          "clips": 585330,
+          "validated_clips": 300315,
+          "reported_contributors": 7852,
+          "total_hours": 726.23,
+          "validated_hours": 372.6
+        },
+        {
+          "tag": "jgo",
+          "clips": 6189,
+          "validated_clips": 6080,
+          "reported_contributors": 16,
+          "total_hours": 11.5,
+          "validated_hours": 11.3
+        },
+        {
+          "tag": "jqr",
+          "clips": 6254,
+          "validated_clips": 6060,
+          "reported_contributors": 12,
+          "total_hours": 10.24,
+          "validated_hours": 9.92
+        },
+        {
+          "tag": "ka",
+          "clips": 334213,
+          "validated_clips": 177384,
+          "reported_contributors": 3149,
+          "total_hours": 493.98,
+          "validated_hours": 262.18
+        },
+        {
+          "tag": "kab",
+          "clips": 747922,
+          "validated_clips": 615587,
+          "reported_contributors": 1608,
+          "total_hours": 694.63,
+          "validated_hours": 571.72
+        },
+        {
+          "tag": "kbd",
+          "clips": 175830,
+          "validated_clips": 159285,
+          "reported_contributors": 385,
+          "total_hours": 305.09,
+          "validated_hours": 276.38
+        },
+        {
+          "tag": "kdh",
+          "clips": 14207,
+          "validated_clips": 13513,
+          "reported_contributors": 20,
+          "total_hours": 9.66,
+          "validated_hours": 9.19
+        },
+        {
+          "tag": "khw",
+          "clips": 9867,
+          "validated_clips": 8505,
+          "reported_contributors": 51,
+          "total_hours": 18.58,
+          "validated_hours": 16.01
+        },
+        {
+          "tag": "kjh",
+          "clips": 810,
+          "validated_clips": 751,
+          "reported_contributors": 33,
+          "total_hours": 1.22,
+          "validated_hours": 1.13
+        },
+        {
+          "tag": "kk",
+          "clips": 2908,
+          "validated_clips": 1831,
+          "reported_contributors": 206,
+          "total_hours": 4.01,
+          "validated_hours": 2.52
+        },
+        {
+          "tag": "kln",
+          "clips": 70042,
+          "validated_clips": 32315,
+          "reported_contributors": 41,
+          "total_hours": 88.12,
+          "validated_hours": 40.65
+        },
+        {
+          "tag": "kls",
+          "clips": 9927,
+          "validated_clips": 9783,
+          "reported_contributors": 23,
+          "total_hours": 10.2,
+          "validated_hours": 10.05
+        },
+        {
+          "tag": "km",
+          "clips": 739,
+          "validated_clips": 213,
+          "reported_contributors": 15,
+          "total_hours": 0.98,
+          "validated_hours": 0.28
+        },
+        {
+          "tag": "kmr",
+          "clips": 95350,
+          "validated_clips": 68035,
+          "reported_contributors": 709,
+          "total_hours": 111.26,
+          "validated_hours": 79.39
+        },
+        {
+          "tag": "ko",
+          "clips": 7185,
+          "validated_clips": 1773,
+          "reported_contributors": 213,
+          "total_hours": 10.39,
+          "validated_hours": 2.56
+        },
+        {
+          "tag": "ksf",
+          "clips": 7868,
+          "validated_clips": 7414,
+          "reported_contributors": 24,
+          "total_hours": 18.25,
+          "validated_hours": 17.2
+        },
+        {
+          "tag": "kvx",
+          "clips": 7557,
+          "validated_clips": 7464,
+          "reported_contributors": 22,
+          "total_hours": 11.17,
+          "validated_hours": 11.03
+        },
+        {
+          "tag": "kw",
+          "clips": 11269,
+          "validated_clips": 10853,
+          "reported_contributors": 11,
+          "total_hours": 12.9,
+          "validated_hours": 12.42
+        },
+        {
+          "tag": "kxp",
+          "clips": 11759,
+          "validated_clips": 11644,
+          "reported_contributors": 22,
+          "total_hours": 11.11,
+          "validated_hours": 11
+        },
+        {
+          "tag": "ky",
+          "clips": 38177,
+          "validated_clips": 30842,
+          "reported_contributors": 301,
+          "total_hours": 48.34,
+          "validated_hours": 39.05
+        },
+        {
+          "tag": "lg",
+          "clips": 348837,
+          "validated_clips": 271951,
+          "reported_contributors": 672,
+          "total_hours": 560.5,
+          "validated_hours": 436.96
+        },
+        {
+          "tag": "lij",
+          "clips": 5276,
+          "validated_clips": 4696,
+          "reported_contributors": 40,
+          "total_hours": 5.67,
+          "validated_hours": 5.04
+        },
+        {
+          "tag": "lo",
+          "clips": 223,
+          "validated_clips": 193,
+          "reported_contributors": 16,
+          "total_hours": 0.4,
+          "validated_hours": 0.35
+        },
+        {
+          "tag": "lrk",
+          "clips": 11770,
+          "validated_clips": 11462,
+          "reported_contributors": 20,
+          "total_hours": 11.37,
+          "validated_hours": 11.07
+        },
+        {
+          "tag": "lss",
+          "clips": 10452,
+          "validated_clips": 10326,
+          "reported_contributors": 15,
+          "total_hours": 10.05,
+          "validated_hours": 9.93
+        },
+        {
+          "tag": "lt",
+          "clips": 26434,
+          "validated_clips": 24277,
+          "reported_contributors": 335,
+          "total_hours": 37.43,
+          "validated_hours": 34.37
+        },
+        {
+          "tag": "ltg",
+          "clips": 25408,
+          "validated_clips": 22909,
+          "reported_contributors": 394,
+          "total_hours": 33.82,
+          "validated_hours": 30.5
+        },
+        {
+          "tag": "lua",
+          "clips": 5622,
+          "validated_clips": 4801,
+          "reported_contributors": 46,
+          "total_hours": 10.4,
+          "validated_hours": 8.88
+        },
+        {
+          "tag": "luo",
+          "clips": 82420,
+          "validated_clips": 20343,
+          "reported_contributors": 47,
+          "total_hours": 111.57,
+          "validated_hours": 27.53
+        },
+        {
+          "tag": "lv",
+          "clips": 233803,
+          "validated_clips": 199667,
+          "reported_contributors": 6563,
+          "total_hours": 313.12,
+          "validated_hours": 267.4
+        },
+        {
+          "tag": "lzz",
+          "clips": 62209,
+          "validated_clips": 51054,
+          "reported_contributors": 169,
+          "total_hours": 85.14,
+          "validated_hours": 69.87
+        },
+        {
+          "tag": "mau",
+          "clips": 6269,
+          "validated_clips": 6040,
+          "reported_contributors": 7,
+          "total_hours": 10.82,
+          "validated_hours": 10.42
+        },
+        {
+          "tag": "mbo",
+          "clips": 7882,
+          "validated_clips": 7106,
+          "reported_contributors": 13,
+          "total_hours": 12.07,
+          "validated_hours": 10.88
+        },
+        {
+          "tag": "mcf",
+          "clips": 13990,
+          "validated_clips": 13884,
+          "reported_contributors": 21,
+          "total_hours": 10.32,
+          "validated_hours": 10.24
+        },
+        {
+          "tag": "mcn",
+          "clips": 9260,
+          "validated_clips": 8621,
+          "reported_contributors": 35,
+          "total_hours": 10.84,
+          "validated_hours": 10.09
+        },
+        {
+          "tag": "mcx",
+          "clips": 5560,
+          "validated_clips": 5491,
+          "reported_contributors": 10,
+          "total_hours": 10.2,
+          "validated_hours": 10.08
+        },
+        {
+          "tag": "mdd",
+          "clips": 5567,
+          "validated_clips": 5542,
+          "reported_contributors": 7,
+          "total_hours": 10.04,
+          "validated_hours": 10
+        },
+        {
+          "tag": "mdf",
+          "clips": 346,
+          "validated_clips": 336,
+          "reported_contributors": 12,
+          "total_hours": 0.5,
+          "validated_hours": 0.49
+        },
+        {
+          "tag": "mgg",
+          "clips": 5158,
+          "validated_clips": 4863,
+          "reported_contributors": 9,
+          "total_hours": 10.85,
+          "validated_hours": 10.23
+        },
+        {
+          "tag": "mhk",
+          "clips": 6695,
+          "validated_clips": 6597,
+          "reported_contributors": 9,
+          "total_hours": 11.43,
+          "validated_hours": 11.26
+        },
+        {
+          "tag": "mhr",
+          "clips": 234770,
+          "validated_clips": 218744,
+          "reported_contributors": 500,
+          "total_hours": 301.42,
+          "validated_hours": 280.85
+        },
+        {
+          "tag": "mk",
+          "clips": 41232,
+          "validated_clips": 19645,
+          "reported_contributors": 469,
+          "total_hours": 55.05,
+          "validated_hours": 26.23
+        },
+        {
+          "tag": "mki",
+          "clips": 11325,
+          "validated_clips": 11184,
+          "reported_contributors": 12,
+          "total_hours": 10.04,
+          "validated_hours": 9.92
+        },
+        {
+          "tag": "ml",
+          "clips": 9675,
+          "validated_clips": 3495,
+          "reported_contributors": 158,
+          "total_hours": 11.4,
+          "validated_hours": 4.11
+        },
+        {
+          "tag": "mn",
+          "clips": 95940,
+          "validated_clips": 33761,
+          "reported_contributors": 616,
+          "total_hours": 130.38,
+          "validated_hours": 45.88
+        },
+        {
+          "tag": "mr",
+          "clips": 16099,
+          "validated_clips": 11000,
+          "reported_contributors": 107,
+          "total_hours": 27.72,
+          "validated_hours": 18.94
+        },
+        {
+          "tag": "mrj",
+          "clips": 31693,
+          "validated_clips": 28973,
+          "reported_contributors": 60,
+          "total_hours": 36.91,
+          "validated_hours": 33.74
+        },
+        {
+          "tag": "ms",
+          "clips": 2362,
+          "validated_clips": 129,
+          "reported_contributors": 57,
+          "total_hours": 4.05,
+          "validated_hours": 0.22
+        },
+        {
+          "tag": "mse",
+          "clips": 4577,
+          "validated_clips": 4338,
+          "reported_contributors": 18,
+          "total_hours": 8.15,
+          "validated_hours": 7.72
+        },
+        {
+          "tag": "mt",
+          "clips": 13352,
+          "validated_clips": 6644,
+          "reported_contributors": 225,
+          "total_hours": 17.6,
+          "validated_hours": 8.76
+        },
+        {
+          "tag": "mua",
+          "clips": 8694,
+          "validated_clips": 8672,
+          "reported_contributors": 17,
+          "total_hours": 9.67,
+          "validated_hours": 9.65
+        },
+        {
+          "tag": "mug",
+          "clips": 2764,
+          "validated_clips": 2687,
+          "reported_contributors": 18,
+          "total_hours": 5.58,
+          "validated_hours": 5.42
+        },
+        {
+          "tag": "mve",
+          "clips": 7690,
+          "validated_clips": 7648,
+          "reported_contributors": 20,
+          "total_hours": 10.12,
+          "validated_hours": 10.06
+        },
+        {
+          "tag": "mvy",
+          "clips": 18485,
+          "validated_clips": 16612,
+          "reported_contributors": 57,
+          "total_hours": 24.6,
+          "validated_hours": 22.1
+        },
+        {
+          "tag": "mxu",
+          "clips": 7758,
+          "validated_clips": 7749,
+          "reported_contributors": 22,
+          "total_hours": 12.35,
+          "validated_hours": 12.34
+        },
+        {
+          "tag": "myv",
+          "clips": 2010,
+          "validated_clips": 1972,
+          "reported_contributors": 13,
+          "total_hours": 3.22,
+          "validated_hours": 3.16
+        },
+        {
+          "tag": "nan-tw",
+          "clips": 32616,
+          "validated_clips": 29623,
+          "reported_contributors": 303,
+          "total_hours": 24.08,
+          "validated_hours": 21.87
+        },
+        {
+          "tag": "nb-NO",
+          "clips": 2252,
+          "validated_clips": 2021,
+          "reported_contributors": 68,
+          "total_hours": 2.62,
+          "validated_hours": 2.35
+        },
+        {
+          "tag": "ncx",
+          "clips": 9509,
+          "validated_clips": 8644,
+          "reported_contributors": 41,
+          "total_hours": 11.77,
+          "validated_hours": 10.7
+        },
+        {
+          "tag": "ne-NP",
+          "clips": 1744,
+          "validated_clips": 1213,
+          "reported_contributors": 64,
+          "total_hours": 2.01,
+          "validated_hours": 1.39
+        },
+        {
+          "tag": "nhi",
+          "clips": 427,
+          "validated_clips": 40,
+          "reported_contributors": 6,
+          "total_hours": 0.6,
+          "validated_hours": 0.05
+        },
+        {
+          "tag": "nl",
+          "clips": 116252,
+          "validated_clips": 104120,
+          "reported_contributors": 1892,
+          "total_hours": 141.26,
+          "validated_hours": 126.51
+        },
+        {
+          "tag": "nla",
+          "clips": 4775,
+          "validated_clips": 4635,
+          "reported_contributors": 15,
+          "total_hours": 9.19,
+          "validated_hours": 8.92
+        },
+        {
+          "tag": "nlv",
+          "clips": 6844,
+          "validated_clips": 6667,
+          "reported_contributors": 16,
+          "total_hours": 11.92,
+          "validated_hours": 11.61
+        },
+        {
+          "tag": "nmg",
+          "clips": 5959,
+          "validated_clips": 5865,
+          "reported_contributors": 11,
+          "total_hours": 10.59,
+          "validated_hours": 10.42
+        },
+        {
+          "tag": "nmz",
+          "clips": 14117,
+          "validated_clips": 13698,
+          "reported_contributors": 35,
+          "total_hours": 11.55,
+          "validated_hours": 11.21
+        },
+        {
+          "tag": "nn-NO",
+          "clips": 1578,
+          "validated_clips": 1308,
+          "reported_contributors": 42,
+          "total_hours": 1.94,
+          "validated_hours": 1.61
+        },
+        {
+          "tag": "nnh",
+          "clips": 7643,
+          "validated_clips": 7629,
+          "reported_contributors": 17,
+          "total_hours": 18.92,
+          "validated_hours": 18.89
+        },
+        {
+          "tag": "nr",
+          "clips": 7,
+          "validated_clips": 0,
+          "reported_contributors": 2,
+          "total_hours": 0.01,
+          "validated_hours": 0
+        },
+        {
+          "tag": "nso",
+          "clips": 124,
+          "validated_clips": 16,
+          "reported_contributors": 2,
+          "total_hours": 0.19,
+          "validated_hours": 0.02
+        },
+        {
+          "tag": "nyu",
+          "clips": 3684,
+          "validated_clips": 3639,
+          "reported_contributors": 5,
+          "total_hours": 9.27,
+          "validated_hours": 9.15
+        },
+        {
+          "tag": "oc",
+          "clips": 9885,
+          "validated_clips": 1986,
+          "reported_contributors": 149,
+          "total_hours": 13.37,
+          "validated_hours": 2.68
+        },
+        {
+          "tag": "odk",
+          "clips": 6387,
+          "validated_clips": 6341,
+          "reported_contributors": 20,
+          "total_hours": 11.29,
+          "validated_hours": 11.21
+        },
+        {
+          "tag": "om",
+          "clips": 18635,
+          "validated_clips": 18438,
+          "reported_contributors": 40,
+          "total_hours": 26.16,
+          "validated_hours": 25.88
+        },
+        {
+          "tag": "or",
+          "clips": 24248,
+          "validated_clips": 4093,
+          "reported_contributors": 166,
+          "total_hours": 37.31,
+          "validated_hours": 6.29
+        },
+        {
+          "tag": "oru",
+          "clips": 18306,
+          "validated_clips": 11166,
+          "reported_contributors": 17,
+          "total_hours": 34.89,
+          "validated_hours": 21.28
+        },
+        {
+          "tag": "os",
+          "clips": 966,
+          "validated_clips": 916,
+          "reported_contributors": 39,
+          "total_hours": 1.48,
+          "validated_hours": 1.41
+        },
+        {
+          "tag": "pa-IN",
+          "clips": 3268,
+          "validated_clips": 1828,
+          "reported_contributors": 75,
+          "total_hours": 4.36,
+          "validated_hours": 2.44
+        },
+        {
+          "tag": "pcm",
+          "clips": 8964,
+          "validated_clips": 7755,
+          "reported_contributors": 60,
+          "total_hours": 14.45,
+          "validated_hours": 12.5
+        },
+        {
+          "tag": "phl",
+          "clips": 21142,
+          "validated_clips": 15563,
+          "reported_contributors": 20,
+          "total_hours": 28.9,
+          "validated_hours": 21.27
+        },
+        {
+          "tag": "phr",
+          "clips": 12825,
+          "validated_clips": 12695,
+          "reported_contributors": 63,
+          "total_hours": 14.11,
+          "validated_hours": 13.97
+        },
+        {
+          "tag": "pl",
+          "clips": 148796,
+          "validated_clips": 139352,
+          "reported_contributors": 3477,
+          "total_hours": 189.02,
+          "validated_hours": 177.02
+        },
+        {
+          "tag": "plk",
+          "clips": 11935,
+          "validated_clips": 9015,
+          "reported_contributors": 10,
+          "total_hours": 16.66,
+          "validated_hours": 12.58
+        },
+        {
+          "tag": "prq",
+          "clips": 7660,
+          "validated_clips": 7422,
+          "reported_contributors": 13,
+          "total_hours": 10.05,
+          "validated_hours": 9.74
+        },
+        {
+          "tag": "ps",
+          "clips": 5296373,
+          "validated_clips": 3350172,
+          "reported_contributors": 8429,
+          "total_hours": 5580.9,
+          "validated_hours": 3530.15
+        },
+        {
+          "tag": "pt",
+          "clips": 198059,
+          "validated_clips": 162350,
+          "reported_contributors": 3860,
+          "total_hours": 230.38,
+          "validated_hours": 188.84
+        },
+        {
+          "tag": "pua",
+          "clips": 8176,
+          "validated_clips": 7537,
+          "reported_contributors": 9,
+          "total_hours": 11.09,
+          "validated_hours": 10.22
+        },
+        {
+          "tag": "pwn",
+          "clips": 10938,
+          "validated_clips": 10800,
+          "reported_contributors": 27,
+          "total_hours": 14.8,
+          "validated_hours": 14.61
+        },
+        {
+          "tag": "qup",
+          "clips": 9668,
+          "validated_clips": 7202,
+          "reported_contributors": 15,
+          "total_hours": 15.92,
+          "validated_hours": 11.86
+        },
+        {
+          "tag": "qur",
+          "clips": 10476,
+          "validated_clips": 10408,
+          "reported_contributors": 12,
+          "total_hours": 10.09,
+          "validated_hours": 10.03
+        },
+        {
+          "tag": "qus",
+          "clips": 10832,
+          "validated_clips": 10323,
+          "reported_contributors": 24,
+          "total_hours": 11.28,
+          "validated_hours": 10.75
+        },
+        {
+          "tag": "qux",
+          "clips": 8174,
+          "validated_clips": 6156,
+          "reported_contributors": 15,
+          "total_hours": 12.99,
+          "validated_hours": 9.78
+        },
+        {
+          "tag": "quy",
+          "clips": 1229,
+          "validated_clips": 38,
+          "reported_contributors": 8,
+          "total_hours": 1.7,
+          "validated_hours": 0.05
+        },
+        {
+          "tag": "qva",
+          "clips": 8254,
+          "validated_clips": 8222,
+          "reported_contributors": 13,
+          "total_hours": 9.83,
+          "validated_hours": 9.79
+        },
+        {
+          "tag": "qvi",
+          "clips": 10196,
+          "validated_clips": 9268,
+          "reported_contributors": 15,
+          "total_hours": 12.53,
+          "validated_hours": 11.39
+        },
+        {
+          "tag": "qvj",
+          "clips": 6746,
+          "validated_clips": 6552,
+          "reported_contributors": 16,
+          "total_hours": 11.17,
+          "validated_hours": 10.84
+        },
+        {
+          "tag": "qvl",
+          "clips": 9097,
+          "validated_clips": 9082,
+          "reported_contributors": 19,
+          "total_hours": 10,
+          "validated_hours": 9.98
+        },
+        {
+          "tag": "qwa",
+          "clips": 8363,
+          "validated_clips": 7217,
+          "reported_contributors": 13,
+          "total_hours": 11.5,
+          "validated_hours": 9.92
+        },
+        {
+          "tag": "qws",
+          "clips": 8977,
+          "validated_clips": 8879,
+          "reported_contributors": 12,
+          "total_hours": 10.38,
+          "validated_hours": 10.26
+        },
+        {
+          "tag": "qxa",
+          "clips": 8719,
+          "validated_clips": 8356,
+          "reported_contributors": 18,
+          "total_hours": 10.51,
+          "validated_hours": 10.08
+        },
+        {
+          "tag": "qxp",
+          "clips": 25423,
+          "validated_clips": 22727,
+          "reported_contributors": 81,
+          "total_hours": 34.88,
+          "validated_hours": 31.18
+        },
+        {
+          "tag": "qxt",
+          "clips": 11128,
+          "validated_clips": 8647,
+          "reported_contributors": 16,
+          "total_hours": 13.26,
+          "validated_hours": 10.3
+        },
+        {
+          "tag": "qxu",
+          "clips": 10882,
+          "validated_clips": 8726,
+          "reported_contributors": 16,
+          "total_hours": 12.65,
+          "validated_hours": 10.14
+        },
+        {
+          "tag": "qxw",
+          "clips": 9252,
+          "validated_clips": 8021,
+          "reported_contributors": 14,
+          "total_hours": 13.49,
+          "validated_hours": 11.69
+        },
+        {
+          "tag": "rm-sursilv",
+          "clips": 7963,
+          "validated_clips": 5306,
+          "reported_contributors": 93,
+          "total_hours": 11.89,
+          "validated_hours": 7.92
+        },
+        {
+          "tag": "rm-vallader",
+          "clips": 2676,
+          "validated_clips": 1532,
+          "reported_contributors": 55,
+          "total_hours": 4.33,
+          "validated_hours": 2.48
+        },
+        {
+          "tag": "ro",
+          "clips": 45884,
+          "validated_clips": 22468,
+          "reported_contributors": 464,
+          "total_hours": 51.91,
+          "validated_hours": 25.42
+        },
+        {
+          "tag": "rof",
+          "clips": 10365,
+          "validated_clips": 9557,
+          "reported_contributors": 24,
+          "total_hours": 11.24,
+          "validated_hours": 10.36
+        },
+        {
+          "tag": "ru",
+          "clips": 203534,
+          "validated_clips": 178296,
+          "reported_contributors": 3767,
+          "total_hours": 293.15,
+          "validated_hours": 256.8
+        },
+        {
+          "tag": "rup",
+          "clips": 172,
+          "validated_clips": 30,
+          "reported_contributors": 9,
+          "total_hours": 0.33,
+          "validated_hours": 0.05
+        },
+        {
+          "tag": "rw",
+          "clips": 1714255,
+          "validated_clips": 1439221,
+          "reported_contributors": 1187,
+          "total_hours": 2384.23,
+          "validated_hours": 2001.7
+        },
+        {
+          "tag": "sah",
+          "clips": 13411,
+          "validated_clips": 9296,
+          "reported_contributors": 256,
+          "total_hours": 23.58,
+          "validated_hours": 16.34
+        },
+        {
+          "tag": "sat",
+          "clips": 854,
+          "validated_clips": 552,
+          "reported_contributors": 14,
+          "total_hours": 1.06,
+          "validated_hours": 0.68
+        },
+        {
+          "tag": "sbn",
+          "clips": 10986,
+          "validated_clips": 10957,
+          "reported_contributors": 21,
+          "total_hours": 10.75,
+          "validated_hours": 10.72
+        },
+        {
+          "tag": "sc",
+          "clips": 2854,
+          "validated_clips": 2331,
+          "reported_contributors": 50,
+          "total_hours": 3.74,
+          "validated_hours": 3.05
+        },
+        {
+          "tag": "scl",
+          "clips": 9022,
+          "validated_clips": 8877,
+          "reported_contributors": 40,
+          "total_hours": 10.2,
+          "validated_hours": 10.03
+        },
+        {
+          "tag": "sd",
+          "clips": 66263,
+          "validated_clips": 328,
+          "reported_contributors": 35,
+          "total_hours": 73.38,
+          "validated_hours": 0.36
+        },
+        {
+          "tag": "sei",
+          "clips": 8310,
+          "validated_clips": 8006,
+          "reported_contributors": 17,
+          "total_hours": 10.46,
+          "validated_hours": 10.08
+        },
+        {
+          "tag": "sk",
+          "clips": 48883,
+          "validated_clips": 47621,
+          "reported_contributors": 274,
+          "total_hours": 58.35,
+          "validated_hours": 56.84
+        },
+        {
+          "tag": "skr",
+          "clips": 5837,
+          "validated_clips": 3752,
+          "reported_contributors": 60,
+          "total_hours": 6.75,
+          "validated_hours": 4.34
+        },
+        {
+          "tag": "sl",
+          "clips": 19569,
+          "validated_clips": 15679,
+          "reported_contributors": 1006,
+          "total_hours": 21.66,
+          "validated_hours": 17.35
+        },
+        {
+          "tag": "sq",
+          "clips": 6553,
+          "validated_clips": 6374,
+          "reported_contributors": 155,
+          "total_hours": 9.26,
+          "validated_hours": 9
+        },
+        {
+          "tag": "sr",
+          "clips": 14079,
+          "validated_clips": 8425,
+          "reported_contributors": 187,
+          "total_hours": 12.75,
+          "validated_hours": 7.63
+        },
+        {
+          "tag": "ss",
+          "clips": 131,
+          "validated_clips": 0,
+          "reported_contributors": 3,
+          "total_hours": 0.27,
+          "validated_hours": 0
+        },
+        {
+          "tag": "ssi",
+          "clips": 10200,
+          "validated_clips": 10188,
+          "reported_contributors": 21,
+          "total_hours": 10.54,
+          "validated_hours": 10.52
+        },
+        {
+          "tag": "st",
+          "clips": 209,
+          "validated_clips": 14,
+          "reported_contributors": 2,
+          "total_hours": 0.18,
+          "validated_hours": 0.01
+        },
+        {
+          "tag": "sv-SE",
+          "clips": 50279,
+          "validated_clips": 42785,
+          "reported_contributors": 891,
+          "total_hours": 56.2,
+          "validated_hours": 47.82
+        },
+        {
+          "tag": "sva",
+          "clips": 10970,
+          "validated_clips": 9570,
+          "reported_contributors": 57,
+          "total_hours": 18.04,
+          "validated_hours": 15.73
+        },
+        {
+          "tag": "sw",
+          "clips": 730758,
+          "validated_clips": 269140,
+          "reported_contributors": 1525,
+          "total_hours": 1064.9,
+          "validated_hours": 392.2
+        },
+        {
+          "tag": "szy",
+          "clips": 9643,
+          "validated_clips": 9158,
+          "reported_contributors": 26,
+          "total_hours": 14.45,
+          "validated_hours": 13.72
+        },
+        {
+          "tag": "ta",
+          "clips": 247718,
+          "validated_clips": 136732,
+          "reported_contributors": 984,
+          "total_hours": 425.42,
+          "validated_hours": 234.82
+        },
+        {
+          "tag": "tar",
+          "clips": 7922,
+          "validated_clips": 7895,
+          "reported_contributors": 17,
+          "total_hours": 10.01,
+          "validated_hours": 9.97
+        },
+        {
+          "tag": "tay",
+          "clips": 8039,
+          "validated_clips": 7446,
+          "reported_contributors": 19,
+          "total_hours": 12.38,
+          "validated_hours": 11.47
+        },
+        {
+          "tag": "te",
+          "clips": 2682,
+          "validated_clips": 793,
+          "reported_contributors": 75,
+          "total_hours": 3.2,
+          "validated_hours": 0.94
+        },
+        {
+          "tag": "tg",
+          "clips": 685,
+          "validated_clips": 580,
+          "reported_contributors": 10,
+          "total_hours": 0.96,
+          "validated_hours": 0.81
+        },
+        {
+          "tag": "th",
+          "clips": 366656,
+          "validated_clips": 148823,
+          "reported_contributors": 7997,
+          "total_hours": 427.12,
+          "validated_hours": 173.36
+        },
+        {
+          "tag": "ti",
+          "clips": 453,
+          "validated_clips": 75,
+          "reported_contributors": 17,
+          "total_hours": 0.65,
+          "validated_hours": 0.1
+        },
+        {
+          "tag": "tig",
+          "clips": 7249,
+          "validated_clips": 6479,
+          "reported_contributors": 153,
+          "total_hours": 11.95,
+          "validated_hours": 10.68
+        },
+        {
+          "tag": "tk",
+          "clips": 5092,
+          "validated_clips": 2026,
+          "reported_contributors": 151,
+          "total_hours": 7.79,
+          "validated_hours": 3.1
+        },
+        {
+          "tag": "tli",
+          "clips": 2836,
+          "validated_clips": 2836,
+          "reported_contributors": 3,
+          "total_hours": 9.92,
+          "validated_hours": 9.92
+        },
+        {
+          "tag": "tn",
+          "clips": 4059,
+          "validated_clips": 3507,
+          "reported_contributors": 18,
+          "total_hours": 4.93,
+          "validated_hours": 4.26
+        },
+        {
+          "tag": "tok",
+          "clips": 19552,
+          "validated_clips": 13125,
+          "reported_contributors": 177,
+          "total_hours": 23.4,
+          "validated_hours": 15.7
+        },
+        {
+          "tag": "tr",
+          "clips": 126794,
+          "validated_clips": 121612,
+          "reported_contributors": 1840,
+          "total_hours": 135.77,
+          "validated_hours": 130.22
+        },
+        {
+          "tag": "trv",
+          "clips": 6490,
+          "validated_clips": 6386,
+          "reported_contributors": 10,
+          "total_hours": 10.11,
+          "validated_hours": 9.95
+        },
+        {
+          "tag": "trw",
+          "clips": 12431,
+          "validated_clips": 11054,
+          "reported_contributors": 27,
+          "total_hours": 18.55,
+          "validated_hours": 16.49
+        },
+        {
+          "tag": "ts",
+          "clips": 1,
+          "validated_clips": 0,
+          "reported_contributors": 1,
+          "total_hours": 0,
+          "validated_hours": 0
+        },
+        {
+          "tag": "tt",
+          "clips": 31399,
+          "validated_clips": 30555,
+          "reported_contributors": 299,
+          "total_hours": 33.48,
+          "validated_hours": 32.58
+        },
+        {
+          "tag": "tui",
+          "clips": 8576,
+          "validated_clips": 7575,
+          "reported_contributors": 51,
+          "total_hours": 11.03,
+          "validated_hours": 9.75
+        },
+        {
+          "tag": "tvu",
+          "clips": 5434,
+          "validated_clips": 5247,
+          "reported_contributors": 13,
+          "total_hours": 10.57,
+          "validated_hours": 10.21
+        },
+        {
+          "tag": "tw",
+          "clips": 996,
+          "validated_clips": 260,
+          "reported_contributors": 22,
+          "total_hours": 1.4,
+          "validated_hours": 0.36
+        },
+        {
+          "tag": "udl",
+          "clips": 6504,
+          "validated_clips": 6398,
+          "reported_contributors": 20,
+          "total_hours": 9.66,
+          "validated_hours": 9.51
+        },
+        {
+          "tag": "ug",
+          "clips": 307321,
+          "validated_clips": 281142,
+          "reported_contributors": 1862,
+          "total_hours": 505.55,
+          "validated_hours": 462.48
+        },
+        {
+          "tag": "uk",
+          "clips": 94158,
+          "validated_clips": 84371,
+          "reported_contributors": 1181,
+          "total_hours": 121.37,
+          "validated_hours": 108.75
+        },
+        {
+          "tag": "ur",
+          "clips": 250981,
+          "validated_clips": 67940,
+          "reported_contributors": 506,
+          "total_hours": 294.98,
+          "validated_hours": 79.85
+        },
+        {
+          "tag": "ush",
+          "clips": 3961,
+          "validated_clips": 3861,
+          "reported_contributors": 23,
+          "total_hours": 6.76,
+          "validated_hours": 6.59
+        },
+        {
+          "tag": "uz",
+          "clips": 230509,
+          "validated_clips": 87849,
+          "reported_contributors": 2318,
+          "total_hours": 266.53,
+          "validated_hours": 101.57
+        },
+        {
+          "tag": "var",
+          "clips": 8006,
+          "validated_clips": 6851,
+          "reported_contributors": 12,
+          "total_hours": 11.8,
+          "validated_hours": 10.09
+        },
+        {
+          "tag": "ve",
+          "clips": 25,
+          "validated_clips": 2,
+          "reported_contributors": 3,
+          "total_hours": 0.03,
+          "validated_hours": 0
+        },
+        {
+          "tag": "vi",
+          "clips": 20605,
+          "validated_clips": 7013,
+          "reported_contributors": 419,
+          "total_hours": 22.97,
+          "validated_hours": 7.81
+        },
+        {
+          "tag": "vot",
+          "clips": 427,
+          "validated_clips": 103,
+          "reported_contributors": 6,
+          "total_hours": 0.28,
+          "validated_hours": 0.06
+        },
+        {
+          "tag": "wbl",
+          "clips": 8192,
+          "validated_clips": 6469,
+          "reported_contributors": 14,
+          "total_hours": 15.36,
+          "validated_hours": 12.13
+        },
+        {
+          "tag": "wes",
+          "clips": 9417,
+          "validated_clips": 9018,
+          "reported_contributors": 18,
+          "total_hours": 10.77,
+          "validated_hours": 10.31
+        },
+        {
+          "tag": "xh",
+          "clips": 35,
+          "validated_clips": 13,
+          "reported_contributors": 5,
+          "total_hours": 0.06,
+          "validated_hours": 0.02
+        },
+        {
+          "tag": "xhe",
+          "clips": 11572,
+          "validated_clips": 11429,
+          "reported_contributors": 11,
+          "total_hours": 9.74,
+          "validated_hours": 9.62
+        },
+        {
+          "tag": "xka",
+          "clips": 11833,
+          "validated_clips": 11203,
+          "reported_contributors": 9,
+          "total_hours": 10.38,
+          "validated_hours": 9.83
+        },
+        {
+          "tag": "xmf",
+          "clips": 7419,
+          "validated_clips": 6775,
+          "reported_contributors": 92,
+          "total_hours": 12.69,
+          "validated_hours": 11.59
+        },
+        {
+          "tag": "yaq",
+          "clips": 7771,
+          "validated_clips": 6925,
+          "reported_contributors": 5,
+          "total_hours": 11.46,
+          "validated_hours": 10.21
+        },
+        {
+          "tag": "yav",
+          "clips": 5499,
+          "validated_clips": 4679,
+          "reported_contributors": 10,
+          "total_hours": 10.16,
+          "validated_hours": 8.64
+        },
+        {
+          "tag": "ydg",
+          "clips": 11498,
+          "validated_clips": 10677,
+          "reported_contributors": 18,
+          "total_hours": 11.49,
+          "validated_hours": 10.67
+        },
+        {
+          "tag": "yi",
+          "clips": 2024,
+          "validated_clips": 1932,
+          "reported_contributors": 128,
+          "total_hours": 2.23,
+          "validated_hours": 2.13
+        },
+        {
+          "tag": "yo",
+          "clips": 4970,
+          "validated_clips": 3549,
+          "reported_contributors": 138,
+          "total_hours": 8.34,
+          "validated_hours": 5.96
+        },
+        {
+          "tag": "yue",
+          "clips": 279396,
+          "validated_clips": 191548,
+          "reported_contributors": 1188,
+          "total_hours": 307.44,
+          "validated_hours": 210.78
+        },
+        {
+          "tag": "zgh",
+          "clips": 2229,
+          "validated_clips": 1474,
+          "reported_contributors": 51,
+          "total_hours": 2.22,
+          "validated_hours": 1.46
+        },
+        {
+          "tag": "zh-CN",
+          "clips": 852410,
+          "validated_clips": 190406,
+          "reported_contributors": 7601,
+          "total_hours": 1074.96,
+          "validated_hours": 240.11
+        },
+        {
+          "tag": "zh-HK",
+          "clips": 124379,
+          "validated_clips": 94172,
+          "reported_contributors": 3114,
+          "total_hours": 143.39,
+          "validated_hours": 108.56
+        },
+        {
+          "tag": "zh-TW",
+          "clips": 140996,
+          "validated_clips": 85570,
+          "reported_contributors": 2336,
+          "total_hours": 131.7,
+          "validated_hours": 79.92
+        },
+        {
+          "tag": "zoc",
+          "clips": 8948,
+          "validated_clips": 8886,
+          "reported_contributors": 12,
+          "total_hours": 10.14,
+          "validated_hours": 10.07
+        },
+        {
+          "tag": "zu",
+          "clips": 223,
+          "validated_clips": 29,
+          "reported_contributors": 9,
+          "total_hours": 0.34,
+          "validated_hours": 0.04
+        },
+        {
+          "tag": "zza",
+          "clips": 2434,
+          "validated_clips": 1767,
+          "reported_contributors": 25,
+          "total_hours": 2.72,
+          "validated_hours": 1.98
+        }
+      ],
+      "limitations": [
+        "This is scripted speech read from prompts; it does not represent all spontaneous everyday speech.",
+        "Locale data volume varies substantially; low counts and low validated hours must be treated as weak evaluation coverage.",
+        "A corpus locale is not proof that a model supports that language or reaches acceptable accuracy.",
+        "Contributor counts are summed per locale and are not a unique-person total across the complete corpus."
+      ]
+    },
+    {
+      "corpus_id": "mozilla-common-voice-spontaneous-v5",
+      "publisher": "Mozilla Common Voice",
+      "corpus_name": "Common Voice Spontaneous Speech",
+      "release": "5.0",
+      "released_at": "2026-09-11",
+      "licence": "CC0-1.0",
+      "licence_evidence": "Upstream Spontaneous Speech dataset README and Mozilla Data Collective listing",
+      "source_url": "https://commonvoice.mozilla.org/en/datasets",
+      "metadata_source_url": "https://github.com/common-voice/cv-dataset/blob/main/datasets/spontaneous-speech/sps-corpus-5.0-2026-09-11.json",
+      "source_repository_url": "https://github.com/common-voice/cv-dataset",
+      "locale_count": 80,
+      "aggregate": {
+        "total_hours": 541.45,
+        "validated_hours": 301.99,
+        "clips": 89754,
+        "validated_transcriptions": 48008,
+        "pending_transcriptions": 18011
+      },
+      "locales": [
+        {
+          "tag": "aat",
+          "clips": 334,
+          "reported_contributors": 5,
+          "total_hours": 2.3,
+          "validated_hours": 0,
+          "validated_transcriptions": 0,
+          "pending_transcriptions": 194
+        },
+        {
+          "tag": "ady",
+          "clips": 845,
+          "reported_contributors": 28,
+          "total_hours": 5.73,
+          "validated_hours": 4.67,
+          "validated_transcriptions": 696,
+          "pending_transcriptions": 45
+        },
+        {
+          "tag": "aln",
+          "clips": 1654,
+          "reported_contributors": 14,
+          "total_hours": 10.86,
+          "validated_hours": 10.49,
+          "validated_transcriptions": 1516,
+          "pending_transcriptions": 0
+        },
+        {
+          "tag": "am",
+          "clips": 1,
+          "reported_contributors": 1,
+          "total_hours": 0,
+          "validated_hours": 0,
+          "validated_transcriptions": 0,
+          "pending_transcriptions": 0
+        },
+        {
+          "tag": "an",
+          "clips": 240,
+          "reported_contributors": 3,
+          "total_hours": 1.85,
+          "validated_hours": 0.21,
+          "validated_transcriptions": 35,
+          "pending_transcriptions": 13
+        },
+        {
+          "tag": "ba",
+          "clips": 127,
+          "reported_contributors": 4,
+          "total_hours": 0.25,
+          "validated_hours": 0.01,
+          "validated_transcriptions": 10,
+          "pending_transcriptions": 117
+        },
+        {
+          "tag": "bas",
+          "clips": 773,
+          "reported_contributors": 11,
+          "total_hours": 5.37,
+          "validated_hours": 5.06,
+          "validated_transcriptions": 734,
+          "pending_transcriptions": 38
+        },
+        {
+          "tag": "bew",
+          "clips": 1336,
+          "reported_contributors": 21,
+          "total_hours": 10.49,
+          "validated_hours": 9.78,
+          "validated_transcriptions": 1270,
+          "pending_transcriptions": 12
+        },
+        {
+          "tag": "br",
+          "clips": 305,
+          "reported_contributors": 20,
+          "total_hours": 1.09,
+          "validated_hours": 0.23,
+          "validated_transcriptions": 91,
+          "pending_transcriptions": 211
+        },
+        {
+          "tag": "brx",
+          "clips": 69,
+          "reported_contributors": 1,
+          "total_hours": 0.06,
+          "validated_hours": 0.02,
+          "validated_transcriptions": 25,
+          "pending_transcriptions": 44
+        },
+        {
+          "tag": "bsy",
+          "clips": 1741,
+          "reported_contributors": 25,
+          "total_hours": 10.8,
+          "validated_hours": 0,
+          "validated_transcriptions": 0,
+          "pending_transcriptions": 1741
+        },
+        {
+          "tag": "bxk",
+          "clips": 2875,
+          "reported_contributors": 27,
+          "total_hours": 13.88,
+          "validated_hours": 10.03,
+          "validated_transcriptions": 2059,
+          "pending_transcriptions": 0
+        },
+        {
+          "tag": "ca",
+          "clips": 171,
+          "reported_contributors": 21,
+          "total_hours": 0.93,
+          "validated_hours": 0.56,
+          "validated_transcriptions": 136,
+          "pending_transcriptions": 17
+        },
+        {
+          "tag": "cdo",
+          "clips": 1034,
+          "reported_contributors": 32,
+          "total_hours": 9.76,
+          "validated_hours": 0.91,
+          "validated_transcriptions": 107,
+          "pending_transcriptions": 927
+        },
+        {
+          "tag": "cgg",
+          "clips": 3085,
+          "reported_contributors": 27,
+          "total_hours": 11.69,
+          "validated_hours": 10.18,
+          "validated_transcriptions": 2711,
+          "pending_transcriptions": 0
+        },
+        {
+          "tag": "cpx",
+          "clips": 2007,
+          "reported_contributors": 29,
+          "total_hours": 10.66,
+          "validated_hours": 0.03,
+          "validated_transcriptions": 13,
+          "pending_transcriptions": 1991
+        },
+        {
+          "tag": "cy",
+          "clips": 17,
+          "reported_contributors": 4,
+          "total_hours": 0.21,
+          "validated_hours": 0,
+          "validated_transcriptions": 3,
+          "pending_transcriptions": 0
+        },
+        {
+          "tag": "da",
+          "clips": 2,
+          "reported_contributors": 2,
+          "total_hours": 0,
+          "validated_hours": 0,
+          "validated_transcriptions": 0,
+          "pending_transcriptions": 0
+        },
+        {
+          "tag": "de",
+          "clips": 382,
+          "reported_contributors": 30,
+          "total_hours": 1.47,
+          "validated_hours": 0.31,
+          "validated_transcriptions": 108,
+          "pending_transcriptions": 177
+        },
+        {
+          "tag": "el-CY",
+          "clips": 1221,
+          "reported_contributors": 10,
+          "total_hours": 10.37,
+          "validated_hours": 10.32,
+          "validated_transcriptions": 1217,
+          "pending_transcriptions": 3
+        },
+        {
+          "tag": "en",
+          "clips": 5898,
+          "reported_contributors": 642,
+          "total_hours": 18.6,
+          "validated_hours": 8.39,
+          "validated_transcriptions": 2474,
+          "pending_transcriptions": 97
+        },
+        {
+          "tag": "eo",
+          "clips": 183,
+          "reported_contributors": 6,
+          "total_hours": 1.24,
+          "validated_hours": 0.27,
+          "validated_transcriptions": 65,
+          "pending_transcriptions": 64
+        },
+        {
+          "tag": "es",
+          "clips": 428,
+          "reported_contributors": 17,
+          "total_hours": 1.51,
+          "validated_hours": 0.08,
+          "validated_transcriptions": 41,
+          "pending_transcriptions": 240
+        },
+        {
+          "tag": "fr",
+          "clips": 688,
+          "reported_contributors": 52,
+          "total_hours": 2.41,
+          "validated_hours": 0.71,
+          "validated_transcriptions": 196,
+          "pending_transcriptions": 98
+        },
+        {
+          "tag": "fy-NL",
+          "clips": 3,
+          "reported_contributors": 1,
+          "total_hours": 0.01,
+          "validated_hours": 0,
+          "validated_transcriptions": 0,
+          "pending_transcriptions": 0
+        },
+        {
+          "tag": "ga-IE",
+          "clips": 36,
+          "reported_contributors": 4,
+          "total_hours": 0.15,
+          "validated_hours": 0.01,
+          "validated_transcriptions": 5,
+          "pending_transcriptions": 4
+        },
+        {
+          "tag": "gl",
+          "clips": 2062,
+          "reported_contributors": 109,
+          "total_hours": 4.97,
+          "validated_hours": 3.12,
+          "validated_transcriptions": 1593,
+          "pending_transcriptions": 469
+        },
+        {
+          "tag": "gsw",
+          "clips": 1350,
+          "reported_contributors": 84,
+          "total_hours": 8.48,
+          "validated_hours": 0.62,
+          "validated_transcriptions": 157,
+          "pending_transcriptions": 1087
+        },
+        {
+          "tag": "gv",
+          "clips": 130,
+          "reported_contributors": 1,
+          "total_hours": 0.76,
+          "validated_hours": 0,
+          "validated_transcriptions": 0,
+          "pending_transcriptions": 0
+        },
+        {
+          "tag": "hac",
+          "clips": 421,
+          "reported_contributors": 19,
+          "total_hours": 11.19,
+          "validated_hours": 0.37,
+          "validated_transcriptions": 14,
+          "pending_transcriptions": 13
+        },
+        {
+          "tag": "hch",
+          "clips": 1553,
+          "reported_contributors": 10,
+          "total_hours": 10.14,
+          "validated_hours": 10.12,
+          "validated_transcriptions": 1549,
+          "pending_transcriptions": 0
+        },
+        {
+          "tag": "hr",
+          "clips": 4,
+          "reported_contributors": 1,
+          "total_hours": 0.01,
+          "validated_hours": 0,
+          "validated_transcriptions": 0,
+          "pending_transcriptions": 2
+        },
+        {
+          "tag": "jv",
+          "clips": 232,
+          "reported_contributors": 3,
+          "total_hours": 1.39,
+          "validated_hours": 0,
+          "validated_transcriptions": 0,
+          "pending_transcriptions": 221
+        },
+        {
+          "tag": "ka",
+          "clips": 421,
+          "reported_contributors": 22,
+          "total_hours": 1.48,
+          "validated_hours": 0.5,
+          "validated_transcriptions": 191,
+          "pending_transcriptions": 52
+        },
+        {
+          "tag": "kbd",
+          "clips": 915,
+          "reported_contributors": 44,
+          "total_hours": 8.62,
+          "validated_hours": 5.33,
+          "validated_transcriptions": 508,
+          "pending_transcriptions": 1
+        },
+        {
+          "tag": "kcn",
+          "clips": 2715,
+          "reported_contributors": 26,
+          "total_hours": 13.96,
+          "validated_hours": 9.69,
+          "validated_transcriptions": 1894,
+          "pending_transcriptions": 8
+        },
+        {
+          "tag": "koo",
+          "clips": 3233,
+          "reported_contributors": 28,
+          "total_hours": 14.89,
+          "validated_hours": 10.13,
+          "validated_transcriptions": 2211,
+          "pending_transcriptions": 10
+        },
+        {
+          "tag": "kzi",
+          "clips": 1717,
+          "reported_contributors": 21,
+          "total_hours": 9.51,
+          "validated_hours": 0.22,
+          "validated_transcriptions": 59,
+          "pending_transcriptions": 1658
+        },
+        {
+          "tag": "laj",
+          "clips": 34,
+          "reported_contributors": 2,
+          "total_hours": 0.06,
+          "validated_hours": 0,
+          "validated_transcriptions": 0,
+          "pending_transcriptions": 0
+        },
+        {
+          "tag": "led",
+          "clips": 2851,
+          "reported_contributors": 26,
+          "total_hours": 15.14,
+          "validated_hours": 10.08,
+          "validated_transcriptions": 1897,
+          "pending_transcriptions": 30
+        },
+        {
+          "tag": "lij",
+          "clips": 296,
+          "reported_contributors": 5,
+          "total_hours": 2.38,
+          "validated_hours": 1.72,
+          "validated_transcriptions": 232,
+          "pending_transcriptions": 54
+        },
+        {
+          "tag": "lke",
+          "clips": 2743,
+          "reported_contributors": 26,
+          "total_hours": 12.38,
+          "validated_hours": 9.95,
+          "validated_transcriptions": 2269,
+          "pending_transcriptions": 11
+        },
+        {
+          "tag": "lth",
+          "clips": 3126,
+          "reported_contributors": 29,
+          "total_hours": 15.36,
+          "validated_hours": 9.13,
+          "validated_transcriptions": 1809,
+          "pending_transcriptions": 2
+        },
+        {
+          "tag": "lv",
+          "clips": 62,
+          "reported_contributors": 9,
+          "total_hours": 0.58,
+          "validated_hours": 0.08,
+          "validated_transcriptions": 12,
+          "pending_transcriptions": 2
+        },
+        {
+          "tag": "meh",
+          "clips": 1057,
+          "reported_contributors": 16,
+          "total_hours": 10.15,
+          "validated_hours": 10.05,
+          "validated_transcriptions": 1048,
+          "pending_transcriptions": 0
+        },
+        {
+          "tag": "mel",
+          "clips": 1624,
+          "reported_contributors": 35,
+          "total_hours": 10.32,
+          "validated_hours": 0.15,
+          "validated_transcriptions": 28,
+          "pending_transcriptions": 1554
+        },
+        {
+          "tag": "mmc",
+          "clips": 871,
+          "reported_contributors": 12,
+          "total_hours": 11.23,
+          "validated_hours": 11.23,
+          "validated_transcriptions": 871,
+          "pending_transcriptions": 0
+        },
+        {
+          "tag": "mnw",
+          "clips": 9,
+          "reported_contributors": 1,
+          "total_hours": 0.01,
+          "validated_hours": 0,
+          "validated_transcriptions": 0,
+          "pending_transcriptions": 9
+        },
+        {
+          "tag": "ms-MY",
+          "clips": 1148,
+          "reported_contributors": 24,
+          "total_hours": 6.19,
+          "validated_hours": 5.67,
+          "validated_transcriptions": 1061,
+          "pending_transcriptions": 75
+        },
+        {
+          "tag": "msi",
+          "clips": 2277,
+          "reported_contributors": 33,
+          "total_hours": 13.54,
+          "validated_hours": 0.01,
+          "validated_transcriptions": 4,
+          "pending_transcriptions": 2273
+        },
+        {
+          "tag": "nl",
+          "clips": 92,
+          "reported_contributors": 5,
+          "total_hours": 0.35,
+          "validated_hours": 0,
+          "validated_transcriptions": 1,
+          "pending_transcriptions": 0
+        },
+        {
+          "tag": "om",
+          "clips": 15,
+          "reported_contributors": 3,
+          "total_hours": 0.2,
+          "validated_hours": 0.2,
+          "validated_transcriptions": 15,
+          "pending_transcriptions": 0
+        },
+        {
+          "tag": "pne",
+          "clips": 2595,
+          "reported_contributors": 24,
+          "total_hours": 12.13,
+          "validated_hours": 12.13,
+          "validated_transcriptions": 2594,
+          "pending_transcriptions": 0
+        },
+        {
+          "tag": "ps",
+          "clips": 1823,
+          "reported_contributors": 107,
+          "total_hours": 39.04,
+          "validated_hours": 32.83,
+          "validated_transcriptions": 1545,
+          "pending_transcriptions": 151
+        },
+        {
+          "tag": "qxp",
+          "clips": 7305,
+          "reported_contributors": 110,
+          "total_hours": 35.41,
+          "validated_hours": 5.18,
+          "validated_transcriptions": 1074,
+          "pending_transcriptions": 148
+        },
+        {
+          "tag": "rki",
+          "clips": 194,
+          "reported_contributors": 14,
+          "total_hours": 0.6,
+          "validated_hours": 0.12,
+          "validated_transcriptions": 66,
+          "pending_transcriptions": 14
+        },
+        {
+          "tag": "ru",
+          "clips": 783,
+          "reported_contributors": 21,
+          "total_hours": 4.38,
+          "validated_hours": 2.49,
+          "validated_transcriptions": 456,
+          "pending_transcriptions": 85
+        },
+        {
+          "tag": "ruc",
+          "clips": 2822,
+          "reported_contributors": 26,
+          "total_hours": 17.75,
+          "validated_hours": 10.14,
+          "validated_transcriptions": 1659,
+          "pending_transcriptions": 0
+        },
+        {
+          "tag": "rwm",
+          "clips": 2426,
+          "reported_contributors": 21,
+          "total_hours": 13.61,
+          "validated_hours": 10.13,
+          "validated_transcriptions": 1801,
+          "pending_transcriptions": 50
+        },
+        {
+          "tag": "sco",
+          "clips": 715,
+          "reported_contributors": 21,
+          "total_hours": 11.17,
+          "validated_hours": 10.68,
+          "validated_transcriptions": 680,
+          "pending_transcriptions": 0
+        },
+        {
+          "tag": "sdo",
+          "clips": 1389,
+          "reported_contributors": 25,
+          "total_hours": 9.81,
+          "validated_hours": 1.32,
+          "validated_transcriptions": 217,
+          "pending_transcriptions": 1172
+        },
+        {
+          "tag": "seh",
+          "clips": 335,
+          "reported_contributors": 7,
+          "total_hours": 1.99,
+          "validated_hours": 0,
+          "validated_transcriptions": 1,
+          "pending_transcriptions": 3
+        },
+        {
+          "tag": "shi",
+          "clips": 332,
+          "reported_contributors": 17,
+          "total_hours": 2.73,
+          "validated_hours": 0.01,
+          "validated_transcriptions": 3,
+          "pending_transcriptions": 12
+        },
+        {
+          "tag": "si",
+          "clips": 59,
+          "reported_contributors": 1,
+          "total_hours": 0.4,
+          "validated_hours": 0,
+          "validated_transcriptions": 0,
+          "pending_transcriptions": 0
+        },
+        {
+          "tag": "sn",
+          "clips": 6,
+          "reported_contributors": 2,
+          "total_hours": 0.07,
+          "validated_hours": 0,
+          "validated_transcriptions": 0,
+          "pending_transcriptions": 0
+        },
+        {
+          "tag": "snv",
+          "clips": 2036,
+          "reported_contributors": 30,
+          "total_hours": 10.47,
+          "validated_hours": 0.02,
+          "validated_transcriptions": 6,
+          "pending_transcriptions": 1101
+        },
+        {
+          "tag": "su",
+          "clips": 207,
+          "reported_contributors": 2,
+          "total_hours": 0.62,
+          "validated_hours": 0.03,
+          "validated_transcriptions": 15,
+          "pending_transcriptions": 158
+        },
+        {
+          "tag": "sw",
+          "clips": 10,
+          "reported_contributors": 1,
+          "total_hours": 0.33,
+          "validated_hours": 0,
+          "validated_transcriptions": 0,
+          "pending_transcriptions": 0
+        },
+        {
+          "tag": "swb",
+          "clips": 19,
+          "reported_contributors": 5,
+          "total_hours": 0.57,
+          "validated_hours": 0,
+          "validated_transcriptions": 0,
+          "pending_transcriptions": 0
+        },
+        {
+          "tag": "th",
+          "clips": 41,
+          "reported_contributors": 3,
+          "total_hours": 0.08,
+          "validated_hours": 0,
+          "validated_transcriptions": 5,
+          "pending_transcriptions": 2
+        },
+        {
+          "tag": "tob",
+          "clips": 1572,
+          "reported_contributors": 25,
+          "total_hours": 10,
+          "validated_hours": 9.67,
+          "validated_transcriptions": 1540,
+          "pending_transcriptions": 0
+        },
+        {
+          "tag": "top",
+          "clips": 387,
+          "reported_contributors": 10,
+          "total_hours": 10.08,
+          "validated_hours": 9.94,
+          "validated_transcriptions": 383,
+          "pending_transcriptions": 0
+        },
+        {
+          "tag": "tr",
+          "clips": 54,
+          "reported_contributors": 13,
+          "total_hours": 0.28,
+          "validated_hours": 0.22,
+          "validated_transcriptions": 41,
+          "pending_transcriptions": 9
+        },
+        {
+          "tag": "tt",
+          "clips": 14,
+          "reported_contributors": 1,
+          "total_hours": 0.22,
+          "validated_hours": 0,
+          "validated_transcriptions": 0,
+          "pending_transcriptions": 14
+        },
+        {
+          "tag": "ttj",
+          "clips": 3100,
+          "reported_contributors": 26,
+          "total_hours": 16.77,
+          "validated_hours": 10.03,
+          "validated_transcriptions": 1882,
+          "pending_transcriptions": 0
+        },
+        {
+          "tag": "tuq",
+          "clips": 87,
+          "reported_contributors": 3,
+          "total_hours": 0.69,
+          "validated_hours": 0,
+          "validated_transcriptions": 0,
+          "pending_transcriptions": 0
+        },
+        {
+          "tag": "ukv",
+          "clips": 2570,
+          "reported_contributors": 22,
+          "total_hours": 11.79,
+          "validated_hours": 10.03,
+          "validated_transcriptions": 2202,
+          "pending_transcriptions": 4
+        },
+        {
+          "tag": "ush",
+          "clips": 664,
+          "reported_contributors": 10,
+          "total_hours": 5.07,
+          "validated_hours": 4.94,
+          "validated_transcriptions": 644,
+          "pending_transcriptions": 7
+        },
+        {
+          "tag": "xkl",
+          "clips": 1795,
+          "reported_contributors": 23,
+          "total_hours": 10.41,
+          "validated_hours": 1.44,
+          "validated_transcriptions": 259,
+          "pending_transcriptions": 1516
+        },
+        {
+          "tag": "zh-CN",
+          "clips": 1,
+          "reported_contributors": 1,
+          "total_hours": 0,
+          "validated_hours": 0,
+          "validated_transcriptions": 0,
+          "pending_transcriptions": 1
+        }
+      ],
+      "limitations": [
+        "This is spontaneous, open-ended speech and offers a different evaluation profile from scripted read speech.",
+        "Some locales have no validated transcriptions or very small samples; do not treat the 80-locale count as uniformly usable test coverage.",
+        "A corpus locale is not proof that a model supports that language or reaches acceptable accuracy.",
+        "Contributor counts are summed per locale and are not a unique-person total across the complete corpus."
+      ]
+    }
+  ]
+}
