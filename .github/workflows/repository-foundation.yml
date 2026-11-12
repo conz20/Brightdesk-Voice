@@ -78,6 +78,9 @@ jobs:
             crates/brightdesk-voice-asr-api/Cargo.toml
             crates/brightdesk-voice-asr-api/src/lib.rs
             crates/brightdesk-voice-asr-api/tests/contracts.rs
+            crates/brightdesk-voice-asr-api/Cargo.toml
+            crates/brightdesk-voice-asr-api/src/lib.rs
+            crates/brightdesk-voice-asr-api/tests/contracts.rs
             docs/AUDIO-BUFFER-CONTRACT.md
             docs/THREAT-MODEL.md
             docs/DEPENDENCY-AND-LICENCE-POLICY.md
@@ -86,6 +89,8 @@ jobs:
             docs/BENCHMARKING.md
             docs/LICENCE-DECISION.md
             docs/DECISIONS/0001-provider-neutral-audio-pipeline.md
+            docs/ASR-API-CONTRACT.md
+            docs/DECISIONS/0003-provider-neutral-asr-api.md
           )
           for file in "${required[@]}"; do
             test -s "$file"
