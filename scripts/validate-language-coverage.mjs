@@ -235,7 +235,7 @@ function validateSemantics(catalogue, errors) {
     if (!isValidLanguageTag(tag)) {
       errors.push(`language entry: invalid BCP 47 language tag ${String(tag)}`);
     } else {
-      const canonicalTag = Intl.getCanonicalLocales(tag)[0].toLowerCase();
+      const canonicalTag = canonicalLanguageTag(tag);
       if (seenTags.has(canonicalTag)) {
         errors.push(`duplicate language tag: ${tag}`);
       } else {
