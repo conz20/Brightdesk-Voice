@@ -53,7 +53,7 @@ test("restores the previous complete snapshot if manifest replacement fails", as
     { glottocode: "abcd1234", name: "Replacement", level: "language", category: "Spoken_L1_Language" },
   ];
   const renameWithFailure = async (from, to) => {
-    if (from.includes(".glottolog-languoid-inventory-stage-") && from.endsWith("manifest.json")) {
+    if (from.includes(".glottolog-languoid-inventory-stage-") && from.endsWith("/manifest.json")) {
       throw new Error("simulated manifest replacement failure");
     }
     return rename(from, to);
@@ -72,4 +72,43 @@ test("restores the previous complete snapshot if manifest replacement fails", as
   assert.equal(await readFile(join(fixture.dataDirectory, "old.json"), "utf8"), oldRecords);
   assert.equal(await readFile(fixture.manifestPath, "utf8"), oldManifest);
   assert.deepEqual((await readdir(join(fixture.root, "data"))).sort(), ["glottolog-languoid-inventory", "glottolog-languoid-inventory.json"]);
+});
+
+
+test("retains recovery files if rollback cannot restore the previous manifest", async (t) => {
+  const fixture = await makeFixture(t);
+  const oldRecords = "previous complete snapshot";
+  const oldManifest = '{"version":"previous"}\n';
+  await writeFile(join(fixture.dataDirectory, "old.json"), oldRecords);
+  await writeFile(fixture.manifestPath, oldManifest);
+
+  const renameWithRollbackFailure = async (from, to) => {
+    if (from.includes(".glottolog-languoid-inventory-stage-") && from.endsWith("/manifest.json")) {
+      throw new Error("simulated new manifest replacement failure");
+    }
+    if (from.endsWith("/previous-manifest.json") && to === fixture.manifestPath) {
+      throw new Error("simulated previous manifest restoration failure");
+    }
+    return rename(from, to);
+  };
+
+  let failure;
+  try {
+    await publishGlottologSnapshot({
+      ...fixture,
+      records: [{ glottocode: "abcd1234", name: "Replacement", level: "language", category: "Spoken_L1_Language" }],
+      manifest: { schema_version: 1 },
+      renameFile: renameWithRollbackFailure,
+    });
+  } catch (error) {
+    failure = error;
+  }
+
+  assert.ok(failure instanceof AggregateError);
+  assert.match(failure.message, /rollback was incomplete/);
+  const recoveryPath = failure.message.match(/retained at (.+)$/)?.[1];
+  assert.ok(recoveryPath, "recovery directory must be reported");
+  assert.equal(await readFile(join(fixture.dataDirectory, "old.json"), "utf8"), oldRecords);
+  assert.equal(await readFile(join(recoveryPath, "previous-manifest.json"), "utf8"), oldManifest);
+  assert.equal(await readdir(fixture.dataDirectory).then(files => files.includes("old.json")), true);
 });
