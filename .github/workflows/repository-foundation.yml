@@ -77,11 +77,16 @@ jobs:
             docs/DECISIONS/0001-provider-neutral-audio-pipeline.md
             docs/DECISIONS/0002-multilingual-language-catalogue-and-model-adapters.md
             docs/LANGUAGE-COVERAGE.md
+            docs/GLOBAL-LANGUAGE-INVENTORY.md
             data/language-coverage.json
+            data/global-language-inventory.json
             data/speech-corpus-inventory.json
             schemas/language-coverage.schema.json
+            schemas/global-language-inventory.schema.json
             scripts/validate-language-coverage.mjs
+            scripts/build-global-language-inventory.mjs
             tests/language-coverage-validator.test.mjs
+            tests/global-language-inventory.test.mjs
             tests/workflow-policy.test.mjs
             package.json
           )
