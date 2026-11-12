@@ -37,6 +37,7 @@ pub enum RecognitionErrorKind {
     UnsupportedMode,
     UnsupportedAudioFormat,
     UnsupportedLanguageIdentification,
+    UnsupportedLanguage,
     UnsupportedFeature,
     SessionAlreadyActive,
     SessionNotActive,
@@ -321,6 +322,7 @@ pub struct RecognizerCapabilities {
     sample_rates_hz: Vec<u32>,
     channel_counts: Vec<u16>,
     language_identification: bool,
+    supported_language_tags: Vec<String>,
     partial_results: bool,
     punctuation: bool,
 }
@@ -340,9 +342,43 @@ impl RecognizerCapabilities {
             sample_rates_hz,
             channel_counts,
             language_identification,
+            supported_language_tags: Vec::new(),
             partial_results,
             punctuation,
         }
+    }
+
+    /// Declare the exact BCP 47 tags this recognizer can process.
+    ///
+    /// Tags are preserved as supplied, but duplicates are rejected without
+    /// regard to case. An empty list means no fixed language is advertised.
+    pub fn with_supported_language_tags(
+        mut self,
+        tags: Vec<String>,
+    ) -> Result<Self, RecognitionError> {
+        let mut seen = Vec::with_capacity(tags.len());
+        for tag in &tags {
+            if !has_language_tag_syntax(tag) {
+                return Err(RecognitionError::new(
+                    RecognitionErrorKind::InvalidLanguageTag,
+                    "The recognizer capability contains an invalid BCP 47 language tag.",
+                ));
+            }
+
+            if seen
+                .iter()
+                .any(|known: &String| known.eq_ignore_ascii_case(tag))
+            {
+                return Err(RecognitionError::new(
+                    RecognitionErrorKind::InvalidConfiguration,
+                    "The recognizer capability contains duplicate language tags.",
+                ));
+            }
+            seen.push(tag.clone());
+        }
+
+        self.supported_language_tags = tags;
+        Ok(self)
     }
 
     /// Check a requested session before any model work begins.
@@ -367,13 +403,25 @@ impl RecognizerCapabilities {
             ));
         }
 
-        if matches!(&config.language, LanguageSelection::Automatic)
-            && !self.language_identification
-        {
-            return Err(RecognitionError::new(
-                RecognitionErrorKind::UnsupportedLanguageIdentification,
-                "The selected recognizer cannot identify the spoken language automatically.",
-            ));
+        match &config.language {
+            LanguageSelection::Automatic if !self.language_identification => {
+                return Err(RecognitionError::new(
+                    RecognitionErrorKind::UnsupportedLanguageIdentification,
+                    "The selected recognizer cannot identify the spoken language automatically.",
+                ));
+            }
+            LanguageSelection::Fixed(tag)
+                if !self
+                    .supported_language_tags
+                    .iter()
+                    .any(|known| known.eq_ignore_ascii_case(tag)) =>
+            {
+                return Err(RecognitionError::new(
+                    RecognitionErrorKind::UnsupportedLanguage,
+                    "The selected recognizer does not advertise support for this language.",
+                ));
+            }
+            _ => {}
         }
 
         if config.partial_results
@@ -408,6 +456,11 @@ impl RecognizerCapabilities {
     /// Return the supported interleaved channel counts.
     pub fn channel_counts(&self) -> &[u16] {
         &self.channel_counts
+    }
+
+    /// Return the exact BCP 47 language tags advertised by this recognizer.
+    pub fn supported_language_tags(&self) -> &[String] {
+        &self.supported_language_tags
     }
 
     /// Return whether automatic language identification is supported.
