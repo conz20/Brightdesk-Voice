@@ -10,6 +10,9 @@ const catalogue = JSON.parse(
 const schema = JSON.parse(
   readFileSync(new URL("schemas/language-coverage.schema.json", root), "utf8")
 );
+const corpusInventory = JSON.parse(
+  readFileSync(new URL("data/speech-corpus-inventory.json", root), "utf8")
+);
 
 function copyCatalogue() {
   return structuredClone(catalogue);
@@ -92,16 +95,15 @@ test("accepts verified language coverage only with human, corpus, metric, and pl
 });
 
 
-test("accepts a tokenizer language-token count distinct from the model-card language count", () => {
-  const input = copyCatalogue();
-  const model = input.model_profiles.find((entry) =>
+test("accepts the distinct Whisper model-card language and tokenizer counts", () => {
+  const model = catalogue.model_profiles.find((entry) =>
     entry.model_id === "openai-whisper-multilingual-family"
   );
-  model.claimed_language_count = 98;
-  model.language_token_count = 2;
-  model.language_tags = ["en", "fr"];
 
-  assert.deepEqual(validateCatalogue(input, schema), []);
+  assert.equal(model.claimed_language_count, 98);
+  assert.equal(model.language_token_count, 100);
+  assert.equal(model.language_tags.length, 100);
+  assert.deepEqual(validateCatalogue(catalogue, schema), []);
 });
 
 test("rejects a tokenizer language-token count that disagrees with its explicit tag list", () => {
@@ -115,4 +117,46 @@ test("rejects a tokenizer language-token count that disagrees with its explicit 
 
   const errors = validateCatalogue(input, schema);
   assert.ok(errors.some((error) => error.includes("language_token_count")));
+});
+
+
+test("records scripted and spontaneous speech datasets separately from ASR support", () => {
+  assert.equal(corpusInventory.corpora.length, 2);
+  const scripted = corpusInventory.corpora.find((entry) =>
+    entry.corpus_id === "mozilla-common-voice-scripted-v27"
+  );
+  const spontaneous = corpusInventory.corpora.find((entry) =>
+    entry.corpus_id === "mozilla-common-voice-spontaneous-v5"
+  );
+
+  assert.equal(scripted.locale_count, 295);
+  assert.equal(spontaneous.locale_count, 80);
+  assert.equal(corpusInventory.policy.metadata_only, true);
+  assert.equal(corpusInventory.policy.no_audio_or_transcripts_included, true);
+});
+
+test("keeps unique valid BCP 47 locale identifiers in each research corpus", () => {
+  for (const corpus of corpusInventory.corpora) {
+    const canonicalTags = corpus.locales.map((entry) =>
+      Intl.getCanonicalLocales(entry.tag)[0].toLowerCase()
+    );
+    assert.equal(corpus.locales.length, corpus.locale_count);
+    assert.equal(new Set(canonicalTags).size, canonicalTags.length);
+  }
+});
+
+test("reproduces research corpus aggregate statistics from per-locale rows", () => {
+  for (const corpus of corpusInventory.corpora) {
+    const totalHours = Number(corpus.locales.reduce(
+      (sum, entry) => sum + entry.total_hours, 0
+    ).toFixed(2));
+    const validatedHours = Number(corpus.locales.reduce(
+      (sum, entry) => sum + entry.validated_hours, 0
+    ).toFixed(2));
+    const clips = corpus.locales.reduce((sum, entry) => sum + entry.clips, 0);
+
+    assert.equal(totalHours, corpus.aggregate.total_hours);
+    assert.equal(validatedHours, corpus.aggregate.validated_hours);
+    assert.equal(clips, corpus.aggregate.clips);
+  }
 });
