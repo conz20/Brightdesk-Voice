@@ -1,4 +1,247 @@
 //! Bounded, non-blocking sample storage for real-time audio callbacks.
+//!
+//! The buffer allocates its storage once in BoundedSampleBuffer::new.
+//! Callback-side reads and writes use Mutex::try_lock: they never wait for
+//! the other side. Contention and capacity overflow are explicit drop events.
+
+use std::error::Error;
+use std::fmt;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Mutex, TryLockError};
+
+/// Maximum number of f32 samples held by a single buffer (4 MiB).
+pub const MAX_CAPACITY_SAMPLES: usize = 1_048_576;
+
+/// Invalid fixed buffer capacity.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BufferConfigError {
+    /// A zero-capacity buffer cannot accept samples.
+    ZeroCapacity,
+    /// The requested allocation exceeds the repository's fixed upper bound.
+    CapacityTooLarge {
+        /// Requested number of samples.
+        requested: usize,
+        /// Maximum allowed number of samples.
+        maximum: usize,
+    },
+}
+
+impl fmt::Display for BufferConfigError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::ZeroCapacity => write!(f, "sample buffer capacity must be greater than zero"),
+            Self::CapacityTooLarge { requested, maximum } => write!(
+                f,
+                "sample buffer capacity {requested} exceeds the maximum {maximum}"
+            ),
+        }
+    }
+}
+
+impl Error for BufferConfigError {}
+
+/// A write could not be completed without blocking or losing samples.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BufferWriteError {
+    /// The entire block was rejected; no samples were written.
+    Full {
+        /// Number of samples in the rejected block.
+        requested: usize,
+        /// Free sample slots at the time of the attempt.
+        available: usize,
+    },
+    /// The buffer was being used by its other endpoint.
+    Contended,
+    /// A previous panic poisoned the internal mutex.
+    Poisoned,
+}
+
+impl fmt::Display for BufferWriteError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Full { requested, available } => write!(
+                f,
+                "sample buffer full: requested {requested} samples, {available} available"
+            ),
+            Self::Contended => write!(f, "sample buffer is busy; write was dropped"),
+            Self::Poisoned => write!(f, "sample buffer lock is poisoned"),
+        }
+    }
+}
+
+impl Error for BufferWriteError {}
+
+/// A read could not be completed without blocking.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BufferReadError {
+    /// The buffer was being used by its other endpoint.
+    Contended,
+    /// A previous panic poisoned the internal mutex.
+    Poisoned,
+}
+
+impl fmt::Display for BufferReadError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Contended => write!(f, "sample buffer is busy; read was not performed"),
+            Self::Poisoned => write!(f, "sample buffer lock is poisoned"),
+        }
+    }
+}
+
+impl Error for BufferReadError {}
+
+/// A non-blocking snapshot of buffer usage.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BufferStats {
+    /// Fixed number of sample slots.
+    pub capacity_samples: usize,
+    /// Number of samples currently queued.
+    pub queued_samples: usize,
+    /// Samples discarded because a write encountered contention or overflow.
+    pub dropped_samples: u64,
+}
+
+#[derive(Debug)]
+struct BufferState {
+    samples: Vec<f32>,
+    read_index: usize,
+    len: usize,
+}
+
+/// Fixed-capacity sample storage suitable for a real-time processing boundary.
+///
+/// Memory is allocated once during construction and is never grown. Callback
+/// code must use try_push and try_pop, which return immediately if the lock is
+/// busy. A contended write or a write that does not fit is dropped as one
+/// complete block, and the drop count is exposed by dropped_samples.
+///
+/// This type stores samples only in memory. It performs no file or network I/O.
+#[derive(Debug)]
+pub struct BoundedSampleBuffer {
+    state: Mutex<BufferState>,
+    capacity: usize,
+    dropped_samples: AtomicU64,
+}
+
+impl BoundedSampleBuffer {
+    /// Creates a buffer with a fixed capacity measured in f32 samples.
+    ///
+    /// The allocation is bounded by MAX_CAPACITY_SAMPLES.
+    pub fn new(capacity_samples: usize) -> Result<Self, BufferConfigError> {
+        if capacity_samples == 0 {
+            return Err(BufferConfigError::ZeroCapacity);
+        }
+        if capacity_samples > MAX_CAPACITY_SAMPLES {
+            return Err(BufferConfigError::CapacityTooLarge {
+                requested: capacity_samples,
+                maximum: MAX_CAPACITY_SAMPLES,
+            });
+        }
+
+        Ok(Self {
+            state: Mutex::new(BufferState {
+                samples: vec![0.0; capacity_samples],
+                read_index: 0,
+                len: 0,
+            }),
+            capacity: capacity_samples,
+            dropped_samples: AtomicU64::new(0),
+        })
+    }
+
+    /// Attempts to enqueue a complete block without waiting for the reader.
+    ///
+    /// The write is all-or-nothing. On contention or insufficient capacity,
+    /// no part of input is written and its sample count is added to the drop
+    /// counter. Empty writes are successful no-ops.
+    pub fn try_push(&self, input: &[f32]) -> Result<(), BufferWriteError> {
+        if input.is_empty() {
+            return Ok(());
+        }
+
+        let mut state = match self.state.try_lock() {
+            Ok(state) => state,
+            Err(TryLockError::WouldBlock) => {
+                self.record_dropped(input.len());
+                return Err(BufferWriteError::Contended);
+            }
+            Err(TryLockError::Poisoned(_)) => {
+                self.record_dropped(input.len());
+                return Err(BufferWriteError::Poisoned);
+            }
+        };
+
+        let available = self.capacity - state.len;
+        if input.len() > available {
+            self.record_dropped(input.len());
+            return Err(BufferWriteError::Full {
+                requested: input.len(),
+                available,
+            });
+        }
+
+        for sample in input {
+            let write_index = (state.read_index + state.len) % self.capacity;
+            state.samples[write_index] = *sample;
+            state.len += 1;
+        }
+
+        Ok(())
+    }
+
+    /// Copies up to output.len() queued samples into output without waiting.
+    ///
+    /// Returns the number of samples copied. If the buffer is empty, returns
+    /// zero and leaves output unchanged. Any unused tail of output is also
+    /// left unchanged.
+    pub fn try_pop(&self, output: &mut [f32]) -> Result<usize, BufferReadError> {
+        if output.is_empty() {
+            return Ok(0);
+        }
+
+        let mut state = match self.state.try_lock() {
+            Ok(state) => state,
+            Err(TryLockError::WouldBlock) => return Err(BufferReadError::Contended),
+            Err(TryLockError::Poisoned(_)) => return Err(BufferReadError::Poisoned),
+        };
+
+        let count = output.len().min(state.len);
+        for slot in output.iter_mut().take(count) {
+            *slot = state.samples[state.read_index];
+            state.read_index = (state.read_index + 1) % self.capacity;
+        }
+        state.len -= count;
+
+        Ok(count)
+    }
+
+    /// Returns the total number of samples discarded by full or contended writes.
+    #[must_use]
+    pub fn dropped_samples(&self) -> u64 {
+        self.dropped_samples.load(Ordering::Relaxed)
+    }
+
+    /// Tries to return a snapshot without waiting for the current user.
+    pub fn try_stats(&self) -> Result<BufferStats, BufferReadError> {
+        let state = match self.state.try_lock() {
+            Ok(state) => state,
+            Err(TryLockError::WouldBlock) => return Err(BufferReadError::Contended),
+            Err(TryLockError::Poisoned(_)) => return Err(BufferReadError::Poisoned),
+        };
+
+        Ok(BufferStats {
+            capacity_samples: self.capacity,
+            queued_samples: state.len,
+            dropped_samples: self.dropped_samples(),
+        })
+    }
+
+    fn record_dropped(&self, samples: usize) {
+        self.dropped_samples
+            .fetch_add(samples as u64, Ordering::Relaxed);
+    }
+}
 
 #[cfg(test)]
 mod tests {
@@ -100,5 +343,20 @@ mod tests {
         assert_eq!(buffer.try_pop(&mut output), Err(BufferReadError::Contended));
 
         drop(guard);
+    }
+
+    #[test]
+    fn stats_report_capacity_queued_and_dropped_samples() {
+        let buffer = BoundedSampleBuffer::new(3).unwrap();
+        buffer.try_push(&[1.0, 2.0]).unwrap();
+
+        assert_eq!(
+            buffer.try_stats().unwrap(),
+            BufferStats {
+                capacity_samples: 3,
+                queued_samples: 2,
+                dropped_samples: 0,
+            }
+        );
     }
 }
