@@ -7,7 +7,7 @@
 
 Brightdesk-Voice is the shared speech foundation for the ten approved Brightdesk products. Its first customer-facing capability is **local speech-to-text dictation**: capture speech from a microphone, transcribe it on the device, and return text to the product the person is using.
 
-The owner has authorised the work needed to make dictation functional, including the required Rust crates, native libraries, runtime components, model-resource work, documentation, and updates to the main branch. The project must not be kept artificially dependency-free.
+The owner has authorised the work needed to make dictation functional, including the required Rust crates, native libraries, runtime components, model-resource work, documentation, and testing. All repository changes must be made on dedicated feature branches and submitted as draft pull requests. Do not commit directly to `main`, approve or merge work, mark it ready for review, release, publish, or deploy without the owner's explicit review. The project must not be kept artificially dependency-free.
 
 ## Brightdesk ecosystem
 
@@ -77,6 +77,7 @@ These are the selected prototype integration direction, not a claim that the ful
 - [Benchmarking method](docs/BENCHMARKING.md)
 - [Architecture decision record — provider-neutral audio pipeline](docs/DECISIONS/0001-provider-neutral-audio-pipeline.md)
 - [Architecture decision record — multilingual language catalogue and model adapters](docs/DECISIONS/0002-multilingual-language-catalogue-and-model-adapters.md)
+- [Architecture decision record — do not adopt k4a-sys-temp](docs/DECISIONS/0003-do-not-adopt-k4a-sys-temp.md)
 - [Contribution guide](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
 - [Repository licence decision](docs/LICENCE-DECISION.md)
@@ -87,9 +88,13 @@ The owner-approved implementation work is tracked in [issue #5 — shared local 
 
 ## Current implementation and verification
 
-The bounded audio-buffer prototype is on the [feature branch](https://github.com/conz20/Brightdesk-Voice/tree/feature/bounded-audio-buffer), with its work tracked in [draft PR #4](https://github.com/conz20/Brightdesk-Voice/pull/4). The branch contains 18 written Rust unit tests for capacity limits, FIFO ordering, wraparound, overflow, contention, poisoned locks, and reference-queue comparisons.
+The bounded audio-buffer prototype is on the [bounded-audio-buffer branch](https://github.com/conz20/Brightdesk-Voice/tree/feature/bounded-audio-buffer), with its work tracked in [draft PR #4](https://github.com/conz20/Brightdesk-Voice/pull/4). The branch contains 18 written Rust unit tests for capacity limits, FIFO ordering, wraparound, overflow, contention, poisoned locks, and reference-queue comparisons. They have **not** been compiled or executed successfully.
 
-Those 18 tests have **not** been compiled or executed successfully. The buffer is a storage primitive; it is not yet microphone capture or speech recognition. Do not describe the current runtime as working until the relevant checks and platform tests pass.
+The multilingual inventory and automated evidence validator are on [draft PR #6](https://github.com/conz20/Brightdesk-Voice/pull/6). Its catalogue currently records 363 BCP 47 entries: 101 with model claims and 262 awaiting model evaluation. Its 19 Node.js regression tests have not yet been run under the pinned Node.js 24.22.2 toolchain. The catalogue is an in-progress inventory, not a claim that all languages are supported.
+
+The provider-neutral local recognition contract is on [draft PR #7](https://github.com/conz20/Brightdesk-Voice/pull/7), with 22 written Rust unit tests. It defines the boundary for future recognizer adapters; it does not itself capture microphone audio or perform speech recognition. Its Rust checks have not completed.
+
+All three pull requests remain draft and unmerged. GitHub Actions has not completed the required CI checks; the runner-allocation investigation is tracked in [issue #3](https://github.com/conz20/Brightdesk-Voice/issues/3). Do not describe the buffer, microphone capture, or recognition runtime as working until the relevant checks and platform tests pass.
 
 GitHub Actions is still failing before runner allocation, with runner ID 0 and zero executed steps. The investigation is tracked in [issue #3](https://github.com/conz20/Brightdesk-Voice/issues/3). This is an infrastructure blocker, not a passing test result or a confirmed Rust source failure.
 
