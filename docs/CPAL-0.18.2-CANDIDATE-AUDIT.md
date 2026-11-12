@@ -39,6 +39,17 @@ This table is the direct dependency declaration from CPAL's exact tagged manifes
 - The presence of an operating-system backend in CPAL's manifest does not prove Brightdesk's packaging, installer, device permissions, or end-user runtime dependencies are satisfied.
 - Each platform requires a successful offline build and device-enumeration/capture/playback test on the relevant OS and architecture before support can be claimed.
 
+## 0.18 release behavior to account for in the capture adapter
+
+The 0.18.2 release changelog reports that audio underruns/overruns (xruns) are surfaced consistently on AAudio, CoreAudio, PipeWire, and WASAPI, and that stream timestamps remain monotonic across device and graph changes. The 0.18.0 upgrade guide records behavior/API changes that the adapter must respect:
+
+- Explicitly call `stream.play()` after building a stream on ALSA, CoreAudio, and JACK; otherwise the capture callback will not start.
+- Request the required sample rate explicitly rather than relying on the device default (the default is now 48 kHz).
+- Pin the sample format explicitly; do not assume the previous integer-format ranking.
+- Match unified errors through `error.kind()` and pass `StreamConfig` by value.
+
+These are implementation requirements for a future CPAL adapter, not proof that CPAL is approved or that a Brightdesk adapter works.
+
 ## Optional features: excluded from the first proof of concept
 
 | Feature | Additional requirements / risk | Initial decision |
@@ -90,6 +101,8 @@ The tagged manifest establishes a plausible native backend mapping and identifie
 - Exact tagged release changelog: https://github.com/RustAudio/cpal/blob/e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7/CHANGELOG.md
 - Exact tagged licence: https://github.com/RustAudio/cpal/blob/e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7/LICENSE
 - CPAL 0.18.2 platform/backend and Linux build requirements: https://docs.rs/crate/cpal/0.18.2
+- CPAL 0.18.2 release notes: https://github.com/RustAudio/cpal/releases/tag/v0.18.2
+- CPAL 0.18 upgrade guide: https://docs.rs/crate/cpal/0.18.2/source/UPGRADING.md
 - CPAL 0.18.2 feature map: https://docs.rs/crate/cpal/0.18.2/features
 - CPAL dependency metadata: https://deps.rs/crate/cpal/0.18.2
 - Windows bindings licence metadata: https://docs.rs/crate/windows/0.62.2 and https://docs.rs/crate/windows-core/0.62.2
