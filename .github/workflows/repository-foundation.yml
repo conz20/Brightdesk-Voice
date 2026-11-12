@@ -78,6 +78,7 @@ jobs:
             docs/DECISIONS/0002-multilingual-language-catalogue-and-model-adapters.md
             docs/LANGUAGE-COVERAGE.md
             data/language-coverage.json
+            data/speech-corpus-inventory.json
             schemas/language-coverage.schema.json
             scripts/validate-language-coverage.mjs
             tests/language-coverage-validator.test.mjs
