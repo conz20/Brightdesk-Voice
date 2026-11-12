@@ -387,6 +387,20 @@ mod tests {
     }
 
     #[test]
+    fn accepts_capacity_at_the_configured_maximum() {
+        let buffer = BoundedSampleBuffer::new(MAX_CAPACITY_SAMPLES).unwrap();
+
+        assert_eq!(
+            buffer.try_stats().unwrap(),
+            BufferStats {
+                capacity_samples: MAX_CAPACITY_SAMPLES,
+                queued_samples: 0,
+                dropped_samples: 0,
+            }
+        );
+    }
+
+    #[test]
     fn rejects_capacity_above_limit() {
         assert_eq!(
             BoundedSampleBuffer::new(MAX_CAPACITY_SAMPLES + 1).unwrap_err(),
