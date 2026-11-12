@@ -27,7 +27,7 @@ This roadmap is evidence-gated. Completing a document does not automatically app
 - [ ] Define and verify BCP 47 syntax handling that preserves specific language subtags and does not collapse macrolanguages.
 - [ ] Define and verify explicit language selection, confidence-aware automatic detection, and an unsupported/uncertain fallback.
 - [ ] Define and verify PCM format, channel/frame alignment, finite-sample, and model capability preflight checks.
-- [ ] Add a no-op local recognizer/session for pipeline tests without model weights.
+- [ ] Run and verify the feature-gated no-op local recognizer/session tests without model weights (implementation and seven integration tests are now present; Rust execution is pending).
 - [ ] Test malformed, late, missing, and oversized provider output.
 - [ ] Keep device adapters independent of model frameworks.
 
