@@ -9,6 +9,7 @@
   "scripts": {
     "validate:languages": "node scripts/validate-language-coverage.mjs",
     "test": "node --test",
-    "check": "npm run validate:languages && npm test"
+    "check": "npm run validate:languages && npm test",
+    "import:glottolog": "node scripts/import-glottolog-inventory.mjs --refresh-glottolog-v5.4"
   }
 }
