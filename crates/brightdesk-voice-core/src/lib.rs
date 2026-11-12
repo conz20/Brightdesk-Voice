@@ -645,6 +645,8 @@ pub enum RecognitionError {
     AudioFrameAlignment,
     /// Sample slice does not match the declared PCM representation.
     SampleFormatMismatch,
+    /// Audio chunk format differs from the format validated for this session.
+    AudioFormatMismatch,
     /// An f32 sample is NaN or infinite.
     NonFiniteSample,
     /// Confidence exceeds the 0-10,000 basis-point range.
@@ -681,6 +683,7 @@ impl fmt::Display for RecognitionError {
             Self::EmptyAudioChunk => "audio chunk contains no samples",
             Self::AudioFrameAlignment => "interleaved samples do not form complete frames",
             Self::SampleFormatMismatch => "audio samples do not match the declared sample format",
+            Self::AudioFormatMismatch => "audio chunk format differs from the validated session format",
             Self::NonFiniteSample => "floating-point audio contains a non-finite sample",
             Self::InvalidConfidence => "confidence must be between 0 and 10,000 basis points",
             Self::InvalidSegmentTiming => "transcript segment end precedes its start",
@@ -710,6 +713,53 @@ pub trait LocalRecognitionSession: Send {
     fn cancel(&mut self);
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum SessionState {
+    Active,
+    Finished,
+    Cancelled,
+}
+
+/// Enforces the validated request's audio format and session lifecycle around a provider.
+struct ValidatedRecognitionSession {
+    inner: Box<dyn LocalRecognitionSession>,
+    expected_format: AudioFormat,
+    state: SessionState,
+}
+
+impl LocalRecognitionSession for ValidatedRecognitionSession {
+    fn push_audio(&mut self, chunk: AudioChunk<'_>) -> Result<Vec<TranscriptSegment>, RecognitionError> {
+        match self.state {
+            SessionState::Active => {}
+            SessionState::Finished => return Err(RecognitionError::SessionClosed),
+            SessionState::Cancelled => return Err(RecognitionError::Cancelled),
+        }
+        if chunk.format() != self.expected_format {
+            return Err(RecognitionError::AudioFormatMismatch);
+        }
+        self.inner.push_audio(chunk)
+    }
+
+    fn finish(&mut self) -> Result<Vec<TranscriptSegment>, RecognitionError> {
+        match self.state {
+            SessionState::Active => {}
+            SessionState::Finished => return Err(RecognitionError::SessionClosed),
+            SessionState::Cancelled => return Err(RecognitionError::Cancelled),
+        }
+        // Close before delegating so a provider error cannot leave a reusable session.
+        self.state = SessionState::Finished;
+        self.inner.finish()
+    }
+
+    fn cancel(&mut self) {
+        if self.state == SessionState::Active {
+            // Change state first so repeated or re-entrant cancellation is harmless.
+            self.state = SessionState::Cancelled;
+            self.inner.cancel();
+        }
+    }
+}
+
 /// Provider-neutral interface for an approved offline recognizer.
 ///
 /// Implementations must validate capability and request compatibility before
@@ -722,7 +772,13 @@ pub trait LocalRecognizer: Send + Sync {
         -> Result<Box<dyn LocalRecognitionSession>, RecognitionError>
     {
         self.capabilities().validate_request(&request)?;
-        self.start_session_with_validated_request(request)
+        let expected_format = request.audio_format();
+        let inner = self.start_session_with_validated_request(request)?;
+        Ok(Box::new(ValidatedRecognitionSession {
+            inner,
+            expected_format,
+            state: SessionState::Active,
+        }))
     }
     /// Creates a session for the request validated by `start_session`.
     fn start_session_with_validated_request(&self, request: RecognitionRequest)
