@@ -5,3 +5,7 @@ version = 4
 [[package]]
 name = "brightdesk-voice-audio"
 version = "0.1.0"
+
+[[package]]
+name = "brightdesk-voice-asr-api"
+version = "0.1.0"
