@@ -32,8 +32,11 @@ These remain the only ten customer products. Voice is not a separate customer pr
 - Explicit start, stop, cancel, permission-denied, and device-loss handling.
 - Bounded audio capture with safe callback behavior.
 - Audio format conversion and resampling where required by the recognizer.
-- Local speech recognition, including partial and final transcription results.
+- Local speech recognition across a growing range of the world's spoken languages, including partial and final transcription results.
+- Language and locale selection, confidence-aware language detection, dialect variants, and code-switching where the selected model supports them.
+- Native-script output, right-to-left text, diacritics, and locale-specific punctuation and formatting.
 - A clear path for punctuation, language resources, and Brightdesk dictionary support.
+- An active coverage programme for lower-resource, indigenous, and regional languages; English must never be the only model or permanent priority.
 - Text returned to the active product without silently sending it elsewhere.
 - Offline recognition after the required runtime and approved language resources are installed.
 
@@ -59,7 +62,7 @@ Current engineering evaluation:
 - **CPAL 0.18.2** — cross-platform audio device access and microphone capture.
 - **Sherpa-ONNX 2.0.1** — local speech-recognition runtime with a Rust API. The first English model candidate is the official OpenAI Whisper `tiny.en` checkpoint, exported to ONNX through the pinned Sherpa tooling for utterance-level offline recognition.
 
-These are the selected prototype integration direction, not a claim that the full application has been built or verified. The official Whisper `tiny.en` source checkpoint is MIT-licensed; its immutable source URL and SHA-256 are recorded in the provenance register. The converted ONNX files still need to be generated, hashed, and verified before delivery. This first model is utterance-based rather than live token streaming; recognition latency and Australian-English accuracy must be measured. Other model weights have separate licensing requirements.
+These are the selected prototype integration direction, not a claim that the full application has been built or verified. The official Whisper `tiny.en` checkpoint is an English-only baseline, not the multilingual solution. Multilingual Whisper, Qwen3-ASR, and streaming multilingual model families are being evaluated for wider language coverage; each model and its weights need separate provenance, rights, quality, and offline-delivery checks. See [Multilingual language coverage](docs/LANGUAGE-COVERAGE.md).
 
 ## Repository documentation
 
@@ -67,6 +70,7 @@ These are the selected prototype integration direction, not a claim that the ful
 - [Threat model](docs/THREAT-MODEL.md)
 - [Dependency and licence policy](docs/DEPENDENCY-AND-LICENCE-POLICY.md)
 - [Model and dependency provenance register](docs/MODEL-AND-DEPENDENCY-PROVENANCE.md)
+- [Multilingual language coverage](docs/LANGUAGE-COVERAGE.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Benchmarking method](docs/BENCHMARKING.md)
 - [Architecture decision record](docs/DECISIONS/0001-provider-neutral-audio-pipeline.md)
@@ -91,7 +95,7 @@ GitHub Actions is still failing before runner allocation, with runner ID 0 and z
 1. Verify and retain the bounded audio-buffer foundation.
 2. Implement device enumeration and bounded microphone capture.
 3. Add local speech recognition and a controlled model-resource layout.
-4. Add transcription lifecycle, partial/final results, punctuation, and language-resource support.
+4. Build the multilingual language/locale layer, then add transcription lifecycle, partial/final results, punctuation, dictionaries, and offline language-resource support.
 5. Integrate the shared engine with the ten Brightdesk products.
 6. Verify privacy, performance, dependency notices, installers, and behavior on Windows, macOS, and Linux.
 
