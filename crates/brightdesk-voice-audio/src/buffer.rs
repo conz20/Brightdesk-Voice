@@ -246,6 +246,8 @@ impl BoundedSampleBuffer {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::{Arc, Barrier};
+    use std::thread;
 
     #[test]
     fn rejects_zero_capacity() {
@@ -321,28 +323,54 @@ mod tests {
     }
 
     #[test]
-    fn callback_push_never_waits_for_a_contended_lock() {
-        let buffer = BoundedSampleBuffer::new(4).unwrap();
-        let guard = buffer.state.try_lock().unwrap();
+    fn callback_push_never_waits_for_a_lock_held_by_another_thread() {
+        let buffer = Arc::new(BoundedSampleBuffer::new(4).unwrap());
+        let lock_acquired = Arc::new(Barrier::new(2));
+        let release_lock = Arc::new(Barrier::new(2));
 
+        let worker_buffer = Arc::clone(&buffer);
+        let worker_lock_acquired = Arc::clone(&lock_acquired);
+        let worker_release_lock = Arc::clone(&release_lock);
+        let worker = thread::spawn(move || {
+            let guard = worker_buffer.state.try_lock().unwrap();
+            worker_lock_acquired.wait();
+            worker_release_lock.wait();
+            drop(guard);
+        });
+
+        lock_acquired.wait();
         assert_eq!(
             buffer.try_push(&[1.0, 2.0]),
             Err(BufferWriteError::Contended)
         );
         assert_eq!(buffer.dropped_samples(), 2);
 
-        drop(guard);
+        release_lock.wait();
+        worker.join().unwrap();
     }
 
     #[test]
-    fn callback_pop_never_waits_for_a_contended_lock() {
-        let buffer = BoundedSampleBuffer::new(4).unwrap();
-        let guard = buffer.state.try_lock().unwrap();
-        let mut output = [0.0; 2];
+    fn callback_pop_never_waits_for_a_lock_held_by_another_thread() {
+        let buffer = Arc::new(BoundedSampleBuffer::new(4).unwrap());
+        let lock_acquired = Arc::new(Barrier::new(2));
+        let release_lock = Arc::new(Barrier::new(2));
 
+        let worker_buffer = Arc::clone(&buffer);
+        let worker_lock_acquired = Arc::clone(&lock_acquired);
+        let worker_release_lock = Arc::clone(&release_lock);
+        let worker = thread::spawn(move || {
+            let guard = worker_buffer.state.try_lock().unwrap();
+            worker_lock_acquired.wait();
+            worker_release_lock.wait();
+            drop(guard);
+        });
+
+        lock_acquired.wait();
+        let mut output = [0.0; 2];
         assert_eq!(buffer.try_pop(&mut output), Err(BufferReadError::Contended));
 
-        drop(guard);
+        release_lock.wait();
+        worker.join().unwrap();
     }
 
     #[test]
