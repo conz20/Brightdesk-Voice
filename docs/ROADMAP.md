@@ -7,16 +7,18 @@ This roadmap is evidence-gated. Completing a document does not automatically app
 - [x] Scope and customer-product boundary recorded.
 - [x] Initial architecture, threat model, and provenance rules drafted.
 - [x] Foundation pull request reviewed and merged by the owner.
-- [ ] Confirm the live Brightdesk toolchain and repository policies.
+- [x] Confirm the live Brightdesk Rust toolchain: 1.99.1 toolchain, 1.88 workspace MSRV.
+- [ ] Verify Actions runner startup and get a complete passing CI run.
 
 ## Phase 1 — Audio I/O proof of concept
-- [ ] Select an audio backend only after version, licence, and platform review.
+- [ ] Review and verify the bounded in-memory sample-buffer prototype (currently on a feature branch; not merged or test-passed).
+- [ ] Complete CPAL 0.18.2 dependency, licence, notice, security, and compatibility review before adoption.
+- [ ] Add an approved audio backend with an exact locked dependency set.
 - [ ] Enumerate input and output devices.
-- [ ] Capture and play a bounded test signal.
+- [ ] Capture and play a bounded generated test signal without persisting microphone content.
 - [ ] Support cancellation and idempotent shutdown.
-- [ ] Handle device removal, default-device changes, and reconnection.
-- [ ] Keep audio transient and out of logs and persistent storage.
-- [ ] Test buffer bounds, lifecycle, malformed configuration, and recovery.
+- [ ] Handle permission denial, unsupported formats, busy devices, device removal, and reconnection.
+- [ ] Measure buffer contention, overflows, callback latency, and dropouts.
 - [ ] Record separate Windows, macOS, and Linux evidence; label missing evidence unverified.
 
 ## Phase 2 — Provider-neutral processing contract
