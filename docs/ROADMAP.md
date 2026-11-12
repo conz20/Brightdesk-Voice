@@ -45,6 +45,7 @@ This roadmap records the owner-approved direction: Brightdesk-Voice will become 
 - [ ] Use the Common Voice v27 scripted (295 locales) and v5 spontaneous (80 locales) inventories to prioritise evaluation gaps, without treating corpus presence as ASR support.
 - [ ] Add user language selection, optional confidence-aware language detection, and a way to lock/correct the language.
 - [x] Establish an in-progress 363-entry BCP 47 research inventory, with 340 Common Voice locale identifiers, separate model-claim vs untested statuses, CLDR display-name coverage where available, and explicit IANA/macrolanguage distinctions.
+- [x] Add a separate, source-attributed Glottolog 5.4 discovery index (7,685 spoken L1 category records and 228 sign-language category records); do not infer BCP 47 tags or ASR support from discovery records.
 - [ ] Expand the inventory beyond current ASR tokenizer and Common Voice locale sources toward a reviewed, fuller inventory of living spoken languages, regional variants, scripts, and platform/mode support using BCP 47/IANA, CLDR, native names, and community review.
 - [ ] Keep the JSON Schema validator and regression tests passing in Node.js 24.22.2 CI.
 - [ ] Keep source-data licensing visible: do not redistribute raw SIL ISO 639-3 code tables; use standards-compliant identifiers and licensed locale data.
@@ -100,7 +101,8 @@ The owner has authorised integration into the existing ten products. No separate
 - The 18 buffer tests on [draft PR #4](https://github.com/conz20/Brightdesk-Voice/pull/4) are written but have not been compiled or executed successfully.
 - This execution environment has no Rust compiler or Cargo and cannot reach the official Rust distribution host, so a local Rust verification could not be performed here.
 - No model has been approved for redistribution. Runtime-library permission does not resolve model-weight licensing.
-- Language coverage is not yet implemented. The initial `tiny.en` model is English-only; multilingual coverage requires additional approved model/resource packs and verification.
+- Verified dictation recognition coverage is not yet established. The BCP 47 registry and Glottolog discovery index are research references, not proof of product support. The initial `tiny.en` model is English-only; broader coverage requires approved model/resource packs, lawful evaluation, native-speaker review, and platform verification.
+- The Glottolog builder, schema, attribution notice, and 11 dedicated regression tests are on [draft PR #6](https://github.com/conz20/Brightdesk-Voice/pull/6). The latest inventory/validator workflow run is queued; no CI pass is recorded.
 
 ## Release status
 
