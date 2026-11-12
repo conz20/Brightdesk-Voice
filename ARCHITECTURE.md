@@ -15,7 +15,7 @@ Build a local-first audio foundation for device enumeration, capture, playback, 
 5. **Playback boundary:** drains bounded output buffers to the selected device.
 6. **Measurement boundary:** records timing and resource measurements, never audio content.
 
-The dependency-free Rust crate currently contains a bounded in-memory sample buffer. It is a lower-level pipeline primitive, not an audio device implementation. The buffer allocates fixed storage once, uses try-lock access rather than waiting on the other endpoint, rejects a complete write when it does not fit, and reports samples dropped due to overflow, contention, or a poisoned mutex. Its maximum sample payload is bounded.
+The dependency-free Rust workspace contains a bounded in-memory sample buffer and a provider-neutral ASR contract crate. The buffer is a lower-level pipeline primitive, not an audio device implementation. The ASR crate defines validated PCM chunks, recognizer capabilities, session configuration, partial/final transcript events, typed errors, and a worker-thread provider interface. It has no model, network, capture, or persistence dependency. The buffer allocates fixed storage once, uses try-lock access rather than waiting on the other endpoint, rejects a complete write when it does not fit, and reports samples dropped due to overflow, contention, or a poisoned mutex. Its maximum sample payload is bounded.
 
 ## Real-time callback rules
 
@@ -29,7 +29,7 @@ The implementation must support device enumeration and selection, capture/playba
 
 ## Provider-neutral conversion boundary
 
-A provider must not own device capture or playback. It receives validated frame blocks and explicit format/timing metadata, and returns bounded output or a typed failure. Versioning, initialization, cancellation, warm-up, frame accounting, latency reporting, and failure behavior must be defined before a provider is selected. No model or framework is selected here.
+A provider must not own device capture or playback. The new `brightdesk-voice-asr-api` crate defines version 1 of the recognizer contract. It accepts bounded borrowed PCM chunks with sample rate, channel count, monotonic timestamp, and sequence number; advertises supported modes and formats; and emits separate partial and final Unicode transcript events. It exposes explicit start, finish, cancel, poll, and reset operations. Every provider implementation runs on a dedicated worker thread, never on the audio callback. The API validates configuration against provider capabilities before model work begins. No model or framework is selected by this contract.
 
 ## Privacy boundaries
 
