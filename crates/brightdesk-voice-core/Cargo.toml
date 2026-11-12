@@ -8,5 +8,14 @@ description = "Provider-neutral local speech recognition contract for Brightdesk
 [lib]
 path = "src/lib.rs"
 
+[features]
+default = []
+test-support = []
+
+[[test]]
+name = "noop_recognizer"
+path = "tests/noop_recognizer.rs"
+required-features = ["test-support"]
+
 [lints]
 workspace = true
