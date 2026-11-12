@@ -191,12 +191,17 @@ function validateSemantics(catalogue, errors) {
         }
       }
 
+      const explicitTagCount = model.language_token_count ?? model.claimed_language_count;
+      const countField = model.language_token_count !== null &&
+        model.language_token_count !== undefined
+        ? "language_token_count"
+        : "claimed_language_count";
       if (Array.isArray(model.language_tags) &&
-          model.claimed_language_count !== null &&
-          model.claimed_language_count !== undefined &&
+          explicitTagCount !== null &&
+          explicitTagCount !== undefined &&
           model.language_tags.length > 0 &&
-          model.claimed_language_count !== model.language_tags.length) {
-        errors.push(`model ${model.model_id}: claimed_language_count does not match the explicit language_tags list`);
+          explicitTagCount !== model.language_tags.length) {
+        errors.push(`model ${model.model_id}: ${countField} does not match the explicit language_tags list`);
       }
 
       if (Array.isArray(model.variant_names) &&
