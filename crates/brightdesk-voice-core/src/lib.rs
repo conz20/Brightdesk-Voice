@@ -1101,4 +1101,111 @@ mod tests {
             Err(RecognitionError::UnsupportedLanguage)
         );
     }
+    #[test]
+    fn rejects_remote_only_model_execution() {
+        assert_eq!(
+            RecognizerCapabilities::new(
+                "remote-model",
+                "1.0",
+                vec![tag("en")],
+                vec![RecognitionMode::Utterance],
+                vec![PcmSampleFormat::F32],
+                vec![16_000],
+                vec![1],
+                false,
+                false,
+                false,
+            ),
+            Err(RecognitionError::RemoteRecognitionForbidden)
+        );
+    }
+
+    #[test]
+    fn rejects_zero_sample_rate_and_zero_channel_count() {
+        assert_eq!(
+            AudioFormat::new(0, 1, PcmSampleFormat::F32),
+            Err(RecognitionError::InvalidAudioFormat)
+        );
+        assert_eq!(
+            AudioFormat::new(16_000, 0, PcmSampleFormat::F32),
+            Err(RecognitionError::InvalidAudioFormat)
+        );
+    }
+
+    #[test]
+    fn automatic_detection_does_not_accept_a_language_outside_model_capabilities() {
+        let detected = LanguageDetection::new(
+            tag("ar"),
+            Confidence::from_basis_points(9_900).unwrap(),
+        );
+        assert_eq!(
+            capabilities().resolve_language(
+                &LanguageSelection::Automatic,
+                Some(&detected),
+                Confidence::from_basis_points(8_000).unwrap(),
+            ),
+            LanguageResolution::NeedsUserSelection
+        );
+    }
+
+    #[test]
+    fn request_language_resolution_uses_its_configured_confidence_threshold() {
+        let request = RecognitionRequest::new(
+            AudioFormat::new(16_000, 1, PcmSampleFormat::F32).unwrap(),
+            RecognitionMode::Utterance,
+            LanguageSelection::Automatic,
+            Confidence::from_basis_points(9_000).unwrap(),
+            false,
+        );
+        let detected = LanguageDetection::new(
+            tag("en"),
+            Confidence::from_basis_points(8_500).unwrap(),
+        );
+
+        assert_eq!(
+            capabilities().resolve_request_language(&request, Some(&detected)),
+            LanguageResolution::NeedsUserSelection
+        );
+    }
+
+    #[test]
+    fn parses_extensions_and_private_use_without_changing_language_identity() {
+        assert_eq!(tag("EN-us-u-ca-gregory").as_str(), "en-US-u-ca-gregory");
+        assert_eq!(tag("KMR-x-Local").as_str(), "kmr-x-local");
+    }
+
+    #[test]
+    fn local_recognizer_validates_requests_before_calling_its_provider_factory() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        struct FakeRecognizer {
+            capabilities: RecognizerCapabilities,
+            start_calls: AtomicUsize,
+        }
+
+        impl LocalRecognizer for FakeRecognizer {
+            fn capabilities(&self) -> &RecognizerCapabilities {
+                &self.capabilities
+            }
+
+            fn start_session_with_validated_request(
+                &self,
+                _request: RecognitionRequest,
+            ) -> Result<Box<dyn LocalRecognitionSession>, RecognitionError> {
+                self.start_calls.fetch_add(1, Ordering::SeqCst);
+                Err(RecognitionError::ModelLoadFailed)
+            }
+        }
+
+        let fake = FakeRecognizer {
+            capabilities: capabilities(),
+            start_calls: AtomicUsize::new(0),
+        };
+
+        let result = fake.start_session(request(LanguageSelection::Selected(tag("ar"))));
+
+        assert!(matches!(result, Err(RecognitionError::UnsupportedLanguage)));
+        assert_eq!(fake.start_calls.load(Ordering::SeqCst), 0);
+    }
+
 }
