@@ -39,7 +39,7 @@ A dependency-free Rust workspace and bounded sample-buffer prototype are being p
 
 The buffer preallocates its storage, has a fixed capacity, uses non-blocking lock attempts, rejects overflowing writes atomically, and counts samples dropped because of overflow or contention. Unit tests cover FIFO order, wraparound, capacity limits, atomic overflow, empty reads, contention, and statistics.
 
-This is a pipeline primitive only. It does not enumerate audio devices, open a microphone, play audio, or use CPAL. CPAL 0.18.2 remains a candidate pending a complete dependency, licence, security, platform, and offline-build review.
+This is a pipeline primitive only. It does not enumerate audio devices, open a microphone, play audio, or use CPAL. CPAL 0.18.2 remains a candidate only. The [static manifest audit](docs/CPAL-0.18.2-CANDIDATE-AUDIT.md) records its target dependencies and native build requirements; the full dependency, licence, security, platform, and offline-build review remains open.
 
 ## Verification status
 
