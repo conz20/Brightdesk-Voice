@@ -209,7 +209,7 @@ pub enum RecognitionMode {
 /// PCM sample representation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PcmSampleFormat {
-    /// Normalised 32-bit floating-point PCM.
+    /// 32-bit floating-point PCM samples.
     F32,
     /// Signed 16-bit integer PCM.
     I16,
@@ -249,7 +249,7 @@ impl AudioFormat {
 /// Borrowed interleaved PCM samples.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum PcmSamples<'a> {
-    /// Normalised floating-point PCM.
+    /// 32-bit floating-point PCM samples.
     F32(&'a [f32]),
     /// Signed 16-bit PCM.
     I16(&'a [i16]),
@@ -444,6 +444,12 @@ impl RecognizerCapabilities {
     pub fn supported_languages(&self) -> &[LanguageTag] { &self.supported_languages }
     /// Returns recognition modes declared by the model.
     pub fn modes(&self) -> &[RecognitionMode] { &self.modes }
+    /// Returns supported PCM sample representations.
+    pub fn sample_formats(&self) -> &[PcmSampleFormat] { &self.sample_formats }
+    /// Returns supported sample rates in hertz.
+    pub fn sample_rates_hz(&self) -> &[u32] { &self.sample_rates_hz }
+    /// Returns supported channel counts.
+    pub fn channel_counts(&self) -> &[u16] { &self.channel_counts }
     /// Returns whether language identification is available.
     pub fn supports_language_detection(&self) -> bool { self.supports_language_detection }
     /// Returns whether code-switching is declared.
