@@ -37,6 +37,10 @@ The complete resolved dependency set and every native release asset still need t
 
 | Candidate | Role | Licence / provenance evidence | Decision |
 |---|---|---|---|
+| Official OpenAI Whisper `tiny.en` checkpoint | Initial English offline-dictation baseline | The official OpenAI Whisper README explicitly states that code and model weights are released under MIT: https://github.com/openai/whisper. The official loader pins the `tiny.en` checkpoint URL containing SHA-256 `d3dd57d32accea0b295c96e26691aa14d8822fac7d9d27d5dc00b4ca2826dd03`: https://github.com/openai/whisper/blob/main/whisper/__init__.py | Approved as the initial prototype model source. Generate the ONNX files from this exact official checkpoint using the pinned Sherpa-ONNX v2.0.1 export script; record exporter inputs, Python build dependencies, output hashes, and MIT/Apache notices. Do not use an unverified mirror as the provenance root. This model is utterance-based, not token-streaming. Measure Australian-English accuracy and latency before selecting it for release. |
+
+| Candidate | Role | Licence / provenance evidence | Decision |
+|---|---|---|---|
 | sherpa-onnx streaming Zipformer English (2023-06-26 export) | Low-latency English streaming ASR prototype | The exported Hugging Face mirror declares Apache-2.0: https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26. It identifies the upstream training checkpoint as https://huggingface.co/Zengwei/icefall-asr-librispeech-streaming-zipformer-2023-05-17. An open upstream issue reports that the original checkpoint repository has no declared licence and questions whether the exported mirror can establish redistribution rights: https://github.com/k2-fsa/icefall/issues/2102 | Do not bundle or redistribute pending confirmation of the model owner's rights and training-data terms. |
 | Other Sherpa-ONNX ASR models | Alternative streaming or offline recognizers | Each model has its own weights, source, training-data, and use terms | Evaluate separately; no blanket approval from the Sherpa-ONNX runtime licence. |
 
