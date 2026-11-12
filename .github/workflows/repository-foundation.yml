@@ -1,4 +1,4 @@
-name: Repository foundation
+name: Repository foundation and language catalogue
 
 on:
   pull_request:
@@ -8,6 +8,11 @@ on:
       - "SECURITY.md"
       - "CONTRIBUTING.md"
       - "docs/**"
+      - "data/**"
+      - "schemas/**"
+      - "scripts/**"
+      - "tests/**"
+      - "package.json"
       - ".github/workflows/repository-foundation.yml"
   push:
     branches: [main]
@@ -17,6 +22,11 @@ on:
       - "SECURITY.md"
       - "CONTRIBUTING.md"
       - "docs/**"
+      - "data/**"
+      - "schemas/**"
+      - "scripts/**"
+      - "tests/**"
+      - "package.json"
       - ".github/workflows/repository-foundation.yml"
 
 permissions:
@@ -27,17 +37,29 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  documentation:
-    name: Required foundation documents
+  documentation-and-catalogue:
+    name: Documentation and multilingual catalogue checks
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: Check out repository at a pinned action revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 1
 
-      - name: Verify required documents are present
+      - name: Install the exact Brightdesk Node.js toolchain
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.22.2
+          check-latest: false
+
+      - name: Validate language catalogue schema and evidence rules
+        run: npm run validate:languages
+
+      - name: Run language catalogue regression tests
+        run: npm test
+
+      - name: Verify required documents and catalogue files are present
         shell: bash
         run: |
           set -euo pipefail
@@ -53,6 +75,13 @@ jobs:
             docs/BENCHMARKING.md
             docs/LICENCE-DECISION.md
             docs/DECISIONS/0001-provider-neutral-audio-pipeline.md
+            docs/DECISIONS/0002-multilingual-language-catalogue-and-model-adapters.md
+            docs/LANGUAGE-COVERAGE.md
+            data/language-coverage.json
+            schemas/language-coverage.schema.json
+            scripts/validate-language-coverage.mjs
+            tests/language-coverage-validator.test.mjs
+            package.json
           )
           for file in "${required[@]}"; do
             test -s "$file"
