@@ -81,6 +81,11 @@ jobs:
             data/speech-corpus-inventory.json
             schemas/language-coverage.schema.json
             scripts/validate-language-coverage.mjs
+            scripts/import-glottolog-inventory.mjs
+            scripts/publish-glottolog-snapshot.mjs
+            tests/glottolog-inventory.test.mjs
+            tests/glottolog-importer.test.mjs
+            tests/glottolog-snapshot-publisher.test.mjs
             tests/language-coverage-validator.test.mjs
             tests/workflow-policy.test.mjs
             package.json
