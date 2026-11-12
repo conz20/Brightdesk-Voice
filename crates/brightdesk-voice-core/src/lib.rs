@@ -1,10 +1,711 @@
 #![forbid(unsafe_code)]
 
 //! Provider-neutral, local-only speech recognition contract for Brightdesk-Voice.
-//!
-//! The tests in this file define language identity, model capability validation,
-//! local execution requirements, audio chunk format safety, and transcript
-//! preservation before the implementation is added.
+//! This crate defines types and boundaries only; it does not capture audio,
+//! load model weights, perform inference, translate speech, or access a network.
+
+use std::collections::HashSet;
+use std::fmt;
+
+/// A structurally valid regular BCP 47 language tag.
+///
+/// Case is normalised, but language identity is not rewritten: specific tags
+/// such as `kmr`, `mhr`, `bxk`, and `gya` remain distinct from macrolanguages.
+/// Registry membership and IANA Preferred-Value handling belong to the
+/// IANA-backed Brightdesk language catalogue, not this syntax parser.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct LanguageTag(String);
+
+/// A structural language-tag parsing error.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LanguageTagError {
+    /// Empty tag or a tag longer than the BCP 47 limit.
+    InvalidLength,
+    /// The primary language subtag is invalid.
+    InvalidLanguageSubtag,
+    /// A later subtag is invalid or in an invalid position.
+    InvalidSubtag,
+    /// A variant, extlang, or extension singleton is repeated.
+    DuplicateSubtag,
+    /// An extension singleton has no extension value.
+    MissingExtensionValue,
+    /// A private-use marker has no private-use value.
+    MissingPrivateUseValue,
+}
+
+impl fmt::Display for LanguageTagError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::InvalidLength => "language tag length is invalid",
+            Self::InvalidLanguageSubtag => "primary language subtag is invalid",
+            Self::InvalidSubtag => "language tag contains an invalid subtag",
+            Self::DuplicateSubtag => "language tag repeats a subtag",
+            Self::MissingExtensionValue => "extension singleton has no value",
+            Self::MissingPrivateUseValue => "private-use marker has no value",
+        })
+    }
+}
+
+impl std::error::Error for LanguageTagError {}
+
+impl LanguageTag {
+    /// Parses and case-normalises a regular BCP 47 language tag.
+    ///
+    /// This performs structural syntax validation only. It does not claim that
+    /// a tag is registered or that a selected model supports it.
+    pub fn parse(value: &str) -> Result<Self, LanguageTagError> {
+        if value.is_empty() || value.len() > 255 {
+            return Err(LanguageTagError::InvalidLength);
+        }
+        let parts: Vec<&str> = value.split('-').collect();
+        if parts.iter().any(|part| part.is_empty() || part.len() > 8) {
+            return Err(LanguageTagError::InvalidSubtag);
+        }
+        let language = parts[0];
+        if !is_ascii_alpha(language) || !(2..=8).contains(&language.len()) {
+            return Err(LanguageTagError::InvalidLanguageSubtag);
+        }
+
+        let mut out = vec![language.to_ascii_lowercase()];
+        let mut index = 1;
+
+        // Up to three extlang subtags may follow a two- or three-letter
+        // primary language subtag.
+        if language.len() <= 3 {
+            let mut seen = HashSet::new();
+            let mut count = 0;
+            while index < parts.len()
+                && parts[index].len() == 3
+                && is_ascii_alpha(parts[index])
+                && count < 3
+            {
+                let subtag = parts[index].to_ascii_lowercase();
+                if !seen.insert(subtag.clone()) {
+                    return Err(LanguageTagError::DuplicateSubtag);
+                }
+                out.push(subtag);
+                index += 1;
+                count += 1;
+            }
+        }
+
+        // Optional script.
+        if index < parts.len() && parts[index].len() == 4 && is_ascii_alpha(parts[index]) {
+            let mut script = parts[index].to_ascii_lowercase();
+            script.get_mut(0..1).expect("ASCII script").make_ascii_uppercase();
+            out.push(script);
+            index += 1;
+        }
+
+        // Optional region.
+        if index < parts.len() && is_region(parts[index]) {
+            out.push(parts[index].to_ascii_uppercase());
+            index += 1;
+        }
+
+        // Optional variants. Four-character variants must begin with a digit.
+        let mut variants = HashSet::new();
+        while index < parts.len() && is_variant(parts[index]) {
+            let subtag = parts[index].to_ascii_lowercase();
+            if !variants.insert(subtag.clone()) {
+                return Err(LanguageTagError::DuplicateSubtag);
+            }
+            out.push(subtag);
+            index += 1;
+        }
+
+        // Extensions: a singleton followed by at least one 2-8 character value.
+        let mut singletons = HashSet::new();
+        while index < parts.len()
+            && parts[index].len() == 1
+            && is_ascii_alphanumeric(parts[index])
+            && !parts[index].eq_ignore_ascii_case("x")
+        {
+            let singleton = parts[index].to_ascii_lowercase();
+            if !singletons.insert(singleton.clone()) {
+                return Err(LanguageTagError::DuplicateSubtag);
+            }
+            out.push(singleton);
+            index += 1;
+            let value_start = index;
+            while index < parts.len()
+                && (2..=8).contains(&parts[index].len())
+                && is_ascii_alphanumeric(parts[index])
+            {
+                out.push(parts[index].to_ascii_lowercase());
+                index += 1;
+            }
+            if index == value_start {
+                return Err(LanguageTagError::MissingExtensionValue);
+            }
+        }
+
+        // Optional private-use sequence.
+        if index < parts.len() && parts[index].eq_ignore_ascii_case("x") {
+            out.push("x".to_owned());
+            index += 1;
+            let value_start = index;
+            while index < parts.len()
+                && (1..=8).contains(&parts[index].len())
+                && is_ascii_alphanumeric(parts[index])
+            {
+                out.push(parts[index].to_ascii_lowercase());
+                index += 1;
+            }
+            if index == value_start {
+                return Err(LanguageTagError::MissingPrivateUseValue);
+            }
+        }
+
+        if index != parts.len() {
+            return Err(LanguageTagError::InvalidSubtag);
+        }
+        Ok(Self(out.join("-")))
+    }
+
+    /// Returns the case-normalised BCP 47 identifier.
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl fmt::Display for LanguageTag {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+fn is_ascii_alpha(value: &str) -> bool {
+    !value.is_empty() && value.bytes().all(|byte| byte.is_ascii_alphabetic())
+}
+
+fn is_ascii_alphanumeric(value: &str) -> bool {
+    !value.is_empty() && value.bytes().all(|byte| byte.is_ascii_alphanumeric())
+}
+
+fn is_region(value: &str) -> bool {
+    (value.len() == 2 && is_ascii_alpha(value))
+        || (value.len() == 3 && value.bytes().all(|byte| byte.is_ascii_digit()))
+}
+
+fn is_variant(value: &str) -> bool {
+    ((5..=8).contains(&value.len()) && is_ascii_alphanumeric(value))
+        || (value.len() == 4
+            && value.as_bytes()[0].is_ascii_digit()
+            && is_ascii_alphanumeric(value))
+}
+
+/// Model-supported recognition mode.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum RecognitionMode {
+    /// Incremental recognition that may emit partial transcript segments.
+    Streaming,
+    /// Recognition of a bounded phrase or utterance.
+    Utterance,
+    /// Recognition of a complete prepared audio item.
+    Batch,
+}
+
+/// PCM sample representation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum PcmSampleFormat {
+    /// Normalised 32-bit floating-point PCM.
+    F32,
+    /// Signed 16-bit integer PCM.
+    I16,
+}
+
+/// PCM stream metadata. Audio samples are interleaved by channel.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct AudioFormat {
+    sample_rate_hz: u32,
+    channel_count: u16,
+    sample_format: PcmSampleFormat,
+}
+
+impl AudioFormat {
+    /// Creates a format with a non-zero sample rate and channel count.
+    pub fn new(
+        sample_rate_hz: u32,
+        channel_count: u16,
+        sample_format: PcmSampleFormat,
+    ) -> Result<Self, RecognitionError> {
+        if sample_rate_hz == 0 || channel_count == 0 {
+            return Err(RecognitionError::InvalidAudioFormat);
+        }
+        Ok(Self { sample_rate_hz, channel_count, sample_format })
+    }
+
+    /// Returns the sample rate in hertz.
+    pub fn sample_rate_hz(&self) -> u32 { self.sample_rate_hz }
+
+    /// Returns the number of interleaved channels.
+    pub fn channel_count(&self) -> u16 { self.channel_count }
+
+    /// Returns the PCM sample representation.
+    pub fn sample_format(&self) -> PcmSampleFormat { self.sample_format }
+}
+
+/// Borrowed interleaved PCM samples.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum PcmSamples<'a> {
+    /// Normalised floating-point PCM.
+    F32(&'a [f32]),
+    /// Signed 16-bit PCM.
+    I16(&'a [i16]),
+}
+
+impl PcmSamples<'_> {
+    fn format(&self) -> PcmSampleFormat {
+        match self { Self::F32(_) => PcmSampleFormat::F32, Self::I16(_) => PcmSampleFormat::I16 }
+    }
+    fn len(&self) -> usize {
+        match self { Self::F32(v) => v.len(), Self::I16(v) => v.len() }
+    }
+    fn finite(&self) -> bool {
+        match self { Self::F32(v) => v.iter().all(|sample| sample.is_finite()), Self::I16(_) => true }
+    }
+}
+
+/// A validated audio block borrowing samples from its caller.
+///
+/// This type does not copy, persist, log, or transmit audio data.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct AudioChunk<'a> {
+    format: AudioFormat,
+    samples: PcmSamples<'a>,
+}
+
+impl<'a> AudioChunk<'a> {
+    /// Validates a non-empty, correctly aligned PCM block.
+    pub fn new(
+        format: AudioFormat,
+        samples: PcmSamples<'a>,
+    ) -> Result<Self, RecognitionError> {
+        if samples.format() != format.sample_format {
+            return Err(RecognitionError::SampleFormatMismatch);
+        }
+        if samples.len() == 0 {
+            return Err(RecognitionError::EmptyAudioChunk);
+        }
+        if samples.len() % usize::from(format.channel_count) != 0 {
+            return Err(RecognitionError::AudioFrameAlignment);
+        }
+        if !samples.finite() {
+            return Err(RecognitionError::NonFiniteSample);
+        }
+        Ok(Self { format, samples })
+    }
+
+    /// Returns the audio format.
+    pub fn format(&self) -> AudioFormat { self.format }
+
+    /// Returns the borrowed sample slice.
+    pub fn samples(&self) -> PcmSamples<'a> { self.samples }
+
+    /// Returns the number of complete interleaved frames.
+    pub fn frame_count(&self) -> usize {
+        self.samples.len() / usize::from(self.format.channel_count)
+    }
+}
+
+/// Confidence as integer basis points from 0 through 10,000.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Confidence(u16);
+
+impl Confidence {
+    /// Zero confidence.
+    pub const ZERO: Self = Self(0);
+    /// Maximum confidence.
+    pub const MAX: Self = Self(10_000);
+
+    /// Creates a confidence value in the inclusive range 0-10,000.
+    pub fn from_basis_points(value: u16) -> Result<Self, RecognitionError> {
+        if value > 10_000 { return Err(RecognitionError::InvalidConfidence); }
+        Ok(Self(value))
+    }
+
+    /// Returns confidence in basis points.
+    pub fn basis_points(self) -> u16 { self.0 }
+}
+
+/// User-selected or automatically detected language preference.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum LanguageSelection {
+    /// Explicit user choice; model detection cannot override it.
+    Selected(LanguageTag),
+    /// Use model detection only when confidence and capabilities allow it.
+    Automatic,
+}
+
+/// A model language-detection result.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LanguageDetection {
+    tag: LanguageTag,
+    confidence: Confidence,
+}
+
+impl LanguageDetection {
+    /// Creates a language detection result.
+    pub fn new(tag: LanguageTag, confidence: Confidence) -> Self {
+        Self { tag, confidence }
+    }
+    /// Returns the detected language tag.
+    pub fn tag(&self) -> &LanguageTag { &self.tag }
+    /// Returns the detection confidence.
+    pub fn confidence(&self) -> Confidence { self.confidence }
+}
+
+/// Result of applying language preference and detection confidence.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum LanguageResolution {
+    /// The explicit user-selected language.
+    UserSelected(LanguageTag),
+    /// A sufficiently confident, model-supported detection.
+    Detected(LanguageTag),
+    /// Detection was missing, uncertain, or outside declared model coverage.
+    NeedsUserSelection,
+}
+
+/// Immutable capabilities declared for one exact local recognizer model.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RecognizerCapabilities {
+    model_id: String,
+    model_version: String,
+    supported_languages: Vec<LanguageTag>,
+    modes: Vec<RecognitionMode>,
+    sample_formats: Vec<PcmSampleFormat>,
+    sample_rates_hz: Vec<u32>,
+    channel_counts: Vec<u16>,
+    supports_language_detection: bool,
+    supports_code_switching: bool,
+}
+
+impl RecognizerCapabilities {
+    /// Creates a validated capability record for local/offline inference.
+    #[allow(clippy::too_many_arguments)]
+    pub fn new(
+        model_id: impl Into<String>,
+        model_version: impl Into<String>,
+        supported_languages: Vec<LanguageTag>,
+        modes: Vec<RecognitionMode>,
+        sample_formats: Vec<PcmSampleFormat>,
+        sample_rates_hz: Vec<u32>,
+        channel_counts: Vec<u16>,
+        supports_language_detection: bool,
+        supports_code_switching: bool,
+        offline_execution: bool,
+    ) -> Result<Self, RecognitionError> {
+        let model_id = model_id.into();
+        let model_version = model_version.into();
+        if model_id.trim().is_empty()
+            || model_version.trim().is_empty()
+            || model_id.trim() != model_id
+            || model_version.trim() != model_version
+            || supported_languages.is_empty()
+            || modes.is_empty()
+            || sample_formats.is_empty()
+            || sample_rates_hz.is_empty()
+            || channel_counts.is_empty()
+        {
+            return Err(RecognitionError::InvalidCapabilities);
+        }
+        if !offline_execution {
+            return Err(RecognitionError::RemoteRecognitionForbidden);
+        }
+        if has_duplicates(&supported_languages)
+            || has_duplicates(&modes)
+            || has_duplicates(&sample_formats)
+            || has_duplicates(&sample_rates_hz)
+            || has_duplicates(&channel_counts)
+            || sample_rates_hz.contains(&0)
+            || channel_counts.contains(&0)
+        {
+            return Err(RecognitionError::InvalidCapabilities);
+        }
+        Ok(Self {
+            model_id,
+            model_version,
+            supported_languages,
+            modes,
+            sample_formats,
+            sample_rates_hz,
+            channel_counts,
+            supports_language_detection,
+            supports_code_switching,
+        })
+    }
+
+    /// Returns the stable model identifier.
+    pub fn model_id(&self) -> &str { &self.model_id }
+    /// Returns the model version or immutable upstream revision.
+    pub fn model_version(&self) -> &str { &self.model_version }
+    /// Returns language identifiers declared by the model.
+    pub fn supported_languages(&self) -> &[LanguageTag] { &self.supported_languages }
+    /// Returns recognition modes declared by the model.
+    pub fn modes(&self) -> &[RecognitionMode] { &self.modes }
+    /// Returns whether language identification is available.
+    pub fn supports_language_detection(&self) -> bool { self.supports_language_detection }
+    /// Returns whether code-switching is declared.
+    pub fn supports_code_switching(&self) -> bool { self.supports_code_switching }
+    /// Returns true because remote-only capability records are rejected.
+    pub fn offline_execution(&self) -> bool { true }
+
+    /// Validates mode, format, language, and code-switching before session start.
+    pub fn validate_request(&self, request: &RecognitionRequest) -> Result<(), RecognitionError> {
+        if !self.modes.contains(&request.mode) { return Err(RecognitionError::UnsupportedMode); }
+        if !self.sample_rates_hz.contains(&request.audio_format.sample_rate_hz) {
+            return Err(RecognitionError::UnsupportedSampleRate);
+        }
+        if !self.channel_counts.contains(&request.audio_format.channel_count) {
+            return Err(RecognitionError::UnsupportedChannelCount);
+        }
+        if !self.sample_formats.contains(&request.audio_format.sample_format) {
+            return Err(RecognitionError::UnsupportedSampleFormat);
+        }
+        match &request.language {
+            LanguageSelection::Selected(tag) if !self.supported_languages.contains(tag) => {
+                return Err(RecognitionError::UnsupportedLanguage);
+            }
+            LanguageSelection::Automatic if !self.supports_language_detection => {
+                return Err(RecognitionError::LanguageDetectionUnavailable);
+            }
+            _ => {}
+        }
+        if request.allow_code_switching && !self.supports_code_switching {
+            return Err(RecognitionError::CodeSwitchingUnavailable);
+        }
+        Ok(())
+    }
+
+    /// Resolves a language without allowing detection to override explicit choice.
+    ///
+    /// Automatic detection is accepted only when confidence reaches the
+    /// supplied threshold and the detected tag is declared by this model.
+    pub fn resolve_language(
+        &self,
+        selection: &LanguageSelection,
+        detection: Option<&LanguageDetection>,
+        minimum_confidence: Confidence,
+    ) -> LanguageResolution {
+        match selection {
+            LanguageSelection::Selected(tag) => LanguageResolution::UserSelected(tag.clone()),
+            LanguageSelection::Automatic => match detection {
+                Some(value)
+                    if value.confidence >= minimum_confidence
+                        && self.supported_languages.contains(&value.tag) =>
+                {
+                    LanguageResolution::Detected(value.tag.clone())
+                }
+                _ => LanguageResolution::NeedsUserSelection,
+            },
+        }
+    }
+}
+
+fn has_duplicates<T: Eq + std::hash::Hash>(values: &[T]) -> bool {
+    let mut seen = HashSet::with_capacity(values.len());
+    values.iter().any(|value| !seen.insert(value))
+}
+
+/// One recognition request for a local model session.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RecognitionRequest {
+    audio_format: AudioFormat,
+    mode: RecognitionMode,
+    language: LanguageSelection,
+    minimum_detection_confidence: Confidence,
+    allow_code_switching: bool,
+}
+
+impl RecognitionRequest {
+    /// Creates a request; call `RecognizerCapabilities::validate_request`
+    /// before starting a session or handing it audio.
+    pub fn new(
+        audio_format: AudioFormat,
+        mode: RecognitionMode,
+        language: LanguageSelection,
+        minimum_detection_confidence: Confidence,
+        allow_code_switching: bool,
+    ) -> Self {
+        Self { audio_format, mode, language, minimum_detection_confidence, allow_code_switching }
+    }
+    /// Returns the requested audio format.
+    pub fn audio_format(&self) -> AudioFormat { self.audio_format }
+    /// Returns the requested inference mode.
+    pub fn mode(&self) -> RecognitionMode { self.mode }
+    /// Returns the user's language preference.
+    pub fn language(&self) -> &LanguageSelection { &self.language }
+    /// Returns the minimum accepted detection confidence.
+    pub fn minimum_detection_confidence(&self) -> Confidence { self.minimum_detection_confidence }
+    /// Returns whether code-switching was requested.
+    pub fn allow_code_switching(&self) -> bool { self.allow_code_switching }
+}
+
+/// Whether a transcript segment is provisional or final.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SegmentFinality {
+    /// Provisional text that may be revised.
+    Partial,
+    /// Text that the recognizer considers complete.
+    Final,
+}
+
+/// A transcript segment. Text is retained exactly as returned by the model.
+///
+/// No translation, transliteration, Unicode normalisation, rewriting, logging,
+/// persistence, or network transfer is performed by this type.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TranscriptSegment {
+    sequence_number: u64,
+    text: String,
+    language: Option<LanguageTag>,
+    finality: SegmentFinality,
+    start_offset_ms: Option<u64>,
+    end_offset_ms: Option<u64>,
+}
+
+impl TranscriptSegment {
+    /// Creates a transcript segment and validates optional timing.
+    pub fn try_new(
+        sequence_number: u64,
+        text: impl Into<String>,
+        language: Option<LanguageTag>,
+        finality: SegmentFinality,
+        start_offset_ms: Option<u64>,
+        end_offset_ms: Option<u64>,
+    ) -> Result<Self, RecognitionError> {
+        if let (Some(start), Some(end)) = (start_offset_ms, end_offset_ms) {
+            if end < start { return Err(RecognitionError::InvalidSegmentTiming); }
+        }
+        Ok(Self { sequence_number, text: text.into(), language, finality, start_offset_ms, end_offset_ms })
+    }
+    /// Returns the segment sequence number.
+    pub fn sequence_number(&self) -> u64 { self.sequence_number }
+    /// Returns transcript text unchanged.
+    pub fn text(&self) -> &str { &self.text }
+    /// Returns language metadata, when supplied.
+    pub fn language(&self) -> Option<&LanguageTag> { self.language.as_ref() }
+    /// Returns partial or final status.
+    pub fn finality(&self) -> SegmentFinality { self.finality }
+    /// Returns the optional start offset in milliseconds.
+    pub fn start_offset_ms(&self) -> Option<u64> { self.start_offset_ms }
+    /// Returns the optional end offset in milliseconds.
+    pub fn end_offset_ms(&self) -> Option<u64> { self.end_offset_ms }
+}
+
+/// Typed, content-free recognition errors. No variant contains audio or text.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RecognitionError {
+    /// The model capability record is empty, duplicated, or malformed.
+    InvalidCapabilities,
+    /// Remote-only inference is not permitted.
+    RemoteRecognitionForbidden,
+    /// The model does not declare the requested language.
+    UnsupportedLanguage,
+    /// The model does not support language identification.
+    LanguageDetectionUnavailable,
+    /// The model does not support the requested inference mode.
+    UnsupportedMode,
+    /// The model does not support the requested sample rate.
+    UnsupportedSampleRate,
+    /// The model does not support the requested channel count.
+    UnsupportedChannelCount,
+    /// The model does not support the requested PCM representation.
+    UnsupportedSampleFormat,
+    /// Code-switching was requested but is not declared by the model.
+    CodeSwitchingUnavailable,
+    /// Sample rate or channel count is zero.
+    InvalidAudioFormat,
+    /// No audio samples were supplied.
+    EmptyAudioChunk,
+    /// Interleaved samples do not form complete frames.
+    AudioFrameAlignment,
+    /// Sample slice does not match the declared PCM representation.
+    SampleFormatMismatch,
+    /// An f32 sample is NaN or infinite.
+    NonFiniteSample,
+    /// Confidence exceeds the 0-10,000 basis-point range.
+    InvalidConfidence,
+    /// End offset precedes start offset.
+    InvalidSegmentTiming,
+    /// The approved model resource is missing.
+    ModelResourceMissing,
+    /// The model resource failed integrity or format validation.
+    ModelResourceCorrupt,
+    /// The local model could not be loaded.
+    ModelLoadFailed,
+    /// Available memory or compute resources are insufficient.
+    ResourceLimitExceeded,
+    /// The recognition session has already closed.
+    SessionClosed,
+    /// The recognition session was cancelled.
+    Cancelled,
+}
+
+impl fmt::Display for RecognitionError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::InvalidCapabilities => "recognizer capabilities are invalid",
+            Self::RemoteRecognitionForbidden => "Brightdesk recognition must run locally and offline",
+            Self::UnsupportedLanguage => "model does not declare the requested language",
+            Self::LanguageDetectionUnavailable => "model does not support language identification",
+            Self::UnsupportedMode => "model does not support the requested recognition mode",
+            Self::UnsupportedSampleRate => "model does not support the requested sample rate",
+            Self::UnsupportedChannelCount => "model does not support the requested channel count",
+            Self::UnsupportedSampleFormat => "model does not support the requested sample format",
+            Self::CodeSwitchingUnavailable => "model does not declare code-switching support",
+            Self::InvalidAudioFormat => "audio format requires non-zero sample rate and channels",
+            Self::EmptyAudioChunk => "audio chunk contains no samples",
+            Self::AudioFrameAlignment => "interleaved samples do not form complete frames",
+            Self::SampleFormatMismatch => "audio samples do not match the declared sample format",
+            Self::NonFiniteSample => "floating-point audio contains a non-finite sample",
+            Self::InvalidConfidence => "confidence must be between 0 and 10,000 basis points",
+            Self::InvalidSegmentTiming => "transcript segment end precedes its start",
+            Self::ModelResourceMissing => "approved model resource is missing",
+            Self::ModelResourceCorrupt => "model resource failed integrity or format validation",
+            Self::ModelLoadFailed => "local model could not be loaded",
+            Self::ResourceLimitExceeded => "local model exceeded an available resource limit",
+            Self::SessionClosed => "recognition session is already closed",
+            Self::Cancelled => "recognition session was cancelled",
+        })
+    }
+}
+
+impl std::error::Error for RecognitionError {}
+
+/// Streaming or utterance recognition session owned by a local model adapter.
+///
+/// Implementations must reject chunks whose format differs from the validated
+/// request, preserve native-script text, avoid all network access/persistence,
+/// and release transient audio state on finish or cancel.
+pub trait LocalRecognitionSession: Send {
+    /// Sends one borrowed PCM block to the local recognizer.
+    fn push_audio(&mut self, chunk: AudioChunk<'_>) -> Result<Vec<TranscriptSegment>, RecognitionError>;
+    /// Completes the session and returns remaining final segments.
+    fn finish(&mut self) -> Result<Vec<TranscriptSegment>, RecognitionError>;
+    /// Cancels the session and discards transient audio; repeated calls are safe.
+    fn cancel(&mut self);
+}
+
+/// Provider-neutral interface for an approved offline recognizer.
+///
+/// Implementations must validate capability and request compatibility before
+/// starting inference. They must not use cloud inference or access a network.
+pub trait LocalRecognizer: Send + Sync {
+    /// Returns the immutable model capability record.
+    fn capabilities(&self) -> &RecognizerCapabilities;
+    /// Starts a session after validating the request.
+    fn start_session(&self, request: RecognitionRequest)
+        -> Result<Box<dyn LocalRecognitionSession>, RecognitionError>
+    {
+        self.capabilities().validate_request(&request)?;
+        self.start_session_with_validated_request(request)
+    }
+    /// Creates a session for the request validated by `start_session`.
+    fn start_session_with_validated_request(&self, request: RecognitionRequest)
+        -> Result<Box<dyn LocalRecognitionSession>, RecognitionError>;
+}
 
 #[cfg(test)]
 mod tests {
