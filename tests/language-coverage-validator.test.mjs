@@ -160,3 +160,53 @@ test("reproduces research corpus aggregate statistics from per-locale rows", () 
     assert.equal(clips, corpus.aggregate.clips);
   }
 });
+
+
+test("preserves distinct IANA language subtags instead of collapsing them into macrolanguages", () => {
+  const tags = new Set(catalogue.languages.map((entry) => entry.tag.toLowerCase()));
+
+  for (const tag of ["bxk", "gya", "kmr", "mhr", "luy", "gba", "ku", "chm"]) {
+    assert.ok(tags.has(tag), `Expected distinct IANA language subtag ${tag}`);
+  }
+});
+
+test("keeps Tagalog tokenizer code tl separate from Filipino model code fil", () => {
+  const whisper = catalogue.model_profiles.find((entry) =>
+    entry.model_id === "openai-whisper-multilingual-family"
+  );
+
+  assert.ok(whisper.language_tags.includes("tl"));
+  assert.ok(!whisper.language_tags.includes("fil"));
+  assert.ok(catalogue.languages.some((entry) => entry.tag === "tl"));
+  assert.ok(catalogue.languages.some((entry) => entry.tag === "fil"));
+});
+
+test("links every research corpus locale to its matching language registry entry", () => {
+  for (const corpus of corpusInventory.corpora) {
+    for (const locale of corpus.locales) {
+      const entry = catalogue.languages.find((language) =>
+        language.tag.toLowerCase() === locale.canonical_tag.toLowerCase()
+      );
+
+      assert.ok(entry, `Missing language registry entry for ${locale.tag}`);
+      assert.ok(
+        entry.corpus_ids.includes(corpus.corpus_id),
+        `Missing corpus reference ${corpus.corpus_id} for ${locale.tag}`
+      );
+    }
+  }
+});
+
+test("uses explicit BCP 47 canonical tags rather than locale-library alias collapsing", () => {
+  const aliases = corpusInventory.corpora.flatMap((corpus) =>
+    corpus.locales.filter((entry) => entry.tag === "ipk" || entry.tag === "bxk" ||
+      entry.tag === "gya" || entry.tag === "kmr" || entry.tag === "mhr")
+  );
+  const canonicalBySource = new Map(aliases.map((entry) => [entry.tag, entry.canonical_tag]));
+
+  assert.equal(canonicalBySource.get("bxk"), "bxk");
+  assert.equal(canonicalBySource.get("gya"), "gya");
+  assert.equal(canonicalBySource.get("kmr"), "kmr");
+  assert.equal(canonicalBySource.get("mhr"), "mhr");
+  assert.equal(canonicalBySource.get("ipk"), "ik");
+});
