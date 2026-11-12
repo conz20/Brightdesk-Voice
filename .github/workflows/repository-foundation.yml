@@ -86,7 +86,7 @@ jobs:
             docs/BENCHMARKING.md
             docs/LICENCE-DECISION.md
             docs/DECISIONS/0001-provider-neutral-audio-pipeline.md
-            docs/DECISIONS/0003-provider-neutral-local-recognition-contract.md
+            docs/DECISIONS/0004-provider-neutral-local-recognition-contract.md
           )
           for file in "${required[@]}"; do
             test -s "$file"
