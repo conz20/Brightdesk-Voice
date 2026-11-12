@@ -105,6 +105,10 @@ Those 18 tests have **not** been compiled or executed successfully. The buffer i
 
 GitHub Actions is still failing before runner allocation, with runner ID 0 and zero executed steps. The investigation is tracked in [issue #3](https://github.com/conz20/Brightdesk-Voice/issues/3). This is an infrastructure blocker, not a passing test result or a confirmed Rust source failure.
 
+## CI resource policy
+
+The repository foundation and language-catalogue checks use Brightdesk's private self-hosted macOS ARM64 runner with Node.js `24.22.2`. They do not use GitHub-hosted paid runners. The workflow grants `contents: read` only and pins its third-party Actions by immutable commit SHA.
+
 ## Engineering sequence
 
 1. Verify and retain the bounded audio-buffer foundation.
