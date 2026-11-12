@@ -90,7 +90,7 @@ npm run validate:languages
 npm test
 ```
 
-The validator checks JSON Schema constraints, BCP 47 tags, duplicate identifiers, model references, model language/variant counts, licence restrictions, and evidence required before any language can be marked verified. CI runs these checks on pull requests that touch the catalogue or its tooling.
+The validator checks JSON Schema constraints, BCP 47 tags, duplicate identifiers, model references, model language/variant counts, non-commercial licence restrictions, and evidence required before any language can be marked verified. Verification requires at least two native/fluent reviewers, a lawful evaluation corpus, measured quality metrics and thresholds, platform results, and an independently reviewed model licence. CI runs these checks on pull requests that touch the catalogue or its tooling.
 
 ## Dictation implementation tracking
 
