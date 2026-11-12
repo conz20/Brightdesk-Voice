@@ -70,6 +70,8 @@ These are the selected prototype integration direction, not a claim that the ful
 - [Threat model](docs/THREAT-MODEL.md)
 - [Dependency and licence policy](docs/DEPENDENCY-AND-LICENCE-POLICY.md)
 - [Model and dependency provenance register](docs/MODEL-AND-DEPENDENCY-PROVENANCE.md)
+- [Sherpa-ONNX 2.0.1 runtime/native-library audit](docs/SHERPA-ONNX-2.0.1-CANDIDATE-AUDIT.md)
+- [Offline ASR model candidate evaluation](docs/ASR-MODEL-CANDIDATE-EVALUATION.md)
 - [Multilingual language coverage](docs/LANGUAGE-COVERAGE.md)
 - [Machine-readable language/model coverage](data/language-coverage.json)
 - [Coverage catalogue schema](schemas/language-coverage.schema.json)

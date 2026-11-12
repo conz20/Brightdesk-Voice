@@ -76,3 +76,24 @@ The archived Storytold realtime-voice-conversion project may be consulted only f
 A model-card label or runtime-library licence is not a substitute for the exact upstream rights evidence. A benchmark result is meaningful only with hardware, configuration, input conditions, and measurement method.
 
 The language catalogue uses BCP 47/IANA identifiers and Unicode CLDR data for locale names, scripts and formatting. SIL's ISO 639-3 code tables are a discovery/reference source, but their terms prohibit a product from providing a means to redistribute the code set; do not add a full raw SIL code-table archive to this repository or a Brightdesk installer without an approved compliance plan. See https://iso639-3.sil.org/code_tables/download_tables and https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry.
+
+
+## Sherpa-ONNX runtime admission audit — 13 November 2026
+
+The owner-approved Sherpa-ONNX 2.0.1 engineering direction now has a dedicated runtime/native-library audit: [Sherpa-ONNX 2.0.1 runtime and native-library audit](SHERPA-ONNX-2.0.1-CANDIDATE-AUDIT.md).
+
+- Exact tag commit: \`af2d8d81dbfa61c4cea4c568da78f3982edca005\`.
+- Wrapper/sys crates both declare Apache-2.0; complete Rust, build, ONNX Runtime and bundled-native licences/notices still need resolution.
+- The build script can download native archives if the build is not given \`SHERPA_ONNX_ARCHIVE_DIR\` or \`SHERPA_ONNX_LIB_DIR\`. Brightdesk must provision and hash-check all native inputs, fail closed, and block build-time network access.
+- Six shared-library archive candidates and upstream SHA-256 digests are recorded in the audit for Windows x64/ARM64, macOS x64/ARM64, and Linux x64/AArch64. These are candidate assets, not a selected linkage mode or redistribution approval.
+
+## Offline ASR model evaluation — 13 November 2026
+
+A comparative research note records the first model evaluation plan: [Offline ASR model candidate evaluation](ASR-MODEL-CANDIDATE-EVALUATION.md).
+
+- Nemotron 3.5 streaming ASR: 40 language-locales are split into 19 transcription-ready, 13 higher-error broad-coverage, and 8 adaptation-required. Its OpenMDW-1.1 licence and all source/data/export rights must be checked.
+- Qwen3-ASR: the official base model claims 30 languages and 22 Chinese dialect/variety labels and declares Apache-2.0. The Sherpa int8 export is an 878,702,423-byte archive; the release asset digest is recorded in the evaluation. Conversion provenance and notices remain open.
+- Whisper multilingual remains a comparison baseline. The existing \`tiny.en\` checkpoint is English-only.
+- Meta MMS-1B-all remains blocked while its public checkpoint declares CC-BY-NC-4.0.
+
+The Qwen and Nemotron packs are optional resource candidates, not installer defaults. No model binaries, third-party converter scripts, Rust dependencies, or runtime downloads were added by this documentation work.
