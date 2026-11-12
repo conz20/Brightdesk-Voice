@@ -17,7 +17,7 @@ Introduce the dependency-free `brightdesk-voice-asr-api` crate, version 1, with:
 - Bounded borrowed interleaved PCM chunks carrying explicit sample rate, channels, sequence, and monotonic timestamp.
 - Automatic or explicit BCP 47 language selection.
 - Provider capabilities, including an exact set of supported BCP 47 tags, and preflight configuration validation.
-- Separate streaming partial and final Unicode transcript events.
+- Separate streaming partial and final Unicode transcript events, with result-language validation against the provider's declared language list.
 - Explicit session start, input finish, non-blocking event polling, cancellation, and reset operations.
 - Typed errors that do not contain audio or transcript content.
 
