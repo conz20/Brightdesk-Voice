@@ -160,6 +160,7 @@
             "required": [
               "human_reviewers",
               "evaluation_corpus_id",
+              "dataset_rights",
               "metrics",
               "platform_results",
               "reviewed_at"
@@ -223,6 +224,15 @@
               "reviewed_at": {
                 "type": "string",
                 "format": "date"
+              },
+              "dataset_rights": {
+                "type": "string",
+                "enum": [
+                  "public-domain",
+                  "open-licensed",
+                  "consented",
+                  "internal-authorised"
+                ]
               }
             }
           }
