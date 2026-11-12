@@ -1,0 +1,269 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Brightdesk Glottolog 5.4 Languoid Discovery Index",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "source",
+    "counts",
+    "records"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dataset",
+        "version",
+        "release_date",
+        "citation",
+        "license",
+        "license_url",
+        "dataset_url",
+        "release_url",
+        "source_files",
+        "transformation"
+      ],
+      "properties": {
+        "dataset": {
+          "const": "Glottolog 5.4"
+        },
+        "version": {
+          "const": "5.4"
+        },
+        "release_date": {
+          "const": "2026-11-10"
+        },
+        "citation": {
+          "type": "string",
+          "minLength": 20
+        },
+        "license": {
+          "const": "CC BY 4.0"
+        },
+        "license_url": {
+          "const": "https://creativecommons.org/licenses/by/4.0/"
+        },
+        "dataset_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "release_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "source_files": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "git_blob_sha1"
+            ],
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "git_blob_sha1": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{40}$"
+              }
+            }
+          }
+        },
+        "transformation": {
+          "type": "string",
+          "minLength": 80
+        }
+      }
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "record_count",
+        "level_counts",
+        "category_counts",
+        "spoken_l1_language_count",
+        "sign_language_count",
+        "dialect_count"
+      ],
+      "properties": {
+        "record_count": {
+          "const": 27275
+        },
+        "spoken_l1_language_count": {
+          "const": 7685
+        },
+        "sign_language_count": {
+          "const": 228
+        },
+        "dialect_count": {
+          "const": 13773
+        },
+        "level_counts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "family",
+            "language",
+            "dialect"
+          ],
+          "properties": {
+            "family": {
+              "const": 4879
+            },
+            "language": {
+              "const": 8623
+            },
+            "dialect": {
+              "const": 13773
+            }
+          }
+        },
+        "category_counts": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "Family",
+            "Pseudo Family",
+            "Spoken L1 Language",
+            "Unattested",
+            "Dialect",
+            "Artificial Language",
+            "Unclassifiable",
+            "Bookkeeping",
+            "Mixed Language",
+            "Speech Register",
+            "Sign Language",
+            "Pidgin"
+          ],
+          "properties": {
+            "Family": {
+              "const": 4673
+            },
+            "Pseudo Family": {
+              "const": 206
+            },
+            "Spoken L1 Language": {
+              "const": 7685
+            },
+            "Unattested": {
+              "const": 64
+            },
+            "Dialect": {
+              "const": 13773
+            },
+            "Artificial Language": {
+              "const": 31
+            },
+            "Unclassifiable": {
+              "const": 124
+            },
+            "Bookkeeping": {
+              "const": 380
+            },
+            "Mixed Language": {
+              "const": 4
+            },
+            "Speech Register": {
+              "const": 20
+            },
+            "Sign Language": {
+              "const": 228
+            },
+            "Pidgin": {
+              "const": 87
+            }
+          }
+        }
+      }
+    },
+    "records": {
+      "type": "array",
+      "minItems": 27275,
+      "maxItems": 27275,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "glottocode",
+          "name",
+          "level",
+          "category"
+        ],
+        "properties": {
+          "glottocode": {
+            "type": "string",
+            "pattern": "^[a-z0-9]{4}[1-9][0-9]{3}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "level": {
+            "enum": [
+              "family",
+              "language",
+              "dialect"
+            ]
+          },
+          "category": {
+            "enum": [
+              "Family",
+              "Pseudo Family",
+              "Spoken L1 Language",
+              "Unattested",
+              "Dialect",
+              "Artificial Language",
+              "Unclassifiable",
+              "Bookkeeping",
+              "Mixed Language",
+              "Speech Register",
+              "Sign Language",
+              "Pidgin"
+            ]
+          },
+          "macroareas": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "countries": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z]{2}$"
+            }
+          },
+          "family_glottocode": {
+            "type": "string",
+            "pattern": "^[a-z0-9]{4}[1-9][0-9]{3}$"
+          },
+          "parent_language_glottocode": {
+            "type": "string",
+            "pattern": "^[a-z0-9]{4}[1-9][0-9]{3}$"
+          },
+          "first_year_documented": {
+            "type": "integer"
+          },
+          "last_year_documented": {
+            "type": "integer"
+          },
+          "is_isolate": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}
