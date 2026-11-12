@@ -43,7 +43,7 @@ This is a pipeline primitive only. It does not enumerate audio devices, open a m
 
 ## Provider-neutral recognition contract
 
-The `brightdesk-voice-core` crate defines the shared boundary for model identity/capabilities, BCP 47 language selection, confidence-aware detection, supported PCM formats, streaming/utterance/batch modes, partial/final transcript segments, cancellation, and typed errors. Explicit user language selection always takes precedence over automatic detection. An uncertain or unsupported detection requires user correction rather than silently choosing another language. The contract rejects remote-only models and preserves transcript Unicode text unchanged.
+The `brightdesk-voice-core` crate defines the shared boundary for model identity/capabilities, BCP 47 language selection, confidence-aware detection, supported PCM formats, streaming/utterance/batch modes, partial/final transcript segments, cancellation, and typed errors. Audio chunks are borrowed and capped at 4 MiB based on the actual PCM sample representation. Explicit user language selection always takes precedence over automatic detection. An uncertain or unsupported detection requires user correction rather than silently choosing another language. The contract rejects remote-only models and preserves transcript Unicode text unchanged.
 
 This is interface code only. It does not open a microphone, capture audio, load model weights, or perform speech recognition. The crate has no third-party dependencies. See [Recognition contract](docs/RECOGNITION-CONTRACT.md).
 
