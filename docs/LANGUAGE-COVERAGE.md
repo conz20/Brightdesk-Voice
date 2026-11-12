@@ -108,6 +108,12 @@ The machine-readable catalogue in `data/language-coverage.json` separates langua
 
 These sources establish model research directions, not Brightdesk support guarantees or automatic permission to redistribute every model. Each version, weight file, training-data basis, runtime, and target platform needs its own review.
 
+## Automated validation
+
+The registry is validated by `scripts/validate-language-coverage.mjs` with the committed JSON Schema. Regression tests live in `tests/language-coverage-validator.test.mjs`. Run them with Node.js 24.22.2 using `npm run validate:languages` and `npm test`.
+
+The validator rejects duplicate language tags, dangling model references, unsupported model-coverage claims, model count mismatches, non-commercial/restricted models marked as approved, and any `verified` language entry that lacks independent human-speaker, evaluation-corpus, metric, and platform evidence. This is a safety gate against overstating language support, not a replacement for a language-quality evaluation.
+
 ## Acceptance requirements
 
 - [ ] The model interface supports language and locale metadata rather than hard-coding English.
