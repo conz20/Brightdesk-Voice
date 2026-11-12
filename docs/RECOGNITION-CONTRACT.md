@@ -18,7 +18,7 @@ Brightdesk-Voice is shared infrastructure for exactly ten approved products: Pag
 - An explicit user-selected language always wins. Automatic detection is accepted only when the model declares language identification, the confidence reaches the request's threshold, and the detected tag is in the model's declared language list. Otherwise the result is `NeedsUserSelection`.
 - `AudioChunk` borrows caller-owned interleaved PCM samples and enforces a hard 4 MiB payload limit using the actual byte size of F32 or I16 samples. It rejects oversized or empty blocks, mismatched sample representation, incomplete channel frames, and non-finite floating-point samples. It does not copy or persist audio.
 - `TranscriptSegment` carries sequence number, partial/final state, optional language metadata, and optional offsets. Transcript text is returned unchanged; this crate does not translate, transliterate, normalise, or rewrite it.
-- `LocalRecognizer` and `LocalRecognitionSession` separate model sessions from audio-device code. Sessions support audio chunks, finish, and idempotent cancellation.
+- `LocalRecognizer` and `LocalRecognitionSession` separate model sessions from audio-device code. Sessions support audio chunks, finish, and idempotent cancellation. Dropping an active validated session automatically invokes the provider cancellation hook exactly once.
 - The feature-gated `testing::NoopRecognizer` accepts an explicit synthetic capability record, counts accepted chunks/frames, stores no samples, and always returns an empty transcript. It exercises session plumbing without model weights and is not a speech recognizer.
 - `RecognitionError` provides content-free failure types for unsupported formats/languages, missing or corrupt model resources, load/resource limits, cancellation, and invalid session state.
 
@@ -31,7 +31,7 @@ A model adapter must:
 4. Never silently override a language selected by the person. It must ask for correction or preserve the user selection when detection is uncertain.
 5. Never translate or transliterate speech unless a separate, explicit product action asks for translation.
 6. Avoid network access, telemetry, audio logging, transcript persistence, and unbounded audio queues.
-7. Release transient audio state on finish/cancel and make repeated cancellation safe.
+7. Release transient audio state on finish/cancel and make repeated cancellation safe. The validated wrapper also invokes cancellation when an active session is dropped.
 8. Declare model version, language claims, performance limits, runtime needs, licence status, and offline resource requirements accurately.
 
 ## Language and text preservation
@@ -54,6 +54,6 @@ The CI test command enables all features so these tests are compiled. Normal Bri
 
 ## Limits and unfinished work
 
-This crate is not a recognizer implementation. It does not open microphones, enumerate hardware, resample, perform VAD/endpointing, load model weights, run inference, or integrate a product UI. It has no model adapter and no approved model weights. The contract currently contains 28 written core unit tests and seven no-op recognizer integration tests, including session start, bounded audio consumption without retention, empty transcript behavior, finish, cancellation, and preflight rejection. They have not been compiled or run because Cargo/Rust is unavailable in the current environment and the private self-hosted macOS ARM64 runner has not yet completed a job.
+This crate is not a recognizer implementation. It does not open microphones, enumerate hardware, resample, perform VAD/endpointing, load model weights, run inference, or integrate a product UI. It has no model adapter and no approved model weights. The contract currently contains 30 written core unit tests and seven no-op recognizer integration tests, including session start, bounded audio consumption without retention, empty transcript behavior, finish, cancellation, and preflight rejection. They have not been compiled or run because Cargo/Rust is unavailable in the current environment and the private self-hosted macOS ARM64 runner has not yet completed a job.
 
 This work does not establish language coverage. A model's declared language list is not measured quality; each language, locale, platform, and mode requires lawful corpus evaluation and representative native/fluent-speaker review.

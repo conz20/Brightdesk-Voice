@@ -720,7 +720,7 @@ impl std::error::Error for RecognitionError {}
 ///
 /// Implementations must reject chunks whose format differs from the validated
 /// request, preserve native-script text, avoid all network access/persistence,
-/// and release transient audio state on finish or cancel.
+/// and release transient audio state on finish or cancel. The validated wrapper\n/// calls `cancel` automatically when an active session is dropped.
 pub trait LocalRecognitionSession: Send {
     /// Sends one borrowed PCM block to the local recognizer.
     fn push_audio(&mut self, chunk: AudioChunk<'_>) -> Result<Vec<TranscriptSegment>, RecognitionError>;
@@ -771,6 +771,18 @@ impl LocalRecognitionSession for ValidatedRecognitionSession {
     fn cancel(&mut self) {
         if self.state == SessionState::Active {
             // Change state first so repeated or re-entrant cancellation is harmless.
+            self.state = SessionState::Cancelled;
+            self.inner.cancel();
+        }
+    }
+}
+
+
+impl Drop for ValidatedRecognitionSession {
+    fn drop(&mut self) {
+        if self.state == SessionState::Active {
+            // Signal cancellation before invoking provider code so cleanup is
+            // exactly once even if the provider has re-entrant drop behavior.
             self.state = SessionState::Cancelled;
             self.inner.cancel();
         }
