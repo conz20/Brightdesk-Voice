@@ -36,7 +36,7 @@ The provider advertises:
 - Partial transcript support.
 - Punctuation support.
 
-The shared API validates the requested mode, format, exact language support, and optional features before a session starts. Provider language tags must be explicitly declared, valid, and unique without regard to case. A model cannot accept a language merely because it exists in Brightdesk's larger global catalogue. Partial results are only valid for streaming mode.
+The shared API validates the requested mode, format, exact language support, and optional features before a session starts. Provider language tags must be explicitly declared, valid, and unique without regard to case. A model cannot accept a language merely because it exists in Brightdesk's larger global catalogue. Automatic language identification is rejected when the provider has no declared language coverage. `RecognizerCapabilities::validate_event` also rejects partial/final results that claim a language outside the provider's declared set; an absent result tag is allowed when identification is unreliable. Partial results are only valid for streaming mode.
 
 ## Session lifecycle
 
@@ -54,6 +54,8 @@ Providers must define and test session-state behavior, error handling, resource 
 - `Partial` replaces the current provisional transcript revision.
 - `Final` contains stable Unicode text, a segment sequence, session-relative start/end offsets, and an optional BCP 47 language tag.
 - `Completed` indicates that no more output events remain for that session.
+
+A provider must validate each event with its own `RecognizerCapabilities::validate_event` before exposing it to a product. Report `None` for a language tag when the provider cannot identify the result reliably; never attach an unsupported tag.
 
 Text is returned exactly as produced. The API does not normalise Unicode or apply English-only punctuation rules. No confidence score is exposed until providers can define a consistent, documented interpretation.
 
@@ -73,4 +75,4 @@ This contract does not implement microphone capture, CPAL, resampling, VAD, endp
 
 ## Verification
 
-The contract has focused tests for format and chunk bounds, malformed/non-finite samples, BCP 47 syntax, provider capability checks, Unicode transcript preservation, timing boundaries, and worker-thread ownership. Rust compilation, tests, and Clippy remain pending a successful run on the approved private macOS ARM64 runner.
+The current contract branch contains 31 integration tests and two crate unit tests. These are written but have not yet been compiled or run. The contract has focused tests for format and chunk bounds, malformed/non-finite samples, BCP 47 syntax, provider capability checks, Unicode transcript preservation, timing boundaries, and worker-thread ownership. Rust compilation, tests, and Clippy remain pending a successful run on the approved private macOS ARM64 runner.
