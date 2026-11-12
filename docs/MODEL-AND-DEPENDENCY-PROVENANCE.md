@@ -25,15 +25,27 @@ References:
 - https://github.com/RustAudio/cpal/blob/master/CHANGELOG.md
 - https://github.com/RustAudio/cpal/blob/master/UPGRADING.md
 
-## Voice-conversion research candidates
+## Speech-to-text runtime candidates
 
 | Item | Role | Source | Missing evidence | Decision |
 |---|---|---|---|---|
-| MeanVC2 | Research benchmark for streaming latency and quality only | https://github.com/MeanVC/MeanVC2 | Exact code commit, code licence, weights, training-data terms, dependencies, model terms, hashes, compatibility, and offline packaging | Not approved |
+| Sherpa-ONNX 2.0.1 | Local offline/streaming ASR runtime and possible Rust model adapter | https://github.com/k2-fsa/sherpa-onnx/tree/v2.0.1 | Exact native and transitive dependency tree, archive hashes, offline builds, redistribution notices, and each model's independent rights | Candidate only; see [candidate audit](SHERPA-ONNX-2.0.1-CANDIDATE-AUDIT.md) |
 
 ## Excluded reference material
 
-The archived Storytold realtime-voice-conversion project may be consulted only for high-level lessons. Its repository does not establish source reuse rights. Do not copy or fork its code, assets, models, or documentation.
+Do not introduce voice-conversion, voice-cloning, or remote speech services into this dictation repository.
+
+## Sherpa-ONNX 2.0.1 evidence snapshot — 13 November 2026
+
+The 2.0.1 Rust crate exposes safe wrappers for offline and streaming recognizers. Its documentation describes static native linking by default and automatic prebuilt archive retrieval during build. It supports using `SHERPA_ONNX_ARCHIVE_DIR` for pre-downloaded archives, enabling a controlled offline build after each archive has been verified and staged. The documented native archives cover Linux x86_64/aarch64, macOS x86_64/arm64, and Windows x86_64/arm64.
+
+The Rust crate's direct dependency metadata lists `serde`, `serde_json`, and exact `sherpa-onnx-sys 2.0.1`. The upstream engine declares Apache-2.0. This does not establish rights for native libraries, ONNX Runtime components, model weights, tokenizers, or datasets. No Cargo dependency has been added; complete audit and owner approval remain required.
+
+References:
+- https://docs.rs/crate/sherpa-onnx/2.0.1
+- https://docs.rs/sherpa-onnx/2.0.1/sherpa_onnx/
+- https://github.com/k2-fsa/sherpa-onnx/releases/tag/v2.0.1
+- https://github.com/k2-fsa/sherpa-onnx/blob/v2.0.1/LICENSE
 
 ## Required record for each candidate
 
