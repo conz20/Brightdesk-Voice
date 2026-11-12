@@ -27,7 +27,7 @@ The engine and product adapters must handle:
 
 ## Language inventory and coverage registry
 
-Maintain a versioned, machine-readable registry containing every language and locale evaluated. The current seed catalogue is deliberately marked **not exhaustive**; it records model claims and does not pretend that the listed languages are already verified. The initial catalogue is [`data/language-coverage.json`](../data/language-coverage.json), validated by [`schemas/language-coverage.schema.json`](../schemas/language-coverage.schema.json). Expand it using the source and identifier policy below. Each entry must include:
+Maintain a versioned, machine-readable registry containing every language and locale evaluated. The current inventory is deliberately marked **living-language-inventory-in-progress**; it is not exhaustive and does not pretend that the listed languages are already verified. The [machine-readable catalogue](../data/language-coverage.json) currently contains 363 distinct BCP 47 entries: 101 have model language-code claims and 262 are evaluation targets without a linked model claim. It draws on 340 distinct locale identifiers across Common Voice Scripted Speech v27.0 (295 locales) and Spontaneous Speech v5.0 (80 locales; 35 locales occur in both). The [speech-corpus inventory](../data/speech-corpus-inventory.json) stores the separate per-locale evaluation metadata. The registry and its [JSON Schema](../schemas/language-coverage.schema.json) must continue to grow toward a fuller living-language inventory. Each entry must include:
 
 1. Canonical language name and endonym (where available).
 2. BCP 47 language tag, with script and region subtags when applicable.
@@ -46,13 +46,13 @@ A language must never be labelled fully supported just because a model lists it 
 
 ### Identifier and source-data policy
 
-- Use **IETF BCP 47** language tags as the canonical identifiers for engine APIs and saved preferences. Consult the [IANA Language Subtag Registry](https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry) and apply registered preferred-value aliases.
+- Use **IETF BCP 47** language tags for engine APIs and saved preferences. The [IANA Language Subtag Registry](https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry) is authoritative for registered subtags and explicit deprecated-tag preferred values. Preserve a valid, specific language subtag even when IANA lists its broader macrolanguage (for example, `kmr` Northern Kurdish is related to `ku` Kurdish; `mhr` Eastern Mari to `chm` Mari; `bxk` Bukusu to `luy`; and `gya` Northwest Gbaya to `gba`). Do not replace a specific language identifier with its macrolanguage because a locale library returns a display-name alias. Apply an IANA Preferred-Value only when the registry marks the source subtag deprecated and supplies that value.
 - Use **Unicode CLDR 49** for localized language and script display names, likely subtags, script and writing-direction metadata, and locale-specific formatting. CLDR uses BCP 47-based identifiers and supplies important language and locale infrastructure: https://cldr.unicode.org/ and https://cldr.unicode.org/downloads/cldr-49
 - Use **ISO 639-3** as a language-discovery and cross-reference source for individual languages, including living, extinct and ancient identifiers. Do not mirror the raw SIL code tables or expose them as a downloadable data export. SIL's terms allow incorporation into software with attribution but require that the product not provide a means to redistribute the code set. Any import or redistribution must retain the required attribution and be checked against the current SIL terms: https://iso639-3.sil.org/code_tables/download_tables
 - Keep language identity distinct from writing script, locale, dialect, and model support. Do not assume that a base language code means all locales or scripts are supported.
 - Preserve endonyms and alternative names where their data source permits their use. Never replace a community's preferred name with a model vendor's label without review.
 
-The machine-readable seed is a **model coverage catalogue plus an initial language index**, not a complete inventory of the world's living languages. The long-term inventory must be expanded and maintained against the official language-tag and locale standards without violating source-data terms.
+The inventory uses IANA-registered language identifiers and CLDR 49 English names where available. Some three-letter tags still require authoritative or native-language name review; unknown names are explicitly marked rather than guessed. In the current Common Voice locale union, 191 of 340 entries have a resolved English display name and 149 still need name review. The inventory remains a **working research index**, not a complete inventory of the world's living languages. Continue expanding it using official language-tag/locale standards and community-reviewed names without violating source-data terms.
 
 
 ## Coverage levels
@@ -125,6 +125,10 @@ The separate [speech corpus inventory](../data/speech-corpus-inventory.json) rec
 - Spontaneous Speech v5.0: 80 locales, 541.45 total hours, and 301.99 validated hours.
 
 The inventory contains per-locale counts so evaluation planning can identify languages with small or unvalidated samples. Some locales have little data or no validated transcription. Corpus coverage is not equal to model coverage or acceptable recognition accuracy. The inventory contains metadata only; it does not include recordings or transcripts. Use corpus media only in controlled development/evaluation after checking the release, licence, contribution consent, and handling requirements. Do not bundle corpus media or fetch it during ordinary dictation, and never use customer audio or text as an evaluation corpus.
+
+## Identifier corrections and review notes
+
+The locale library used for formatting can return a broader language alias for a valid, specific IANA subtag. That behaviour must not be used as the identifier key. The registry preserves `bxk` Bukusu (macrolanguage `luy`), `gya` Northwest Gbaya (macrolanguage `gba`), `kmr` Northern Kurdish (macrolanguage `ku`), and `mhr` Eastern Mari (macrolanguage `chm`) as distinct entries. The Common Voice `ipk` source locale is mapped to the IANA tag `ik` (Inupiaq), with the original dataset tag retained in the corpus record. Whisper's `tl` tokenizer code remains Tagalog and is not merged with Qwen's `fil` Filipino tag; the Whisper legacy `jw` token is recorded under its IANA preferred value `jv`.
 
 ## Automated validation
 
