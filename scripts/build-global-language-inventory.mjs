@@ -205,7 +205,7 @@ export function buildGlobalLanguageInventory(languageCsv, valueCsv, { verifySour
       endangerment_status: endangermentById.get(id) || 'not-classified'
     });
   }
-  languages.sort((left, right) => left.glottocode.localeCompare(right.glottocode));
+  languages.sort((left, right) => left.glottocode < right.glottocode ? -1 : left.glottocode > right.glottocode ? 1 : 0);
 
   const counts = {
     cldf_languoid_rows: languoids.length,
