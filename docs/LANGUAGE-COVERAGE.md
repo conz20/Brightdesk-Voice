@@ -25,6 +25,27 @@ The engine and product adapters must handle:
 - **Offline use:** once the required approved language model/resources are installed, recognition must run without a network connection.
 - **Accessibility:** support clear language selection and correction, readable language names, keyboard access, and screen-reader labels. Do not rely on flags as the only language indicator.
 
+## Separate world-language discovery index
+
+The machine-readable ASR coverage catalogue and the discovery index answer different questions:
+
+- `data/glottolog-languoid-inventory.json` is a source-attributed manifest for Glottolog 5.4. Its numbered data shards contain 27,275 records across language families, languages and dialects.
+- The Glottolog 5.4 snapshot classifies 7,685 records as **Spoken L1 Language** and 228 as **Sign Language**. These are taxonomy counts, not Brightdesk recognition claims.
+- The index also retains pidgins, artificial languages, speech registers, unclassifiable records and bookkeeping entries. Read each record's `level` and `category`; do not treat every row as a spoken language.
+- Glottocodes are source identifiers, **not BCP 47 language tags**. Do not infer BCP 47 tags or model support from a Glottocode.
+- Sign languages remain in the discovery index but are not microphone-ASR inputs. They require a separate, consent-led visual-language workstream.
+- ISO 639-3 code columns and geographic coordinates are deliberately omitted from this Brightdesk export.
+
+The snapshot is derived from Glottolog 5.4, released 10 November 2026, under **CC BY 4.0**. Required attribution:
+
+> Hammarström, Harald & Forkel, Robert & Haspelmath, Martin & Bank, Sebastian. 2026. *Glottolog 5.4*. Leipzig: Max Planck Institute for Evolutionary Anthropology.
+
+Sources: [Glottolog 5.4 data](https://github.com/glottolog/glottolog-cldf/tree/v5.4/cldf), [release](https://github.com/glottolog/glottolog-cldf/releases/tag/v5.4), and [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+The snapshot records the exact Git blob SHA-1 identifiers for its two source CSV files. The developer-only refresh command is `npm run import:glottolog`; it requires the explicit `--refresh-glottolog-v5.4` flag and verifies both pinned source hashes. It is never run at customer install or runtime and does not download speech models, audio or transcripts.
+
+This is a reference source, not proof that every community variety, preferred endonym or sign language has been comprehensively enumerated. Continue recording omissions and preferred names through reviewed evidence rather than silently expanding model support.
+
 ## Language inventory and coverage registry
 
 Maintain a versioned, machine-readable registry containing every language and locale evaluated. The current inventory is deliberately marked **living-language-inventory-in-progress**; it is not exhaustive and does not pretend that the listed languages are already verified. The [machine-readable catalogue](../data/language-coverage.json) currently contains 363 distinct BCP 47 entries: 101 have model language-code claims and 262 are evaluation targets without a linked model claim. It draws on 340 distinct locale identifiers across Common Voice Scripted Speech v27.0 (295 locales) and Spontaneous Speech v5.0 (80 locales; 35 locales occur in both). The [speech-corpus inventory](../data/speech-corpus-inventory.json) stores the separate per-locale evaluation metadata. The registry and its [JSON Schema](../schemas/language-coverage.schema.json) must continue to grow toward a fuller living-language inventory. Each entry must include:
