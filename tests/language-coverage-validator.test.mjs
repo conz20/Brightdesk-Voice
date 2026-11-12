@@ -235,3 +235,41 @@ test("uses explicit BCP 47 canonical tags rather than locale-library alias colla
   assert.equal(canonicalBySource.get("mhr"), "mhr");
   assert.equal(canonicalBySource.get("ipk"), "ik");
 });
+
+
+test("uses sourced IANA names for resolved Common Voice locale tags without claiming recognition support", () => {
+  const ianaNames = {
+  "abb": "Bankon",
+  "abq": "Abaza",
+  "ajg": "Aja (Benin)",
+  "bag": "Tuki",
+  "bba": "Baatonum",
+  "bbl": "Bats",
+  "bce": "Bamenyam",
+  "bci": "Baoulé",
+  "beb": "Bebele",
+  "bft": "Balti",
+  "bgp": "Eastern Balochi"
+};
+  const ianaRegistry = "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry";
+
+  for (const [tag, displayName] of Object.entries(ianaNames)) {
+    const language = catalogue.languages.find((entry) => entry.tag.toLowerCase() === tag);
+    assert.ok(language, `Missing language entry for ${tag}`);
+    assert.equal(language.display_name, displayName);
+    assert.ok(language.evidence.includes(ianaRegistry));
+    assert.equal(language.recognition_status, "not-yet-tested");
+
+    const matchingLocales = corpusInventory.corpora.flatMap((corpus) =>
+      corpus.locales.filter((locale) => locale.canonical_tag.toLowerCase() === tag)
+    );
+    assert.ok(matchingLocales.length > 0, `Missing corpus locale for ${tag}`);
+    for (const locale of matchingLocales) {
+      assert.equal(locale.display_name, displayName);
+      assert.equal(
+        locale.display_name_source,
+        "IANA Language Subtag Registry (File-Date 2026-06-14)"
+      );
+    }
+  }
+});
