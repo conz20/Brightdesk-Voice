@@ -37,13 +37,29 @@ This roadmap records the owner-approved direction: Brightdesk-Voice will become 
 
 - [ ] Add voice activity detection and endpointing that avoid truncating speech or inventing words from silence.
 - [ ] Measure recognition latency, real-time factor, CPU/RAM use, and audio dropouts.
-- [ ] Test Australian English and the required initial language set.
-- [ ] Add punctuation/capitalisation behavior and document its limits.
+- [ ] Implement language/locale metadata and a BCP 47 language registry; do not hard-code English in the engine API.
+- [ ] Evaluate multilingual Whisper rather than treating the English-only `tiny.en` baseline as the final recognizer.
+- [ ] Evaluate multilingual Sherpa-ONNX candidates, including Qwen3-ASR and multilingual streaming models; record exact language/locale coverage and model rights.
+- [ ] Add user language selection, optional confidence-aware language detection, and a way to lock/correct the language.
+- [ ] Build a versioned coverage registry for living spoken languages, dialects, regional variants, scripts, and platform/mode support.
+- [ ] Preserve native scripts, right-to-left text, diacritics, combining marks, and locale-specific text formatting.
+- [ ] Evaluate code-switching without silent translation or transliteration.
+- [ ] Add punctuation/capitalisation behavior per language and locale; do not apply English rules globally.
 - [ ] Connect approved Brightdesk language resources and dictionary assistance.
-- [ ] Test names, technical terms, numbers, punctuation, corrections, and mixed-language edge cases.
+- [ ] Prioritise language gaps as well as widely spoken languages, including indigenous, regional, and lower-resource languages.
+- [ ] Test names, technical terms, numbers, punctuation, corrections, and mixed-language edge cases with native/fluent speakers.
 - [ ] Keep raw audio and dictated content out of logs, telemetry, and persistent storage.
 
-## Phase 4 — Integration with the Brightdesk ecosystem
+## Phase 4 — Broad language coverage
+
+- [ ] Use one engine API for multiple speech models and language-resource packs.
+- [ ] Track every evaluated language, locale, dialect, script, model, platform, and recognition mode in [LANGUAGE-COVERAGE.md](LANGUAGE-COVERAGE.md).
+- [ ] Use evidence-based coverage levels: verified, usable with limitations, experimental, or not yet available.
+- [ ] Do not permanently exclude a language because it is low-resource or uncommon.
+- [ ] Build and evaluate language-specific models where a multilingual model is not accurate enough.
+- [ ] Define a separate visual-language research track for sign languages; microphone dictation does not cover signing.
+
+## Phase 5 — Integration with the Brightdesk ecosystem
 
 The owner has authorised integration into the existing ten products. No separate product-creation decision is needed.
 
@@ -61,7 +77,7 @@ The owner has authorised integration into the existing ten products. No separate
 - [ ] Ensure each product owns its dictation controls, microphone-active indication, permissions messaging, and transcript insertion target.
 - [ ] Verify that Voice remains shared infrastructure and is not presented as product eleven.
 
-## Phase 5 — Packaging and release verification
+## Phase 6 — Packaging and release verification
 
 - [ ] Verify Windows, macOS, and Linux builds with the pinned Brightdesk toolchain.
 - [ ] Include required native libraries and approved model resources in the appropriate package/resource delivery path.
@@ -78,6 +94,7 @@ The owner has authorised integration into the existing ten products. No separate
 - The 18 buffer tests on [draft PR #4](https://github.com/conz20/Brightdesk-Voice/pull/4) are written but have not been compiled or executed successfully.
 - This execution environment has no Rust compiler or Cargo and cannot reach the official Rust distribution host, so a local Rust verification could not be performed here.
 - No model has been approved for redistribution. Runtime-library permission does not resolve model-weight licensing.
+- Language coverage is not yet implemented. The initial `tiny.en` model is English-only; multilingual coverage requires additional approved model/resource packs and verification.
 
 ## Release status
 
