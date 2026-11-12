@@ -355,7 +355,7 @@ mod tests {
                     expected_dropped += input_len as u64;
                 }
 
-                let output_len = (step * 3) % (capacity + 2);
+                let output_len = (step + capacity) % (capacity + 2);
                 let expected_count = output_len.min(expected.len());
                 let mut output = vec![-1.0; output_len];
 
