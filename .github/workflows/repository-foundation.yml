@@ -65,6 +65,7 @@ jobs:
           set -euo pipefail
           required=(
             README.md
+            THIRD_PARTY_NOTICES.md
             ARCHITECTURE.md
             SECURITY.md
             CONTRIBUTING.md
