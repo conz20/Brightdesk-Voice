@@ -40,8 +40,11 @@ test("rejects a language entry that references an unknown model", () => {
 
 test("rejects model-claimed coverage when the model does not list that language tag", () => {
   const input = copyCatalogue();
-  input.model_profiles.find((model) => model.model_id === "qwen3-asr-0.6b")
-    .language_tags = ["en"];
+  for (const modelId of ["qwen3-asr-0.6b", "qwen3-asr-1.7b"]) {
+    const model = input.model_profiles.find((entry) => entry.model_id === modelId);
+    model.language_tags = ["en"];
+    model.claimed_language_count = 1;
+  }
 
   const errors = validateCatalogue(input, schema);
   assert.ok(errors.some((error) => error.includes("does not claim language tag")));
@@ -67,7 +70,7 @@ test("blocks non-commercial model licences from prototype or distribution approv
 
 test("does not allow model language claims alone to mark a language verified", () => {
   const input = copyCatalogue();
-  input.languages[0].recognition_status = "verified";
+  input.languages.find((entry) => entry.tag === "en").recognition_status = "verified";
 
   const errors = validateCatalogue(input, schema);
   assert.ok(errors.some((error) => error.includes("requires independent speaker and platform evidence")));
