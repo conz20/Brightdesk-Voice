@@ -8,9 +8,10 @@ Provide bounded temporary sample storage between future audio capture, processin
 
 ## Capacity and memory
 
-- Samples are stored as interleaved f32 values.
+- Samples are stored as a plain ordered sequence of `f32` values. This primitive does not define a channel count, sample rate, or channel layout; callers own that format metadata.
 - Capacity is fixed when the buffer is constructed.
-- Storage is allocated once; push/pop operations never resize it.
+- Storage is allocated once; push/pop operations never resize or allocate additional sample storage.
+- Push/pop copy contiguous slices in up to two segments when the ring wraps. The copy work remains proportional to the number of samples moved.
 - Capacity must be greater than zero and cannot exceed 1,048,576 samples (4 MiB of sample payload).
 - The buffer does not persist, log, transmit, or otherwise export its contents.
 
@@ -19,14 +20,14 @@ Provide bounded temporary sample storage between future audio capture, processin
 - Use non-blocking try-lock access; never wait for the other endpoint.
 - A write is all-or-nothing.
 - If there is not enough capacity, reject the entire block and increment the dropped-sample counter by the number of samples rejected.
-- If a lock is contended, return immediately; a write records the block as dropped.
+- If a lock is contended or poisoned, return immediately; a write records the entire block as dropped.
 - A read copies at most the number of samples requested and available.
 - A read on an empty buffer returns zero and does not modify the caller's output.
 - Buffer statistics are also read without waiting.
 
 ## Contention trade-off
 
-This implementation uses std::sync::Mutex::try_lock. It is non-blocking from the caller's perspective, but it is not lock-free. Under contention, audio data may be dropped rather than waiting. Its callback cost and dropout rate must be measured on real hardware before it is approved for use in the audio callback path.
+This implementation uses std::sync::Mutex::try_lock. It is non-blocking from the caller's perspective, but it is not lock-free. Under contention, audio data may be dropped rather than waiting. Each operation still copies up to the requested block size while holding the mutex; the configured maximum is not a recommended callback block size. Its callback cost and dropout rate must be measured on real hardware before it is approved for use in the audio callback path.
 
 ## Tests supplied
 
