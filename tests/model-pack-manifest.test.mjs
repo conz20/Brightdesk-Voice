@@ -522,6 +522,43 @@ test("rejects model-pack CLI options without values", () => {
   );
 });
 
+test("rejects a symlinked pack root for both artifact and signature verification", () => {
+  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+  const directory = mkdtempSync(join(tmpdir(), "brightdesk-symlinked-pack-root-"));
+  const realPackRoot = join(directory, "real-pack");
+  const linkedPackRoot = join(directory, "pack-link");
+  try {
+    mkdirSync(join(realPackRoot, "models"), { recursive: true });
+    mkdirSync(join(realPackRoot, "signatures"));
+    const { pack, bytes } = makeApprovedPack();
+    writeFileSync(join(realPackRoot, "models/recognizer.onnx"), bytes);
+
+    const manifestPath = join(realPackRoot, "manifest.json");
+    const manifestBytes = Buffer.from(JSON.stringify(pack, null, 2) + "\n");
+    writeFileSync(manifestPath, manifestBytes);
+    writeFileSync(
+      join(realPackRoot, pack.authenticity.signature_path),
+      sign(null, manifestBytes, privateKey)
+    );
+    const keyringPath = writeTrustedKeyring(realPackRoot, publicKey);
+    symlinkSync(realPackRoot, linkedPackRoot, "dir");
+
+    const artifactErrors = await verifyArtifactFiles(pack, linkedPackRoot);
+    const signatureErrors = verifyManifestSignature(
+      pack,
+      join(linkedPackRoot, "manifest.json"),
+      linkedPackRoot,
+      keyringPath
+    );
+
+    assert.ok(artifactErrors.some((error) => error.includes("pack root must not be a symbolic link")));
+    assert.ok(signatureErrors.some((error) => error.includes("pack root must not be a symbolic link")));
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+    rmSync(realPackRoot + ".trusted-keyring.json", { force: true });
+  }
+});
+
 test("rejects model artifacts reached through a symlinked parent directory", async () => {
   const { pack } = makeApprovedPack();
   const directory = mkdtempSync(join(tmpdir(), "brightdesk-artifact-parent-link-"));
