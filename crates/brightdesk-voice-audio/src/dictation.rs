@@ -58,7 +58,7 @@ impl From<RecognitionWorkerError> for DictationSessionError {
     }
 }
 
-/// Final transcript data and any non-fatal capture-stop error.
+/// Final transcript data and any capture-stop error.
 ///
 /// CaptureSession releases its backend stream even when pause reports an
 /// error. The worker can therefore safely drain and finish; the stop error is
@@ -97,13 +97,13 @@ pub struct DictationSession<S: CaptureStreamControl> {
     worker: RecognitionWorker,
 }
 
-impl DictationSession<()> {
+impl<S: CaptureStreamControl> DictationSession<S> {
     /// Opens capture and creates the validated local recognition worker.
     ///
     /// The worker's source sample rate comes from the selected device
-    /// configuration. The capture callback still writes only to the bounded
-    /// producer; recognition and resampling run when the caller invokes
-    /// process_next on its worker thread.
+    /// configuration. The capture callback writes only to the bounded producer;
+    /// recognition and resampling run when process_next is invoked by the
+    /// caller on its worker thread.
     pub fn open<B, R>(
         backend: &B,
         config: CaptureConfig,
@@ -111,9 +111,9 @@ impl DictationSession<()> {
         request: RecognitionRequest,
         recognizer: &R,
         max_input_chunk_samples: usize,
-    ) -> Result<DictationSession<B::Stream>, DictationSessionError>
+    ) -> Result<Self, DictationSessionError>
     where
-        B: CaptureBackend,
+        B: CaptureBackend<Stream = S>,
         R: LocalRecognizer + ?Sized,
     {
         let (capture, consumer) =
@@ -126,11 +126,9 @@ impl DictationSession<()> {
             max_input_chunk_samples,
         )?;
 
-        Ok(DictationSession { capture, worker })
+        Ok(Self { capture, worker })
     }
-}
 
-impl<S: CaptureStreamControl> DictationSession<S> {
     /// Starts microphone capture after both capture and recognizer are prepared.
     pub fn start(&mut self) -> Result<(), DictationSessionError> {
         if let Err(error) = self.capture.start() {
@@ -147,6 +145,13 @@ impl<S: CaptureStreamControl> DictationSession<S> {
         &mut self,
     ) -> Result<RecognitionWorkerBatch, DictationSessionError> {
         let state = self.capture.health().state();
+        if state == CaptureState::Failed {
+            // A fatal device/backend error means the capture owner must release
+            // the stream before the worker drains and clears any queued samples.
+            self.capture.cancel();
+            self.worker.cancel();
+            return Err(DictationSessionError::NotCapturing(state));
+        }
         if !matches!(state, CaptureState::Running | CaptureState::RunningDegraded) {
             return Err(DictationSessionError::NotCapturing(state));
         }
