@@ -1,6 +1,6 @@
 import { createHash, createPublicKey, verify as verifySignature } from "node:crypto";
 import { createReadStream, lstatSync, readFileSync, realpathSync } from "node:fs";
-import { isAbsolute, join, resolve, sep } from "node:path";
+import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { validateDocumentAgainstSchema } from "./validate-language-coverage.mjs";
 
@@ -183,14 +183,16 @@ export function verifyManifestSignature(manifest, manifestPath, rootDirectory, k
       return ["manifest signature: Ed25519 signature file must contain exactly 64 bytes"];
     }
 
-    const manifestStat = lstatSync(manifestPath);
-    if (manifestStat.isSymbolicLink() || !manifestStat.isFile()) {
-      return ["manifest signature: manifest must be a regular non-symlink file"];
+    const realManifestPath = realpathSync(resolve(manifestPath));
+    if (realManifestPath !== packRoot && !realManifestPath.startsWith(packRoot + sep)) {
+      return ["manifest signature: manifest file must be inside the pack directory"];
     }
-    if (manifestStat.size > 1024 * 1024) {
+    const relativeManifestPath = relative(packRoot, realManifestPath).split(sep).join("/");
+    const manifestFile = resolveSafePackFile(packRoot, relativeManifestPath);
+    if (manifestFile.stat.size > 1024 * 1024) {
       return ["manifest signature: manifest exceeds the 1 MiB verification limit"];
     }
-    const manifestBytes = readFileSync(manifestPath);
+    const manifestBytes = readFileSync(manifestFile.path);
 
     const keyringStat = lstatSync(keyringPath);
     if (keyringStat.isSymbolicLink() || !keyringStat.isFile()) {
