@@ -1,12 +1,12 @@
 # Model and dependency provenance register
 
-Entries marked candidate or pending are not approved for production, redistribution, or runtime use.
+Entries marked candidate or pending are not approved for production or redistribution. CPAL 0.18.2 has separate owner approval for engineering implementation in issue #5; its production/release and platform verification gates remain open.
 
 ## Audio I/O candidates
 
 | Item | Role | Source | Missing evidence | Decision |
 |---|---|---|---|---|
-| CPAL 0.18.2 | Possible cross-platform device I/O adapter | Exact tag commit `e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7` | Full resolved dependency/licence/security review, offline build, native-library redistribution review, and per-platform hardware tests | Candidate only; static manifest audit recorded in [CPAL candidate audit](CPAL-0.18.2-CANDIDATE-AUDIT.md); not approved |
+| CPAL 0.18.2 | Owner-approved cross-platform device I/O adapter direction | Exact tag commit `e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7` | Exact workspace lockfile, complete resolved dependency/licence/security review, offline build, native-library notices/redistribution review, and per-platform hardware tests | Approved for engineering implementation under issue #5; not yet built, platform-verified, or approved for customer release. See [CPAL audit](CPAL-0.18.2-CANDIDATE-AUDIT.md). |
 
 ### CPAL 0.18.2 evidence snapshot — 12 November 2026
 
@@ -64,3 +64,12 @@ A static review of the exact CPAL 0.18.2 manifest has been recorded in [CPAL-0.1
 - Preliminary licence metadata has been checked for CPAL and several direct crates only. Full exact-version and transitive licence review is still incomplete.
 
 The manifest review is not an approval. No CPAL dependency has been added to Brightdesk. A Brightdesk-generated lockfile, source hashes, complete transitive notices, security advisory review, offline builds, and hardware verification on every claimed OS remain required.
+
+
+## Owner-approved engineering implementation update — 13 November 2026
+
+Issue #5 explicitly authorises CPAL 0.18.2 for cross-platform audio-device enumeration and microphone capture. The remaining dependency and platform checks are acceptance gates, not a rejection of the selected implementation direction.
+
+A provider-neutral device catalogue is now being added in draft PR #11. It separates device IDs, names, input/output capability, and current default selections from CPAL-specific handles. Its selection rules require an explicit missing-device error rather than silently switching from a user's chosen microphone to another device.
+
+No CPAL dependency or native library has yet been added to the Cargo manifests. The exact workspace lockfile and offline-build proof still require the pinned Rust toolchain.
