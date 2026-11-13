@@ -99,7 +99,7 @@ Those 18 tests have **not** been compiled or executed successfully. The mutex is
 
 The audio crate now includes a provider-neutral device catalogue and a fail-closed capability-probe builder. Confirmed lack of a direction is distinct from a failed query: permission denial, device removal, busy-device and host/backend errors invalidate the complete discovery snapshot rather than being reported as a device with no microphone or speaker. Explicit device selection never silently falls back.
 
-The bounded buffer also accepts signed 16-bit PCM directly into preallocated f32 storage, without a temporary sample vector. Its 22 written unit tests cover buffer behavior and i16 conversion. The device catalogue and probe builder have 17 catalogue tests and six discovery tests. **These tests have not yet been compiled or executed successfully.**
+The bounded buffer accepts signed 16-bit PCM directly into preallocated f32 storage and downmixes interleaved signed 16-bit or f32 channels to mono without a temporary sample vector. It rejects zero-channel, incomplete-frame and non-finite f32 input before writing. Its 31 written unit tests cover buffer behavior, PCM conversion and multi-channel downmix. The device catalogue and probe builder have 17 catalogue tests and six discovery tests. **These tests have not yet been compiled or executed successfully.**
 
 This remains backend-neutral work: it does not yet call CPAL, enumerate physical hardware, or start a microphone. CPAL 0.18.2 remains gated on its exact lockfile, dependency/licence/security review, reproducible offline build, and per-platform tests. See the [device-discovery contract](docs/DEVICE-CATALOG-CONTRACT.md) and [capture boundary](docs/AUDIO-DEVICE-DISCOVERY.md).
 
