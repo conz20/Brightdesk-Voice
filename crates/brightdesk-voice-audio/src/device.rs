@@ -159,6 +159,73 @@ impl fmt::Display for DeviceSelectionError {
 
 impl Error for DeviceSelectionError {}
 
+/// A failure encountered while enumerating the host or probing one device.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DeviceDiscoveryError {
+    /// The operating-system audio host or service is unavailable.
+    HostUnavailable,
+    /// A device disappeared or became unavailable during discovery.
+    DeviceNotAvailable,
+    /// The operating system denied access to device metadata or capabilities.
+    PermissionDenied,
+    /// The device is temporarily busy and its capabilities could not be queried.
+    DeviceBusy,
+    /// The backend could not determine a supported stream configuration.
+    UnsupportedConfiguration,
+    /// The backend returned an otherwise unclassified error.
+    BackendFailure,
+    /// The completed discovery snapshot failed catalogue consistency checks.
+    InvalidCatalog(DeviceCatalogError),
+}
+
+impl fmt::Display for DeviceDiscoveryError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::HostUnavailable => f.write_str("audio host is unavailable"),
+            Self::DeviceNotAvailable => f.write_str("audio device is no longer available"),
+            Self::PermissionDenied => f.write_str("permission to inspect the audio device was denied"),
+            Self::DeviceBusy => f.write_str("audio device is busy"),
+            Self::UnsupportedConfiguration => {
+                f.write_str("the audio backend could not determine a supported configuration")
+            }
+            Self::BackendFailure => f.write_str("audio backend discovery failed"),
+            Self::InvalidCatalog(error) => write!(f, "invalid audio device catalog: {error}"),
+        }
+    }
+}
+
+impl Error for DeviceDiscoveryError {}
+
+/// The result of probing one device returned by the platform enumerator.
+///
+/// Ok(false) means the backend successfully confirmed that a direction is
+/// unsupported. Err(...) means the capability could not be determined.
+/// Callers must not replace an error with false.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AudioDeviceProbe {
+    id: AudioDeviceId,
+    name: String,
+    input_supported: Result<bool, DeviceDiscoveryError>,
+    output_supported: Result<bool, DeviceDiscoveryError>,
+}
+
+impl AudioDeviceProbe {
+    /// Creates one probe result from a platform device enumeration.
+    pub fn new(
+        id: AudioDeviceId,
+        name: impl Into<String>,
+        input_supported: Result<bool, DeviceDiscoveryError>,
+        output_supported: Result<bool, DeviceDiscoveryError>,
+    ) -> Self {
+        Self {
+            id,
+            name: name.into(),
+            input_supported,
+            output_supported,
+        }
+    }
+}
+
 /// Validated snapshot of devices and the operating system's default selections.
 ///
 /// Build a fresh catalog after device-added/removed notifications or a failed
@@ -173,6 +240,42 @@ pub struct AudioDeviceCatalog {
 }
 
 impl AudioDeviceCatalog {
+    /// Builds a validated catalog from platform device capability probes.
+    ///
+    /// A successfully completed probe returning false means that direction
+    /// is unsupported. Any probe error invalidates the complete snapshot so a
+    /// permission failure or device removal cannot be mistaken for a missing
+    /// capability. Devices supporting neither direction are excluded.
+    pub fn from_probes(
+        probes: Vec<AudioDeviceProbe>,
+        default_input: Option<AudioDeviceId>,
+        default_output: Option<AudioDeviceId>,
+    ) -> Result<Self, DeviceDiscoveryError> {
+        let mut devices = Vec::with_capacity(probes.len());
+
+        for probe in probes {
+            let supports_input = probe.input_supported?;
+            let supports_output = probe.output_supported?;
+
+            if !supports_input && !supports_output {
+                continue;
+            }
+
+            let descriptor = AudioDeviceDescriptor::new(
+                probe.id,
+                probe.name,
+                supports_input,
+                supports_output,
+            )
+            .map_err(DeviceDiscoveryError::InvalidCatalog)?;
+
+            devices.push(descriptor);
+        }
+
+        Self::new(devices, default_input, default_output)
+            .map_err(DeviceDiscoveryError::InvalidCatalog)
+    }
+
     /// Validates one enumeration snapshot and its optional default-device IDs.
     pub fn new(
         devices: Vec<AudioDeviceDescriptor>,
