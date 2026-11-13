@@ -691,8 +691,10 @@ test("rejects an artifact pathname replaced while its opened file is being hashe
     writeFileSync(artifactPath, original);
 
     const verification = verifyArtifactFiles(pack, directory);
+    const modelsDirectory = join(directory, "models");
     setImmediate(() => {
-      renameSync(artifactPath, artifactPath + ".original");
+      renameSync(modelsDirectory, modelsDirectory + ".original");
+      mkdirSync(modelsDirectory);
       writeFileSync(artifactPath, replacement);
     });
     const errors = await verification;
