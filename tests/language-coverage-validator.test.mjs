@@ -278,7 +278,25 @@ test("uses sourced IANA names for resolved Common Voice locale tags without clai
   "quy": "Ayacucho Quechua",
   "xka": "Kalkoti",
   "yaq": "Yaqui",
-  "ydg": "Yidgha"
+  "ydg": "Yidgha",
+  "cjk": "Chokwe",
+  "cnh": "Hakha Chin",
+  "cpy": "South Ucayali Ashéninka",
+  "cut": "Teutila Cuicatec",
+  "cux": "Tepeuxila Cuicatec",
+  "dag": "Dagbani",
+  "dmk": "Domaaki",
+  "dml": "Dameli",
+  "dru": "Rukai",
+  "ebr": "Ebrié",
+  "lke": "Kenyi",
+  "lth": "Thur",
+  "meh": "Southwestern Tlaxiaco Mixtec",
+  "mel": "Central Melanau",
+  "mmc": "Michoacán Mazahua",
+  "mnw": "Mon",
+  "msi": "Sabah Malay",
+  "pne": "Western Penan"
 };
   const ianaRegistry = "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry";
 
