@@ -19,7 +19,49 @@ The example at data/model-pack.example.json is deliberately metadata-only. It ha
 
 ## Artifact integrity
 
-Each artifact declares a safe relative POSIX path, role, byte size, and lowercase SHA-256 digest. The validator rejects absolute paths, dot segments, Windows separators and drive prefixes, Windows-reserved filename characters and control characters, reserved device names (including names with extensions), names beginning or ending with an ASCII space, names ending with a period, duplicate paths (case-insensitive and Unicode-normalisation-equivalent), incorrect aggregate sizes, and symlinked files. These filename rules apply to every path segment so model packs retain the same identity when moved between Windows, macOS, and Linux. The supplied pack root must itself be a real directory, not a symbolic link. Files are checked for symbolic links and regular-file type before opening, then opened through non-blocking file descriptors with no-follow protection where the platform supports it. This prevents a substituted FIFO or other special file from hanging verification. After opening, the verifier resolves the path again and confirms that it still identifies the same file as the opened descriptor and remains within the permitted pack directory. File type and size are checked on the opened handle before reading or hashing. After hashing, the pathname is resolved again to ensure it still identifies the same opened file, detecting replacement of a parent directory while hashing is in progress.
+Each artifact declares a safe relative POSIX path, role, byte size, and lowercase SHA-256 digest. The validator rejects absolute paths, dot segments, Windows separators and drive prefixes, Windows-reserved filename characters and control characters, reserved device names (including `CONIN# Model-pack manifest and local integrity checks
+
+**Status:** metadata contract and validator prototype. No model weights are included or approved by this document.
+
+## Purpose
+
+A model pack is an optional, versioned set of local speech-recognition resources plus a manifest. The manifest records the exact runtime, recognition mode, expected audio format, language claims, provenance, licence review, file inventory, sizes, and SHA-256 digests.
+
+The example at data/model-pack.example.json is deliberately metadata-only. It has no model files, no selected model candidate, no licence approval, and no verified language support.
+
+## Privacy and delivery rules
+
+- Packs are optional and are never enabled by default.
+- Delivery is through the Brightdesk-controlled local resource process. The manifest cannot request a third-party runtime download.
+- Runtime network access is not required. Provenance and evidence URLs are references for human review only; they are not fetch instructions.
+- Audio, transcripts, voice samples, and document content remain local.
+- The schema pins Sherpa-ONNX to version 2.0.1 for this prototype contract. Any runtime change requires an explicit reviewed schema/compatibility change.
+- No language claim in a manifest can be labelled verified. Upstream model claims remain claims until the separate Brightdesk evaluation and human-review requirements are met.
+
+## Artifact integrity
+
+Each artifact declares a safe relative POSIX path, role, byte size, and lowercase SHA-256 digest. The validator rejects absolute paths, dot segments, Windows separators and drive prefixes, Windows-reserved filename characters and control characters,  and `CONOUT# Model-pack manifest and local integrity checks
+
+**Status:** metadata contract and validator prototype. No model weights are included or approved by this document.
+
+## Purpose
+
+A model pack is an optional, versioned set of local speech-recognition resources plus a manifest. The manifest records the exact runtime, recognition mode, expected audio format, language claims, provenance, licence review, file inventory, sizes, and SHA-256 digests.
+
+The example at data/model-pack.example.json is deliberately metadata-only. It has no model files, no selected model candidate, no licence approval, and no verified language support.
+
+## Privacy and delivery rules
+
+- Packs are optional and are never enabled by default.
+- Delivery is through the Brightdesk-controlled local resource process. The manifest cannot request a third-party runtime download.
+- Runtime network access is not required. Provenance and evidence URLs are references for human review only; they are not fetch instructions.
+- Audio, transcripts, voice samples, and document content remain local.
+- The schema pins Sherpa-ONNX to version 2.0.1 for this prototype contract. Any runtime change requires an explicit reviewed schema/compatibility change.
+- No language claim in a manifest can be labelled verified. Upstream model claims remain claims until the separate Brightdesk evaluation and human-review requirements are met.
+
+## Artifact integrity
+
+Each artifact declares a safe relative POSIX path, role, byte size, and lowercase SHA-256 digest. The validator rejects absolute paths, dot segments, Windows separators and drive prefixes, Windows-reserved filename characters and control characters,  console devices, and names with extensions), names beginning or ending with an ASCII space, names ending with a period, duplicate paths (case-insensitive and Unicode-normalisation-equivalent), incorrect aggregate sizes, and symlinked files. These filename rules apply to every path segment so model packs retain the same identity when moved between Windows, macOS, and Linux. The supplied pack root must itself be a real directory, not a symbolic link. Files are checked for symbolic links and regular-file type before opening, then opened through non-blocking file descriptors with no-follow protection where the platform supports it. This prevents a substituted FIFO or other special file from hanging verification. After opening, the verifier resolves the path again and confirms that it still identifies the same file as the opened descriptor and remains within the permitted pack directory. File type and size are checked on the opened handle before reading or hashing. After hashing, the pathname is resolved again to ensure it still identifies the same opened file, detecting replacement of a parent directory while hashing is in progress.
 
 The manifest check verifies that metadata is internally consistent. When an artifact directory is supplied, the verifier streams each file through SHA-256 rather than loading model weights into memory, and checks the declared size and digest using the same opened file handle to reduce symlink-swap risk.
 
