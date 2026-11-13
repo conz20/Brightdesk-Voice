@@ -27,6 +27,10 @@ export function isSafeArtifactPath(value) {
   return segments.every((segment) => segment.length > 0 && segment !== "." && segment !== "..");
 }
 
+function canonicalArtifactPathKey(value) {
+  return value.normalize("NFC").toLowerCase().normalize("NFC");
+}
+
 function validateHttpsUrls(urls, path, errors) {
   if (!Array.isArray(urls)) return;
   urls.forEach((value, index) => {
@@ -58,7 +62,7 @@ export function validateModelPackManifest(manifest, schema, languageCatalogue) {
     if (!isSafeArtifactPath(path)) {
       errors.push("artifact path " + String(path) + ": must be a safe relative POSIX path without dot segments or platform-specific separators");
     } else {
-      const key = path.toLowerCase();
+      const key = canonicalArtifactPathKey(path);
       if (paths.has(key)) errors.push("duplicate artifact path: " + path);
       paths.add(key);
     }
@@ -79,7 +83,7 @@ export function validateModelPackManifest(manifest, schema, languageCatalogue) {
     const signaturePath = manifest.authenticity.signature_path;
     if (!isSafeArtifactPath(signaturePath)) {
       errors.push("manifest signature path: must be a safe relative POSIX path");
-    } else if (paths.has(signaturePath.toLowerCase())) {
+    } else if (paths.has(canonicalArtifactPathKey(signaturePath))) {
       errors.push("manifest signature path must not overlap an artifact path");
     }
   }
@@ -473,7 +477,7 @@ export async function verifyArtifactFiles(manifest, rootDirectory) {
       continue;
     }
 
-    const pathKey = artifact.path.toLowerCase();
+    const pathKey = canonicalArtifactPathKey(artifact.path);
     if (seenArtifactPaths.has(pathKey)) {
       errors.push("duplicate artifact path: " + artifact.path);
       continue;
