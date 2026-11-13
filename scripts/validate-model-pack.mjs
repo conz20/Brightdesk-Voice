@@ -290,6 +290,41 @@ function resolveSafePackFile(root, relativePath) {
   return { path: current, stat };
 }
 
+function parseStrictEd25519PublicKeyPem(value) {
+  if (typeof value !== "string") throw new Error("public key PEM must be a string");
+
+  // Accept one canonical SubjectPublicKeyInfo PEM block only. Node's default
+  // PEM parser can otherwise accept concatenated blocks and silently use the
+  // first key, which makes a trusted keyring entry ambiguous to other tools.
+  const normalized = value.trim().replace(/\r\n/g, "\n");
+  const lines = normalized.split("\n");
+  if (lines.length < 3 ||
+      lines[0] !== "-----BEGIN PUBLIC KEY-----" ||
+      lines[lines.length - 1] !== "-----END PUBLIC KEY-----") {
+    throw new Error("expected exactly one PUBLIC KEY PEM block");
+  }
+
+  const encodedLines = lines.slice(1, -1);
+  if (encodedLines.length === 0 ||
+      encodedLines.some((line) => line.length === 0 ||
+        line.length > 64 ||
+        !/^[A-Za-z0-9+/]+={0,2}$/.test(line))) {
+    throw new Error("public key PEM contains invalid or extra content");
+  }
+
+  const encoded = encodedLines.join("");
+  const der = Buffer.from(encoded, "base64");
+  if (der.length === 0 || der.toString("base64") !== encoded) {
+    throw new Error("public key PEM contains invalid base64 data");
+  }
+
+  const publicKey = createPublicKey({ key: der, format: "der", type: "spki" });
+  if (publicKey.asymmetricKeyType !== "ed25519") {
+    throw new Error("public key is not Ed25519");
+  }
+  return publicKey;
+}
+
 export function verifyManifestSignature(manifest, manifestPath, rootDirectory, keyringPath) {
   try {
     const authenticity = manifest?.authenticity;
@@ -351,6 +386,7 @@ export function verifyManifestSignature(manifest, manifestPath, rootDirectory, k
     }
 
     const seenKeyIds = new Set();
+    const parsedPublicKeys = new Map();
     for (const entry of keyring.keys) {
       if (seenKeyIds.has(entry.key_id)) {
         return ["trusted keyring: duplicate key ID: " + entry.key_id];
@@ -364,14 +400,10 @@ export function verifyManifestSignature(manifest, manifestPath, rootDirectory, k
         return ["trusted keyring: public keys only; invalid PEM for key ID " + entry.key_id];
       }
 
-      let parsedPublicKey;
       try {
-        parsedPublicKey = createPublicKey(entryPem);
+        parsedPublicKeys.set(entry.key_id, parseStrictEd25519PublicKeyPem(entryPem));
       } catch {
         return ["trusted keyring: invalid PEM public key for key ID " + entry.key_id];
-      }
-      if (parsedPublicKey.asymmetricKeyType !== "ed25519") {
-        return ["trusted keyring: every key must be an Ed25519 public key: " + entry.key_id];
       }
     }
 
@@ -384,14 +416,9 @@ export function verifyManifestSignature(manifest, manifestPath, rootDirectory, k
       return ["manifest signature: signing key is revoked or not authorised for model-pack signing"];
     }
 
-    const publicKeyPem = key.public_key_pem.trim();
-    if (!publicKeyPem.startsWith("-----BEGIN PUBLIC KEY-----") ||
-        !publicKeyPem.endsWith("-----END PUBLIC KEY-----")) {
-      return ["manifest signature: trusted keyring must contain PEM public keys only"];
-    }
-    const publicKey = createPublicKey(publicKeyPem);
-    if (publicKey.asymmetricKeyType !== "ed25519") {
-      return ["manifest signature: trusted key is not an Ed25519 public key"];
+    const publicKey = parsedPublicKeys.get(key.key_id);
+    if (!publicKey) {
+      return ["manifest signature: trusted signing public key was not parsed"];
     }
     const signature = readRegularFileNoFollow(signatureFile.path, 64, { withinRoot: packRoot });
     if (signature.length !== 64) {
