@@ -334,6 +334,29 @@ test("rejects private-key PEM material in the trusted public-key ring", () => {
   }
 });
 
+
+test("rejects a trusted keyring supplied through a symbolic link", () => {
+  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+  const directory = mkdtempSync(join(tmpdir(), "brightdesk-keyring-link-"));
+  try {
+    mkdirSync(join(directory, "signatures"));
+    const pack = makeApprovedPack().pack;
+    const manifestPath = join(directory, "manifest.json");
+    const manifestBytes = Buffer.from(JSON.stringify(pack, null, 2) + "\n");
+    writeFileSync(manifestPath, manifestBytes);
+    writeFileSync(join(directory, pack.authenticity.signature_path), sign(null, manifestBytes, privateKey));
+    const trustedKeyring = writeTrustedKeyring(directory, publicKey);
+    const linkedKeyring = directory + ".keyring-link.json";
+    symlinkSync(trustedKeyring, linkedKeyring);
+    const errors = verifyManifestSignature(pack, manifestPath, directory, linkedKeyring);
+    assert.ok(errors.length > 0);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+    rmSync(directory + ".trusted-keyring.json", { force: true });
+    rmSync(directory + ".keyring-link.json", { force: true });
+  }
+});
+
 test("rejects an unknown signing key ID even when the detached signature is otherwise valid", () => {
   const { publicKey, privateKey } = generateKeyPairSync("ed25519");
   const directory = mkdtempSync(join(tmpdir(), "brightdesk-unknown-key-pack-"));
