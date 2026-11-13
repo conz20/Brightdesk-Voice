@@ -76,6 +76,7 @@ These are the selected prototype integration direction, not a claim that the ful
 - [Roadmap](docs/ROADMAP.md)
 - [Benchmarking method](docs/BENCHMARKING.md)
 - [Audio buffer contract](docs/AUDIO-BUFFER-CONTRACT.md)
+- [Recognition worker pipeline](docs/RECOGNITION-WORKER.md)
 - [CPAL 0.18.2 static candidate audit](docs/CPAL-0.18.2-CANDIDATE-AUDIT.md)
 - [Provider-neutral recognition contract](docs/RECOGNITION-CONTRACT.md)
 - [Architecture decision record — provider-neutral audio pipeline](docs/DECISIONS/0001-provider-neutral-audio-pipeline.md)
@@ -117,11 +118,17 @@ Sixteen integration tests exercise this lifecycle with a fake backend. They do n
 
 A dependency-free streaming mono LinearResampler handles rate conversion with linear interpolation and a 128-bit integer phase accumulator. It preserves timing across consecutive chunks, completes the final interval on finish, and applies an eighth-order Butterworth low-pass filter before downsampling. Twenty integration tests cover rate ratios, chunk continuity, filter state, 12 kHz alias suppression for 48-to-16 kHz conversion, capacity errors, reset and finalization. This is still an initial conversion stage: its CPU cost, frequency response across supported rate pairs, and recognition quality have not been measured on target hardware.
 
+### Capture-to-recognizer worker — draft PR #11
+
+A new `RecognitionWorker` now bridges the SPSC consumer to the provider-neutral local recognizer contract. It runs outside the microphone callback, drains one bounded block at a time, resamples into the requested mono f32 format, and passes borrowed audio chunks through the recognizer's capability-validated session API. The worker preallocates bounded scratch buffers and does not store or log audio or transcript text. Capture must be stopped before the worker is finished so it can drain the ring, flush the resampler tail, and finalize the session.
+
+Six integration tests use the feature-gated no-op recognizer to exercise ring drainage, resampler continuity, shutdown, empty polling and cancellation. They verify plumbing only: the no-op recognizer stores no samples and emits no transcript. The worker does not create its own thread, open a microphone, or perform real speech recognition. See the [recognition worker contract](docs/RECOGNITION-WORKER.md).
+
 ### Device discovery and PCM ingestion — draft PR #11
 
 The audio crate now includes a provider-neutral device catalogue and a fail-closed capability-probe builder. Confirmed lack of a direction is distinct from a failed query: permission denial, device removal, busy-device and host/backend errors invalidate the complete discovery snapshot rather than being reported as a device with no microphone or speaker. Explicit device selection never silently falls back.
 
-The existing bounded buffer has 31 written unit tests for capacity, PCM conversion and downmixing. The device catalogue and fail-closed probe builder have 17 catalogue tests and six discovery tests. The streaming resampler has 20 integration tests. The SPSC ring has 11 tests: ten integration tests plus one deterministic regression test for sequence-counter wrap on non-power-of-two capacities. The capture lifecycle and callback-ingestion boundary has 20 fake-backend tests for startup, fatal callbacks during startup, stop/cancel/drop, terminal-state safety, PCM delivery, error handling and buffer limits. **All 105 audio tests are written but have not yet been compiled or executed successfully.**
+The existing bounded buffer has 31 written unit tests for capacity, PCM conversion and downmixing. The device catalogue and fail-closed probe builder have 17 catalogue tests and six discovery tests. The streaming resampler has 20 integration tests. The SPSC ring has 11 tests: ten integration tests plus one deterministic regression test for sequence-counter wrap on non-power-of-two capacities. The capture lifecycle and callback-ingestion boundary has 20 fake-backend tests for startup, fatal callbacks during startup, stop/cancel/drop, terminal-state safety, PCM delivery, error handling and buffer limits. **All 111 audio tests are written but have not yet been compiled or executed successfully.** The six new recognition-worker tests cover the bridge to the no-op local-recognizer contract; they do not establish real speech recognition.
 
 This remains backend-neutral work: it does not yet call CPAL, enumerate physical hardware, or start a microphone. CPAL 0.18.2 remains gated on its exact lockfile, dependency/licence/security review, reproducible offline build, and per-platform tests. See the [device-discovery contract](docs/DEVICE-CATALOG-CONTRACT.md) and [capture boundary](docs/AUDIO-DEVICE-DISCOVERY.md).
 
