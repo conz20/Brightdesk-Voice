@@ -530,4 +530,39 @@ mod tests {
         assert_eq!(recognizer.stats().sessions_started(), 0);
     }
 
+    #[test]
+    fn cancel_resets_resampler_sample_and_filter_history() {
+        let recognizer = recognizer();
+        let (mut producer, consumer) = SpscSampleBuffer::new(32).unwrap().split();
+        producer.try_push(&[0.25; 8]).unwrap();
+
+        let mut worker =
+            RecognitionWorker::new(consumer, 48_000, request(), &recognizer, 8).unwrap();
+        worker.process_next().unwrap();
+        assert!(worker.resampler.previous_sample.is_some());
+
+        worker.cancel();
+
+        assert!(worker.resampler.previous_sample.is_none());
+        assert!(worker.resampler.anti_alias_filter.as_ref().unwrap().iter().all(
+            |stage| stage.z1 == 0.0 && stage.z2 == 0.0
+        ));
+    }
+
+    #[test]
+    fn finish_resets_resampler_sample_and_filter_history() {
+        let recognizer = recognizer();
+        let (mut producer, consumer) = SpscSampleBuffer::new(32).unwrap().split();
+        producer.try_push(&[0.25; 8]).unwrap();
+
+        let mut worker =
+            RecognitionWorker::new(consumer, 48_000, request(), &recognizer, 8).unwrap();
+        worker.finish().unwrap();
+
+        assert!(worker.resampler.previous_sample.is_none());
+        assert!(worker.resampler.anti_alias_filter.as_ref().unwrap().iter().all(
+            |stage| stage.z1 == 0.0 && stage.z2 == 0.0
+        ));
+    }
+
 }
