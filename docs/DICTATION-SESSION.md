@@ -36,7 +36,7 @@ If pausing capture reports an error, `CaptureSession` still releases its stream.
 
 Eight fake-backend integration tests cover paused open, explicit start, process-before-start rejection, ordered finish, cancellation and ring clearing, failed stream start, unsupported recognizer formats, fatal device errors, transcript retention on pause errors, and duplicate-start safety.
 
-The audio crate currently has 126 written tests and the separate core contract has 38, for 164 written Rust tests across the workspace. They have not yet been compiled or executed successfully. No microphone, offline model, or customer-ready dictation result is claimed.
+The audio crate currently has 128 written tests and the separate core contract has 38, for 166 written Rust tests across the workspace. They have not yet been compiled or executed successfully. No microphone, offline model, or customer-ready dictation result is claimed.
 
 ## Remaining work
 
