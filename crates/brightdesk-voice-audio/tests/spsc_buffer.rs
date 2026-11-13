@@ -141,3 +141,31 @@ fn producer_and_consumer_preserve_fifo_order_across_threads() {
     );
     assert_eq!(producer.stats().queued_samples, 0);
 }
+
+#[test]
+fn downmixes_f32_multichannel_audio_and_preserves_unused_output() {
+    let (mut producer, mut consumer) = SpscSampleBuffer::new(4).unwrap().split();
+
+    producer
+        .try_push_interleaved_f32_mono(&[0.0, 0.2, 0.4, 0.6, -0.5, 0.5], 2)
+        .unwrap();
+
+    let mut output = [9.0_f32; 4];
+    assert_eq!(consumer.try_pop(&mut output), 3);
+    assert!((output[0] - 0.1).abs() < 0.000001);
+    assert!((output[1] - 0.5).abs() < 0.000001);
+    assert_eq!(output[2], 0.0);
+    assert_eq!(output[3], 9.0);
+}
+
+#[test]
+fn rejects_non_finite_interleaved_f32_without_publishing_frames() {
+    let (mut producer, mut consumer) = SpscSampleBuffer::new(4).unwrap().split();
+
+    assert_eq!(
+        producer.try_push_interleaved_f32_mono(&[0.1, 0.2, f32::INFINITY, 0.4], 2),
+        Err(SpscWriteError::NonFiniteSample { index: 2 })
+    );
+    assert_eq!(producer.stats().queued_samples, 0);
+    assert_eq!(consumer.try_pop(&mut [0.0; 4]), 0);
+}
