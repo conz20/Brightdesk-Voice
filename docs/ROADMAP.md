@@ -16,7 +16,7 @@ This roadmap records the owner-approved direction: Brightdesk-Voice will become 
 - [ ] Verify direct signed 16-bit PCM conversion and interleaved multi-channel downmix into preallocated mono storage.
 - [ ] Verify the provider-neutral device catalogue and fail-closed capability probes (17 catalogue tests and six discovery tests written on draft PR #11; not yet compiled or passed).
 - [ ] Verify the streaming resampler, including its eighth-order Butterworth downsampling filter (20 tests written; not yet compiled or passed).
-- [ ] Verify the provider-neutral capture-session lifecycle, callback PCM ingestion and error-state mapping (20 fake-backend tests written; not yet compiled or passed).
+- [ ] Verify the provider-neutral capture-session lifecycle, callback PCM ingestion, error-state mapping, and non-fatal Xrun counting (23 fake-backend tests written; not yet compiled or passed).
 - [ ] Verify the capture-to-recognizer worker bridge (seven integration tests (six no-op bridge tests plus native-script transcript passthrough) and seven worker unit tests written; it drains and clears the SPSC ring after capture stops, resamples outside the callback, forwards borrowed mono f32 chunks and transcript segments unchanged, clears scratch buffers, and checks output bounds; not yet compiled or passed).
 - [ ] Verify the coordinated `DictationSession` lifecycle (nine fake-backend integration tests written; opens paused, starts only on request, rejects duplicate starts without cancelling an active session, enforces capture-before-recognizer shutdown, clears audio on cancellation/fatal errors, and preserves queued transcripts after capture failure; not yet compiled or passed).
 - [ ] Add pinned CPAL 0.18.2 dependency and regenerate the exact resolved Cargo.lock with Rust 1.99.1; review the complete dependency tree before use.
@@ -109,8 +109,8 @@ The owner has authorised integration into the existing ten products. No separate
 
 ## Current blockers
 
-- Earlier Actions runs created jobs but failed before assigning a runner (runner ID 0, empty runner name, zero steps). The latest exact-head PR #11 run [43393875686](https://github.com/conz20/Brightdesk-Voice/actions/runs/43393875686) completed before any job was exposed; GitHub returned zero jobs and zero check-run results. No checkout, formatting, compilation, test, or Clippy step ran. See [issue #3](https://github.com/conz20/Brightdesk-Voice/issues/3).
-- The active PR #11 branch contains 137 written audio tests and 38 written core tests (175 total). None has been compiled or executed successfully.
+- Earlier Actions runs created jobs but failed before assigning a runner (runner ID 0, empty runner name, zero steps). The latest exact-head PR #11 run [43394167563](https://github.com/conz20/Brightdesk-Voice/actions/runs/43394167563) completed before any job was exposed; GitHub returned zero jobs and zero check-run results. No checkout, formatting, compilation, test, or Clippy step ran. See [issue #3](https://github.com/conz20/Brightdesk-Voice/issues/3).
+- The active PR #11 branch contains 140 written audio tests and 38 written core tests (178 total). None has been compiled or executed successfully.
 - This execution environment has no Rust compiler or Cargo and cannot reach the official Rust distribution host, so a local Rust verification could not be performed here.
 - No model has been approved for redistribution. Runtime-library permission does not resolve model-weight licensing.
 - Language coverage is not yet implemented. The initial `tiny.en` model is English-only; multilingual coverage requires additional approved model/resource packs and verification.
