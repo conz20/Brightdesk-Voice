@@ -87,7 +87,7 @@ impl fmt::Display for BufferWriteError {
                 channel_count,
             } => write!(
                 f,
-                "interleaved audio has {sample_count} samples, not a complete {channel_count}-channel frame"
+                "interleaved input has {sample_count} samples, incomplete for {channel_count} channels"
             ),
             Self::NonFiniteSample { index } => {
                 write!(f, "audio sample at index {index} is not finite")
