@@ -11,13 +11,13 @@ The capture callback and recognizer remain separate:
 3. The worker drains at most one configured input block per call.
 4. One streaming LinearResampler converts from the device's actual sample rate to the recognizer request's sample rate.
 5. The worker passes a borrowed mono f32 AudioChunk to the capability-validated LocalRecognitionSession.
-6. Transcript segments are returned to the caller. The worker does not store, log, persist, or transmit audio or transcript text.
+6. Transcript segments are returned to the caller. The worker does not store, log, persist, or transmit audio or transcript text. It clears processed scratch samples after each recognizer hand-off, and the SPSC consumer clears each physical ring slot before publishing it as reusable.
 
 The worker does not create a thread, access a microphone, or load a model. The product/control layer owns worker scheduling and capture lifecycle.
 
 ## Bounded processing
 
-The constructor rejects a zero input sample rate, a zero or oversized input block, and recognizer requests that are not mono f32 PCM. It computes a conservative output scratch capacity before starting the recognizer session. Both scratch buffers are allocated once. Output capacity is capped by the existing 1,048,576-sample audio limit.
+The constructor rejects a zero input sample rate, a zero or oversized input block, and recognizer requests that are not mono f32 PCM. It computes a conservative output scratch capacity before starting the recognizer session. Both scratch buffers are allocated once with fallible reservation; an allocation failure is returned before a recognizer session starts. Output capacity is capped by the existing 1,048,576-sample audio limit.
 
 The worker uses the recognizer's public start_session method, so language, mode, sample format, sample rate, channel count, and model capability checks happen before audio is sent to the provider.
 
@@ -29,15 +29,15 @@ If resampling or recognition fails after samples have been consumed, the worker 
 
 Stop and release the capture stream before calling finish. This prevents new samples from being published while the worker drains the remaining ring contents.
 
-finish drains all queued blocks, flushes the resampler's final interval, and finalizes the recognizer. cancel and dropping an unfinished worker cancel the recognition session. Repeated close operations are not allowed to restart or reuse the worker.
+finish drains all queued blocks, flushes the resampler's final interval, and finalizes the recognizer. Call cancel only after stopping or cancelling the capture stream. Explicit cancel drains and clears the remaining bounded ring before returning. A processing error closes the recognizer immediately; after stopping capture, the owner should call cancel to clear any queued samples. Dropping an unfinished worker cancels the recognizer and clears its scratch buffers without waiting on a live producer, so the capture owner must still release the stream. Repeated close operations are not allowed to restart or reuse the worker.
 
 ## Verification status
 
-Six integration tests and three worker-module unit tests use the feature-gated NoopRecognizer. They cover capture-ring drainage, resampling, phase continuity across chunk boundaries, shutdown draining, empty polling, preflight capacity validation, cancellation/drop cleanup, and clearing temporary scratch audio.
+Six integration tests and five worker-module unit tests use the feature-gated NoopRecognizer. They cover capture-ring drainage, resampling, phase continuity across chunk boundaries, shutdown draining, empty polling, bounded output preflight, format rejection, explicit cancellation and queued-ring clearing, and temporary scratch cleanup including the final resampler tail.
 
 These tests exercise the bridge and the recognizer contract, not speech recognition accuracy. The no-op provider deliberately stores no audio and emits no transcript.
 
-The complete audio test inventory is now 114 written tests: 31 bounded-buffer unit tests, 17 device-catalogue tests, six discovery tests, 20 resampler tests, 11 SPSC tests, 20 fake-backend capture tests, six recognition-worker integration tests, and three recognition-worker unit tests. They have not yet been compiled or executed successfully. The exact-head private workflow remains pending without allocated jobs; no formatting, compile, test, Clippy, microphone, or model-inference pass is claimed.
+The complete audio-crate test inventory is now 117 written tests: 31 bounded-buffer unit tests, 17 device-catalogue tests, six discovery tests, 20 resampler tests, 12 SPSC tests, 20 fake-backend capture tests, six recognition-worker integration tests, and five recognition-worker unit tests. They have not yet been compiled or executed successfully. The exact-head private workflow remains pending without allocated jobs; no formatting, compile, test, Clippy, microphone, or model-inference pass is claimed.
 
 ## Remaining work
 
