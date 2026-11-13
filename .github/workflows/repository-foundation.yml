@@ -87,10 +87,12 @@ jobs:
             crates/brightdesk-voice-audio/Cargo.toml
             crates/brightdesk-voice-audio/src/lib.rs
             crates/brightdesk-voice-audio/src/buffer.rs
+            crates/brightdesk-voice-audio/src/capture.rs
             crates/brightdesk-voice-audio/src/device.rs
             crates/brightdesk-voice-audio/src/resample.rs
             crates/brightdesk-voice-audio/src/spsc.rs
             crates/brightdesk-voice-audio/tests/device_catalog.rs
+            crates/brightdesk-voice-audio/tests/capture.rs
             crates/brightdesk-voice-audio/tests/device_discovery.rs
             crates/brightdesk-voice-audio/tests/resample.rs
             crates/brightdesk-voice-audio/tests/spsc_buffer.rs
