@@ -532,7 +532,8 @@ test("rejects a keyring whose symlinked parent resolves inside the model pack", 
     mkdirSync(join(packDirectory, "signatures"), { recursive: true });
     const pack = makeApprovedPack().pack;
     const manifestPath = join(packDirectory, "manifest.json");
-    writeFileSync(manifestPath, JSON.stringify(pack, null, 2) + "\\n");
+    writeFileSync(manifestPath, JSON.stringify(pack, null, 2) + String.fromCharCode(10));
+    writeFileSync(join(packDirectory, pack.authenticity.signature_path), Buffer.alloc(64));
 
     const linkedParent = join(directory, "trusted-location");
     symlinkSync(packDirectory, linkedParent, "dir");
