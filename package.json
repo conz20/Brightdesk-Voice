@@ -8,8 +8,9 @@
   },
   "scripts": {
     "validate:languages": "node scripts/validate-language-coverage.mjs",
+    "validate:model-packs": "node scripts/validate-model-pack.mjs",
     "test": "node --test",
-    "check": "npm run validate:languages && npm test",
+    "check": "npm run validate:languages && npm run validate:model-packs && npm test",
     "build:global-language-inventory": "node scripts/build-global-language-inventory.mjs"
   }
 }
