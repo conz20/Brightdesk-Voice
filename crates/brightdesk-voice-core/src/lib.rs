@@ -863,7 +863,7 @@ impl<T: recognizer_backend::RecognizerBackend + ?Sized> LocalRecognizer for T {}
 #[cfg(feature = "test-support")]
 pub mod testing {
     use super::{
-        LocalRecognitionSession, LocalRecognizer, RecognitionError, RecognitionRequest,
+        LocalRecognitionSession, RecognitionError, RecognitionRequest,
         RecognizerCapabilities, AudioChunk, TranscriptSegment,
     };
     use std::sync::atomic::{AtomicU64, Ordering};
