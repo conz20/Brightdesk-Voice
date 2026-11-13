@@ -408,6 +408,35 @@ mod tests {
     }
 
     #[test]
+    fn dropped_sample_counter_saturates_instead_of_wrapping() {
+        let (mut producer, _consumer) = SpscSampleBuffer::new(1).unwrap().split();
+        producer.try_push(&[0.0]).unwrap();
+
+        producer
+            .inner
+            .dropped_samples
+            .store(u64::MAX - 1, Ordering::Relaxed);
+
+        assert_eq!(
+            producer.try_push(&[1.0, 2.0]),
+            Err(SpscWriteError::Full {
+                requested: 2,
+                available: 0,
+            })
+        );
+        assert_eq!(producer.stats().dropped_samples, u64::MAX);
+
+        assert_eq!(
+            producer.try_push(&[3.0]),
+            Err(SpscWriteError::Full {
+                requested: 1,
+                available: 0,
+            })
+        );
+        assert_eq!(producer.stats().dropped_samples, u64::MAX);
+    }
+
+    #[test]
     fn reading_samples_clears_released_physical_slots() {
         let (mut producer, mut consumer) = SpscSampleBuffer::new(3).unwrap().split();
         producer.try_push(&[0.25, -0.5, 0.75]).unwrap();
