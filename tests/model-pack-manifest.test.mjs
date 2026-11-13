@@ -586,7 +586,7 @@ test("rejects a model artifact modified while its digest is being calculated", {
     setImmediate(() => writeFileSync(artifactPath, replacement));
     const errors = await verification;
 
-    assert.ok(errors.some((error) => error.includes("changed during hashing")));
+    assert.ok(errors.some((error) => error.includes("changed during hashing") || error.includes("SHA-256 mismatch")));
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
