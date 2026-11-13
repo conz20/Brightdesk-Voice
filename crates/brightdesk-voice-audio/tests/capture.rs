@@ -476,3 +476,49 @@ fn callback_fatal_error_during_play_releases_stream() {
     assert_eq!(backend.state.drop_calls.load(Ordering::Relaxed), 1);
     assert!(!backend.state.playing.load(Ordering::Acquire));
 }
+
+
+#[test]
+fn xrun_marks_capture_degraded_counts_glitches_and_keeps_stream_usable() {
+    let backend = FakeBackend::default();
+    let (mut session, mut consumer) =
+        CaptureSession::open(&backend, config(InputSampleFormat::I16), 8).unwrap();
+    session.start().unwrap();
+
+    backend.report_stream_error(CaptureStreamError::Xrun);
+
+    assert_eq!(session.health().state(), CaptureState::RunningDegraded);
+    assert_eq!(
+        session.health().last_error(),
+        Some(CaptureStreamError::Xrun)
+    );
+    assert_eq!(session.health().xrun_count(), 1);
+    assert!(backend.state.playing.load(Ordering::Acquire));
+
+    backend.send_i16(&[8_192, 8_192], 2).unwrap();
+    let mut output = [0.0; 1];
+    assert_eq!(consumer.try_pop(&mut output), 1);
+    assert_eq!(output, [0.25]);
+
+    backend.report_stream_error(CaptureStreamError::Xrun);
+    assert_eq!(session.health().xrun_count(), 2);
+    assert_eq!(session.health().state(), CaptureState::RunningDegraded);
+}
+
+#[test]
+fn invalid_input_error_is_distinct_and_fails_capture() {
+    let backend = FakeBackend::default();
+    let (mut session, _consumer) =
+        CaptureSession::open(&backend, config(InputSampleFormat::I16), 8).unwrap();
+    session.start().unwrap();
+
+    backend.report_stream_error(CaptureStreamError::InvalidInput);
+
+    assert_eq!(session.health().state(), CaptureState::Failed);
+    assert_eq!(
+        session.health().last_error(),
+        Some(CaptureStreamError::InvalidInput)
+    );
+    assert_eq!(session.health().xrun_count(), 0);
+    assert!(!backend.state.playing.load(Ordering::Acquire));
+}
