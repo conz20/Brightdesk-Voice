@@ -55,6 +55,21 @@ This is a mutex-free SPSC transfer primitive, not a claim of hard real-time perf
 
 The ten SPSC integration tests cover FIFO wraparound, exact capacity and all-or-nothing overflow, non-finite rejection, i16 normalization, i16 and f32 mono downmix, incomplete-frame and zero-channel rejection, partial reads, and cross-thread producer/consumer ordering. They are written but have not been compiled or executed successfully.
 
+## Capture-session lifecycle boundary
+
+The `capture` module provides a platform-neutral microphone session contract:
+
+- `CaptureConfig` records the selected input sample format, channel count and actual device sample rate.
+- `CaptureBackend` builds a paused stream and receives the unique SPSC producer plus an `Arc<CaptureHealth>` for its asynchronous error callback.
+- `CaptureSession::start` explicitly starts capture. `stop` pauses and releases the stream; `cancel` and drop release the handle. Repeated stop/cancel operations are safe.
+- The callback calls `ingest_interleaved_i16` or `ingest_interleaved_f32` to downmix complete input frames and publish them to the SPSC ring.
+- Full-buffer drops are counted as mono samples. Health state contains only lifecycle/error codes and counters, never audio or transcript text.
+- Device route changes and real-time scheduling denial are non-fatal degraded states; permission/device/host/configuration/resource errors fail the capture session.
+
+The 16 capture integration tests use a fake backend. They cover configuration validation, paused construction, explicit start, i16/f32 ingestion, FIFO delivery, overflow accounting, malformed input rejection, route-change/degraded state, permission failure, stop/cancel idempotence, stream-start failure, backend-open failure, one-shot start, capacity limits and drop cleanup. They do not exercise a physical microphone.
+
+The CPAL adapter must query supported input formats and explicitly select F32 or I16 for this initial conversion boundary. Unsupported CPAL sample formats must return a typed error; do not reinterpret sample bytes. CPAL 0.18.2 streams are created paused and require explicit `play()`. The exact dependency lockfile, platform adapter and hardware verification remain outstanding.
+
 ## Contention trade-off
 
 The original `BoundedSampleBuffer` uses `std::sync::Mutex::try_lock`. It does not wait for the other endpoint, but it is not lock-free and can drop data under contention. Each operation still copies up to the requested block size while holding the mutex; its callback suitability and dropout rate must be measured before use in capture. The separate SPSC ring below avoids this mutex path for one producer and one consumer.
