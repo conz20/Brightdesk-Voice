@@ -396,3 +396,27 @@ test("rejects a trusted keyring larger than the bounded verification limit", () 
     rmSync(directory + ".trusted-keyring.json", { force: true });
   }
 });
+
+test("rejects duplicate trusted entries for the selected signing key", () => {
+  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+  const directory = mkdtempSync(join(tmpdir(), "brightdesk-duplicate-key-pack-"));
+  try {
+    mkdirSync(join(directory, "signatures"));
+    const pack = makeApprovedPack().pack;
+    const manifestPath = join(directory, "manifest.json");
+    const manifestBytes = Buffer.from(JSON.stringify(pack, null, 2) + "\\n");
+    writeFileSync(manifestPath, manifestBytes);
+    writeFileSync(join(directory, pack.authenticity.signature_path), sign(null, manifestBytes, privateKey));
+
+    const keyringPath = writeTrustedKeyring(directory, publicKey);
+    const keyring = JSON.parse(readFileSync(keyringPath, "utf8"));
+    keyring.keys.push({ ...keyring.keys[0] });
+    writeFileSync(keyringPath, JSON.stringify(keyring));
+
+    const errors = verifyManifestSignature(pack, manifestPath, directory, keyringPath);
+    assert.ok(errors.some((error) => error.includes("exactly one trusted key")));
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+    rmSync(directory + ".trusted-keyring.json", { force: true });
+  }
+});
