@@ -6,6 +6,62 @@ use brightdesk_voice_audio::{
     },
     dictation::{DictationSession, DictationSessionError},
     spsc::SpscProducer,
+#[test]
+fn fatal_capture_error_releases_stream_and_clears_pending_audio() {
+    let backend = FakeBackend::default();
+    let mut session = DictationSession::open(
+        &backend,
+        config(),
+        64,
+        request(),
+        &recognizer(),
+        16,
+    )
+    .unwrap();
+    session.start().unwrap();
+    backend.send(&[0.5; 12]);
+    session
+        .capture_health()
+        .report_stream_error(CaptureStreamError::DeviceNotAvailable);
+
+    assert!(matches!(
+        session.process_next(),
+        Err(DictationSessionError::NotCapturing(CaptureState::Failed))
+    ));
+    assert!(!backend.state.playing.load(Ordering::Acquire));
+    assert!(session.worker_is_closed());
+    assert_eq!(session.queued_input_samples(), 0);
+}
+
+#[test]
+fn returns_transcript_even_when_capture_pause_reports_an_error() {
+    let backend = FakeBackend::default();
+    backend
+        .state
+        .pause_error
+        .store(CaptureStreamError::DeviceChanged as u8, Ordering::Release);
+    let mut session = DictationSession::open(
+        &backend,
+        config(),
+        64,
+        request(),
+        &recognizer(),
+        16,
+    )
+    .unwrap();
+    session.start().unwrap();
+    backend.send(&[0.5; 12]);
+
+    let finalized = session.finish().unwrap();
+
+    assert_eq!(
+        finalized.capture_stop_error(),
+        Some(CaptureControlError::Stream(CaptureStreamError::DeviceChanged))
+    );
+    assert_eq!(finalized.segments()[0].text(), "hello");
+    assert!(!backend.state.playing.load(Ordering::Acquire));
+}
+
 };
 use brightdesk_voice_core::{
     testing::ScriptedRecognizer, AudioFormat, Confidence, LanguageSelection, LanguageTag,
@@ -19,6 +75,7 @@ use std::sync::{Arc, Mutex};
 struct FakeBackendState {
     playing: AtomicBool,
     play_error: AtomicU8,
+    pause_error: AtomicU8,
     producer: Mutex<Option<SpscProducer>>,
     health: Mutex<Option<Arc<CaptureHealth>>>,
 }
@@ -41,6 +98,10 @@ impl CaptureStreamControl for FakeStream {
     }
 
     fn pause(&self) -> Result<(), CaptureStreamError> {
+        let error = self.0.pause_error.load(Ordering::Acquire);
+        if let Some(error) = CaptureStreamError::from_code(error) {
+            return Err(error);
+        }
         self.0.playing.store(false, Ordering::Release);
         Ok(())
     }
