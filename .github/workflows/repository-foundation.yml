@@ -62,21 +62,8 @@ jobs:
           toolchain: 1.99.1
           components: rustfmt, clippy
 
-      - name: Generate exact pinned Rustfmt output for source synchronization
-        shell: bash
-        run: |
-          set -euo pipefail
-          cargo fmt --all
-          count=0
-          while IFS= read -r file; do
-            relative_path="\${file#./}"
-            printf 'BRIGHTDESK_RUSTFMT_BEGIN:%s\n' "$relative_path"
-            base64 < "$file" | tr -d '\n'
-            printf '\nBRIGHTDESK_RUSTFMT_END:%s\n' "$relative_path"
-            count=$((count + 1))
-          done < <(find crates -type f -name '*.rs' -print | LC_ALL=C sort)
-          test "$count" -eq 18
-          cargo fmt --all -- --check
+      - name: Check Rust formatting without modifying source files
+        run: cargo fmt --all -- --check
 
       - name: Run dependency-locked Rust tests
         run: cargo test --workspace --all-features --locked
