@@ -540,6 +540,7 @@ impl<S: CaptureStreamControl> CaptureSession<S> {
             if let Err(error) = stream.pause() {
                 self.health.report_stream_error(error);
                 self.stream.take();
+                self.health.set_stopped_if_active();
                 return Err(CaptureControlError::Stream(error));
             }
         }
