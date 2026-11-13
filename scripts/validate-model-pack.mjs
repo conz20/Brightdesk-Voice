@@ -231,7 +231,7 @@ function readRegularFileNoFollow(path, maximumBytes, pathPolicy = {}) {
   }
 }
 
-function hashFileDescriptor(fd) {
+function hashFileDescriptor(fd, path, pathPolicy = {}) {
   return new Promise((resolveHash, reject) => {
     const hash = createHash("sha256");
     let stream;
@@ -254,6 +254,11 @@ function hashFileDescriptor(fd) {
             finalStat.ctimeNs !== initialStat.ctimeNs) {
           throw new Error("file changed during hashing");
         }
+
+        // The descriptor may still reference the original inode after the
+        // pathname has been renamed or replaced during hashing. Re-resolve
+        // the path after the read and require it to identify this same file.
+        assertOpenedPathMatches(path, fstatSync(fd), pathPolicy);
         resolveHash(digest);
       } catch (verificationError) {
         reject(verificationError);
@@ -509,7 +514,7 @@ export async function verifyArtifactFiles(manifest, rootDirectory) {
         closeSync(opened.fd);
         throw error;
       }
-      const digest = await hashFileDescriptor(opened.fd);
+      const digest = await hashFileDescriptor(opened.fd, current, { withinRoot: root });
       if (digest !== artifact.sha256) throw new Error("SHA-256 mismatch");
     } catch (error) {
       errors.push(artifact.path + ": " + error.message);
