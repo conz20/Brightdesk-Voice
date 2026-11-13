@@ -417,7 +417,7 @@ test("rejects duplicate trusted entries for the selected signing key", () => {
     writeFileSync(keyringPath, JSON.stringify(keyring));
 
     const errors = verifyManifestSignature(pack, manifestPath, directory, keyringPath);
-    assert.ok(errors.some((error) => error.includes("exactly one trusted key")));
+    assert.ok(errors.some((error) => error.includes("duplicate key ID")));
   } finally {
     rmSync(directory, { recursive: true, force: true });
     rmSync(directory + ".trusted-keyring.json", { force: true });
@@ -589,5 +589,66 @@ test("rejects a model artifact modified while its digest is being calculated", {
     assert.ok(errors.some((error) => error.includes("changed during hashing")));
   } finally {
     rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("rejects private-key PEM material in an unused trusted keyring entry", () => {
+  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+  const directory = mkdtempSync(join(tmpdir(), "brightdesk-unused-private-key-"));
+  try {
+    mkdirSync(join(directory, "signatures"));
+    const pack = makeApprovedPack().pack;
+    const manifestPath = join(directory, "manifest.json");
+    const manifestBytes = Buffer.from(JSON.stringify(pack, null, 2) + String.fromCharCode(10));
+    writeFileSync(manifestPath, manifestBytes);
+    writeFileSync(join(directory, pack.authenticity.signature_path), sign(null, manifestBytes, privateKey));
+
+    const keyringPath = writeTrustedKeyring(directory, publicKey);
+    const keyring = JSON.parse(readFileSync(keyringPath, "utf8"));
+    keyring.keys.push({
+      key_id: "unused-key-02",
+      algorithm: "ed25519",
+      purpose: "model-pack-signing",
+      status: "active",
+      public_key_pem: privateKey.export({ type: "pkcs8", format: "pem" }).toString()
+    });
+    writeFileSync(keyringPath, JSON.stringify(keyring));
+
+    const errors = verifyManifestSignature(pack, manifestPath, directory, keyringPath);
+    assert.ok(errors.some((error) => error.includes("public keys only")));
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+    rmSync(directory + ".trusted-keyring.json", { force: true });
+  }
+});
+
+test("rejects a non-Ed25519 key in an unused trusted keyring entry", () => {
+  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+  const { publicKey: otherPublicKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+  const directory = mkdtempSync(join(tmpdir(), "brightdesk-unused-noned25519-key-"));
+  try {
+    mkdirSync(join(directory, "signatures"));
+    const pack = makeApprovedPack().pack;
+    const manifestPath = join(directory, "manifest.json");
+    const manifestBytes = Buffer.from(JSON.stringify(pack, null, 2) + String.fromCharCode(10));
+    writeFileSync(manifestPath, manifestBytes);
+    writeFileSync(join(directory, pack.authenticity.signature_path), sign(null, manifestBytes, privateKey));
+
+    const keyringPath = writeTrustedKeyring(directory, publicKey);
+    const keyring = JSON.parse(readFileSync(keyringPath, "utf8"));
+    keyring.keys.push({
+      key_id: "unused-key-ec",
+      algorithm: "ed25519",
+      purpose: "model-pack-signing",
+      status: "active",
+      public_key_pem: otherPublicKey.export({ type: "spki", format: "pem" }).toString()
+    });
+    writeFileSync(keyringPath, JSON.stringify(keyring));
+
+    const errors = verifyManifestSignature(pack, manifestPath, directory, keyringPath);
+    assert.ok(errors.some((error) => error.includes("every key must be an Ed25519 public key")));
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+    rmSync(directory + ".trusted-keyring.json", { force: true });
   }
 });
