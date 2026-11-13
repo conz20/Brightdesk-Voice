@@ -56,8 +56,8 @@ The new Rust tests and lint checks are defined in GitHub Actions, but have not b
 ## Next engineering sequence
 
 1. Verify the bounded buffer code with the pinned Brightdesk Rust toolchain.
-2. Complete CPAL 0.18.2's dependency and licence review before adoption.
-3. Add input/output device enumeration, test-signal playback, and transient capture with explicit lifecycle handling.
+2. Implement the owner-approved CPAL 0.18.2 backend after the exact dependency lockfile, offline build, licence and security checks.
+3. Complete input/output device enumeration, test-signal playback, and transient microphone capture with explicit lifecycle handling.
 4. Measure behavior separately on Windows, macOS, and Linux.
 5. Integrate the same shared engine into the ten already-approved Brightdesk products through product-owned adapters and insertion targets.
 
