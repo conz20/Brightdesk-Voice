@@ -509,6 +509,7 @@ impl<S: CaptureStreamControl> CaptureSession<S> {
 
         let state = self.health.state();
         if state == CaptureState::Failed {
+            self.stream.take();
             return Err(CaptureControlError::Stream(
                 self.health.last_error().unwrap_or(CaptureStreamError::Other),
             ));
