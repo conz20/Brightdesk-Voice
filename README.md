@@ -7,7 +7,7 @@
 
 Brightdesk-Voice is the shared speech foundation for the ten approved Brightdesk products. Its first customer-facing capability is **local speech-to-text dictation**: capture speech from a microphone, transcribe it on the device, and return text to the product the person is using.
 
-The owner has authorised the work needed to make dictation functional, including the required Rust crates, native libraries, runtime components, model-resource work, documentation, and updates to the main branch. The project must not be kept artificially dependency-free.
+The owner has authorised the scoped Rust crates, native libraries, runtime components, model-resource investigation, documentation, and verification needed to make dictation functional. Make changes only on dedicated feature branches and draft pull requests. Do not write directly to `main`, merge or approve pull requests, mark work ready, release, publish, or deploy. The project must not be kept artificially dependency-free.
 
 ## Brightdesk ecosystem
 
@@ -62,7 +62,7 @@ Current engineering evaluation:
 - **CPAL 0.18.2** — cross-platform audio device access and microphone capture.
 - **Sherpa-ONNX 2.0.1** — local speech-recognition runtime with a Rust API. The first English model candidate is the official OpenAI Whisper `tiny.en` checkpoint, exported to ONNX through the pinned Sherpa tooling for utterance-level offline recognition.
 
-These are the selected prototype integration direction, not a claim that the full application has been built or verified. The official Whisper `tiny.en` checkpoint is an English-only baseline, not the multilingual solution. Multilingual Whisper, Qwen3-ASR, and streaming multilingual model families are being evaluated for wider language coverage; each model and its weights need separate provenance, rights, quality, and offline-delivery checks. See [Multilingual language coverage](docs/LANGUAGE-COVERAGE.md).
+These are the selected prototype integration direction, not a claim that the full application has been built or verified. The official Whisper `tiny.en` checkpoint is an English-only baseline, not the multilingual solution. Multilingual Whisper and Qwen3-ASR are being evaluated as offline paths; Qwen3's Sherpa v2.0.1 microphone example uses VAD-assisted repeated offline decoding, not native online streaming. Native streaming candidates such as Nemotron are evaluated separately. Each model and its weights need separate provenance, rights, quality, and offline-delivery checks. See [Multilingual language coverage](docs/LANGUAGE-COVERAGE.md) and the [Sherpa Rust integration design](docs/SHERPA-ONNX-RUST-ASR-INTEGRATION-DESIGN.md).
 
 ## Repository documentation
 
@@ -72,6 +72,7 @@ These are the selected prototype integration direction, not a claim that the ful
 - [Model and dependency provenance register](docs/MODEL-AND-DEPENDENCY-PROVENANCE.md)
 - [Sherpa-ONNX 2.0.1 runtime/native-library audit](docs/SHERPA-ONNX-2.0.1-CANDIDATE-AUDIT.md)
 - [Offline ASR model candidate evaluation](docs/ASR-MODEL-CANDIDATE-EVALUATION.md)
+- [Sherpa-ONNX Rust ASR integration design](docs/SHERPA-ONNX-RUST-ASR-INTEGRATION-DESIGN.md)
 - [Multilingual language coverage](docs/LANGUAGE-COVERAGE.md)
 - [Machine-readable language/model coverage](data/language-coverage.json)
 - [Coverage catalogue schema](schemas/language-coverage.schema.json)
