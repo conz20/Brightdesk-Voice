@@ -198,7 +198,9 @@ impl RecognitionWorker {
 
         let result = self.process_next_inner();
         if result.is_err() {
-            self.cancel();
+            // Capture may still be running. Close the recognizer immediately,
+            // but leave the queued ring drain to the owner after capture stops.
+            self.cancel_session();
         }
         result
     }
@@ -257,7 +259,15 @@ impl RecognitionWorker {
 
         let mut segments = Vec::new();
         loop {
-            let batch = self.process_next()?;
+            let batch = match self.process_next() {
+                Ok(batch) => batch,
+                Err(error) => {
+                    // finish requires capture to be stopped, so it is safe to
+                    // discard any samples that remain after a worker failure.
+                    self.cancel();
+                    return Err(error);
+                }
+            };
             if batch.input_samples() == 0 {
                 break;
             }
@@ -307,13 +317,32 @@ impl RecognitionWorker {
     }
 
     /// Cancels the recognizer and makes the worker terminal.
+    ///
+    /// Stop or cancel the microphone capture session before calling this
+    /// method. Once the producer can no longer publish samples, the worker
+    /// drains and clears every queued ring slot as well as its scratch buffers.
     pub fn cancel(&mut self) {
-        // Clear buffered samples even when the session was already closed.
+        self.cancel_session();
+        self.discard_pending_audio();
+    }
+
+    fn cancel_session(&mut self) {
         self.clear_audio_scratch();
         if !self.closed {
             self.closed = true;
             self.session.cancel();
         }
+    }
+
+    fn discard_pending_audio(&mut self) {
+        loop {
+            let count = self.consumer.try_pop(&mut self.input_scratch);
+            if count == 0 {
+                break;
+            }
+            self.input_scratch[..count].fill(0.0);
+        }
+        self.clear_audio_scratch();
     }
 
     /// Returns a best-effort, content-free snapshot of the capture ring.
