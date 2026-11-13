@@ -38,14 +38,17 @@ fn equal_sample_rates_preserve_input_samples_exactly() {
 }
 
 #[test]
-fn downsampling_three_to_one_keeps_the_correct_time_positions() {
+fn downsampling_three_to_one_filters_before_producing_the_expected_sample_count() {
     let mut resampler = LinearResampler::new(48_000, 16_000).unwrap();
     let input = [0.0, 0.5, -0.5, 1.0, 0.25, 0.75, -1.0];
     let mut output = [0.0; 3];
 
     assert_eq!(resampler.required_output_samples(input.len()), Ok(3));
     assert_eq!(resampler.process(&input, &mut output), Ok(3));
-    assert_eq!(output, [0.0, 1.0, -1.0]);
+    assert!(output.iter().all(|sample| sample.is_finite()));
+    assert!((output[0] - 0.0).abs() < 0.000_001);
+    assert!((output[1] - 0.008_826_833).abs() < 0.000_01);
+    assert!((output[2] - 0.124_206_746).abs() < 0.000_01);
 }
 
 #[test]
@@ -339,4 +342,33 @@ fn insufficient_downsampling_output_capacity_does_not_advance_filter_state() {
         Ok(required)
     );
     assert_eq!(after_error, fresh_output);
+}
+
+
+#[test]
+fn resetting_a_downsampling_stream_clears_anti_alias_filter_history() {
+    let input: Vec<f32> = (0..1_025)
+        .map(|index| {
+            let time = index as f32 / 48_000.0;
+            (std::f32::consts::TAU * 1_000.0 * time).sin()
+                + 0.25 * (std::f32::consts::TAU * 12_000.0 * time).sin()
+        })
+        .collect();
+
+    let mut reused = LinearResampler::new(48_000, 16_000).unwrap();
+    let first_count = reused.required_output_samples(input.len()).unwrap();
+    let mut first_output = vec![0.0; first_count];
+    assert_eq!(reused.process(&input, &mut first_output), Ok(first_count));
+
+    reused.reset();
+    let second_count = reused.required_output_samples(input.len()).unwrap();
+    let mut second_output = vec![0.0; second_count];
+    assert_eq!(reused.process(&input, &mut second_output), Ok(second_count));
+
+    let mut fresh = LinearResampler::new(48_000, 16_000).unwrap();
+    let fresh_count = fresh.required_output_samples(input.len()).unwrap();
+    let mut fresh_output = vec![0.0; fresh_count];
+    assert_eq!(fresh.process(&input, &mut fresh_output), Ok(fresh_count));
+
+    assert_eq!(second_output, fresh_output);
 }
