@@ -16,6 +16,19 @@ The `brightdesk-voice-audio` crate now exposes a validated `AudioDeviceCatalog`:
 
 The catalogue is a data contract and selection validator. It does not enumerate operating-system devices or start a microphone by itself.
 
+## Capability probe boundary
+
+The device crate now accepts `AudioDeviceProbe` records from a future platform adapter and constructs a catalog only when all probes are reliable:
+
+- A confirmed unsupported direction is represented by `Ok(false)`; a failed capability query remains a typed `DeviceDiscoveryError`.
+- A device that disappears, is permission-blocked, is busy, or produces an unclassified backend error invalidates the whole snapshot. The adapter must not turn these failures into a device with no microphone or speaker.
+- Devices confirmed to support neither direction are excluded from the usable catalogue.
+- Default input/output IDs are checked against the completed snapshot after all probes succeed.
+
+For CPAL, `UnsupportedOperation` from a direction-specific supported-config query can mean that direction is absent and may be recorded as unsupported. `DeviceNotAvailable`, `PermissionDenied`, `DeviceBusy`, `HostUnavailable`, and `UnsupportedConfig` must remain errors. Re-enumerate after an invalidated snapshot rather than publishing partial results.
+
+This is still backend-neutral code. It does not yet call CPAL or enumerate hardware.
+
 ## CPAL 0.18.2 adapter mapping
 
 The owner-approved backend direction is CPAL 0.18.2, pinned to upstream tag commit `e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7`.
@@ -90,7 +103,7 @@ If the bounded buffer is full or contended, drop the complete incoming block, in
 
 ## Test coverage added
 
-Draft PR #11 adds 17 deterministic catalogue tests for:
+Draft PR #11 now contains 23 deterministic device-catalogue and discovery tests for:
 
 - input/output filtering and duplex devices;
 - resolving the system default input and output;
