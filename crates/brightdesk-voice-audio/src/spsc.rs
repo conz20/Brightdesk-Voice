@@ -40,6 +40,8 @@ pub struct SpscSampleBuffer {
 #[derive(Debug)]
 pub struct SpscProducer {
     inner: Arc<SpscInner>,
+    // Physical position wraps at capacity, independently of occupancy counters.
+    write_slot: usize,
 }
 
 /// The only read endpoint for an SPSC audio ring.
@@ -49,6 +51,8 @@ pub struct SpscProducer {
 #[derive(Debug)]
 pub struct SpscConsumer {
     inner: Arc<SpscInner>,
+    // Physical position wraps at capacity, independently of occupancy counters.
+    read_slot: usize,
 }
 
 /// A write rejected before any part of its samples was published.
@@ -160,9 +164,11 @@ impl SpscSampleBuffer {
         (
             SpscProducer {
                 inner: producer_inner,
+                write_slot: 0,
             },
             SpscConsumer {
                 inner: consumer_inner,
+                read_slot: 0,
             },
         )
     }
@@ -281,10 +287,14 @@ impl SpscProducer {
             });
         }
 
+        let mut slot = self.write_slot;
         for offset in 0..input_len {
-            let slot = write.wrapping_add(offset) % self.inner.capacity;
             self.inner.samples[slot].store(sample_at(offset).to_bits(), Ordering::Relaxed);
+            slot = advance_slot(slot, 1, self.inner.capacity);
         }
+
+        // Advance the producer-owned slot cursor only after the full block is written.
+        self.write_slot = slot;
 
         // Publish only after every slot in the complete write is ready.
         self.inner
@@ -311,10 +321,14 @@ impl SpscConsumer {
             .min(self.inner.capacity);
         let count = output.len().min(available);
 
-        for (offset, destination) in output[..count].iter_mut().enumerate() {
-            let slot = read.wrapping_add(offset) % self.inner.capacity;
+        let mut slot = self.read_slot;
+        for destination in output[..count].iter_mut() {
             *destination = f32::from_bits(self.inner.samples[slot].load(Ordering::Relaxed));
+            slot = advance_slot(slot, 1, self.inner.capacity);
         }
+
+        // Advance the consumer-owned slot cursor only after copying the block.
+        self.read_slot = slot;
 
         // Release slots only after all corresponding samples have been copied.
         self.inner
@@ -326,6 +340,19 @@ impl SpscConsumer {
     /// Returns a best-effort content-free buffer statistics snapshot.
     pub fn stats(&self) -> SpscBufferStats {
         self.inner.stats()
+    }
+}
+
+/// Advance a physical ring slot without deriving it from a wrapping
+/// monotonic sequence counter. Callers keep slot below non-zero capacity
+/// and advance by one sample per iteration, avoiding usize overflow.
+#[inline]
+fn advance_slot(slot: usize, count: usize, capacity: usize) -> usize {
+    let remaining = capacity - slot;
+    if count >= remaining {
+        count - remaining
+    } else {
+        slot + count
     }
 }
 
