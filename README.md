@@ -139,7 +139,7 @@ The existing bounded buffer has 31 written unit tests for capacity, PCM conversi
 
 This remains backend-neutral work: it does not yet call CPAL, enumerate physical hardware, or start a microphone. CPAL 0.18.2 remains gated on its exact lockfile, dependency/licence/security review, reproducible offline build, and per-platform tests. See the [device-discovery contract](docs/DEVICE-CATALOG-CONTRACT.md) and [capture boundary](docs/AUDIO-DEVICE-DISCOVERY.md).
 
-The Rust foundation workflow uses only the approved private self-hosted macOS ARM64 runner. The 13 November exact-head run [43391379155](https://github.com/conz20/Brightdesk-Voice/actions/runs/43391379155) completed with failure before job allocation: GitHub returned zero jobs and zero check-run results. Formatting, compilation, tests, and Clippy did not run. This is a runner-allocation failure, not a source-test result. The broader investigation is recorded in [issue #3](https://github.com/conz20/Brightdesk-Voice/issues/3).
+The Rust foundation workflow uses only the approved private self-hosted macOS ARM64 runner. The 13 November exact-head run [43391591340](https://github.com/conz20/Brightdesk-Voice/actions/runs/43391591340) completed with failure before job allocation: GitHub returned zero jobs and zero check-run results. Formatting, compilation, tests, and Clippy did not run. The immediate pre-job cause remains unconfirmed; this is not a source-test result. The broader investigation is recorded in [issue #3](https://github.com/conz20/Brightdesk-Voice/issues/3).
 
 ## Provider-neutral local recognition contract
 

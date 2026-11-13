@@ -36,7 +36,7 @@ If pausing capture reports an error, `CaptureSession` still releases its stream.
 
 Eight fake-backend integration tests cover paused open, explicit start, process-before-start rejection, ordered finish, cancellation and ring clearing, failed stream start, unsupported recognizer formats, fatal device errors, transcript retention on pause errors, and duplicate-start safety.
 
-The audio crate currently has 128 written tests and the separate core contract has 38, for 166 written Rust tests across the workspace. They have not yet been compiled or executed successfully. The exact-head workflow [43391379155](https://github.com/conz20/Brightdesk-Voice/actions/runs/43391379155) completed with failure before job allocation and returned zero jobs and zero check-run results. No Rust workflow step or test outcome is available. No microphone, offline model, or customer-ready dictation result is claimed.
+The audio crate currently has 128 written tests and the separate core contract has 38, for 166 written Rust tests across the workspace. They have not yet been compiled or executed successfully. The exact-head workflow [43391591340](https://github.com/conz20/Brightdesk-Voice/actions/runs/43391591340) completed with failure before job allocation and returned zero jobs and zero check-run results. No Rust workflow step or test outcome is available. No microphone, offline model, or customer-ready dictation result is claimed.
 
 ## Remaining work
 
