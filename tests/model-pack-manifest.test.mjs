@@ -207,7 +207,7 @@ test("rejects a tampered manifest after a valid signature was created", () => {
     const manifestBytes = Buffer.from(JSON.stringify(pack, null, 2) + "\n");
     writeFileSync(manifestPath, manifestBytes);
     writeFileSync(join(directory, pack.authenticity.signature_path), sign(null, manifestBytes, privateKey));
-    writeFileSync(manifestPath, Buffer.from(JSON.stringify({ ...pack, display_name: "Tampered" }, null, 2) + "\\n"));
+    writeFileSync(manifestPath, Buffer.from(JSON.stringify({ ...pack, display_name: "Tampered" }, null, 2) + "\n"));
     const keyringPath = join(directory, "trusted-keyring.json");
     writeFileSync(keyringPath, JSON.stringify({
       schema_version: "1.0.0",
@@ -219,8 +219,9 @@ test("rejects a tampered manifest after a valid signature was created", () => {
         public_key_pem: publicKey.export({ type: "spki", format: "pem" }).toString()
       }]
     }));
-    const errors = verifyManifestSignature(pack, manifestPath, directory, keyringPath);
-    assert.ok(errors.some((error) => error.includes("verification failed") || error.includes("differ from the metadata that was validated")));
+    const tamperedManifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+    const errors = verifyManifestSignature(tamperedManifest, manifestPath, directory, keyringPath);
+    assert.ok(errors.some((error) => error.includes("verification failed")));
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
@@ -279,6 +280,34 @@ test("rejects a signature stored behind a symlink", () => {
     }));
     const errors = verifyManifestSignature(pack, manifestPath, directory, keyringPath);
     assert.ok(errors.some((error) => error.includes("symbolic links are not permitted")));
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("rejects an unknown signing key ID even when the detached signature is otherwise valid", () => {
+  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+  const directory = mkdtempSync(join(tmpdir(), "brightdesk-unknown-key-pack-"));
+  try {
+    mkdirSync(join(directory, "signatures"));
+    const pack = makeApprovedPack().pack;
+    const manifestPath = join(directory, "manifest.json");
+    const manifestBytes = Buffer.from(JSON.stringify(pack, null, 2) + "\n");
+    writeFileSync(manifestPath, manifestBytes);
+    writeFileSync(join(directory, pack.authenticity.signature_path), sign(null, manifestBytes, privateKey));
+    const keyringPath = join(directory, "trusted-keyring.json");
+    writeFileSync(keyringPath, JSON.stringify({
+      schema_version: "1.0.0",
+      keys: [{
+        key_id: "different-key-01",
+        algorithm: "ed25519",
+        purpose: "model-pack-signing",
+        status: "active",
+        public_key_pem: publicKey.export({ type: "spki", format: "pem" }).toString()
+      }]
+    }));
+    const errors = verifyManifestSignature(pack, manifestPath, directory, keyringPath);
+    assert.ok(errors.some((error) => error.includes("exactly one trusted key")));
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
