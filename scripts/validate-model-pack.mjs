@@ -183,12 +183,15 @@ export function verifyManifestSignature(manifest, manifestPath, rootDirectory, k
       return ["manifest signature: Ed25519 signature file must contain exactly 64 bytes"];
     }
 
-    const realManifestPath = realpathSync(resolve(manifestPath));
-    if (realManifestPath !== packRoot && !realManifestPath.startsWith(packRoot + sep)) {
+    const lexicalManifestPath = resolve(manifestPath);
+    const relativeManifestPath = relative(lexicalPackRoot, lexicalManifestPath);
+    if (!relativeManifestPath || relativeManifestPath === "." ||
+        relativeManifestPath.startsWith(".." + sep) ||
+        relativeManifestPath === ".." ||
+        isAbsolute(relativeManifestPath)) {
       return ["manifest signature: manifest file must be inside the pack directory"];
     }
-    const relativeManifestPath = relative(packRoot, realManifestPath).split(sep).join("/");
-    const manifestFile = resolveSafePackFile(packRoot, relativeManifestPath);
+    const manifestFile = resolveSafePackFile(packRoot, relativeManifestPath.split(sep).join("/"));
     if (manifestFile.stat.size > 1024 * 1024) {
       return ["manifest signature: manifest exceeds the 1 MiB verification limit"];
     }
