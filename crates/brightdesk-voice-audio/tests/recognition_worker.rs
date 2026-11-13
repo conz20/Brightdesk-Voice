@@ -141,3 +141,68 @@ fn cancellation_is_terminal_and_drop_does_not_cancel_twice() {
     assert_eq!(recognizer.stats().sessions_cancelled(), 1);
     assert_eq!(recognizer.stats().sessions_finished(), 0);
 }
+
+#[test]
+fn preserves_partial_and_final_transcripts_without_rewriting_native_scripts() {
+    use brightdesk_voice_core::{
+        testing::ScriptedRecognizer, SegmentFinality, TranscriptSegment,
+    };
+
+    let capabilities = RecognizerCapabilities::new(
+        "brightdesk.scripted-worker-test",
+        "test-only",
+        vec![
+            LanguageTag::parse("en-AU").unwrap(),
+            LanguageTag::parse("hi").unwrap(),
+            LanguageTag::parse("ja").unwrap(),
+        ],
+        vec![RecognitionMode::Streaming],
+        vec![PcmSampleFormat::F32],
+        vec![16_000],
+        vec![1],
+        true,
+        true,
+        true,
+    )
+    .unwrap();
+
+    let partial = TranscriptSegment::try_new(
+        1,
+        "नमस्ते، مرحبا",
+        Some(LanguageTag::parse("hi").unwrap()),
+        SegmentFinality::Partial,
+        Some(0),
+        Some(240),
+    )
+    .unwrap();
+    let final_segment = TranscriptSegment::try_new(
+        2,
+        "こんにちは世界",
+        Some(LanguageTag::parse("ja").unwrap()),
+        SegmentFinality::Final,
+        Some(240),
+        Some(520),
+    )
+    .unwrap();
+
+    let recognizer = ScriptedRecognizer::new(
+        capabilities,
+        vec![partial.clone()],
+        vec![final_segment.clone()],
+    );
+    let (mut producer, consumer) = SpscSampleBuffer::new(32).unwrap().split();
+    producer.try_push(&[0.25; 12]).unwrap();
+
+    let mut worker = RecognitionWorker::new(
+        consumer,
+        16_000,
+        request(),
+        &recognizer,
+        12,
+    )
+    .unwrap();
+
+    let batch = worker.process_next().unwrap();
+    assert_eq!(batch.segments(), &[partial]);
+    assert_eq!(worker.finish().unwrap(), vec![final_segment]);
+}
