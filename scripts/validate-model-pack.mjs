@@ -6,7 +6,7 @@ import { validateDocumentAgainstSchema } from "./validate-language-coverage.mjs"
 
 const MAX_METADATA_BYTES = 1024 * 1024;
 const WINDOWS_INVALID_FILENAME_CHARACTERS = /[<>"|?*\u0001-\u001f]/;
-const WINDOWS_RESERVED_DEVICE_BASENAME = /^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])$/i;
+const WINDOWS_RESERVED_DEVICE_BASENAME = /^(?:con|conin\$|conout\$|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])$/i;
 
 function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
