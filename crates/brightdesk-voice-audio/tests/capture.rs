@@ -16,9 +16,10 @@ struct FakeStreamState {
     drop_calls: AtomicUsize,
     play_error: AtomicU8,
     pause_error: AtomicU8,
+    drop_error: AtomicU8,
 }
 
-struct FakeStream(Arc<FakeStreamState>);
+struct FakeStream(Arc<FakeStreamState>, Arc<CaptureHealth>);
 
 impl CaptureStreamControl for FakeStream {
     fn play(&self) -> Result<(), CaptureStreamError> {
@@ -46,6 +47,10 @@ impl Drop for FakeStream {
     fn drop(&mut self) {
         self.0.drop_calls.fetch_add(1, Ordering::Relaxed);
         self.0.playing.store(false, Ordering::Release);
+        let error = self.0.drop_error.load(Ordering::Relaxed);
+        if let Some(error) = CaptureStreamError::from_code(error) {
+            self.1.report_stream_error(error);
+        }
     }
 }
 
@@ -107,7 +112,7 @@ impl CaptureBackend for FakeBackend {
             return Err(error);
         }
 
-        Ok(FakeStream(Arc::clone(&self.state)))
+        Ok(FakeStream(Arc::clone(&self.state), health))
     }
 }
 
@@ -407,5 +412,42 @@ fn pause_failure_still_releases_stream_and_marks_session_failed() {
     );
     assert_eq!(session.health().state(), CaptureState::Failed);
     assert_eq!(session.health().last_error(), Some(CaptureStreamError::DeviceBusy));
+    assert_eq!(backend.state.drop_calls.load(Ordering::Relaxed), 1);
+}
+
+
+#[test]
+fn cancel_marks_terminal_state_before_releasing_stream() {
+    let backend = FakeBackend::default();
+    backend.state.drop_error.store(
+        CaptureStreamError::PermissionDenied as u8,
+        Ordering::Relaxed,
+    );
+    let (mut session, _consumer) =
+        CaptureSession::open(&backend, config(InputSampleFormat::I16), 8).unwrap();
+    session.start().unwrap();
+    let health = Arc::clone(backend.health.lock().unwrap().as_ref().unwrap());
+
+    session.cancel();
+
+    assert_eq!(health.state(), CaptureState::Cancelled);
+    assert_eq!(backend.state.drop_calls.load(Ordering::Relaxed), 1);
+}
+
+#[test]
+fn stop_marks_terminal_state_before_releasing_stream() {
+    let backend = FakeBackend::default();
+    backend.state.drop_error.store(
+        CaptureStreamError::PermissionDenied as u8,
+        Ordering::Relaxed,
+    );
+    let (mut session, _consumer) =
+        CaptureSession::open(&backend, config(InputSampleFormat::I16), 8).unwrap();
+    session.start().unwrap();
+    let health = Arc::clone(backend.health.lock().unwrap().as_ref().unwrap());
+
+    session.stop().unwrap();
+
+    assert_eq!(health.state(), CaptureState::Stopped);
     assert_eq!(backend.state.drop_calls.load(Ordering::Relaxed), 1);
 }
