@@ -8,7 +8,7 @@ This roadmap records the owner-approved direction: Brightdesk-Voice will become 
 - [x] Scope, privacy boundaries, architecture, and provenance rules recorded.
 - [x] Initial engineering foundation merged into main.
 - [x] Owner authorised the dependencies, native components, documentation changes, and main-branch updates required for dictation.
-- [ ] Restore working GitHub-hosted runner allocation and complete a passing CI run.
+- [ ] Restore allocation of the approved private self-hosted macOS ARM64 runner and complete a passing CI run.
 
 ## Phase 1 — Audio device I/O
 
@@ -108,8 +108,8 @@ The owner has authorised integration into the existing ten products. No separate
 
 ## Current blockers
 
-- GitHub Actions creates jobs but repeatedly fails before assigning a runner (runner ID 0, no name, zero steps, no logs). See [issue #3](https://github.com/conz20/Brightdesk-Voice/issues/3).
-- The 18 buffer tests on [draft PR #4](https://github.com/conz20/Brightdesk-Voice/pull/4) are written but have not been compiled or executed successfully.
+- Earlier Actions runs created jobs but failed before assigning a runner (runner ID 0, empty runner name, zero steps). The latest exact-head PR #11 run [43391379155](https://github.com/conz20/Brightdesk-Voice/actions/runs/43391379155) completed before any job was exposed; GitHub returned zero jobs and zero check-run results. No checkout, formatting, compilation, test, or Clippy step ran. See [issue #3](https://github.com/conz20/Brightdesk-Voice/issues/3).
+- The active PR #11 branch contains 128 written audio tests and 38 written core tests (166 total). None has been compiled or executed successfully.
 - This execution environment has no Rust compiler or Cargo and cannot reach the official Rust distribution host, so a local Rust verification could not be performed here.
 - No model has been approved for redistribution. Runtime-library permission does not resolve model-weight licensing.
 - Language coverage is not yet implemented. The initial `tiny.en` model is English-only; multilingual coverage requires additional approved model/resource packs and verification.

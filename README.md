@@ -123,13 +123,13 @@ A dependency-free streaming mono LinearResampler handles rate conversion with li
 
 A new `RecognitionWorker` now bridges the SPSC consumer to the provider-neutral local recognizer contract. It runs outside the microphone callback, drains one bounded block at a time, resamples into the requested mono f32 format, and passes borrowed audio chunks through the recognizer's capability-validated session API. The worker fallibly preallocates bounded scratch buffers, clears each processed scratch block after hand-off, and does not store or log audio or transcript text. Consumed SPSC slots are cleared before reuse. Capture must be stopped before the worker is finished so it can drain the ring, flush the resampler tail, and finalize the session.
 
-Seven integration tests and five worker-module unit tests exercise ring drainage, resampler continuity, shutdown, empty polling, output-size limits, cancellation, queued-ring clearing, temporary audio-scratch cleanup, and unchanged native-script partial/final transcript passthrough. They verify plumbing only: the no-op recognizer stores no samples and emits no transcript. The worker does not create its own thread, open a microphone, or perform real speech recognition. See the [recognition worker contract](docs/RECOGNITION-WORKER.md).
+Seven integration tests and seven worker-module unit tests exercise ring drainage, resampler continuity, shutdown, empty polling, output-size limits, cancellation, queued-ring clearing, temporary audio-scratch cleanup, resampler-history clearing, and unchanged native-script partial/final transcript passthrough. They verify plumbing only: the no-op recognizer stores no samples and emits no transcript. The worker does not create its own thread, open a microphone, or perform real speech recognition. See the [recognition worker contract](docs/RECOGNITION-WORKER.md).
 
 ### Coordinated dictation session — draft PR #11
 
 A new `DictationSession` owns the backend-neutral capture session and recognition worker together. It opens capture paused, validates and prepares the recognizer, then starts the microphone only when requested. It only accepts audio-processing calls while capture is running. On finish it releases capture before draining the remaining ring and finalizing recognition. On cancellation or fatal device errors it releases the producer before clearing queued samples. Transcript segments are returned unchanged; a pause error is included alongside the final transcript instead of discarding it.
 
-Seven fake-backend integration tests cover start/finish ordering, calls before start, cancellation and ring clearing, failed capture start, unsupported recognizer formats, fatal device errors, and transcript preservation when pause reports an error. This is lifecycle orchestration only; no CPAL backend or physical microphone is connected. See the [dictation session contract](docs/DICTATION-SESSION.md).
+Eight fake-backend integration tests cover start/finish ordering, calls before start, cancellation and ring clearing, failed capture start, unsupported recognizer formats, fatal device errors, transcript preservation when pause reports an error, and duplicate-start safety. This is lifecycle orchestration only; no CPAL backend or physical microphone is connected. See the [dictation session contract](docs/DICTATION-SESSION.md).
 
 ### Device discovery and PCM ingestion — draft PR #11
 
@@ -139,7 +139,7 @@ The existing bounded buffer has 31 written unit tests for capacity, PCM conversi
 
 This remains backend-neutral work: it does not yet call CPAL, enumerate physical hardware, or start a microphone. CPAL 0.18.2 remains gated on its exact lockfile, dependency/licence/security review, reproducible offline build, and per-platform tests. See the [device-discovery contract](docs/DEVICE-CATALOG-CONTRACT.md) and [capture boundary](docs/AUDIO-DEVICE-DISCOVERY.md).
 
-The Rust foundation workflow uses only the approved private self-hosted macOS ARM64 runner. The latest exact-head check is pending and has not executed workflow steps, so no Rust formatting, test, or Clippy pass is claimed. Earlier GitHub-hosted runner failures are recorded in [issue #3](https://github.com/conz20/Brightdesk-Voice/issues/3).
+The Rust foundation workflow uses only the approved private self-hosted macOS ARM64 runner. The 13 November exact-head run [43391379155](https://github.com/conz20/Brightdesk-Voice/actions/runs/43391379155) completed with failure before job allocation: GitHub returned zero jobs and zero check-run results. Formatting, compilation, tests, and Clippy did not run. This is a runner-allocation failure, not a source-test result. The broader investigation is recorded in [issue #3](https://github.com/conz20/Brightdesk-Voice/issues/3).
 
 ## Provider-neutral local recognition contract
 

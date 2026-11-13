@@ -37,7 +37,7 @@ Seven integration tests (six using the feature-gated NoopRecognizer and one usin
 
 These tests exercise the bridge and transcript contract, not speech recognition accuracy. The no-op provider deliberately stores no audio and emits no transcript; the scripted provider returns predetermined text only to test unchanged transcript delivery.
 
-The complete audio-crate test inventory is now 128 written tests: 31 bounded-buffer unit tests, 17 device-catalogue tests, six discovery tests, 20 resampler tests, 12 SPSC tests, 20 fake-backend capture tests, seven recognition-worker integration tests, and seven recognition-worker unit tests. The separate core contract adds 38 written tests, giving 166 written workspace tests in total. None has been compiled or executed successfully. The exact-head private workflow remains pending without allocated jobs; no formatting, compile, test, Clippy, microphone, or model-inference pass is claimed.
+The complete audio-crate test inventory is now 128 written tests: 31 bounded-buffer unit tests, 17 device-catalogue tests, six discovery tests, 20 resampler tests, 12 SPSC tests, 20 fake-backend capture tests, seven recognition-worker integration tests, seven recognition-worker unit tests, and eight coordinated dictation-session integration tests. The separate core contract adds 38 written tests, giving 166 written workspace tests in total. None has been compiled or executed successfully. The latest exact-head private workflow run [43391379155](https://github.com/conz20/Brightdesk-Voice/actions/runs/43391379155) completed with failure before job allocation; GitHub returned zero jobs and zero check-run results. No formatting, compile, test, Clippy, microphone, or model-inference step ran.
 
 ## Remaining work
 
