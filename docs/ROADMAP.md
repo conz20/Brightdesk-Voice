@@ -11,10 +11,10 @@ This roadmap is evidence-gated. Completing a document does not automatically app
 - [ ] Verify Actions runner startup and get a complete passing CI run.
 
 ## Phase 1 — Audio I/O proof of concept
-- [ ] Review and verify the bounded in-memory sample-buffer prototype (currently on a feature branch; not merged or test-passed).
+- [ ] Review and verify the bounded in-memory sample-buffer prototype, including signed 16-bit PCM conversion directly into preallocated storage (22 tests written on draft PR #11; not merged or test-passed).
 - [ ] Complete CPAL 0.18.2 dependency, licence, notice, security, and compatibility review before adoption (see [static manifest audit](CPAL-0.18.2-CANDIDATE-AUDIT.md); full review remains open).
 - [ ] Add CPAL 0.18.2 with an exact locked dependency set after offline-build and licence/security checks. Owner has approved CPAL as the engineering direction; the full dependency admission remains open.
-- [ ] Implement the provider-neutral device catalogue and test explicit/default input/output selection (code and 17 tests are on draft PR #11; exact-head CI pending).
+- [ ] Implement and verify the provider-neutral device catalogue, fail-closed capability probes, and explicit/default input/output selection (23 tests are written on draft PR #11; exact-head CI is pending).
 - [ ] Implement actual Windows, macOS, and Linux enumeration through the pinned CPAL backend.
 - [ ] Capture and play a bounded generated test signal without persisting microphone content.
 - [ ] Support cancellation and idempotent shutdown.
