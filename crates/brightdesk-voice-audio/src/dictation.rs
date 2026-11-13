@@ -189,8 +189,10 @@ impl<S: CaptureStreamControl> DictationSession<S> {
     /// after cancellation or completion returns the existing terminal state.
     pub fn finish(&mut self) -> Result<DictationFinalization, DictationSessionError> {
         let state = self.capture.health().state();
-        if matches!(state, CaptureState::Stopped | CaptureState::Cancelled)
-            || self.worker.is_closed()
+        if matches!(
+            state,
+            CaptureState::Prepared | CaptureState::Stopped | CaptureState::Cancelled
+        ) || self.worker.is_closed()
         {
             return Err(DictationSessionError::NotCapturing(state));
         }
