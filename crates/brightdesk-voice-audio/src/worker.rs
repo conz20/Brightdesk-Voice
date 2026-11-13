@@ -443,12 +443,14 @@ mod tests {
     fn finish_clears_resampler_tail_scratch() {
         let recognizer = recognizer();
         let (mut producer, consumer) = SpscSampleBuffer::new(32).unwrap().split();
-        producer.try_push(&[0.25; 8]).unwrap();
+        // Six samples at 44.1 kHz leave a one-sample resampler tail at 16 kHz.
+        producer.try_push(&[0.25; 6]).unwrap();
 
         let mut worker =
             RecognitionWorker::new(consumer, 44_100, request(), &recognizer, 8).unwrap();
         worker.finish().unwrap();
 
+        assert_eq!(recognizer.stats().frames_received(), 3);
         assert!(worker.input_scratch.iter().all(|sample| *sample == 0.0));
         assert!(worker.output_scratch.iter().all(|sample| *sample == 0.0));
         assert!(worker.is_closed());
