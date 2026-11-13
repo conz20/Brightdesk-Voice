@@ -66,6 +66,12 @@ impl fmt::Display for SpeechRateError {
             Self::NormalIsBaseline => {
                 "normal pace is the baseline; compare only slow or fast attempts"
             }
+            Self::EmptySegments => {
+                "speaking-rate measurement requires at least one transcript segment"
+            }
+            Self::MissingSegmentTiming => {
+                "every transcript segment must include start and end timestamps"
+            }
         })
     }
 }
