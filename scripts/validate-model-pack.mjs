@@ -350,6 +350,31 @@ export function verifyManifestSignature(manifest, manifestPath, rootDirectory, k
       return ["trusted keyring: " + keyringErrors[0]];
     }
 
+    const seenKeyIds = new Set();
+    for (const entry of keyring.keys) {
+      if (seenKeyIds.has(entry.key_id)) {
+        return ["trusted keyring: duplicate key ID: " + entry.key_id];
+      }
+      seenKeyIds.add(entry.key_id);
+
+      const entryPem = entry.public_key_pem.trim();
+      if (!entryPem.startsWith("-----BEGIN PUBLIC KEY-----") ||
+          !entryPem.endsWith("-----END PUBLIC KEY-----") ||
+          /-----BEGIN [A-Z ]*PRIVATE KEY-----/.test(entryPem)) {
+        return ["trusted keyring: public keys only; invalid PEM for key ID " + entry.key_id];
+      }
+
+      let parsedPublicKey;
+      try {
+        parsedPublicKey = createPublicKey(entryPem);
+      } catch {
+        return ["trusted keyring: invalid PEM public key for key ID " + entry.key_id];
+      }
+      if (parsedPublicKey.asymmetricKeyType !== "ed25519") {
+        return ["trusted keyring: every key must be an Ed25519 public key: " + entry.key_id];
+      }
+    }
+
     const matchingKeys = keyring.keys.filter((key) => key.key_id === authenticity.signing_key_id);
     if (matchingKeys.length !== 1) {
       return ["manifest signature: signing key ID must resolve to exactly one trusted key"];
