@@ -130,14 +130,21 @@ The approved version was checked again against the upstream release and manifest
 - CPAL 0.18.2 declares `default = []`. The first prototype must leave ASIO, JACK, PipeWire, PulseAudio, realtime scheduling, and other optional features disabled unless a documented platform requirement justifies a later review.
 - The published docs.rs builds are documentation/build evidence using Rust nightly toolchains. They do not prove Brightdesk's pinned Rust 1.99.1 workspace, offline dependency resolution, target-native compilation, microphone access, or real-device operation.
 
-### Brightdesk admission gate — still blocked
+### Brightdesk admission gate — still blocked (14 November 2026)
 
-The audio feature branch now includes a backend-neutral `CaptureSession` lifecycle, F32/I16 callback ingestion helpers that reject inactive capture states, typed stream-health reporting, a bounded `RecognitionWorker` that drains the SPSC ring and resamples outside the callback, and seven worker integration plus seven worker unit tests. These provide the capture-to-recognizer boundary a CPAL adapter will connect, but **no CPAL adapter or physical microphone stream has been added**.
+The backend-neutral device catalogue, capability-probe policy, supported-input selector, capture lifecycle, SPSC callback-to-worker ring, bounded recognition worker, coordinated dictation-session owner, and speaking-rate helper are now present on `main`. The owner-approved CPAL adapter boundary is ready to implement against these interfaces, but **no CPAL adapter or physical microphone stream has been added**.
 
-The current branch's `Cargo.lock` still contains only the two local Brightdesk crates; CPAL has not been added. This environment does not have `cargo`, `rustc`, or `rustfmt`. The latest exact-head workflow [43402981929](https://github.com/conz20/Brightdesk-Voice/actions/runs/43402981929) is queued with one job and no executed steps. Consequently, no CPAL dependency graph, lockfile, transitive licence/security report, offline build, or Rust compile/test result has been produced. See [PR #11](https://github.com/conz20/Brightdesk-Voice/pull/11) for the current engineering branch.
+The current `Cargo.lock` still contains only the two local Brightdesk crates; CPAL has not been added. The current execution environment does not have `cargo`, `rustc`, or `rustfmt`. The current `main` branch contains 163 written audio-crate tests and 38 written recognition-core tests (201 total), but none has yet been confirmed by a successful Rust formatting, compilation, test, or Clippy run.
+
+Current CI evidence:
+- Main head: `ee738b79772d9b8ecdcdd67f0671af2e30de71d1`.
+- Latest main workflow [43425315756](https://github.com/conz20/Brightdesk-Voice/actions/runs/43425315756) is pending and has not returned a job record.
+- The preceding main workflow [43424477877](https://github.com/conz20/Brightdesk-Voice/actions/runs/43424477877) has queued job `131882399548` with labels `self-hosted, macOS, ARM64`, `runner_id: 0`, an empty runner name, and no executed steps.
+- Documentation review PR [#26](https://github.com/conz20/Brightdesk-Voice/pull/26) is draft. Its exact-head workflow [43524159679](https://github.com/conz20/Brightdesk-Voice/actions/runs/43524159679) has job `132225633286` queued with no runner assignment and no executed steps.
+
+No CPAL dependency graph, generated lockfile, complete transitive licence/security report, offline build, native load test, physical microphone test, or Rust compile/test result has been produced. The runner-allocation issue is tracked in [issue #3](https://github.com/conz20/Brightdesk-Voice/issues/3); the implementation scope is tracked in [issue #5](https://github.com/conz20/Brightdesk-Voice/issues/5).
 
 **Decision:** retain the exact `cpal = "=0.18.2"` candidate and do not edit `Cargo.toml` or `Cargo.lock` until the pinned Rust 1.99.1 toolchain is available to resolve and verify it. Then inspect the complete platform-specific dependency graphs and native build scripts, review every licence and security advisory, and prove a network-blocked build from pre-provisioned sources. This is a deliberate admission gate, not a permanent dependency rejection.
-
 ## CPAL forward-compatibility watch
 
 See [CPAL 0.19 migration watch](CPAL-0.19-MIGRATION-WATCH.md) for the inspected upstream development snapshot and API differences to review before any future dependency upgrade. This does not change Brightdesk's exact CPAL 0.18.2 implementation decision.
