@@ -55,6 +55,21 @@ A language must never be labelled fully supported just because a model lists it 
 The machine-readable seed is a **model coverage catalogue plus an initial language index**, not a complete inventory of the world's living languages. The long-term inventory must be expanded and maintained against the official language-tag and locale standards without violating source-data terms.
 
 
+
+## Speech-data and human acceptance testing
+
+Language coverage must be evaluated without requiring one project owner or tester to speak every language.
+
+- The project owner can contribute **English-only** live microphone acceptance samples when a real capture adapter is available. Do not ask the owner to imitate, pronounce, or record other languages.
+- A short English smoke-test phrase may be used to verify microphone capture, end-to-end audio delivery, and basic English transcription: “Hello, this is a Brightdesk Voice microphone test. I am speaking clearly at my normal pace.”
+- A longer English sample can separately exercise numbers and punctuation: “Today I am testing Brightdesk Voice with 12 items, 45 seconds, and a full stop at the end.”
+- These owner-provided samples are optional and are not a substitute for a representative English evaluation corpus. Do not persist or upload the owner's voice recording or dictated content. Any manual sample must be user-initiated, visible, transient, and handled under the capture privacy rules.
+- For every non-English language and locale, use appropriately licensed evaluation audio with documented provenance, permissions, speaker consent where required, locale/dialect metadata, and reproducible evaluation instructions. Prefer representative public datasets whose licences explicitly permit the intended evaluation and any required local processing.
+- Use qualified native or fluent human reviewers for linguistic quality checks where available. Automated scoring and synthetic speech may help diagnose pipeline behavior, but must not be the sole evidence for a “Verified” language or locale.
+- Keep evidence types separate: Unicode/script passthrough tests prove text preservation; model-card language lists prove only a vendor claim; synthetic/test-support recognizers prove pipeline plumbing; only real audio evaluation can support speech-recognition quality claims.
+- When representative licensed audio or qualified review is not available, record the language as Experimental or Not yet available and keep the evidence gap visible. Never fabricate recordings, translations, pronunciation, or accuracy scores to fill a catalogue entry.
+
+
 ## Coverage levels
 
 Use clear evidence-based levels:
