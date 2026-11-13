@@ -12,4 +12,5 @@ pub mod dictation;
 pub mod device;
 pub mod resample;
 pub mod spsc;
+pub mod speech_rate;
 pub mod worker;
