@@ -400,4 +400,21 @@ mod tests {
         assert_eq!(consumer.try_pop(&mut follow_up), 2);
         assert_eq!(follow_up, [4.0, 5.0]);
     }
+
+    #[test]
+    fn reading_samples_clears_released_physical_slots() {
+        let (mut producer, mut consumer) = SpscSampleBuffer::new(3).unwrap().split();
+        producer.try_push(&[0.25, -0.5, 0.75]).unwrap();
+
+        let mut output = [0.0; 3];
+        assert_eq!(consumer.try_pop(&mut output), 3);
+        assert_eq!(output, [0.25, -0.5, 0.75]);
+
+        assert!(consumer
+            .inner
+            .samples
+            .iter()
+            .all(|sample| sample.load(Ordering::Relaxed) == 0));
+    }
+
 }
