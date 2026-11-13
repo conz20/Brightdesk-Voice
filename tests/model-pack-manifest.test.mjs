@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -492,5 +493,33 @@ test("rejects model artifacts reached through a symlinked parent directory", asy
   } finally {
     rmSync(directory, { recursive: true, force: true });
     rmSync(outsideModels, { recursive: true, force: true });
+  }
+});
+
+test("rejects a FIFO trusted keyring without blocking", {
+  skip: process.platform === "win32",
+  timeout: 3000
+}, () => {
+  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+  const directory = mkdtempSync(join(tmpdir(), "brightdesk-fifo-keyring-"));
+  try {
+    mkdirSync(join(directory, "pack"));
+    mkdirSync(join(directory, "pack/signatures"));
+    const packDirectory = join(directory, "pack");
+    const pack = makeApprovedPack().pack;
+    const manifestPath = join(packDirectory, "manifest.json");
+    const manifestBytes = Buffer.from(JSON.stringify(pack, null, 2) + "\\n");
+    writeFileSync(manifestPath, manifestBytes);
+    writeFileSync(
+      join(packDirectory, pack.authenticity.signature_path),
+      sign(null, manifestBytes, privateKey)
+    );
+    const fifoKeyring = join(directory, "trusted-keyring.fifo");
+    execFileSync("mkfifo", [fifoKeyring]);
+
+    const errors = verifyManifestSignature(pack, manifestPath, packDirectory, fifoKeyring);
+    assert.ok(errors.some((error) => error.includes("not a regular file")));
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
   }
 });
