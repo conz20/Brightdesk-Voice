@@ -101,6 +101,18 @@ A separate `SpscSampleBuffer` is now available for the future capture callback a
 
 This is a mutex-free transfer primitive, not a physical microphone implementation. It has not been connected to CPAL, benchmarked under real callback load, compiled, or test-run. Its single-producer/single-consumer ownership rule must be preserved.
 
+### Capture lifecycle and callback ingestion — draft PR #11
+
+The `capture` module now defines a backend-neutral microphone session boundary:
+
+- `CaptureSession::open` validates sample rate/channel count, creates the SPSC buffer, and asks a platform backend to build a paused input stream.
+- `start` explicitly starts the stream. `stop` pauses and releases it; `cancel` and dropping the session release it without retaining audio.
+- The backend receives a unique `SpscProducer` and a shared content-free `CaptureHealth` handle. One worker receives the matching `SpscConsumer`.
+- Callback helpers downmix interleaved i16/f32 input directly into the bounded ring. Overflow rejects complete callback blocks and increments a content-free counter.
+- Stream errors are normalized into distinct host, device, permission, busy, unsupported-configuration, invalidation and resource errors. Default-route changes and denied real-time scheduling are surfaced as degraded states rather than silently hidden.
+
+Sixteen integration tests exercise this lifecycle with a fake backend. They do not open a physical microphone. The actual CPAL adapter, native stream creation, system permission handling and hardware checks remain outstanding. The initial callback adapter will explicitly choose an available F32 or I16 input configuration; other CPAL sample formats must be rejected clearly until conversion support is added.
+
 ### Sample-rate conversion — draft PR #11
 
 A dependency-free streaming mono LinearResampler handles rate conversion with linear interpolation and a 128-bit integer phase accumulator. It preserves timing across consecutive chunks, completes the final interval on finish, and applies an eighth-order Butterworth low-pass filter before downsampling. Twenty integration tests cover rate ratios, chunk continuity, filter state, 12 kHz alias suppression for 48-to-16 kHz conversion, capacity errors, reset and finalization. This is still an initial conversion stage: its CPU cost, frequency response across supported rate pairs, and recognition quality have not been measured on target hardware.
@@ -109,7 +121,7 @@ A dependency-free streaming mono LinearResampler handles rate conversion with li
 
 The audio crate now includes a provider-neutral device catalogue and a fail-closed capability-probe builder. Confirmed lack of a direction is distinct from a failed query: permission denial, device removal, busy-device and host/backend errors invalidate the complete discovery snapshot rather than being reported as a device with no microphone or speaker. Explicit device selection never silently falls back.
 
-The existing bounded buffer accepts signed 16-bit PCM directly into preallocated f32 storage and downmixes interleaved signed 16-bit or f32 channels to mono without a temporary sample vector. It rejects zero-channel, incomplete-frame and non-finite f32 input before writing. Its 31 written unit tests cover buffer behavior, PCM conversion and multi-channel downmix. The device catalogue and fail-closed probe builder have 17 catalogue tests and six discovery tests. The streaming resampler has 20 integration tests. The new SPSC ring has 10 tests covering FIFO wraparound, full-buffer rejection, PCM conversion, invalid input, partial reads and cross-thread ordering. **All 84 audio tests are written but have not yet been compiled or executed successfully.**
+The existing bounded buffer has 31 written unit tests for capacity, PCM conversion and downmixing. The device catalogue and fail-closed probe builder have 17 catalogue tests and six discovery tests. The streaming resampler has 20 integration tests. The SPSC ring has 10 tests for FIFO ordering, overflow, conversion and cross-thread use. The new capture lifecycle and callback-ingestion boundary has 16 tests for stream startup, stop/cancel, error handling, buffer limits, and i16/f32 PCM delivery. **All 100 audio tests are written but have not yet been compiled or executed successfully.**
 
 This remains backend-neutral work: it does not yet call CPAL, enumerate physical hardware, or start a microphone. CPAL 0.18.2 remains gated on its exact lockfile, dependency/licence/security review, reproducible offline build, and per-platform tests. See the [device-discovery contract](docs/DEVICE-CATALOG-CONTRACT.md) and [capture boundary](docs/AUDIO-DEVICE-DISCOVERY.md).
 
