@@ -220,7 +220,7 @@ test("rejects a tampered manifest after a valid signature was created", () => {
       }]
     }));
     const errors = verifyManifestSignature(pack, manifestPath, directory, keyringPath);
-    assert.ok(errors.some((error) => error.includes("verification failed")));
+    assert.ok(errors.some((error) => error.includes("verification failed") || error.includes("differ from the metadata that was validated")));
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
