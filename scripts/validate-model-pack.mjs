@@ -73,6 +73,15 @@ export function validateModelPackManifest(manifest, schema, languageCatalogue) {
     errors.push("total_size_bytes: expected " + calculatedSize + " from the artifact inventory");
   }
 
+  if (isRecord(manifest.authenticity) && manifest.authenticity.signature_path !== null) {
+    const signaturePath = manifest.authenticity.signature_path;
+    if (!isSafeArtifactPath(signaturePath)) {
+      errors.push("manifest signature path: must be a safe relative POSIX path");
+    } else if (paths.has(signaturePath.toLowerCase())) {
+      errors.push("manifest signature path must not overlap an artifact path");
+    }
+  }
+
   const languages = Array.isArray(manifest.language_claims) ? manifest.language_claims : [];
   const seenLanguageTags = new Set();
   for (const claim of languages) {
