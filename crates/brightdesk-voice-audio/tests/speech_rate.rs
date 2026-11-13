@@ -213,3 +213,16 @@ fn speech_rate_rejects_empty_reference_and_invalid_time_boundaries() {
         Err(SpeechRateError::InvalidTiming)
     );
 }
+
+
+#[test]
+fn every_speech_rate_error_has_a_clear_display_message() {
+    assert_eq!(
+        SpeechRateError::EmptySegments.to_string(),
+        "speaking-rate measurement requires at least one transcript segment"
+    );
+    assert_eq!(
+        SpeechRateError::MissingSegmentTiming.to_string(),
+        "every transcript segment must include start and end timestamps"
+    );
+}
