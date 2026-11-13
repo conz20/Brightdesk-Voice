@@ -98,7 +98,7 @@ test("rejects Windows-trimmed and reserved device path segments", () => {
     "models/voice|audio.onnx",
     'models/voice".onnx',
     "models/voice<draft>.onnx",
-    "models/voice\\u0001.onnx"
+    "models/voice\u0001.onnx"
   ];
 
   for (const path of rejected) {
