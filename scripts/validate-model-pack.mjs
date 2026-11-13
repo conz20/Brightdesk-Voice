@@ -198,14 +198,25 @@ export function verifyManifestSignature(manifest, manifestPath, rootDirectory, k
       return ["manifest signature: file contents differ from the metadata that was validated"];
     }
 
-    const keyringStat = lstatSync(keyringPath);
+    const lexicalPackRoot = resolve(rootDirectory);
+    const lexicalKeyringPath = resolve(keyringPath);
+    const canonicalKeyringPath = realpathSync(lexicalKeyringPath);
+    const isWithin = (directory, candidate) => {
+      const rel = relative(directory, candidate);
+      return rel === "" || (!rel.startsWith(".." + sep) && rel !== ".." && !isAbsolute(rel));
+    };
+    if (isWithin(lexicalPackRoot, lexicalKeyringPath) || isWithin(packRoot, canonicalKeyringPath)) {
+      return ["manifest signature: trusted keyring must be provisioned outside the model-pack directory"];
+    }
+
+    const keyringStat = lstatSync(lexicalKeyringPath);
     if (keyringStat.isSymbolicLink() || !keyringStat.isFile()) {
       return ["manifest signature: trusted keyring must be a regular non-symlink file"];
     }
     if (keyringStat.size > 1024 * 1024) {
       return ["manifest signature: trusted keyring exceeds the 1 MiB verification limit"];
     }
-    const keyring = JSON.parse(readFileSync(keyringPath, "utf8"));
+    const keyring = JSON.parse(readFileSync(lexicalKeyringPath, "utf8"));
     const keyringSchema = JSON.parse(readFileSync(
       new URL("../schemas/model-pack-trusted-keyring.schema.json", import.meta.url),
       "utf8"
