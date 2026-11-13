@@ -1,3 +1,66 @@
+use brightdesk_voice_core::{LanguageTag, SegmentFinality, TranscriptSegment};
+
+fn transcript_segment(
+    sequence_number: u64,
+    finality: SegmentFinality,
+    start_offset_ms: Option<u64>,
+    end_offset_ms: Option<u64>,
+) -> TranscriptSegment {
+    TranscriptSegment::try_new(
+        sequence_number,
+        "recognised text is not used as the word count",
+        Some(LanguageTag::parse("en-AU").unwrap()),
+        finality,
+        start_offset_ms,
+        end_offset_ms,
+    )
+    .unwrap()
+}
+
+#[test]
+fn transcript_segment_timestamps_supply_the_reference_phrase_duration() {
+    let segments = vec![
+        transcript_segment(0, SegmentFinality::Partial, Some(120), Some(2_100)),
+        transcript_segment(1, SegmentFinality::Final, Some(2_100), Some(6_120)),
+    ];
+
+    let rate = SpeechRate::from_transcript_segments(14, &segments).unwrap();
+
+    assert_eq!(rate.duration_ms(), 6_000);
+    assert_eq!(rate.words_per_minute(), 140.0);
+}
+
+#[test]
+fn transcript_timing_uses_outer_boundaries_across_overlapping_partial_results() {
+    let segments = vec![
+        transcript_segment(0, SegmentFinality::Partial, Some(100), Some(4_000)),
+        transcript_segment(1, SegmentFinality::Partial, Some(100), Some(4_000)),
+        transcript_segment(2, SegmentFinality::Final, Some(100), Some(6_100)),
+    ];
+
+    let rate = SpeechRate::from_transcript_segments(14, &segments).unwrap();
+
+    assert_eq!(rate.duration_ms(), 6_000);
+    assert_eq!(rate.words_per_minute(), 140.0);
+}
+
+#[test]
+fn transcript_timing_rejects_empty_or_partially_timed_results() {
+    assert_eq!(
+        SpeechRate::from_transcript_segments(14, &[]),
+        Err(SpeechRateError::EmptySegments)
+    );
+
+    let segments = vec![
+        transcript_segment(0, SegmentFinality::Partial, Some(100), Some(2_000)),
+        transcript_segment(1, SegmentFinality::Final, Some(2_000), None),
+    ];
+    assert_eq!(
+        SpeechRate::from_transcript_segments(14, &segments),
+        Err(SpeechRateError::MissingSegmentTiming)
+    );
+}
+
 use brightdesk_voice_audio::speech_rate::{
     PaceLabel, PaceOutcome, SpeechRate, SpeechRateError,
     GUIDED_ENGLISH_TEST_WORD_COUNT,
