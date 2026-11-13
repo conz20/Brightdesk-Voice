@@ -430,9 +430,10 @@ mod tests {
 
         let mut worker =
             RecognitionWorker::new(consumer, 48_000, request(), &recognizer, 8).unwrap();
-        worker.process_next().unwrap();
+        assert_eq!(worker.queued_input_samples(), 8);
         worker.cancel();
 
+        assert_eq!(worker.queued_input_samples(), 0);
         assert!(worker.input_scratch.iter().all(|sample| *sample == 0.0));
         assert!(worker.output_scratch.iter().all(|sample| *sample == 0.0));
         drop(worker);
@@ -455,4 +456,46 @@ mod tests {
         assert!(worker.output_scratch.iter().all(|sample| *sample == 0.0));
         assert!(worker.is_closed());
     }
+
+    #[test]
+    fn refuses_resampler_output_that_would_exceed_the_chunk_limit() {
+        let recognizer = recognizer();
+        let (_producer, consumer) = SpscSampleBuffer::new(8).unwrap().split();
+        let large_format =
+            AudioFormat::new(1_000_000, 1, PcmSampleFormat::F32).unwrap();
+        let request = RecognitionRequest::new(
+            large_format,
+            RecognitionMode::Streaming,
+            LanguageSelection::Selected(LanguageTag::parse("en-AU").unwrap()),
+            Confidence::ZERO,
+            false,
+        );
+
+        assert!(matches!(
+            RecognitionWorker::new(consumer, 1, request, &recognizer, 2),
+            Err(RecognitionWorkerError::OutputCapacityTooLarge)
+        ));
+        assert_eq!(recognizer.stats().sessions_started(), 0);
+    }
+
+    #[test]
+    fn rejects_non_mono_or_non_f32_output_before_starting_session() {
+        let recognizer = recognizer();
+        let (_producer, consumer) = SpscSampleBuffer::new(8).unwrap().split();
+        let stereo_format = AudioFormat::new(16_000, 2, PcmSampleFormat::F32).unwrap();
+        let stereo_request = RecognitionRequest::new(
+            stereo_format,
+            RecognitionMode::Streaming,
+            LanguageSelection::Selected(LanguageTag::parse("en-AU").unwrap()),
+            Confidence::ZERO,
+            false,
+        );
+
+        assert!(matches!(
+            RecognitionWorker::new(consumer, 48_000, stereo_request, &recognizer, 8),
+            Err(RecognitionWorkerError::RecognitionFormatMustBeMonoF32)
+        ));
+        assert_eq!(recognizer.stats().sessions_started(), 0);
+    }
+
 }
