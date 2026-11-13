@@ -1,5 +1,5 @@
 import { createHash, createPublicKey, verify as verifySignature } from "node:crypto";
-import { closeSync, constants, createReadStream, fstatSync, lstatSync, openSync, readFileSync, realpathSync } from "node:fs";
+import { closeSync, constants, createReadStream, fstatSync, lstatSync, openSync, readFileSync, readSync, realpathSync } from "node:fs";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { validateDocumentAgainstSchema } from "./validate-language-coverage.mjs";
@@ -155,7 +155,33 @@ function readRegularFileNoFollow(path, maximumBytes) {
     if (opened.stat.size > maximumBytes) {
       throw new Error("file exceeds the " + maximumBytes + " byte verification limit");
     }
-    return readFileSync(opened.fd);
+
+    // Bound the actual read as well as the initial stat check. This prevents a
+    // file that grows after open from bypassing the in-memory verification cap.
+    const contents = Buffer.allocUnsafe(maximumBytes + 1);
+    let bytesRead = 0;
+    while (bytesRead < contents.length) {
+      const count = readSync(
+        opened.fd,
+        contents,
+        bytesRead,
+        contents.length - bytesRead,
+        bytesRead
+      );
+      if (count === 0) break;
+      bytesRead += count;
+    }
+    if (bytesRead > maximumBytes) {
+      throw new Error("file exceeds the " + maximumBytes + " byte verification limit");
+    }
+
+    const finalStat = fstatSync(opened.fd);
+    if (finalStat.size !== opened.stat.size ||
+        finalStat.mtimeMs !== opened.stat.mtimeMs ||
+        finalStat.ctimeMs !== opened.stat.ctimeMs) {
+      throw new Error("file changed during verification");
+    }
+    return contents.subarray(0, bytesRead);
   } finally {
     closeSync(opened.fd);
   }
