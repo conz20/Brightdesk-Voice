@@ -5,6 +5,9 @@ version = 4
 [[package]]
 name = "brightdesk-voice-audio"
 version = "0.1.0"
+dependencies = [
+ "brightdesk-voice-core",
+]
 
 [[package]]
 name = "brightdesk-voice-core"
