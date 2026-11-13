@@ -25,6 +25,20 @@ Provide bounded temporary sample storage between future audio capture, processin
 - A read on an empty buffer returns zero and does not modify the caller's output.
 - Buffer statistics are also read without waiting.
 
+## Sample-rate conversion
+
+The separate LinearResampler converts mono f32 PCM between non-zero sample rates:
+
+- It uses linear interpolation and a 128-bit integer phase accumulator to preserve fractional timing across consecutive input chunks.
+- Call required_output_samples before process to size the caller-owned output slice. Processing is all-or-nothing when output capacity is insufficient; an error does not advance stream state.
+- The caller must downmix multi-channel audio to mono first.
+- Call finish once capture ends. It holds the final input sample through the remaining output interval so the output duration is completed; reset starts a new stream.
+- The implementation allocates no sample storage during process or finish.
+
+This is a first functional conversion stage, not a finished high-fidelity resampling filter. It does not apply a low-pass anti-aliasing filter before downsampling, so higher-quality conversion, especially for large rate reductions, remains outstanding and must be evaluated before release.
+
+The 16 resampler integration tests cover equal-rate identity, 3:1 downsampling, 2:1 upsampling, 44.1-to-48 kHz timing, continuity across chunks, output-capacity failures, non-finite input, empty streams, reset, invalid rates, count overflow, and stream finalization. They are written but have not been compiled or executed successfully.
+
 ## Contention trade-off
 
 This implementation uses std::sync::Mutex::try_lock. It is non-blocking from the caller's perspective, but it is not lock-free. Under contention, audio data may be dropped rather than waiting. Each operation still copies up to the requested block size while holding the mutex; the configured maximum is not a recommended callback block size. Its callback cost and dropout rate must be measured on real hardware before it is approved for use in the audio callback path.
@@ -35,4 +49,4 @@ The 31 unit tests cover invalid capacities including acceptance at the configure
 
 ## Explicit non-goals
 
-This primitive does not enumerate devices, request microphone permission, capture microphone input, play a test signal, resample audio, perform voice conversion, or establish support for Windows, macOS, or Linux.
+This primitive does not enumerate devices, request microphone permission, capture microphone input, play a test signal, provide high-quality anti-aliased resampling, perform voice conversion, or establish support for Windows, macOS, or Linux.
