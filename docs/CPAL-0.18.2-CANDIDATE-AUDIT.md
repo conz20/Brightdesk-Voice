@@ -84,6 +84,22 @@ The Brightdesk runtime must stay local-first. No audio, transcript, embeddings, 
 
 Use only the exact pin `cpal = "=0.18.2"` and keep optional features disabled for the first desktop proof of concept. The remaining gates are still mandatory: generate the exact workspace lockfile with Rust 1.99.1, review every resolved direct/transitive/build/target-specific dependency and native notice, check security advisories, prove offline builds with network access blocked, and test device enumeration/capture/shutdown on Windows, macOS and Linux. The owner has approved this engineering direction, so the next feature branch may add the dependency once the lockfile and offline-build evidence are available. No production, installer, or platform-support claim is approved by this static audit.
 
+## Version and Windows compatibility re-check — 13 November 2026
+
+The approved version was checked again against the upstream release and manifest records before adding a dependency.
+
+- The upstream GitHub Releases page identifies **CPAL 0.18.2**, released 16 August 2026, as the latest tagged release. The published docs.rs version history also lists 0.18.2 as the latest published crate version.
+- The upstream development `master` manifest currently declares `0.19.0` and Rust edition 2024. That is a development-branch manifest, not a published release. No `v0.19.0` tag/release was found in the current release/tag lookup. Brightdesk must not replace the approved exact 0.18.2 pin with a moving `master` dependency.
+- CPAL 0.18.2's tagged manifest keeps `windows` and `windows-core` on the same 0.62 minor line. This resolves the upstream version mismatch documented in [CPAL issue #1242](https://github.com/RustAudio/cpal/issues/1242); the fix was merged in [CPAL PR #1244](https://github.com/RustAudio/cpal/pull/1244) and is listed in the 0.18.2 changelog. Brightdesk still needs its own exact Windows target resolution and build.
+- CPAL 0.18.2 declares `default = []`. The first prototype must leave ASIO, JACK, PipeWire, PulseAudio, realtime scheduling, and other optional features disabled unless a documented platform requirement justifies a later review.
+- The published docs.rs builds are documentation/build evidence using Rust nightly toolchains. They do not prove Brightdesk's pinned Rust 1.99.1 workspace, offline dependency resolution, target-native compilation, microphone access, or real-device operation.
+
+### Brightdesk admission gate — still blocked
+
+The current branch's `Cargo.lock` still contains only the two local Brightdesk crates; CPAL has not been added. This environment does not have `cargo` or `rustc`, and exact-head GitHub workflow [43379375307](https://github.com/conz20/Brightdesk-Voice/actions/runs/43379375307) is pending with zero job records. Consequently, no CPAL dependency graph, lockfile, transitive licence/security report, or offline build has been produced.
+
+**Decision:** retain the exact `cpal = "=0.18.2"` candidate and do not edit `Cargo.toml` or `Cargo.lock` until the pinned Rust 1.99.1 toolchain is available to resolve and verify it. Then inspect the complete platform-specific dependency graphs and native build scripts, review every licence and security advisory, and prove a network-blocked build from pre-provisioned sources. This is a deliberate admission gate, not a permanent dependency rejection.
+
 ## Sources
 
 - Exact tagged manifest: https://github.com/RustAudio/cpal/blob/e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7/Cargo.toml
