@@ -226,13 +226,13 @@ function hashFileDescriptor(fd) {
       settled = true;
       try {
         if (error) throw error;
-        const finalStat = fstatSync(fd);
+        const finalStat = fstatSync(fd, { bigint: true });
         if (!finalStat.isFile() ||
             finalStat.dev !== initialStat.dev ||
             finalStat.ino !== initialStat.ino ||
             finalStat.size !== initialStat.size ||
-            finalStat.mtimeMs !== initialStat.mtimeMs ||
-            finalStat.ctimeMs !== initialStat.ctimeMs) {
+            finalStat.mtimeNs !== initialStat.mtimeNs ||
+            finalStat.ctimeNs !== initialStat.ctimeNs) {
           throw new Error("file changed during hashing");
         }
         resolveHash(digest);
@@ -244,7 +244,9 @@ function hashFileDescriptor(fd) {
     };
 
     try {
-      initialStat = fstatSync(fd);
+      // Nanosecond timestamps avoid losing precision when detecting rapid
+      // in-place updates during a large model-file hash.
+      initialStat = fstatSync(fd, { bigint: true });
       stream = createReadStream(null, { fd, autoClose: false });
     } catch (error) {
       try {
