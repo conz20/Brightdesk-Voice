@@ -107,6 +107,7 @@ jobs:
             docs/AUDIO-DEVICE-DISCOVERY.md
             docs/DEVICE-CATALOG-CONTRACT.md
             docs/CPAL-0.18.2-CANDIDATE-AUDIT.md
+            docs/RECOGNITION-WORKER.md
             docs/THREAT-MODEL.md
             docs/DEPENDENCY-AND-LICENCE-POLICY.md
             docs/MODEL-AND-DEPENDENCY-PROVENANCE.md
