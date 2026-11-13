@@ -53,6 +53,49 @@ fn fast_attempt_must_be_at_least_fifteen_percent_faster_than_own_baseline() {
 }
 
 #[test]
+fn fifteen_percent_comparison_boundary_is_deterministic() {
+    let baseline = SpeechRate::from_utterance_timing(14, 1_000, 7_000).unwrap();
+
+    let just_under_slow_threshold =
+        SpeechRate::from_utterance_timing(14, 1_000, 8_058).unwrap();
+    let at_or_over_slow_threshold =
+        SpeechRate::from_utterance_timing(14, 1_000, 8_059).unwrap();
+    let just_under_fast_threshold =
+        SpeechRate::from_utterance_timing(14, 1_000, 6_218).unwrap();
+    let at_or_over_fast_threshold =
+        SpeechRate::from_utterance_timing(14, 1_000, 6_217).unwrap();
+
+    assert_eq!(
+        just_under_slow_threshold
+            .compare_to_baseline(PaceLabel::Slow, &baseline)
+            .unwrap()
+            .outcome(),
+        PaceOutcome::Inconclusive
+    );
+    assert_eq!(
+        at_or_over_slow_threshold
+            .compare_to_baseline(PaceLabel::Slow, &baseline)
+            .unwrap()
+            .outcome(),
+        PaceOutcome::TargetMet
+    );
+    assert_eq!(
+        just_under_fast_threshold
+            .compare_to_baseline(PaceLabel::Fast, &baseline)
+            .unwrap()
+            .outcome(),
+        PaceOutcome::Inconclusive
+    );
+    assert_eq!(
+        at_or_over_fast_threshold
+            .compare_to_baseline(PaceLabel::Fast, &baseline)
+            .unwrap()
+            .outcome(),
+        PaceOutcome::TargetMet
+    );
+}
+
+#[test]
 fn modest_speed_change_is_reported_as_inconclusive_not_as_a_success() {
     let baseline = SpeechRate::from_utterance_timing(14, 1_000, 7_000).unwrap();
     let slightly_slow = SpeechRate::from_utterance_timing(14, 1_000, 7_500).unwrap();
