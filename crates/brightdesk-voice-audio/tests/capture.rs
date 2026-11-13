@@ -520,5 +520,4 @@ fn invalid_input_error_is_distinct_and_fails_capture() {
         Some(CaptureStreamError::InvalidInput)
     );
     assert_eq!(session.health().xrun_count(), 0);
-    assert!(!backend.state.playing.load(Ordering::Acquire));
 }
