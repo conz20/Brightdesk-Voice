@@ -340,3 +340,37 @@ impl SpscInner {
         }
     }
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn physical_slot_cursor_is_independent_of_wrapping_sequence_counters() {
+        let (mut producer, mut consumer) = SpscSampleBuffer::new(3).unwrap().split();
+
+        // Move both physical cursors away from slot zero before positioning
+        // the monotonic counters at a deterministic machine-word wrap edge.
+        producer.try_push(&[10.0, 20.0]).unwrap();
+        let mut warmup = [0.0; 2];
+        assert_eq!(consumer.try_pop(&mut warmup), 2);
+        assert_eq!(warmup, [10.0, 20.0]);
+
+        let near_wrap = usize::MAX - 1;
+        producer.inner.write_index.store(near_wrap, Ordering::Relaxed);
+        consumer.inner.read_index.store(near_wrap, Ordering::Relaxed);
+
+        producer.try_push(&[1.0, 2.0, 3.0]).unwrap();
+        let mut output = [0.0; 3];
+        assert_eq!(consumer.try_pop(&mut output), 3);
+        assert_eq!(output, [1.0, 2.0, 3.0]);
+
+        // A subsequent partial block proves both bounded cursors kept their
+        // position after the sequence counters crossed usize::MAX.
+        producer.try_push(&[4.0, 5.0]).unwrap();
+        let mut follow_up = [0.0; 2];
+        assert_eq!(consumer.try_pop(&mut follow_up), 2);
+        assert_eq!(follow_up, [4.0, 5.0]);
+    }
+}
