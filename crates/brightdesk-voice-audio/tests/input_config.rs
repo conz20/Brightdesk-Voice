@@ -59,7 +59,7 @@ fn uses_i16_when_no_f32_range_is_available() {
 #[test]
 fn uses_44_1_khz_when_48_khz_is_not_supported() {
     let ranges = [
-        range(44_100, 96_000, 1, InputSampleFormat::F32),
+        range(44_100, 44_100, 1, InputSampleFormat::F32),
         range(32_000, 44_000, 1, InputSampleFormat::F32),
     ];
 
