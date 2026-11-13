@@ -52,6 +52,33 @@ This table is the direct dependency declaration from CPAL's exact tagged manifes
 | `audioworklet`, `wasm-bindgen` | Browser/WebAssembly APIs and additional web bindings. | Out of scope for the native desktop proof of concept. |
 | `custom` | User-defined backend hooks. | Disabled; no approved requirement. |
 
+## CPAL 0.18.2 stream-error normalization
+
+The future adapter must map every published CPAL 0.18.2 `ErrorKind` to a Brightdesk-owned content-free category:
+
+| CPAL `ErrorKind` | Brightdesk error | Policy |
+|---|---|---|
+| `DeviceBusy` | `DeviceBusy` | Fatal for this session; let the user retry once the device is available |
+| `DeviceChanged` | `DeviceChanged` | Non-fatal route-change notice; capture may continue on the default route |
+| `DeviceNotAvailable` | `DeviceNotAvailable` | Fatal; selected device is unavailable |
+| `HostUnavailable` | `HostUnavailable` | Fatal; audio host/service is unavailable |
+| `InvalidInput` | `InvalidInput` | Fatal; invalid stream argument or input parameter |
+| `PermissionDenied` | `PermissionDenied` | Fatal; surface the operating-system permission action |
+| `RealtimeDenied` | `RealtimeDenied` | Non-fatal degraded notice; capture may continue with increased latency or glitches |
+| `ResourceExhausted` | `ResourceExhausted` | Fatal; operating-system resource limit reached |
+| `StreamInvalidated` | `StreamInvalidated` | Fatal; stream configuration must be rebuilt |
+| `UnsupportedConfig` | `UnsupportedConfiguration` | Fatal; choose a supported format/rate/channel configuration |
+| `UnsupportedOperation` | `UnsupportedOperation` | Fatal; backend or selected device does not support the operation |
+| `Xrun` | `Xrun` | Non-fatal dropout notice; mark capture degraded and increment `xrun_count()` |
+| `BackendError` | `BackendFailure` | Fatal; no narrower platform classification is available |
+| `Other` | `Other` | Fatal catch-all for otherwise unclassified errors |
+
+Brightdesk keeps the stable numeric assignments `Xrun = 13` and `InvalidInput = 14`. The counter API is `CaptureHealth::xrun_count()`; it saturates rather than wrapping and stores no audio. `InvalidInput` remains fatal because it is not included in the non-fatal error set.
+
+CPAL declares `ErrorKind` as `#[non_exhaustive]`; the adapter must include a wildcard arm mapping any future variant to Brightdesk `Other`. The published v0.18.2 variants and Xrun semantics are documented in the [CPAL 0.18.2 ErrorKind reference](https://docs.rs/cpal/0.18.2/cpal/enum.ErrorKind.html) and [v0.18.2 changelog](https://github.com/RustAudio/cpal/blob/e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7/CHANGELOG.md).
+
+These mappings are provider-neutral capture policy only. The CPAL dependency, stream callback, and physical-device behavior have not yet been implemented or verified.
+
 ## Preliminary licence evidence
 
 The CPAL package itself declares Apache-2.0 and ships the Apache 2.0 licence text at its tagged source. Public package metadata for several direct dependencies reports permissive licences:
