@@ -613,6 +613,36 @@ test("rejects FIFO model artifacts without blocking", {
   }
 });
 
+test("rejects duplicate artifact paths when the file verifier is called directly", async () => {
+  const { pack, bytes } = makeApprovedPack();
+  const directory = mkdtempSync(join(tmpdir(), "brightdesk-direct-duplicate-artifact-"));
+  try {
+    mkdirSync(join(directory, "models"));
+    writeFileSync(join(directory, "models/recognizer.onnx"), bytes);
+    pack.artifacts.push({ ...pack.artifacts[0] });
+
+    const errors = await verifyArtifactFiles(pack, directory);
+    assert.ok(errors.some((error) => error.includes("duplicate artifact path")));
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("rejects malformed size and SHA-256 declarations in direct artifact verification", async () => {
+  const { pack } = makeApprovedPack();
+  const directory = mkdtempSync(join(tmpdir(), "brightdesk-direct-invalid-artifact-metadata-"));
+  try {
+    pack.artifacts[0].size_bytes = 0;
+    pack.artifacts[0].sha256 = "not-a-digest";
+
+    const errors = await verifyArtifactFiles(pack, directory);
+    assert.ok(errors.some((error) => error.includes("size_bytes must be a positive safe integer")));
+    assert.ok(errors.some((error) => error.includes("sha256 must be a lowercase 64-character hexadecimal digest")));
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
 test("rejects a model artifact modified while its digest is being calculated", { timeout: 5000 }, async () => {
   const original = Buffer.alloc(16 * 1024 * 1024, 0x41);
   const replacement = Buffer.alloc(original.length, 0x42);
