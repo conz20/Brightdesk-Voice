@@ -6,6 +6,7 @@ import test from "node:test";
 
 const importer = fileURLToPath(new URL("../scripts/import-glottolog-inventory.mjs", import.meta.url));
 const publisher = fileURLToPath(new URL("../scripts/publish-glottolog-snapshot.mjs", import.meta.url));
+const packageJson = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 
 test("Glottolog importer has valid Node.js module syntax", () => {
   const result = spawnSync(process.execPath, ["--check", importer], { encoding: "utf8" });
@@ -18,6 +19,10 @@ test("Glottolog importer refuses to download without its explicit refresh flag",
   assert.match(result.stderr, /Refusing source download/);
 });
 
+test("npm refresh command leaves the required confirmation flag to the caller", () => {
+  assert.equal(packageJson.scripts["import:glottolog"], "node scripts/import-glottolog-inventory.mjs");
+  assert.doesNotMatch(packageJson.scripts["import:glottolog"], /--refresh-glottolog-v5\.4/);
+});
 
 test("snapshot publisher has valid Node.js module syntax", () => {
   const result = spawnSync(process.execPath, ["--check", publisher], { encoding: "utf8" });
