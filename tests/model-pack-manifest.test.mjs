@@ -508,7 +508,7 @@ test("rejects a FIFO trusted keyring without blocking", {
     const packDirectory = join(directory, "pack");
     const pack = makeApprovedPack().pack;
     const manifestPath = join(packDirectory, "manifest.json");
-    const manifestBytes = Buffer.from(JSON.stringify(pack, null, 2) + "\\n");
+    const manifestBytes = Buffer.from(JSON.stringify(pack, null, 2) + "\n");
     writeFileSync(manifestPath, manifestBytes);
     writeFileSync(
       join(packDirectory, pack.authenticity.signature_path),
