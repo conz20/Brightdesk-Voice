@@ -109,7 +109,7 @@ The owner has authorised integration into the existing ten products. No separate
 
 ## Current blockers
 
-- Earlier Actions runs failed before job/runner allocation. The latest exact-head PR #11 run [43397180668](https://github.com/conz20/Brightdesk-Voice/actions/runs/43397180668) has one queued job (`131790850518`) with no runner assignment or steps. The owner confirmed that Brightdesk-Voice has zero registered self-hosted runners; the Lists runner is repository-scoped and is not eligible. No checkout, formatting, compilation, test, or Clippy step has run. See [issue #3](https://github.com/conz20/Brightdesk-Voice/issues/3).
+- GitHub Actions queues the private macOS ARM64 workflow but cannot allocate a runner because Brightdesk-Voice has zero registered self-hosted runners. The Lists runner is repository-scoped and is not eligible. No checkout, formatting, compilation, test, or Clippy step has run. The owner-confirmed evidence is recorded in [issue #3](https://github.com/conz20/Brightdesk-Voice/issues/3).
 - The active PR #11 branch contains 142 written audio tests and 38 written core tests (180 total). None has been compiled or executed successfully.
 - This execution environment has no Rust compiler or Cargo and cannot reach the official Rust distribution host, so a local Rust verification could not be performed here.
 - No model has been approved for redistribution. Runtime-library permission does not resolve model-weight licensing.
