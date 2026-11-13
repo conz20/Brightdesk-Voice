@@ -7,6 +7,159 @@
 use std::collections::HashSet;
 use std::error::Error;
 use std::fmt;
+use crate::capture::{CaptureConfig, InputSampleFormat};
+
+
+/// One input sample-format/rate range reported by a platform audio backend.
+///
+/// Platform adapters should create ranges only for sample formats Brightdesk
+/// can ingest directly. For CPAL, that currently means F32 and I16; all other
+/// sample formats must be excluded rather than reinterpreted.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct InputConfigRange {
+    minimum_sample_rate_hz: u32,
+    maximum_sample_rate_hz: u32,
+    channel_count: u16,
+    sample_format: InputSampleFormat,
+}
+
+impl InputConfigRange {
+    /// Creates one validated input configuration range.
+    pub fn new(
+        minimum_sample_rate_hz: u32,
+        maximum_sample_rate_hz: u32,
+        channel_count: u16,
+        sample_format: InputSampleFormat,
+    ) -> Result<Self, InputConfigSelectionError> {
+        if minimum_sample_rate_hz == 0
+            || maximum_sample_rate_hz < minimum_sample_rate_hz
+            || channel_count == 0
+        {
+            return Err(InputConfigSelectionError::InvalidRange);
+        }
+
+        Ok(Self {
+            minimum_sample_rate_hz,
+            maximum_sample_rate_hz,
+            channel_count,
+            sample_format,
+        })
+    }
+
+    /// Minimum sample rate guaranteed by this backend-advertised range.
+    pub const fn minimum_sample_rate_hz(&self) -> u32 {
+        self.minimum_sample_rate_hz
+    }
+
+    /// Maximum sample rate guaranteed by this backend-advertised range.
+    pub const fn maximum_sample_rate_hz(&self) -> u32 {
+        self.maximum_sample_rate_hz
+    }
+
+    /// Number of interleaved channels in this range.
+    pub const fn channel_count(&self) -> u16 {
+        self.channel_count
+    }
+
+    /// Sample representation accepted by Brightdesk's capture callback.
+    pub const fn sample_format(&self) -> InputSampleFormat {
+        self.sample_format
+    }
+
+    const fn contains(self, sample_rate_hz: u32) -> bool {
+        sample_rate_hz >= self.minimum_sample_rate_hz
+            && sample_rate_hz <= self.maximum_sample_rate_hz
+    }
+
+    const fn format_priority(self) -> u8 {
+        match self.sample_format {
+            InputSampleFormat::F32 => 0,
+            InputSampleFormat::I16 => 1,
+        }
+    }
+}
+
+/// Why the supported input ranges could not produce a safe capture config.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InputConfigSelectionError {
+    /// A range had a zero rate/channel count or an inverted rate interval.
+    InvalidRange,
+    /// No backend-advertised range could be used by Brightdesk's capture code.
+    NoSupportedConfiguration,
+}
+
+impl fmt::Display for InputConfigSelectionError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::InvalidRange => "audio input configuration range is invalid",
+            Self::NoSupportedConfiguration => {
+                "audio device exposes no supported input configuration"
+            }
+        })
+    }
+}
+
+impl Error for InputConfigSelectionError {}
+
+/// Selects a safe microphone input configuration from backend-advertised ranges.
+///
+/// Selection is deterministic and does not use the backend's default config:
+/// 1. Prefer 48 kHz, then 44.1 kHz when an advertised range contains the rate.
+/// 2. At the same rate, prefer F32, then I16, then fewer input channels.
+/// 3. If neither standard rate is available, use the lowest advertised minimum
+///    rate, preferring F32 and then fewer channels for equal-rate candidates.
+///
+/// The fallback minimum is guaranteed to be inside the backend-advertised
+/// range. Platform adapters must still create the CPAL configuration through
+/// its checked sample-rate API and pass the resulting stream config by value.
+pub fn select_input_capture_config(
+    ranges: &[InputConfigRange],
+) -> Result<CaptureConfig, InputConfigSelectionError> {
+    if ranges.is_empty() {
+        return Err(InputConfigSelectionError::NoSupportedConfiguration);
+    }
+
+    for preferred_rate in [48_000, 44_100] {
+        let selected = ranges
+            .iter()
+            .copied()
+            .filter(|range| range.contains(preferred_rate))
+            .min_by_key(|range| {
+                (
+                    range.format_priority(),
+                    range.channel_count,
+                    range.maximum_sample_rate_hz,
+                )
+            });
+
+        if let Some(range) = selected {
+            return Ok(CaptureConfig {
+                sample_rate_hz: preferred_rate,
+                channel_count: range.channel_count,
+                sample_format: range.sample_format,
+            });
+        }
+    }
+
+    let selected = ranges
+        .iter()
+        .copied()
+        .min_by_key(|range| {
+            (
+                range.minimum_sample_rate_hz,
+                range.format_priority(),
+                range.channel_count,
+                range.maximum_sample_rate_hz,
+            )
+        })
+        .ok_or(InputConfigSelectionError::NoSupportedConfiguration)?;
+
+    Ok(CaptureConfig {
+        sample_rate_hz: selected.minimum_sample_rate_hz,
+        channel_count: selected.channel_count,
+        sample_format: selected.sample_format,
+    })
+}
 
 /// Opaque identifier returned by the selected platform audio backend.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
