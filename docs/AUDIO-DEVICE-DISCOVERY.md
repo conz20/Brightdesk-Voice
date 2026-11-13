@@ -4,38 +4,38 @@
 
 ## Current contract
 
-The \`brightdesk-voice-audio\` crate now exposes a validated \`AudioDeviceCatalog\`:
+The `brightdesk-voice-audio` crate now exposes a validated `AudioDeviceCatalog`:
 
-- \`AudioDeviceId\` holds an opaque platform identifier. The catalogue does not assume device names are unique or stable.
-- \`AudioDeviceDescriptor\` records the display name and whether a device supports input, output, or both.
-- \`AudioDeviceCatalog\` checks duplicate identifiers and verifies that declared default devices exist and support the correct direction.
+- `AudioDeviceId` holds an opaque platform identifier. The catalogue does not assume device names are unique or stable.
+- `AudioDeviceDescriptor` records the display name and whether a device supports input, output, or both.
+- `AudioDeviceCatalog` checks duplicate identifiers and verifies that declared default devices exist and support the correct direction.
 - Input and output lists are separate. A duplex headset can appear in both.
-- \`DeviceSelection::SystemDefault\` resolves the default device for that direction.
-- \`DeviceSelection::Device(id)\` resolves only that exact ID. A missing or output-only microphone selection returns an error; it never silently changes to a different microphone.
+- `DeviceSelection::SystemDefault` resolves the default device for that direction.
+- `DeviceSelection::Device(id)` resolves only that exact ID. A missing or output-only microphone selection returns an error; it never silently changes to a different microphone.
 - Device IDs must be refreshed against a new enumeration snapshot after device removal, host changes, or stream errors.
 
 The catalogue is a data contract and selection validator. It does not enumerate operating-system devices or start a microphone by itself.
 
 ## CPAL 0.18.2 adapter mapping
 
-The owner-approved backend direction is CPAL 0.18.2, pinned to upstream tag commit \`e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7\`.
+The owner-approved backend direction is CPAL 0.18.2, pinned to upstream tag commit `e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7`.
 
 The CPAL adapter should populate this catalogue using:
 
-1. \`cpal::default_host()\` to obtain the platform's default host.
-2. \`HostTrait::input_devices()\` and \`HostTrait::output_devices()\` to enumerate devices by direction.
-3. \`HostTrait::default_input_device()\` and \`default_output_device()\` to capture the host's current defaults.
-4. \`DeviceTrait::id()\` converted to its string representation as the opaque \`AudioDeviceId\`. CPAL documents the ID as host-qualified and intended to remain stable across runs/reboots where the backend can provide that guarantee.
-5. \`DeviceTrait::description()\` for structured device metadata and the user-visible name.
-6. \`DeviceTrait::supported_input_configs()\` and \`default_input_config()\` to query supported capture formats before opening a stream.
+1. `cpal::default_host()` to obtain the platform's default host.
+2. `HostTrait::input_devices()` and `HostTrait::output_devices()` to enumerate devices by direction.
+3. `HostTrait::default_input_device()` and `default_output_device()` to capture the host's current defaults.
+4. `DeviceTrait::id()` converted to its string representation as the opaque `AudioDeviceId`. CPAL documents the ID as host-qualified and intended to remain stable across runs/reboots where the backend can provide that guarantee.
+5. `DeviceTrait::description()` for structured device metadata and the user-visible name.
+6. `DeviceTrait::supported_input_configs()` and `default_input_config()` to query supported capture formats before opening a stream.
 
-The CPAL API can report host/device errors, permission denial, an already busy device, unsupported formats, and device removal. Convert those into Brightdesk-owned typed errors. Do not use a panic, \`expect\`, or automatic device fallback for ordinary device failures.
+The CPAL API can report host/device errors, permission denial, an already busy device, unsupported formats, and device removal. Convert those into Brightdesk-owned typed errors. Do not use a panic, `expect`, or automatic device fallback for ordinary device failures.
 
 The first desktop proof of concept uses CPAL's default Windows WASAPI, macOS CoreAudio, and Linux ALSA backends. Do not enable ASIO, JACK, PipeWire, PulseAudio, real-time scheduling, or browser/WebAssembly features without a separate measured requirement and review. Linux build machines need ALSA development files.
 
 ## Capture callback requirements
 
-CPAL input streams are initially paused and start when \`StreamTrait::play()\` succeeds. The callback runs on a dedicated audio thread (or a platform-managed callback thread). It must remain bounded and content-private.
+CPAL input streams are initially paused and start when `StreamTrait::play()` succeeds. The callback runs on a dedicated audio thread (or a platform-managed callback thread). It must remain bounded and content-private.
 
 The callback may only:
 
@@ -79,7 +79,7 @@ These are written tests, not passing tests. The Rust runner has not executed the
 
 ## Remaining implementation gates
 
-1. Add exact \`cpal = "=0.18.2"\` pin on a feature branch and regenerate the workspace Cargo.lock with Rust 1.99.1.
+1. Add exact `cpal = "=0.18.2"` pin on a feature branch and regenerate the workspace Cargo.lock with Rust 1.99.1.
 2. Review the complete target-specific and transitive dependency tree, build scripts, security advisories, licences, notices, and native system requirements.
 3. Prove an offline build with network access blocked and the exact dependencies pre-provisioned.
 4. Implement the CPAL catalogue adapter and stream callback using the bounded buffer.
