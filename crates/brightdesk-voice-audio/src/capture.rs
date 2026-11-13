@@ -439,6 +439,8 @@ pub enum CaptureIngestError {
         /// Free mono sample slots.
         available: usize,
     },
+    /// A callback arrived while capture was not actively accepting audio.
+    NotRunning(CaptureState),
     /// Interleaved audio declared zero channels.
     InvalidChannelCount,
     /// The callback ended before a complete channel frame.
@@ -462,6 +464,9 @@ impl fmt::Display for CaptureIngestError {
                 f,
                 "capture ring is full: requested {requested} samples, {available} available"
             ),
+            Self::NotRunning(state) => {
+                write!(f, "capture callback arrived while session was {state:?}")
+            }
             Self::InvalidChannelCount => f.write_str("capture callback declared zero channels"),
             Self::IncompleteFrame {
                 sample_count,
@@ -643,6 +648,11 @@ pub fn ingest_interleaved_i16(
     samples: &[i16],
     channel_count: usize,
 ) -> Result<(), CaptureIngestError> {
+    let state = health.state();
+    if !matches!(state, CaptureState::Running | CaptureState::RunningDegraded) {
+        return Err(CaptureIngestError::NotRunning(state));
+    }
+
     match producer.try_push_interleaved_i16_mono(samples, channel_count) {
         Ok(()) => Ok(()),
         Err(SpscWriteError::Full {
@@ -666,6 +676,11 @@ pub fn ingest_interleaved_f32(
     samples: &[f32],
     channel_count: usize,
 ) -> Result<(), CaptureIngestError> {
+    let state = health.state();
+    if !matches!(state, CaptureState::Running | CaptureState::RunningDegraded) {
+        return Err(CaptureIngestError::NotRunning(state));
+    }
+
     match producer.try_push_interleaved_f32_mono(samples, channel_count) {
         Ok(()) => Ok(()),
         Err(SpscWriteError::Full {
