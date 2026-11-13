@@ -40,7 +40,7 @@ A dependency-free Rust workspace, bounded sample-buffer prototype, and provider-
 
 The buffer preallocates its storage, has a fixed capacity, uses non-blocking lock attempts, rejects overflowing writes atomically, and counts samples dropped because of overflow, contention, or a poisoned lock. Push/pop use up to two contiguous copies across ring wraparound. The 18 written unit tests cover FIFO order, wraparound, capacity limits including the exact configured maximum, exact-capacity writes, oversized-block rejection, atomic and wrapped overflow, empty writes and reads, partial reads, contention (including statistics access), poisoned locks, and deterministic reference-queue comparisons; they have not yet passed a Rust test run.
 
-This is a pipeline primitive only. It does not enumerate audio devices, open a microphone, play audio, or use CPAL. CPAL 0.18.2 remains a candidate only. The [static manifest audit](docs/CPAL-0.18.2-CANDIDATE-AUDIT.md) records its target dependencies and native build requirements; the full dependency, licence, security, platform, and offline-build review remains open.
+The `brightdesk-voice-audio` crate now also defines a provider-neutral device catalogue. It validates opaque backend IDs, display names, input/output capabilities, and the operating system's declared defaults. An explicit selection never silently switches to another microphone or speaker when the chosen device disappears. This is a contract and test fixture layer only: it does not yet enumerate physical devices, open a microphone, or play audio. See [Device catalogue contract](docs/DEVICE-CATALOG-CONTRACT.md). CPAL 0.18.2 is the owner-approved implementation direction; its exact lockfile, complete dependency/licence/security review, offline build, and platform tests remain outstanding. No CPAL dependency has yet been added.
 
 ## Provider-neutral recognition contract
 
@@ -56,10 +56,10 @@ The new Rust tests and lint checks are defined in GitHub Actions, but have not b
 
 ## Next engineering sequence
 
-1. Verify the bounded buffer code with the pinned Brightdesk Rust toolchain.
-2. Implement the owner-approved CPAL 0.18.2 backend after the exact dependency lockfile, offline build, licence and security checks.
-3. Complete input/output device enumeration, test-signal playback, and transient microphone capture with explicit lifecycle handling.
-4. Measure behavior separately on Windows, macOS, and Linux.
+1. Verify the bounded buffer, device catalogue, and recognition contract with the pinned Brightdesk Rust toolchain.
+2. Complete the exact CPAL 0.18.2 dependency lockfile, transitive licence/security review, and reproducible offline-build evidence.
+3. Connect the device catalogue to actual Windows, macOS, and Linux enumeration, then add generated test-signal playback and transient microphone capture.
+4. Test permissions, cancellation, device loss/reconnection, and shutdown on each platform.
 5. Integrate the same shared engine into the ten already-approved Brightdesk products through product-owned adapters and insertion targets.
 
 No model weights have been approved for redistribution. Customer-facing dictation, installers, and release remain incomplete.
