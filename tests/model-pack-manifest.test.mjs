@@ -96,6 +96,23 @@ test("rejects duplicate artifact paths even when case differs", () => {
   assert.ok(errors.some((error) => error.includes("duplicate artifact path")));
 });
 
+test("fails closed on malformed or unsafe artifact entries when verification is called directly", async () => {
+  const input = copyExample();
+  input.artifacts = [
+    null,
+    { path: "../escape.onnx", role: "model", size_bytes: 1, sha256: "a".repeat(64) }
+  ];
+  const directory = mkdtempSync(join(tmpdir(), "brightdesk-invalid-artifact-inventory-"));
+  try {
+    const errors = await verifyArtifactFiles(input, directory);
+    assert.equal(errors.length, 2);
+    assert.ok(errors.some((error) => error.includes("invalid artifact record")));
+    assert.ok(errors.some((error) => error.includes("unsafe relative artifact path")));
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
 test("rejects a signature path that overlaps a model artifact", () => {
   const input = copyExample();
   input.artifacts = [{ path: "signatures/manifest.ed25519", role: "auxiliary", size_bytes: 64, sha256: "a".repeat(64) }];
