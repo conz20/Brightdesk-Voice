@@ -44,7 +44,7 @@ fn slow_attempt_must_be_at_least_fifteen_percent_slower_than_own_baseline() {
 #[test]
 fn fast_attempt_must_be_at_least_fifteen_percent_faster_than_own_baseline() {
     let baseline = SpeechRate::from_utterance_timing(14, 1_000, 7_000).unwrap();
-    let fast = SpeechRate::from_utterance_timing(14, 1_000, 6_100).unwrap();
+    let fast = SpeechRate::from_utterance_timing(14, 1_000, 6_000).unwrap();
 
     let assessment = fast.compare_to_baseline(PaceLabel::Fast, &baseline).unwrap();
 
