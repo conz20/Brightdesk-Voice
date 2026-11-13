@@ -1,19 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
+import { createHash, generateKeyPairSync, sign } from "node:crypto";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   isSafeArtifactPath,
   validateModelPackManifest,
-  verifyArtifactFiles
+  verifyArtifactFiles,
+  verifyManifestSignature
 } from "../scripts/validate-model-pack.mjs";
 
 const root = new URL("../", import.meta.url);
 const schema = JSON.parse(readFileSync(new URL("schemas/model-pack-manifest.schema.json", root), "utf8"));
 const example = JSON.parse(readFileSync(new URL("data/model-pack.example.json", root), "utf8"));
 const languageCatalogue = JSON.parse(readFileSync(new URL("data/language-coverage.json", root), "utf8"));
+const keyringSchema = JSON.parse(readFileSync(new URL("schemas/model-pack-trusted-keyring.schema.json", root), "utf8"));
 
 function copyExample() {
   return structuredClone(example);
@@ -23,6 +25,7 @@ function makeApprovedPack(fileBytes = "model-bytes") {
   const bytes = Buffer.from(fileBytes);
   const pack = copyExample();
   pack.status = "approved-for-local-delivery";
+  pack.authenticity = { signature_algorithm: "ed25519", signature_path: "signatures/manifest.ed25519", signing_key_id: "test-key-01" };
   pack.audio_contract = { sample_format: "f32le", sample_rate_hz: 16000, channels: 1 };
   pack.artifacts = [{
     path: "models/recognizer.onnx",
@@ -114,6 +117,7 @@ test("requires reviewed rights, real artifacts, and explicit audio constraints b
   assert.ok(errors.some((error) => error.includes("independently reviewed SPDX licence")));
   assert.ok(errors.some((error) => error.includes("sample format, sample rate, and channel count")));
   assert.ok(errors.some((error) => error.includes("provenance source URL")));
+  assert.ok(errors.some((error) => error.includes("detached Ed25519 signature")));
 });
 
 test("approves a fully evidenced metadata record without weakening the local-only installation policy", () => {
@@ -148,6 +152,124 @@ test("rejects symlinked model files", async () => {
     writeFileSync(outside, "model-bytes");
     symlinkSync(outside, join(directory, "models/recognizer.onnx"));
     const errors = await verifyArtifactFiles(pack, directory);
+    assert.ok(errors.some((error) => error.includes("symbolic links are not permitted")));
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("validates a detached Ed25519 manifest signature against a locally trusted keyring", () => {
+  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+  const directory = mkdtempSync(join(tmpdir(), "brightdesk-signed-pack-"));
+  try {
+    mkdirSync(join(directory, "signatures"));
+    const pack = makeApprovedPack().pack;
+    const manifestPath = join(directory, "manifest.json");
+    const manifestBytes = Buffer.from(JSON.stringify(pack, null, 2) + "\\n");
+    writeFileSync(manifestPath, manifestBytes);
+    writeFileSync(
+      join(directory, pack.authenticity.signature_path),
+      sign(null, manifestBytes, privateKey)
+    );
+    const keyringPath = join(directory, "trusted-keyring.json");
+    writeFileSync(keyringPath, JSON.stringify({
+      schema_version: "1.0.0",
+      keys: [{
+        key_id: "test-key-01",
+        algorithm: "ed25519",
+        purpose: "model-pack-signing",
+        status: "active",
+        public_key_pem: publicKey.export({ type: "spki", format: "pem" }).toString()
+      }]
+    }));
+    const signatureErrors = verifyManifestSignature(pack, manifestPath, directory, keyringPath);
+    assert.deepEqual(signatureErrors, []);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("rejects a tampered manifest after a valid signature was created", () => {
+  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+  const directory = mkdtempSync(join(tmpdir(), "brightdesk-tampered-pack-"));
+  try {
+    mkdirSync(join(directory, "signatures"));
+    const pack = makeApprovedPack().pack;
+    const manifestPath = join(directory, "manifest.json");
+    const manifestBytes = Buffer.from(JSON.stringify(pack, null, 2) + "\\n");
+    writeFileSync(manifestPath, manifestBytes);
+    writeFileSync(join(directory, pack.authenticity.signature_path), sign(null, manifestBytes, privateKey));
+    writeFileSync(manifestPath, Buffer.from(JSON.stringify({ ...pack, display_name: "Tampered" }, null, 2) + "\\n"));
+    const keyringPath = join(directory, "trusted-keyring.json");
+    writeFileSync(keyringPath, JSON.stringify({
+      schema_version: "1.0.0",
+      keys: [{
+        key_id: "test-key-01",
+        algorithm: "ed25519",
+        purpose: "model-pack-signing",
+        status: "active",
+        public_key_pem: publicKey.export({ type: "spki", format: "pem" }).toString()
+      }]
+    }));
+    const errors = verifyManifestSignature(pack, manifestPath, directory, keyringPath);
+    assert.ok(errors.some((error) => error.includes("verification failed")));
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("rejects revoked signing keys", () => {
+  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+  const directory = mkdtempSync(join(tmpdir(), "brightdesk-revoked-pack-"));
+  try {
+    mkdirSync(join(directory, "signatures"));
+    const pack = makeApprovedPack().pack;
+    const manifestPath = join(directory, "manifest.json");
+    const manifestBytes = Buffer.from(JSON.stringify(pack, null, 2) + "\\n");
+    writeFileSync(manifestPath, manifestBytes);
+    writeFileSync(join(directory, pack.authenticity.signature_path), sign(null, manifestBytes, privateKey));
+    const keyringPath = join(directory, "trusted-keyring.json");
+    writeFileSync(keyringPath, JSON.stringify({
+      schema_version: "1.0.0",
+      keys: [{
+        key_id: "test-key-01",
+        algorithm: "ed25519",
+        purpose: "model-pack-signing",
+        status: "revoked",
+        public_key_pem: publicKey.export({ type: "spki", format: "pem" }).toString()
+      }]
+    }));
+    const errors = verifyManifestSignature(pack, manifestPath, directory, keyringPath);
+    assert.ok(errors.some((error) => error.includes("revoked")));
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("rejects a signature stored behind a symlink", () => {
+  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+  const directory = mkdtempSync(join(tmpdir(), "brightdesk-signature-link-"));
+  try {
+    mkdirSync(join(directory, "signatures"));
+    const pack = makeApprovedPack().pack;
+    const manifestPath = join(directory, "manifest.json");
+    const manifestBytes = Buffer.from(JSON.stringify(pack, null, 2) + "\\n");
+    writeFileSync(manifestPath, manifestBytes);
+    const outside = join(directory, "outside.sig");
+    writeFileSync(outside, sign(null, manifestBytes, privateKey));
+    symlinkSync(outside, join(directory, pack.authenticity.signature_path));
+    const keyringPath = join(directory, "trusted-keyring.json");
+    writeFileSync(keyringPath, JSON.stringify({
+      schema_version: "1.0.0",
+      keys: [{
+        key_id: "test-key-01",
+        algorithm: "ed25519",
+        purpose: "model-pack-signing",
+        status: "active",
+        public_key_pem: publicKey.export({ type: "spki", format: "pem" }).toString()
+      }]
+    }));
+    const errors = verifyManifestSignature(pack, manifestPath, directory, keyringPath);
     assert.ok(errors.some((error) => error.includes("symbolic links are not permitted")));
   } finally {
     rmSync(directory, { recursive: true, force: true });
