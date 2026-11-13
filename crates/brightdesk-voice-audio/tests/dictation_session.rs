@@ -329,3 +329,32 @@ fn returns_transcript_even_when_capture_pause_reports_an_error() {
     assert_eq!(finalized.segments()[0].text(), "hello");
     assert!(!backend.state.playing.load(Ordering::Acquire));
 }
+
+
+#[test]
+fn duplicate_start_does_not_cancel_an_active_dictation_session() {
+    let backend = FakeBackend::default();
+    let mut session = DictationSession::open(
+        &backend,
+        config(),
+        64,
+        request(),
+        &recognizer(),
+        16,
+    )
+    .unwrap();
+    session.start().unwrap();
+
+    assert!(matches!(
+        session.start(),
+        Err(DictationSessionError::CaptureControl(
+            CaptureControlError::InvalidState(CaptureState::Running)
+        ))
+    ));
+    assert!(backend.state.playing.load(Ordering::Acquire));
+    assert!(!session.worker_is_closed());
+
+    backend.send(&[0.25; 12]);
+    assert!(session.process_next().is_ok());
+    assert!(session.finish().is_ok());
+}
