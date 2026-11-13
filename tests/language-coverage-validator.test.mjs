@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { validateCatalogue } from "../scripts/validate-language-coverage.mjs";
+import { validateCatalogue, validateDocumentAgainstSchema } from "../scripts/validate-language-coverage.mjs";
 
 const root = new URL("../", import.meta.url);
 const catalogue = JSON.parse(
@@ -20,6 +20,48 @@ function copyCatalogue() {
 
 test("accepts the current multilingual starter catalogue", () => {
   assert.deepEqual(validateCatalogue(catalogue, schema), []);
+});
+
+test("rejects integer values outside JavaScript's safe integer range", () => {
+  const integerSchema = {
+    type: "object",
+    required: ["count"],
+    properties: {
+      count: { type: "integer" }
+    }
+  };
+
+  for (const count of [Number.MAX_SAFE_INTEGER + 1, Number.MIN_SAFE_INTEGER - 1]) {
+    const errors = validateDocumentAgainstSchema({ count }, integerSchema);
+    assert.ok(
+      errors.some((error) => error.includes("$.count: expected type integer")),
+      "Unsafe integer must be rejected: " + count
+    );
+  }
+});
+
+test("accepts both safe integer boundaries", () => {
+  const integerSchema = { type: ["integer", "null"] };
+
+  assert.deepEqual(
+    validateDocumentAgainstSchema(Number.MAX_SAFE_INTEGER, integerSchema),
+    []
+  );
+  assert.deepEqual(
+    validateDocumentAgainstSchema(Number.MIN_SAFE_INTEGER, integerSchema),
+    []
+  );
+  assert.deepEqual(validateDocumentAgainstSchema(null, integerSchema), []);
+});
+
+test("rejects unsafe numeric counts in the real language coverage schema", () => {
+  const input = copyCatalogue();
+  input.model_profiles[0].parameter_count = Number.MAX_SAFE_INTEGER + 1;
+
+  const errors = validateCatalogue(input, schema);
+  assert.ok(errors.some((error) =>
+    error.includes("parameter_count: expected type integer or null")
+  ));
 });
 
 test("rejects duplicate BCP 47 language tags", () => {
