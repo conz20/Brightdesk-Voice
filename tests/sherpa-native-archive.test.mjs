@@ -273,3 +273,37 @@ test("rejects a symbolic-link archive directory", (t) => {
     fixture.cleanup();
   }
 });
+
+
+test("does not block if an archive path is replaced by a FIFO between inspection and open", (t) => {
+  if (process.platform === "win32") {
+    t.skip("POSIX FIFO test");
+    return;
+  }
+  const { execFileSync, spawnSync } = await import("node:child_process");
+  const fixture = createFixture();
+  const fifoPath = path.join(fixture.root, "replacement.fifo");
+  const parkedPath = path.join(fixture.root, "original-archive.bin");
+  try {
+    try { execFileSync("mkfifo", [fifoPath]); }
+    catch { t.skip("mkfifo is unavailable on this host"); return; }
+    const moduleUrl = new URL("../scripts/verify-sherpa-native-archive.mjs", import.meta.url).href;
+    const childSource = [
+      "import fs from 'node:fs';",
+      "import path from 'node:path';",
+      `import { verifyNativeArchive } from ${JSON.stringify(moduleUrl)};`,
+      "const [archiveDir, filename, fifoFilename, parkedFilename, manifestJson] = process.argv.slice(1);",
+      "const archive = path.join(archiveDir, filename);",
+      "const fifo = path.join(archiveDir, fifoFilename);",
+      "const parked = path.join(archiveDir, parkedFilename);",
+      "const originalOpen = fs.openSync;",
+      "fs.openSync = function (candidate, flags, ...rest) { if (candidate === archive) { fs.renameSync(archive, parked); fs.renameSync(fifo, archive); } return originalOpen.call(fs, candidate, flags, ...rest); };",
+      "try { verifyNativeArchive({ target: " + JSON.stringify(TARGET) + ", archiveDir, manifest: JSON.parse(manifestJson) }); process.exitCode = 2; }",
+      "catch (error) { if (error.message.includes('changed or was replaced')) process.exitCode = 0; else { process.stderr.write(error.stack + '\\n'); process.exitCode = 3; } }",
+      "finally { fs.openSync = originalOpen; }"
+    ].join("\n");
+    const child = spawnSync(process.execPath, ["--input-type=module", "-e", childSource, fixture.root, fixture.file, path.basename(fifoPath), path.basename(parkedPath), JSON.stringify(fixture.manifest)], { encoding: "utf8", timeout: 2500 });
+    assert.notEqual(child.error?.code, "ETIMEDOUT", "opening a swapped FIFO must not block");
+    assert.equal(child.status, 0, child.stderr || "expected the changed FIFO to be rejected");
+  } finally { fixture.cleanup(); }
+});
