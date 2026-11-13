@@ -31,7 +31,7 @@ The audio crate now exposes a backend-neutral `CaptureSession` boundary. It keep
 
 The current callback ingestion API accepts interleaved F32 and I16 only. CPAL exposes additional formats; the first CPAL adapter must query supported input ranges and choose an explicit F32 or I16 format. It must return a typed unsupported-configuration result rather than silently reinterpret I24/I32/U16/F64 or DSD data. Additional sample converters can be added later with their own regression tests.
 
-The lifecycle contract has 17 integration tests using a fake backend. They verify state transitions and ring hand-off but do not open a real microphone, invoke an operating-system permission prompt, or prove physical stream behavior. The CPAL implementation remains a separate step because the exact Cargo lockfile and Rust 1.99.1 build must be regenerated and verified together.
+The lifecycle contract has 20 integration tests using a fake backend. They cover state transitions, ring hand-off, terminal-state protection during stream destruction, and a fatal callback delivered synchronously during startup. They do not open a real microphone, invoke an operating-system permission prompt, or prove physical stream behavior. The CPAL implementation remains a separate step because the exact Cargo lockfile and Rust 1.99.1 build must be regenerated and verified together.
 
 For CPAL 0.18.2 specifically, stream construction returns a paused stream and capture must explicitly call `StreamTrait::play()`. Its stream configuration is passed by value, and errors use the unified non-exhaustive `ErrorKind`; map every known kind plus a fallback. The current candidate implementation must use this API rather than older CPAL examples.
 
