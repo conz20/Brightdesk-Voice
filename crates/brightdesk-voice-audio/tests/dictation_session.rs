@@ -168,6 +168,10 @@ fn opens_paused_starts_capture_processes_and_finishes_in_safe_order() {
     assert_eq!(finalized.capture_stop_error(), None);
     assert_eq!(finalized.segments()[0].text(), "hello there");
     assert_eq!(session.capture_state(), CaptureState::Stopped);
+    assert!(matches!(
+        session.finish(),
+        Err(DictationSessionError::NotCapturing(CaptureState::Stopped))
+    ));
 }
 
 #[test]
@@ -215,6 +219,10 @@ fn cancellation_stops_capture_before_clearing_queued_audio() {
         session.process_next(),
         Err(DictationSessionError::NotCapturing(CaptureState::Cancelled))
     ));
+    assert!(matches!(
+        session.finish(),
+        Err(DictationSessionError::NotCapturing(CaptureState::Cancelled))
+    ));
 }
 
 #[test]
@@ -243,6 +251,10 @@ fn failed_capture_start_cancels_the_prepared_recognizer_session() {
     ));
     assert!(!backend.state.playing.load(Ordering::Acquire));
     assert!(session.worker_is_closed());
+    assert!(matches!(
+        session.finish(),
+        Err(DictationSessionError::NotCapturing(CaptureState::Failed))
+    ));
 }
 
 #[test]
