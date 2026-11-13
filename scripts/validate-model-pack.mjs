@@ -4,6 +4,8 @@ import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { validateDocumentAgainstSchema } from "./validate-language-coverage.mjs";
 
+const MAX_METADATA_BYTES = 1024 * 1024;
+
 function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
@@ -255,10 +257,10 @@ export function verifyManifestSignature(manifest, manifestPath, rootDirectory, k
       return ["manifest signature: manifest file must be inside the pack directory"];
     }
     const manifestFile = resolveSafePackFile(packRoot, relativeManifestPath.split(sep).join("/"));
-    if (manifestFile.stat.size > 1024 * 1024) {
+    if (manifestFile.stat.size > MAX_METADATA_BYTES) {
       return ["manifest signature: manifest exceeds the 1 MiB verification limit"];
     }
-    const manifestBytes = readRegularFileNoFollow(manifestFile.path, 1024 * 1024);
+    const manifestBytes = readRegularFileNoFollow(manifestFile.path, MAX_METADATA_BYTES);
     const signedManifest = JSON.parse(manifestBytes.toString("utf8"));
     if (JSON.stringify(signedManifest) !== JSON.stringify(manifest)) {
       return ["manifest signature: file contents differ from the metadata that was validated"];
@@ -274,7 +276,7 @@ export function verifyManifestSignature(manifest, manifestPath, rootDirectory, k
       return ["manifest signature: trusted keyring must be provisioned outside the model-pack directory"];
     }
 
-    const keyringBytes = readRegularFileNoFollow(lexicalKeyringPath, 1024 * 1024);
+    const keyringBytes = readRegularFileNoFollow(lexicalKeyringPath, MAX_METADATA_BYTES);
     const keyring = JSON.parse(keyringBytes.toString("utf8"));
     const keyringSchema = JSON.parse(readFileSync(
       new URL("../schemas/model-pack-trusted-keyring.schema.json", import.meta.url),
@@ -357,8 +359,8 @@ export async function verifyArtifactFiles(manifest, rootDirectory) {
   return errors;
 }
 
-function readJson(path) {
-  return JSON.parse(readFileSync(path, "utf8"));
+function readJson(path, maximumBytes = MAX_METADATA_BYTES) {
+  return JSON.parse(readRegularFileNoFollow(path, maximumBytes).toString("utf8"));
 }
 
 export function validateFiles(manifestPath, schemaPath, languageCataloguePath) {
