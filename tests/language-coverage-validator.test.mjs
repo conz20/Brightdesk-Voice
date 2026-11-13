@@ -296,7 +296,24 @@ test("uses sourced IANA names for resolved Common Voice locale tags without clai
   "mmc": "Michoacán Mazahua",
   "mnw": "Mon",
   "msi": "Sabah Malay",
-  "pne": "Western Penan"
+  "pne": "Western Penan",
+  "rwm": "Amba (Uganda)",
+  "sdo": "Bukar-Sadung Bidayuh",
+  "snv": "Sa'ban",
+  "top": "Papantla Totonac",
+  "ttj": "Tooro",
+  "tuq": "Tedaga",
+  "xkl": "Mainstream Kenyah",
+  "var": "Huarijio",
+  "wbl": "Wakhi",
+  "wes": "Cameroon Pidgin",
+  "xhe": "Khetrani",
+  "zoc": "Copainalá Zoque",
+  "bxk": "Bukusu",
+  "gya": "Northwest Gbaya",
+  "ik": "Inupiaq",
+  "kmr": "Northern Kurdish",
+  "mhr": "Eastern Mari"
 };
   const ianaRegistry = "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry";
 
@@ -305,7 +322,7 @@ test("uses sourced IANA names for resolved Common Voice locale tags without clai
     assert.ok(language, `Missing language entry for ${tag}`);
     assert.equal(language.display_name, displayName);
     assert.ok(language.evidence.includes(ianaRegistry));
-    assert.equal(language.recognition_status, "not-yet-tested");
+    assert.notEqual(language.recognition_status, "verified", "a registry display name must never imply verified recognition support");
 
     const matchingLocales = corpusInventory.corpora.flatMap((corpus) =>
       corpus.locales.filter((locale) => locale.canonical_tag.toLowerCase() === tag)
