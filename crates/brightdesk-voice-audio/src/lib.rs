@@ -2,12 +2,13 @@
 
 //! Safe, bounded primitives for the Brightdesk-Voice audio pipeline.
 //!
-//! This crate intentionally has no platform audio dependency yet. Device I/O
-//! will be added only after the backend and its complete dependency tree pass
-//! the repository's licence, security, and offline-build review.
+//! Device I/O is supplied by a platform adapter. Capture callbacks forward
+//! mono samples to the SPSC ring; recognition and sample-rate conversion run
+//! in the separate worker module.
 
 pub mod buffer;
+pub mod capture;
 pub mod device;
 pub mod resample;
 pub mod spsc;
-pub mod capture;
+pub mod worker;
