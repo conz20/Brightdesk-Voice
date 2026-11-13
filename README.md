@@ -79,6 +79,7 @@ These are the selected prototype integration direction, not a claim that the ful
 - [Coverage catalogue schema](schemas/language-coverage.schema.json)
 - [Local model-pack manifest and integrity checks](docs/MODEL-PACK-MANIFEST.md)
 - [Model-pack manifest schema](schemas/model-pack-manifest.schema.json)
+- [Trusted local model-pack signing-key schema](schemas/model-pack-trusted-keyring.schema.json)
 - [Roadmap](docs/ROADMAP.md)
 - [Benchmarking method](docs/BENCHMARKING.md)
 - [Architecture decision record — provider-neutral audio pipeline](docs/DECISIONS/0001-provider-neutral-audio-pipeline.md)
