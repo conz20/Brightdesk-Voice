@@ -173,7 +173,8 @@ export function verifyManifestSignature(manifest, manifestPath, rootDirectory, k
       return ["manifest signature: detached Ed25519 signature metadata is missing or invalid"];
     }
 
-    const packRoot = realpathSync(resolve(rootDirectory));
+    const lexicalPackRoot = resolve(rootDirectory);
+    const packRoot = realpathSync(lexicalPackRoot);
     if (!lstatSync(packRoot).isDirectory()) {
       return ["manifest signature: pack root must be a directory"];
     }
@@ -201,7 +202,6 @@ export function verifyManifestSignature(manifest, manifestPath, rootDirectory, k
       return ["manifest signature: file contents differ from the metadata that was validated"];
     }
 
-    const lexicalPackRoot = resolve(rootDirectory);
     const lexicalKeyringPath = resolve(keyringPath);
     const canonicalKeyringPath = realpathSync(lexicalKeyringPath);
     const isWithin = (directory, candidate) => {
