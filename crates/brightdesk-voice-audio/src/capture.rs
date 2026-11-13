@@ -88,18 +88,20 @@ pub enum CaptureStreamError {
     DeviceBusy = 4,
     /// The device cannot provide the requested stream configuration.
     UnsupportedConfiguration = 5,
+    /// The backend does not implement the requested input operation.
+    UnsupportedOperation = 6,
     /// The active stream configuration was invalidated and must be rebuilt.
-    StreamInvalidated = 6,
+    StreamInvalidated = 7,
     /// The operating system could not allocate a required audio resource.
-    ResourceExhausted = 7,
+    ResourceExhausted = 8,
     /// The default audio route changed; some backends continue capturing.
-    DeviceChanged = 8,
+    DeviceChanged = 9,
     /// The backend refused real-time scheduling; capture may continue degraded.
-    RealtimeDenied = 9,
+    RealtimeDenied = 10,
     /// The backend returned an unclassified error.
-    BackendFailure = 10,
+    BackendFailure = 11,
     /// A future or otherwise unclassified error.
-    Other = 11,
+    Other = 12,
 }
 
 impl CaptureStreamError {
@@ -114,12 +116,13 @@ impl CaptureStreamError {
             3 => Some(Self::PermissionDenied),
             4 => Some(Self::DeviceBusy),
             5 => Some(Self::UnsupportedConfiguration),
-            6 => Some(Self::StreamInvalidated),
-            7 => Some(Self::ResourceExhausted),
-            8 => Some(Self::DeviceChanged),
-            9 => Some(Self::RealtimeDenied),
-            10 => Some(Self::BackendFailure),
-            11 => Some(Self::Other),
+            6 => Some(Self::UnsupportedOperation),
+            7 => Some(Self::StreamInvalidated),
+            8 => Some(Self::ResourceExhausted),
+            9 => Some(Self::DeviceChanged),
+            10 => Some(Self::RealtimeDenied),
+            11 => Some(Self::BackendFailure),
+            12 => Some(Self::Other),
             _ => None,
         }
     }
@@ -137,6 +140,7 @@ impl fmt::Display for CaptureStreamError {
             Self::PermissionDenied => "microphone permission was denied",
             Self::DeviceBusy => "audio device is busy",
             Self::UnsupportedConfiguration => "audio configuration is unsupported",
+            Self::UnsupportedOperation => "audio input operation is unsupported",
             Self::StreamInvalidated => "audio stream configuration was invalidated",
             Self::ResourceExhausted => "audio resources are exhausted",
             Self::DeviceChanged => "the default audio route changed",
@@ -461,7 +465,7 @@ impl<S: CaptureStreamControl> CaptureSession<S> {
         backend: &B,
         config: CaptureConfig,
         ring_capacity_samples: usize,
-    ) -> Result<(CaptureSession<B::Stream>, SpscConsumer), CaptureOpenError>
+    ) -> Result<(Self, SpscConsumer), CaptureOpenError>
     where
         B: CaptureBackend<Stream = S>,
     {
