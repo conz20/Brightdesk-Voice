@@ -358,7 +358,10 @@ impl RecognitionWorker {
 
 impl Drop for RecognitionWorker {
     fn drop(&mut self) {
-        self.cancel();
+        // Drop must remain bounded even if the capture producer is still live.
+        // The owner is responsible for stopping capture; an explicit cancel
+        // after that stop drains and clears any remaining ring samples.
+        self.cancel_session();
     }
 }
 
