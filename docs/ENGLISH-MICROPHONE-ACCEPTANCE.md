@@ -4,24 +4,35 @@
 
 ## Owner contribution
 
-The project owner only needs to provide one English sample. Do not ask the owner to pronounce, imitate, or record any other language.
+The project owner will be the **only person speaking in the live guided microphone test**. Do not ask the owner to involve another speaker, pronounce or imitate another language, or find other people to record samples.
 
-Use this exact phrase for the first live smoke test:
+Use this exact English phrase for all three guided pace attempts:
 
-> Hello, this is a Brightdesk Voice microphone test. I am speaking clearly at my normal pace.
+> Hello, this is a Brightdesk Voice microphone test. I am testing clear speech recognition.
 
-Say it once at a comfortable, natural pace. No special accent, exaggerated pronunciation, or repeated takes are required.
+The phrase is deliberately neutral: it does not mention a speaking speed, so it remains the same at every pace.
 
-## Speaking-speed variation
+## One speaker, three guided speaking speeds
 
-People naturally speak at different speeds, and the same person may speed up or slow down during a sentence. Brightdesk Voice must not assume one fixed speaking rate.
+The test operator must guide the owner through three labelled attempts, using the same microphone, phrase, device position, and ordinary conversational volume:
 
-- The owner should speak the smoke-test phrase once at their normal, comfortable pace. Do not ask them to speak unnaturally slowly, rush, repeat the phrase, or imitate another accent.
-- Model evaluation must include naturally slower, typical, and faster speech, including changes of pace within an utterance.
-- Report recognition quality separately by speaking-rate group as well as overall. An overall average must not hide poor results for slower or faster speakers.
-- Check that pauses, word endings, short function words, numbers, and punctuation are not routinely lost when speech is slower, faster, or changes pace.
-- Use properly licensed and consented speech recordings with documented timing/rate metadata where available. Synthetic tempo changes may be a supplementary diagnostic only; they do not replace naturally spoken evaluation audio.
-- Do not penalise a speaker or declare their speech invalid merely because their natural rate differs from a test reference. If audio quality or model confidence is insufficient, report uncertainty clearly rather than silently dropping words.
+1. **Normal — baseline:** Ask the owner to say the phrase at their usual, comfortable conversational speed. Measure and record the actual speaking rate in words per minute (WPM).
+2. **Slow — comparison:** Tell the owner: “Now say the exact same phrase a little slower than your usual pace. Keep it natural and clear; do not stretch words.” Measure the actual WPM.
+3. **Fast — comparison:** Tell the owner: “Now say the exact same phrase a little faster than your usual pace. Keep it clear and comfortable; do not rush.” Measure the actual WPM.
+
+The owner should never be pressured to hit an arbitrary universal WPM target. Classify each attempt from the measured speech rate relative to that owner's normal baseline, and show both the requested label and the measured WPM. As a guide, aim for a clearly slower and clearly faster attempt (roughly 15–25% either side of the baseline where comfortable); if the measured rates do not separate clearly, report that comparison as inconclusive rather than pretending it did.
+
+Allow a short rest between attempts. If the owner asks to stop, stop immediately. Do not require repeated takes simply to force a target speed. Do not infer that a person's natural speaking speed is incorrect.
+
+For each attempt, compare the recognised words with the exact reference phrase. Report omissions, insertions, substitutions, start/end clipping, punctuation, and recognition latency separately for each labelled speed. Keep the three results separate; an overall average must not conceal a weak result at one speed.
+
+The same speaker may naturally speed up or slow down within a sentence. After the three controlled attempts, a separate optional mixed-pace check may assess natural pace changes within one utterance. Do not confuse this optional check with the three labelled pace comparisons.
+
+## Broader model evaluation
+
+The owner's three attempts are a controlled, single-speaker smoke test, not proof of general accuracy across people, accents, or languages. Before making broader performance claims, evaluate properly licensed and consented speech recordings from a representative speaker set. Include naturally slower, typical, and faster speech, changes of pace within an utterance, and report results by rate group as well as overall. Synthetic tempo changes are supplementary diagnostics only; they do not replace naturally spoken evaluation audio.
+
+Check that pauses, word endings, short function words, numbers, and punctuation are not routinely lost at slower, faster, or changing rates. Use properly licensed and consented recordings with documented timing/rate metadata where available. If audio quality or model confidence is insufficient, report uncertainty clearly rather than silently dropping words.
 
 ## Do not request the sample until these gates are complete
 
@@ -35,20 +46,23 @@ People naturally speak at different speeds, and the same person may speed up or 
 
 A fake backend, no-op recognizer, scripted transcript, or Unicode test does not satisfy these gates.
 
-## Live smoke-test sequence
+## Live guided test sequence
 
 1. Confirm the selected microphone and its permission state.
-2. Start capture only after the user deliberately activates the microphone control.
-3. Ask the owner to speak the phrase above once.
-4. Pass the audio to the local recognizer and display its result in the active test UI.
-5. Confirm capture stops, the stream is released, and pending audio buffers are cleared.
-6. Record only content-free test outcome, model/runtime version, device class, and timing. Do not save or log the voice recording or dictated text.
+2. Explain that the owner is the only live speaker and that there will be three labelled attempts: normal, slow, and fast.
+3. Start capture only after the owner deliberately activates the microphone control.
+4. Give one pace instruction at a time, wait for the owner's readiness, then present the exact phrase above.
+5. Capture the normal baseline, followed by the slow and fast comparisons. Measure actual WPM for every attempt and display the requested label beside the measured rate.
+6. Pass each audio sample to the local recognizer and show each result separately in the active test UI.
+7. Confirm capture stops, the stream is released, and pending audio buffers are cleared.
+8. Record only content-free test outcome, model/runtime version, device class, pace label, measured rate, and timing. Do not save or log the voice recording or dictated text.
 
-The transcript may differ in punctuation or capitalisation. Review the recognised words, dropped/inserted words, start/end truncation, and whether the final result arrives after stopping. Do not mark English or en-AU verified from one smoke-test phrase; use a properly licensed representative evaluation set and measured recognition results for that claim.
+The transcript may differ in punctuation or capitalisation. Review the recognised words, dropped/inserted words, start/end truncation, and whether the final result arrives after stopping. Do not mark English or en-AU verified from this three-attempt single-speaker smoke test; use a properly licensed representative evaluation set and measured recognition results for that claim.
 
 ## Privacy rules
 
 - The owner sample is optional, user-initiated, visible, and transient.
+- The owner is the only person asked to speak during the live guided test.
 - Never upload the recording, transcript, or document text.
 - Never retain the recording after the live test or add it to a repository, issue, log, or model-training dataset.
 - Do not enable telemetry, crash reporting, cloud recognition, or third-party model downloads to conduct this test.
