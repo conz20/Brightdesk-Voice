@@ -20,7 +20,7 @@ Opening the session constructs the capture stream paused and starts a validated 
 1. **Open:** create the paused capture stream and bounded ring; validate the recognizer request and allocate worker scratch buffers.
 2. **Start:** explicitly start capture. If the stream cannot start, release it and cancel the prepared recognizer session.
 3. **Process:** call `process_next` from the dedicated recognition worker thread while capture is Running or RunningDegraded. Calls before start or after a terminal state are rejected.
-4. **Finish:** stop and release capture first, drain remaining samples, flush the resampler tail, then finalize the recognizer. Return transcript segments and any capture pause error together, so a shutdown warning does not discard already captured text.
+4. **Finish:** stop and release capture first, drain remaining samples, flush the resampler tail, then finalize the recognizer. Return transcript segments and any capture pause error together, so a shutdown warning does not discard already captured text. Finish is terminal: another finish call after successful completion or cancellation returns the existing capture state without reusing the closed recognizer.
 5. **Cancel:** cancel/release capture first, then cancel recognition and clear queued ring samples and temporary worker scratch audio.
 6. **Drop:** performs the same safe capture-then-worker cancellation.
 

@@ -185,10 +185,12 @@ impl<S: CaptureStreamControl> DictationSession<S> {
     /// Stops/releases capture, drains the ring and finalizes local recognition.
     ///
     /// Any stream pause error is returned inside DictationFinalization while
-    /// the already-captured transcript remains available.
+    /// the already-captured transcript remains available. A repeated finish
+    /// after cancellation or completion returns the existing terminal state.
     pub fn finish(&mut self) -> Result<DictationFinalization, DictationSessionError> {
         let state = self.capture.health().state();
-        if matches!(state, CaptureState::Stopped | CaptureState::Cancelled) || self.worker.is_closed()
+        if matches!(state, CaptureState::Stopped | CaptureState::Cancelled)
+            || self.worker.is_closed()
         {
             return Err(DictationSessionError::NotCapturing(state));
         }
