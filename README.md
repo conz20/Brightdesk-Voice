@@ -113,7 +113,7 @@ The `capture` module now defines a backend-neutral microphone session boundary:
 - Callback helpers downmix interleaved i16/f32 input directly into the bounded ring. Overflow rejects complete callback blocks and increments a content-free counter.
 - Stream errors are normalized into distinct host, device, permission, busy, unsupported-configuration, invalidation and resource errors. Default-route changes and denied real-time scheduling are surfaced as degraded states rather than silently hidden.
 
-Twenty integration tests exercise this lifecycle with a fake backend. They do not open a physical microphone. The actual CPAL adapter, native stream creation, system permission handling and hardware checks remain outstanding. The initial callback adapter will explicitly choose an available F32 or I16 input configuration; other CPAL sample formats must be rejected clearly until conversion support is added.
+Twenty integration tests exercise this lifecycle with a fake backend. They do not open a physical microphone. The actual CPAL adapter, native stream creation, system permission handling and hardware checks remain outstanding. The provider-neutral input-config selector now chooses only advertised F32 or I16 ranges; the CPAL adapter must map unsupported CPAL sample formats to no candidate and reject a device with no usable range.
 
 ### Sample-rate conversion — draft PR #11
 
@@ -141,7 +141,7 @@ This remains backend-neutral work: it does not yet call CPAL, enumerate physical
 
 The provider-neutral selector in `device.rs` now chooses only advertised F32/I16 input ranges: 48 kHz first, then 44.1 kHz, then the lowest advertised minimum rate; F32 wins format ties and mono wins channel-count ties. Eight regression tests cover the rate/format/fallback policy. This prepares the CPAL adapter but does not enumerate devices or open a microphone.
 
-The Rust foundation workflow uses only the approved private self-hosted macOS ARM64 runner. The 13 November exact-head run [43392550383](https://github.com/conz20/Brightdesk-Voice/actions/runs/43392550383) completed with failure before job allocation: GitHub returned zero jobs and zero check-run results. Formatting, compilation, tests, and Clippy did not run. The immediate pre-job cause remains unconfirmed; this is not a source-test result. The broader investigation is recorded in [issue #3](https://github.com/conz20/Brightdesk-Voice/issues/3).
+The Rust foundation workflow uses only the approved private self-hosted macOS ARM64 runner. The 13 November exact-head run [43393875686](https://github.com/conz20/Brightdesk-Voice/actions/runs/43393875686) completed with failure before job allocation: GitHub returned zero jobs and zero check-run results. Formatting, compilation, tests, and Clippy did not run. The immediate pre-job cause remains unconfirmed; this is not a source-test result. The broader investigation is recorded in [issue #3](https://github.com/conz20/Brightdesk-Voice/issues/3).
 
 ## Provider-neutral local recognition contract
 
