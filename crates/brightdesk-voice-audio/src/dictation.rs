@@ -1,0 +1,214 @@
+//! High-level owner for one local dictation capture and recognition session.
+//!
+//! This type keeps capture and recognition shutdown in the correct order:
+//! stop or cancel the microphone first, then finish/cancel the worker. It does
+//! not create threads or open platform devices itself; the supplied backend
+//! owns device access and the caller schedules process_next on a worker thread.
+
+use crate::capture::{
+    CaptureBackend, CaptureConfig, CaptureControlError, CaptureHealth, CaptureOpenError,
+    CaptureSession, CaptureState, CaptureStreamControl,
+};
+use crate::worker::{
+    RecognitionWorker, RecognitionWorkerBatch, RecognitionWorkerError,
+};
+use brightdesk_voice_core::{
+    LocalRecognizer, RecognitionRequest, TranscriptSegment,
+};
+use std::error::Error;
+use std::fmt;
+
+/// Failure while opening, starting, or processing a dictation session.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DictationSessionError {
+    /// Capture stream construction failed.
+    CaptureOpen(CaptureOpenError),
+    /// Starting or stopping the capture stream failed.
+    CaptureControl(CaptureControlError),
+    /// The recognition worker failed.
+    Worker(RecognitionWorkerError),
+    /// Audio processing was requested while capture was not active.
+    NotCapturing(CaptureState),
+}
+
+impl fmt::Display for DictationSessionError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::CaptureOpen(error) => write!(f, "unable to open dictation capture: {error}"),
+            Self::CaptureControl(error) => write!(f, "dictation capture control failed: {error}"),
+            Self::Worker(error) => write!(f, "dictation recognition worker failed: {error}"),
+            Self::NotCapturing(state) => {
+                write!(f, "dictation audio cannot be processed while capture is {state:?}")
+            }
+        }
+    }
+}
+
+impl Error for DictationSessionError {}
+
+impl From<CaptureOpenError> for DictationSessionError {
+    fn from(error: CaptureOpenError) -> Self {
+        Self::CaptureOpen(error)
+    }
+}
+
+impl From<RecognitionWorkerError> for DictationSessionError {
+    fn from(error: RecognitionWorkerError) -> Self {
+        Self::Worker(error)
+    }
+}
+
+/// Final transcript data and any non-fatal capture-stop error.
+///
+/// CaptureSession releases its backend stream even when pause reports an
+/// error. The worker can therefore safely drain and finish; the stop error is
+/// retained here so the product can report it without discarding transcript.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DictationFinalization {
+    segments: Vec<TranscriptSegment>,
+    capture_stop_error: Option<CaptureControlError>,
+}
+
+impl DictationFinalization {
+    /// Transcript segments emitted during the final drain and model finish.
+    pub fn segments(&self) -> &[TranscriptSegment] {
+        &self.segments
+    }
+
+    /// Capture pause error, if one occurred while its stream was being released.
+    pub const fn capture_stop_error(&self) -> Option<CaptureControlError> {
+        self.capture_stop_error
+    }
+
+    /// Consumes the finalization and returns its transcript segments.
+    pub fn into_segments(self) -> Vec<TranscriptSegment> {
+        self.segments
+    }
+}
+
+/// One microphone capture session joined to one capability-validated local recognizer.
+///
+/// The backend stream is constructed paused. Call start to begin capture, then
+/// call process_next from a dedicated worker thread while capture is active.
+/// finish stops/releases capture before draining and finalizing recognition.
+/// cancel stops capture before clearing queued audio and cancelling recognition.
+pub struct DictationSession<S: CaptureStreamControl> {
+    capture: CaptureSession<S>,
+    worker: RecognitionWorker,
+}
+
+impl DictationSession<()> {
+    /// Opens capture and creates the validated local recognition worker.
+    ///
+    /// The worker's source sample rate comes from the selected device
+    /// configuration. The capture callback still writes only to the bounded
+    /// producer; recognition and resampling run when the caller invokes
+    /// process_next on its worker thread.
+    pub fn open<B, R>(
+        backend: &B,
+        config: CaptureConfig,
+        ring_capacity_samples: usize,
+        request: RecognitionRequest,
+        recognizer: &R,
+        max_input_chunk_samples: usize,
+    ) -> Result<DictationSession<B::Stream>, DictationSessionError>
+    where
+        B: CaptureBackend,
+        R: LocalRecognizer + ?Sized,
+    {
+        let (capture, consumer) =
+            CaptureSession::open(backend, config, ring_capacity_samples)?;
+        let worker = RecognitionWorker::new(
+            consumer,
+            config.sample_rate_hz,
+            request,
+            recognizer,
+            max_input_chunk_samples,
+        )?;
+
+        Ok(DictationSession { capture, worker })
+    }
+}
+
+impl<S: CaptureStreamControl> DictationSession<S> {
+    /// Starts microphone capture after both capture and recognizer are prepared.
+    pub fn start(&mut self) -> Result<(), DictationSessionError> {
+        if let Err(error) = self.capture.start() {
+            // CaptureSession drops its stream when play fails. Close recognition
+            // as well so no prepared model session remains active on failure.
+            self.worker.cancel();
+            return Err(DictationSessionError::CaptureControl(error));
+        }
+        Ok(())
+    }
+
+    /// Processes one bounded audio block while capture is active.
+    pub fn process_next(
+        &mut self,
+    ) -> Result<RecognitionWorkerBatch, DictationSessionError> {
+        let state = self.capture.health().state();
+        if !matches!(state, CaptureState::Running | CaptureState::RunningDegraded) {
+            return Err(DictationSessionError::NotCapturing(state));
+        }
+
+        match self.worker.process_next() {
+            Ok(batch) => Ok(batch),
+            Err(error) => {
+                // Close capture before clearing the remaining ring. A live
+                // producer must never race an unbounded cancellation drain.
+                self.capture.cancel();
+                self.worker.cancel();
+                Err(DictationSessionError::Worker(error))
+            }
+        }
+    }
+
+    /// Stops/releases capture, drains the ring and finalizes local recognition.
+    ///
+    /// Any stream pause error is returned inside DictationFinalization while
+    /// the already-captured transcript remains available.
+    pub fn finish(&mut self) -> Result<DictationFinalization, DictationSessionError> {
+        let capture_stop_error = self.capture.stop().err();
+        let segments = self.worker.finish()?;
+        Ok(DictationFinalization {
+            segments,
+            capture_stop_error,
+        })
+    }
+
+    /// Stops/releases capture before clearing queued audio and cancelling recognition.
+    pub fn cancel(&mut self) {
+        self.capture.cancel();
+        self.worker.cancel();
+    }
+
+    /// Returns the capture lifecycle state.
+    pub fn capture_state(&self) -> CaptureState {
+        self.capture.health().state()
+    }
+
+    /// Returns the number of mono samples currently queued for the worker.
+    pub fn queued_input_samples(&self) -> usize {
+        self.worker.queued_input_samples()
+    }
+
+    /// Returns whether the recognition worker has finished or been cancelled.
+    pub fn worker_is_closed(&self) -> bool {
+        self.worker.is_closed()
+    }
+
+    /// Returns the content-free capture health handle.
+    pub fn capture_health(&self) -> &CaptureHealth {
+        self.capture.health()
+    }
+}
+
+impl<S: CaptureStreamControl> Drop for DictationSession<S> {
+    fn drop(&mut self) {
+        // Release the capture producer before asking the worker to wipe the
+        // ring, then cancel the local model session. This preserves the SPSC
+        // ownership and ensures pending microphone samples are discarded.
+        self.capture.cancel();
+        self.worker.cancel();
+    }
+}
