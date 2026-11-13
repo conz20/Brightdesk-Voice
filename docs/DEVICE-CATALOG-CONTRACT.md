@@ -1,6 +1,6 @@
 # Audio device catalogue contract
 
-**Status:** provider-neutral data and selection contract; platform enumeration is not implemented here.
+**Status:** provider-neutral data, capability-probe and selection contracts; direct platform enumeration is not implemented here.
 
 ## Purpose
 
@@ -16,6 +16,22 @@ This keeps CPAL-specific handles out of the shared selection API and gives the e
 - `AudioDeviceCatalog` represents one enumeration snapshot. Duplicate IDs are rejected. Any declared default ID must exist in that snapshot and support the matching direction.
 - `DeviceSelection::SystemDefault` asks for the default of the requested direction.
 - `DeviceSelection::Device(id)` asks for that exact backend ID.
+
+## Capability probing and snapshot validity
+
+A platform adapter supplies each device through `AudioDeviceProbe` before a catalog is constructed:
+
+- The probe carries the opaque ID and display name plus independent input and output capability results.
+- `Ok(true)` means the backend confirmed that direction is supported.
+- `Ok(false)` means the backend successfully confirmed that direction is unsupported.
+- An error means the capability could not be determined. It must never be converted to `false`.
+- A device with both directions confirmed unsupported is excluded from the usable catalogue.
+- Any probe error invalidates the entire discovery snapshot. Do not return a partial catalogue that could hide a disconnected or permission-blocked device.
+- Default IDs are validated only after every probe succeeds, against the completed snapshot.
+
+`DeviceDiscoveryError` preserves the main recoverable failure categories: host unavailable, device unavailable, permission denied, device busy, unsupported configuration, backend failure, and catalogue inconsistency.
+
+For CPAL, the adapter may translate `supported_input_configs()` or `supported_output_configs()` returning `UnsupportedOperation` into a confirmed unsupported direction. All other errors remain typed failures. In particular, `DeviceNotAvailable`, `PermissionDenied`, `DeviceBusy`, `HostUnavailable`, and `UnsupportedConfig` must not be converted into an unsupported-direction flag.
 
 ## Selection rules
 
@@ -56,4 +72,4 @@ This module does not:
 - Select supported sample rates/formats or perform conversion/resampling.
 - Capture, persist, log, or transmit audio.
 
-The next platform increment must add the exact CPAL 0.18.2 dependency only after its locked direct/transitive dependency review and offline-build evidence are ready. It must then map CPAL enumeration results into this catalogue, test the default-device semantics and device removal behavior on Windows, macOS, and Linux, and keep the audio callback bounded and free of inference, logging, filesystem, or network work.
+The next platform increment must add the exact CPAL 0.18.2 dependency only after its locked direct/transitive dependency review and offline-build evidence are ready. It must enumerate one combined device snapshot, preserve fallible ID/description/capability queries, map confirmed unsupported-direction results separately from real errors, and reject an inconsistent snapshot in full. It must test default-device semantics and device removal behavior on Windows, macOS, and Linux, and keep the audio callback bounded and free of inference, logging, filesystem, or network work.
