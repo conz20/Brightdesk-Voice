@@ -15,6 +15,8 @@ The capture callback and recognizer remain separate:
 
 The worker does not create a thread, access a microphone, or load a model. The product/control layer owns worker scheduling and capture lifecycle.
 
+The callback-ingestion helpers accept PCM only while capture is Running or RunningDegraded. A callback received while the session is Prepared, Stopped, Cancelled or Failed is rejected with NotRunning before the sample ring is touched. This is a defensive lifecycle check; the native backend must still stop/release its stream before the worker drains or clears the ring.
+
 ## Bounded processing
 
 The constructor rejects a zero input sample rate, a zero or oversized input block, and recognizer requests that are not mono f32 PCM. It computes a conservative output scratch capacity before starting the recognizer session. Both scratch buffers are allocated once with fallible reservation; an allocation failure is returned before a recognizer session starts. Output capacity is capped by the existing 1,048,576-sample audio limit.
@@ -37,7 +39,7 @@ Seven integration tests (six using the feature-gated NoopRecognizer and one usin
 
 These tests exercise the bridge and transcript contract, not speech recognition accuracy. The no-op provider deliberately stores no audio and emits no transcript; the scripted provider returns predetermined text only to test unchanged transcript delivery.
 
-The complete audio-crate test inventory is now 143 written tests: 31 bounded-buffer unit tests, 17 device-catalogue tests, six discovery tests, 20 resampler tests, 12 SPSC tests, 25 fake-backend capture integration tests (including three Xrun regressions, one fatal InvalidInput regression, and one failed-play terminal-state regression), one capture-module unit test for Xrun-counter saturation, eight supported-input-configuration selection tests, seven recognition-worker integration tests, seven recognition-worker unit tests, and nine coordinated dictation-session integration tests. The separate core contract adds 38 written tests, giving 181 written workspace tests in total. None has been compiled or executed successfully. The latest exact-head private workflow run [43401153987](https://github.com/conz20/Brightdesk-Voice/actions/runs/43401153987) has a queued job but no runner assignment or steps. No formatting, compile, test, Clippy, microphone, or model-inference step ran.
+The complete audio-crate test inventory is now 144 written tests: 31 bounded-buffer unit tests, 17 device-catalogue tests, six discovery tests, 20 resampler tests, 12 SPSC tests, 26 fake-backend capture integration tests (including three Xrun regressions, one fatal InvalidInput regression, and one failed-play terminal-state regression), one capture-module unit test for Xrun-counter saturation, eight supported-input-configuration selection tests, seven recognition-worker integration tests, seven recognition-worker unit tests, and nine coordinated dictation-session integration tests. The separate core contract adds 38 written tests, giving 182 written workspace tests in total. None has been compiled or executed successfully. The inactive-callback regression is written but remains unverified. The latest exact-head private workflow run [43402403400](https://github.com/conz20/Brightdesk-Voice/actions/runs/43402403400) has a queued job but no runner assignment or steps. No formatting, compile, test, Clippy, microphone, or model-inference step ran.
 
 ## Remaining work
 
