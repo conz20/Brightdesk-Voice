@@ -97,6 +97,22 @@ CPAL documents that `DeviceChanged` is reported for streams created from the def
 
 
 
+## CPAL input-format selection and stream lifecycle
+
+The first CPAL adapter must explicitly choose a format supported by the capture-ingestion code:
+
+1. Query `DeviceTrait::supported_input_configs()` and preserve any error. Do not assume the device's default configuration uses an already-supported sample type.
+2. Consider only ranges whose `sample_format()` is `SampleFormat::F32` or `SampleFormat::I16`. The capture module currently converts only those two formats. Do not reinterpret I24, I32, U16, F64, or DSD buffers as F32/I16.
+3. Prefer 48 kHz when the chosen range contains it, then 44.1 kHz, then a documented supported rate. Use `try_with_sample_rate` or `try_with_standard_sample_rate`; do not call a panicking `with_sample_rate` outside a verified range.
+4. Pass `SupportedStreamConfig::config()` by value to `DeviceTrait::build_input_stream::<f32>` or `build_input_stream::<i16>`. CPAL 0.18 changed stream configuration parameters from references to values.
+5. Store the returned stream inside the capture session. Streams are paused after construction on every backend; call `StreamTrait::play()` only after the owner has established the active-capture UI state and the stream error callback is ready.
+6. Implement `CaptureStreamControl` by forwarding to `StreamTrait::play()` and `pause()`. Keep the CPAL stream handle alive for the full session and drop it on stop/cancel.
+7. In the CPAL error callback, inspect `error.kind()` and call `CaptureHealth::report_stream_error` with a Brightdesk-owned error category. The CPAL enum is non-exhaustive, so the adapter must retain a fallback mapping. `DeviceChanged` and `RealtimeDenied` are visible degraded states; `PermissionDenied`, `DeviceNotAvailable`, `DeviceBusy`, `HostUnavailable`, `UnsupportedConfig`, `UnsupportedOperation`, `StreamInvalidated`, `ResourceExhausted`, backend failure and unknown errors must not be silently ignored.
+
+CPAL 0.18.2 changed its default sample-format ranking and now covers all supported sample-format variants. F32 remains highest, but I32/I24 can be chosen ahead of I16. Brightdesk therefore selects the stream format from the supported ranges rather than trusting `default_input_config()` to match the converter.
+
+The backend-neutral `CaptureSession` and callback ingestion helpers are implemented and covered by 16 fake-backend tests. The CPAL adapter itself is **not implemented yet**. No physical microphone has been opened, and no operating-system permission prompt, stream callback, or hardware route has been verified.
+
 The exact v0.18.2 source references are:
 - [HostTrait and DeviceTrait](https://github.com/RustAudio/cpal/blob/v0.18.2/src/traits.rs)
 - [DeviceDescription and metadata accessors](https://github.com/RustAudio/cpal/blob/v0.18.2/src/device_description.rs)
