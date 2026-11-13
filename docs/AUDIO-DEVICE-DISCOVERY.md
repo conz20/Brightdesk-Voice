@@ -31,7 +31,7 @@ The audio crate now exposes a backend-neutral `CaptureSession` boundary. It keep
 
 The current callback ingestion API accepts interleaved F32 and I16 only. CPAL exposes additional formats; the first CPAL adapter must query supported input ranges and choose an explicit F32 or I16 format. It must return a typed unsupported-configuration result rather than silently reinterpret I24/I32/U16/F64 or DSD data. Additional sample converters can be added later with their own regression tests.
 
-The lifecycle contract has 16 integration tests using a fake backend. They verify state transitions and ring hand-off but do not open a real microphone, invoke an operating-system permission prompt, or prove physical stream behavior. The CPAL implementation remains a separate step because the exact Cargo lockfile and Rust 1.99.1 build must be regenerated and verified together.
+The lifecycle contract has 17 integration tests using a fake backend. They verify state transitions and ring hand-off but do not open a real microphone, invoke an operating-system permission prompt, or prove physical stream behavior. The CPAL implementation remains a separate step because the exact Cargo lockfile and Rust 1.99.1 build must be regenerated and verified together.
 
 For CPAL 0.18.2 specifically, stream construction returns a paused stream and capture must explicitly call `StreamTrait::play()`. Its stream configuration is passed by value, and errors use the unified non-exhaustive `ErrorKind`; map every known kind plus a fallback. The current candidate implementation must use this API rather than older CPAL examples.
 
@@ -111,7 +111,7 @@ The first CPAL adapter must explicitly choose a format supported by the capture-
 
 CPAL 0.18.2 changed its default sample-format ranking and now covers all supported sample-format variants. F32 remains highest, but I32/I24 can be chosen ahead of I16. Brightdesk therefore selects the stream format from the supported ranges rather than trusting `default_input_config()` to match the converter.
 
-The backend-neutral `CaptureSession` and callback ingestion helpers are implemented and covered by 16 fake-backend tests. The CPAL adapter itself is **not implemented yet**. No physical microphone has been opened, and no operating-system permission prompt, stream callback, or hardware route has been verified.
+The backend-neutral `CaptureSession` and callback ingestion helpers are implemented and covered by 17 fake-backend tests. The CPAL adapter itself is **not implemented yet**. No physical microphone has been opened, and no operating-system permission prompt, stream callback, or hardware route has been verified.
 
 The exact v0.18.2 source references are:
 - [HostTrait and DeviceTrait](https://github.com/RustAudio/cpal/blob/v0.18.2/src/traits.rs)
@@ -179,7 +179,7 @@ Draft PR #11 now contains 23 deterministic device-catalogue and discovery tests 
 - whole-snapshot rejection when a device disappears during enumeration;
 - exclusion of devices confirmed to support neither direction.
 
-These are written tests, not passing tests. The audio crate now has 31 bounded-buffer unit tests, 17 device-catalogue tests, six fail-closed discovery tests, 20 resampler tests, 10 SPSC-ring tests, and 16 capture-lifecycle tests: **100 audio tests in total**. None has been compiled or executed successfully. Device enumeration, callback timing, permissions, CPAL stream behavior, and real hardware behavior still require platform-specific integration tests on Windows, macOS, and Linux.
+These are written tests, not passing tests. The audio crate now has 31 bounded-buffer unit tests, 17 device-catalogue tests, six fail-closed discovery tests, 20 resampler tests, 10 SPSC-ring tests, and 17 capture-lifecycle tests: **101 audio tests in total**. None has been compiled or executed successfully. Device enumeration, callback timing, permissions, CPAL stream behavior, and real hardware behavior still require platform-specific integration tests on Windows, macOS, and Linux.
 
 ## Remaining implementation gates
 
