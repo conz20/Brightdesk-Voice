@@ -531,6 +531,12 @@ async function main() {
       return;
     }
 
+    if (keyringPath && !result.manifest.authenticity?.signature_path) {
+      console.error("--trusted-keyring requires a manifest with detached signature metadata");
+      process.exitCode = 1;
+      return;
+    }
+
     if (result.manifest.status === "approved-for-local-delivery" && (!filesRoot || !keyringPath)) {
       console.error("Approved model packs require both --files-root and --trusted-keyring for cryptographic verification");
       process.exitCode = 1;

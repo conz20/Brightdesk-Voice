@@ -1,10 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   isSafeArtifactPath,
   parseModelPackArguments,
@@ -472,6 +473,29 @@ test("rejects multiple positional model-pack manifests", () => {
     () => parseModelPackArguments(["one.json", "two.json"]),
     /only one manifest path may be supplied/
   );
+});
+
+test("rejects a trusted-keyring option for an unsigned manifest", () => {
+  const directory = mkdtempSync(join(tmpdir(), "brightdesk-unused-keyring-option-"));
+  try {
+    const manifestPath = join(directory, "manifest.json");
+    writeFileSync(manifestPath, JSON.stringify(example));
+    const scriptPath = fileURLToPath(new URL("../scripts/validate-model-pack.mjs", import.meta.url));
+    const result = spawnSync(
+      process.execPath,
+      [scriptPath, manifestPath, "--trusted-keyring", join(directory, "unused-keyring.json")],
+      { encoding: "utf8" }
+    );
+
+    assert.equal(result.error, undefined, result.error?.message);
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.match(
+      result.stderr,
+      /--trusted-keyring requires a manifest with detached signature metadata/
+    );
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 });
 
 test("rejects model-pack CLI options without values", () => {
