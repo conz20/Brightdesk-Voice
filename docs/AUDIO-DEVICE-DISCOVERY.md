@@ -1,6 +1,6 @@
 # Audio device discovery and capture boundary
 
-**Status:** provider-neutral device catalogue implemented in draft PR #11; the CPAL platform adapter, real microphone capture, and hardware verification are still outstanding. See the [device catalogue contract](DEVICE-CATALOG-CONTRACT.md) for the exact API and selection rules.
+**Status:** provider-neutral device catalogue, capture-session lifecycle and callback-ingestion boundary implemented in draft PR #11. The CPAL platform adapter, real microphone stream, and hardware verification are still outstanding. See the [device catalogue contract](DEVICE-CATALOG-CONTRACT.md) for the exact API and selection rules.
 
 ## Current contract
 
@@ -15,6 +15,25 @@ The `brightdesk-voice-audio` crate now exposes a validated `AudioDeviceCatalog`:
 - Device IDs must be refreshed against a new enumeration snapshot after device removal, host changes, or stream errors.
 
 The catalogue is a data contract and selection validator. It does not enumerate operating-system devices or start a microphone by itself. The mutex-backed buffer supports direct i16-to-f32 conversion and interleaved i16/f32 downmix to mono in preallocated storage. A separate `SpscSampleBuffer` offers a mutex-free, fixed-capacity ring with unique producer and consumer endpoints for the future microphone callback and recognition worker. Both paths reject non-finite f32 input, zero channels, and incomplete frames before publishing samples. The crate also exposes a streaming mono `LinearResampler` with an integer phase accumulator and linear interpolation. Downsampling applies an eighth-order Butterworth low-pass filter before interpolation; equal-rate conversion and upsampling do not use this filter. Filter response and real-time performance still need platform measurement. No live capture callback is connected yet.
+
+## Capture-session lifecycle and callback ingestion
+
+The audio crate now exposes a backend-neutral `CaptureSession` boundary. It keeps stream ownership and lifecycle separate from product UI and speech recognition:
+
+- `CaptureConfig` records the actual input sample rate, channel count and selected PCM representation. Zero sample rates and zero channels are rejected before a backend is called.
+- `CaptureSession::open` allocates and splits the bounded SPSC ring, then asks a `CaptureBackend` implementation to construct a paused input stream.
+- `CaptureStreamControl` exposes explicit `play` and `pause`. The session does not start capture during construction.
+- `start` is allowed once. `stop` pauses and releases the stream; `cancel` and dropping the session release it without persisting audio. Repeated stop/cancel calls are safe.
+- The backend receives one producer endpoint and an `Arc<CaptureHealth>`. One recognition worker owns the matching consumer endpoint.
+- `ingest_interleaved_i16` and `ingest_interleaved_f32` downmix callback blocks to mono and publish directly into the SPSC ring. There is no temporary sample vector or wait for the worker.
+- A full ring rejects the complete callback block and increments a content-free dropped-sample counter. Malformed frames and non-finite f32 values are rejected before publication.
+- `CaptureHealth` records lifecycle state, the last normalized backend error, and dropped-sample counts. Device-route changes and denied real-time scheduling are reported as degraded operation; permission denial, device removal, device busy, unsupported configuration/operation, invalidation and host/resource failures are fatal.
+
+The current callback ingestion API accepts interleaved F32 and I16 only. CPAL exposes additional formats; the first CPAL adapter must query supported input ranges and choose an explicit F32 or I16 format. It must return a typed unsupported-configuration result rather than silently reinterpret I24/I32/U16/F64 or DSD data. Additional sample converters can be added later with their own regression tests.
+
+The lifecycle contract has 16 integration tests using a fake backend. They verify state transitions and ring hand-off but do not open a real microphone, invoke an operating-system permission prompt, or prove physical stream behavior. The CPAL implementation remains a separate step because the exact Cargo lockfile and Rust 1.99.1 build must be regenerated and verified together.
+
+For CPAL 0.18.2 specifically, stream construction returns a paused stream and capture must explicitly call `StreamTrait::play()`. Its stream configuration is passed by value, and errors use the unified non-exhaustive `ErrorKind`; map every known kind plus a fallback. The current candidate implementation must use this API rather than older CPAL examples.
 
 ## Streaming sample-rate conversion
 
@@ -144,7 +163,7 @@ Draft PR #11 now contains 23 deterministic device-catalogue and discovery tests 
 - whole-snapshot rejection when a device disappears during enumeration;
 - exclusion of devices confirmed to support neither direction.
 
-These are written tests, not passing tests. The audio crate now has 31 bounded-buffer unit tests, 17 device-catalogue tests, six fail-closed discovery tests, 20 resampler tests, and 10 SPSC-ring tests: **84 audio tests in total**. None has been compiled or executed successfully. Device enumeration, callback timing, permissions, and real hardware behavior still require platform-specific integration tests on Windows, macOS, and Linux.
+These are written tests, not passing tests. The audio crate now has 31 bounded-buffer unit tests, 17 device-catalogue tests, six fail-closed discovery tests, 20 resampler tests, 10 SPSC-ring tests, and 16 capture-lifecycle tests: **100 audio tests in total**. None has been compiled or executed successfully. Device enumeration, callback timing, permissions, CPAL stream behavior, and real hardware behavior still require platform-specific integration tests on Windows, macOS, and Linux.
 
 ## Remaining implementation gates
 
