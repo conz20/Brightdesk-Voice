@@ -392,6 +392,20 @@ fn finish_before_capture_starts_is_rejected_without_closing_the_session() {
     assert_eq!(session.capture_state(), CaptureState::Prepared);
     assert!(!session.worker_is_closed());
     assert!(!backend.state.playing.load(Ordering::Acquire));
+
+    // A rejected premature finish must leave the same prepared session usable.
+    session.start().unwrap();
+    assert_eq!(session.capture_state(), CaptureState::Running);
+    assert!(backend.state.playing.load(Ordering::Acquire));
+
+    backend.send(&[0.25; 12]);
+    let partial = session.process_next().unwrap();
+    assert_eq!(partial.segments()[0].text(), "hello");
+
+    let finalized = session.finish().unwrap();
+    assert_eq!(session.capture_state(), CaptureState::Stopped);
+    assert_eq!(finalized.segments()[0].text(), "hello there");
+    assert!(!backend.state.playing.load(Ordering::Acquire));
 }
 
 
