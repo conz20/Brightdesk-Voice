@@ -523,3 +523,50 @@ test("rejects a FIFO trusted keyring without blocking", {
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test("rejects a keyring whose symlinked parent resolves inside the model pack", () => {
+  const { publicKey } = generateKeyPairSync("ed25519");
+  const directory = mkdtempSync(join(tmpdir(), "brightdesk-keyring-parent-link-"));
+  try {
+    const packDirectory = join(directory, "pack");
+    mkdirSync(join(packDirectory, "signatures"), { recursive: true });
+    const pack = makeApprovedPack().pack;
+    const manifestPath = join(packDirectory, "manifest.json");
+    writeFileSync(manifestPath, JSON.stringify(pack, null, 2) + "\\n");
+
+    const linkedParent = join(directory, "trusted-location");
+    symlinkSync(packDirectory, linkedParent, "dir");
+    const linkedKeyring = join(linkedParent, "trusted-keyring.json");
+    writeFileSync(linkedKeyring, JSON.stringify({
+      schema_version: "1.0.0",
+      keys: [{
+        key_id: "test-key-01",
+        algorithm: "ed25519",
+        purpose: "model-pack-signing",
+        status: "active",
+        public_key_pem: publicKey.export({ type: "spki", format: "pem" }).toString()
+      }]
+    }));
+
+    const errors = verifyManifestSignature(pack, manifestPath, packDirectory, linkedKeyring);
+    assert.ok(errors.some((error) => error.includes("outside the model-pack directory")));
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("rejects FIFO model artifacts without blocking", {
+  skip: process.platform === "win32",
+  timeout: 3000
+}, async () => {
+  const { pack } = makeApprovedPack();
+  const directory = mkdtempSync(join(tmpdir(), "brightdesk-fifo-artifact-"));
+  try {
+    mkdirSync(join(directory, "models"));
+    execFileSync("mkfifo", [join(directory, "models/recognizer.onnx")]);
+    const errors = await verifyArtifactFiles(pack, directory);
+    assert.ok(errors.some((error) => error.includes("not a regular file")));
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
