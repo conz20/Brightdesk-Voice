@@ -385,7 +385,7 @@ test("rejects a trusted keyring larger than the bounded verification limit", () 
     mkdirSync(join(directory, "signatures"));
     const pack = makeApprovedPack().pack;
     const manifestPath = join(directory, "manifest.json");
-    const manifestBytes = Buffer.from(JSON.stringify(pack, null, 2) + "\\n");
+    const manifestBytes = Buffer.from(JSON.stringify(pack, null, 2) + "\n");
     writeFileSync(manifestPath, manifestBytes);
     writeFileSync(join(directory, pack.authenticity.signature_path), sign(null, manifestBytes, privateKey));
     const keyringPath = writeTrustedKeyring(directory, publicKey);
@@ -406,7 +406,7 @@ test("rejects duplicate trusted entries for the selected signing key", () => {
     mkdirSync(join(directory, "signatures"));
     const pack = makeApprovedPack().pack;
     const manifestPath = join(directory, "manifest.json");
-    const manifestBytes = Buffer.from(JSON.stringify(pack, null, 2) + "\\n");
+    const manifestBytes = Buffer.from(JSON.stringify(pack, null, 2) + "\n");
     writeFileSync(manifestPath, manifestBytes);
     writeFileSync(join(directory, pack.authenticity.signature_path), sign(null, manifestBytes, privateKey));
 
