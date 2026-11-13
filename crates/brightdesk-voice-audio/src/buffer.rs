@@ -729,4 +729,143 @@ mod tests {
         assert_eq!(buffer.dropped_samples(), 2);
     }
 
+
+    #[test]
+    fn interleaved_i16_stereo_is_downmixed_to_mono_in_frame_order() {
+        let buffer = BoundedSampleBuffer::new(2).unwrap();
+
+        assert_eq!(
+            buffer.try_push_interleaved_i16_mono(&[i16::MAX, i16::MIN, 16_384, 8_192], 2),
+            Ok(())
+        );
+
+        let mut output = [0.0; 2];
+        assert_eq!(buffer.try_pop(&mut output).unwrap(), 2);
+        assert!((output[0] + (1.0 / 65_536.0)).abs() < 0.000001);
+        assert_eq!(output[1], 0.375);
+    }
+
+    #[test]
+    fn interleaved_f32_stereo_is_averaged_per_frame() {
+        let buffer = BoundedSampleBuffer::new(2).unwrap();
+
+        assert_eq!(
+            buffer.try_push_interleaved_f32_mono(&[0.25, 0.75, -0.5, 0.5], 2),
+            Ok(())
+        );
+
+        let mut output = [0.0; 2];
+        assert_eq!(buffer.try_pop(&mut output).unwrap(), 2);
+        assert_eq!(output, [0.5, 0.0]);
+    }
+
+    #[test]
+    fn interleaved_downmix_supports_more_than_two_channels() {
+        let buffer = BoundedSampleBuffer::new(1).unwrap();
+
+        assert_eq!(
+            buffer.try_push_interleaved_f32_mono(&[0.0, 0.3, 0.6, 0.9], 4),
+            Ok(())
+        );
+
+        let mut output = [0.0; 1];
+        assert_eq!(buffer.try_pop(&mut output).unwrap(), 1);
+        assert!((output[0] - 0.45).abs() < 0.000001);
+    }
+
+    #[test]
+    fn interleaved_input_rejects_zero_channels() {
+        let buffer = BoundedSampleBuffer::new(2).unwrap();
+
+        assert_eq!(
+            buffer.try_push_interleaved_i16_mono(&[], 0),
+            Err(BufferWriteError::InvalidChannelCount)
+        );
+    }
+
+    #[test]
+    fn interleaved_input_rejects_incomplete_frames_without_partial_write() {
+        let buffer = BoundedSampleBuffer::new(3).unwrap();
+        buffer.try_push(&[0.25]).unwrap();
+
+        assert_eq!(
+            buffer.try_push_interleaved_i16_mono(&[1, 2, 3], 2),
+            Err(BufferWriteError::IncompleteFrame {
+                sample_count: 3,
+                channel_count: 2,
+            })
+        );
+
+        let mut output = [0.0; 3];
+        assert_eq!(buffer.try_pop(&mut output).unwrap(), 1);
+        assert_eq!(output[0], 0.25);
+        assert_eq!(buffer.try_stats().unwrap().queued_samples, 0);
+    }
+
+    #[test]
+    fn interleaved_overflow_rejects_whole_frames_and_counts_mono_samples() {
+        let buffer = BoundedSampleBuffer::new(2).unwrap();
+        buffer.try_push(&[0.1, 0.2]).unwrap();
+
+        assert_eq!(
+            buffer.try_push_interleaved_i16_mono(&[1, 2, 3, 4], 2),
+            Err(BufferWriteError::Full {
+                requested: 2,
+                available: 0,
+            })
+        );
+
+        let mut output = [0.0; 2];
+        assert_eq!(buffer.try_pop(&mut output).unwrap(), 2);
+        assert_eq!(output, [0.1, 0.2]);
+        assert_eq!(buffer.dropped_samples(), 2);
+    }
+
+    #[test]
+    fn interleaved_downmix_preserves_frame_order_across_ring_wraparound() {
+        let buffer = BoundedSampleBuffer::new(3).unwrap();
+        buffer
+            .try_push_interleaved_i16_mono(&[8_192, 8_192, 16_384, 16_384], 2)
+            .unwrap();
+
+        let mut first = [0.0; 1];
+        assert_eq!(buffer.try_pop(&mut first).unwrap(), 1);
+        assert_eq!(first, [0.25]);
+
+        buffer
+            .try_push_interleaved_i16_mono(&[24_576, 24_576, i16::MIN, i16::MIN], 2)
+            .unwrap();
+
+        let mut rest = [0.0; 3];
+        assert_eq!(buffer.try_pop(&mut rest).unwrap(), 3);
+        assert_eq!(rest, [0.5, 0.75, -1.0]);
+    }
+
+    #[test]
+    fn interleaved_f32_rejects_non_finite_samples_before_writing() {
+        let buffer = BoundedSampleBuffer::new(2).unwrap();
+
+        assert_eq!(
+            buffer.try_push_interleaved_f32_mono(&[0.25, f32::NAN], 2),
+            Err(BufferWriteError::NonFiniteSample { index: 1 })
+        );
+        assert_eq!(buffer.try_stats().unwrap().queued_samples, 0);
+    }
+
+    #[test]
+    fn interleaved_conversion_returns_contended_without_waiting() {
+        let buffer = Arc::new(BoundedSampleBuffer::new(4).unwrap());
+        let (result, returned_without_waiting) =
+            run_while_another_thread_holds_lock(Arc::clone(&buffer), |buffer| {
+                buffer.try_push_interleaved_i16_mono(&[i16::MAX, i16::MIN, 0, 0], 2)
+            });
+
+        assert!(
+            returned_without_waiting,
+            "interleaved conversion waited for the other endpoint"
+        );
+        assert_eq!(result, Err(BufferWriteError::Contended));
+        assert_eq!(buffer.dropped_samples(), 2);
+    }
+
 }
