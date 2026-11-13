@@ -46,8 +46,8 @@ pub enum CaptureState {
     Prepared = 0,
     /// Audio stream is actively capturing.
     Running = 1,
-    /// Capture continues, but the backend reported a non-fatal route or
-    /// scheduling change that the product should surface.
+    /// Capture continues, but the backend reported a non-fatal route change,
+    /// scheduling change, or audio dropout that the product should surface.
     RunningDegraded = 2,
     /// Capture was stopped normally and the stream handle released.
     Stopped = 3,
@@ -102,6 +102,8 @@ pub enum CaptureStreamError {
     BackendFailure = 11,
     /// A future or otherwise unclassified error.
     Other = 12,
+    /// The audio backend reported an input/output discontinuity (dropout).
+    Xrun = 13,
 }
 
 impl CaptureStreamError {
@@ -123,12 +125,16 @@ impl CaptureStreamError {
             10 => Some(Self::RealtimeDenied),
             11 => Some(Self::BackendFailure),
             12 => Some(Self::Other),
+            13 => Some(Self::Xrun),
             _ => None,
         }
     }
 
     const fn is_non_fatal(self) -> bool {
-        matches!(self, Self::DeviceChanged | Self::RealtimeDenied)
+        matches!(
+            self,
+            Self::DeviceChanged | Self::RealtimeDenied | Self::Xrun
+        )
     }
 }
 
@@ -147,6 +153,7 @@ impl fmt::Display for CaptureStreamError {
             Self::RealtimeDenied => "real-time scheduling was denied",
             Self::BackendFailure => "audio backend failed",
             Self::Other => "audio backend returned an unknown error",
+            Self::Xrun => "audio stream reported an audio dropout",
         })
     }
 }
@@ -172,6 +179,7 @@ pub struct CaptureHealth {
     state: AtomicU8,
     last_error: AtomicU8,
     dropped_samples: AtomicU64,
+    xruns: AtomicU64,
 }
 
 impl CaptureHealth {
@@ -180,6 +188,7 @@ impl CaptureHealth {
             state: AtomicU8::new(CaptureState::Prepared as u8),
             last_error: AtomicU8::new(0),
             dropped_samples: AtomicU64::new(0),
+            xruns: AtomicU64::new(0),
         }
     }
 
@@ -198,13 +207,26 @@ impl CaptureHealth {
         self.dropped_samples.load(Ordering::Relaxed)
     }
 
+    /// Returns the number of non-fatal audio discontinuity/dropout notifications.
+    pub fn xruns(&self) -> u64 {
+        self.xruns.load(Ordering::Relaxed)
+    }
+
     /// Records a stream error without retaining platform text or audio content.
     ///
-    /// DeviceChanged and RealtimeDenied are non-fatal notifications: capture
-    /// remains active but becomes visibly degraded. Other errors fail the
-    /// session. Terminal states are never changed by a late callback.
+    /// DeviceChanged, RealtimeDenied, and Xrun are non-fatal notifications:
+    /// capture remains active but becomes visibly degraded. Each Xrun is also
+    /// counted without retaining audio. Other errors fail the session. Terminal
+    /// states are never changed by a late callback.
     pub fn report_stream_error(&self, error: CaptureStreamError) {
         self.last_error.store(error as u8, Ordering::Release);
+        if error == CaptureStreamError::Xrun {
+            let _ = self.xruns.fetch_update(
+                Ordering::Relaxed,
+                Ordering::Relaxed,
+                |current| Some(current.saturating_add(1)),
+            );
+        }
 
         loop {
             let current_code = self.state.load(Ordering::Acquire);
