@@ -104,6 +104,8 @@ pub enum CaptureStreamError {
     Other = 12,
     /// The audio backend reported an input/output discontinuity (dropout).
     Xrun = 13,
+    /// The backend rejected an invalid stream argument or input parameter.
+    InvalidInput = 14,
 }
 
 impl CaptureStreamError {
@@ -126,6 +128,7 @@ impl CaptureStreamError {
             11 => Some(Self::BackendFailure),
             12 => Some(Self::Other),
             13 => Some(Self::Xrun),
+            14 => Some(Self::InvalidInput),
             _ => None,
         }
     }
@@ -154,6 +157,7 @@ impl fmt::Display for CaptureStreamError {
             Self::BackendFailure => "audio backend failed",
             Self::Other => "audio backend returned an unknown error",
             Self::Xrun => "audio stream reported an audio dropout",
+            Self::InvalidInput => "audio backend rejected an invalid input parameter",
         })
     }
 }
@@ -208,7 +212,9 @@ impl CaptureHealth {
     }
 
     /// Returns the number of non-fatal audio discontinuity/dropout notifications.
-    pub fn xruns(&self) -> u64 {
+    ///
+    /// This counter contains no audio and saturates rather than wrapping.
+    pub fn xrun_count(&self) -> u64 {
         self.xruns.load(Ordering::Relaxed)
     }
 
