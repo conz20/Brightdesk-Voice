@@ -39,6 +39,8 @@ Use the repository's pinned Node.js version, 24.22.2.
 - Run all regression tests: npm test
 - Validate an installed pack, its files, and its detached signature: npm run validate:model-packs -- path/to/manifest.json --files-root path/to/pack-directory --trusted-keyring path/to/brightdesk-trusted-keyring.json
 
+The CLI accepts one manifest path and each supported option at most once. Unknown options, missing option values, and multiple manifest paths are rejected rather than ignored. Manifest and trusted-keyring JSON files are limited to 1 MiB and are size-checked before parsing. The validator reads them through file descriptors, checks that the file remains unchanged during the bounded read, and confirms that opened files still resolve to their expected trusted directory boundary.
+
 The optional file-verification argument checks the paths listed in the selected manifest. The default example contains no artifacts, so it verifies metadata only.
 
 This contract does not implement model downloading, installation, trusted-keyring provisioning, runtime loading, microphone capture, or model-quality evaluation. Those remain separate engineering and release gates.
