@@ -33,7 +33,7 @@ fn normal_attempt_provides_the_single_speaker_baseline() {
 #[test]
 fn slow_attempt_must_be_at_least_fifteen_percent_slower_than_own_baseline() {
     let baseline = SpeechRate::from_utterance_timing(14, 1_000, 7_000).unwrap();
-    let slow = SpeechRate::from_utterance_timing(14, 1_000, 7_200).unwrap();
+    let slow = SpeechRate::from_utterance_timing(14, 1_000, 8_200).unwrap();
 
     let assessment = slow.compare_to_baseline(PaceLabel::Slow, &baseline).unwrap();
 
