@@ -418,6 +418,7 @@ export async function verifyArtifactFiles(manifest, rootDirectory) {
     return ["cannot open artifact root: " + error.message];
   }
 
+  const seenArtifactPaths = new Set();
   for (const [index, artifact] of manifest.artifacts.entries()) {
     if (!isRecord(artifact)) {
       errors.push("artifact entry " + (index + 1) + ": invalid artifact record");
@@ -427,6 +428,25 @@ export async function verifyArtifactFiles(manifest, rootDirectory) {
       errors.push("artifact entry " + (index + 1) + ": unsafe relative artifact path");
       continue;
     }
+
+    const pathKey = artifact.path.toLowerCase();
+    if (seenArtifactPaths.has(pathKey)) {
+      errors.push("duplicate artifact path: " + artifact.path);
+      continue;
+    }
+    seenArtifactPaths.add(pathKey);
+
+    let hasInvalidMetadata = false;
+    if (!Number.isSafeInteger(artifact.size_bytes) || artifact.size_bytes <= 0) {
+      errors.push(artifact.path + ": size_bytes must be a positive safe integer");
+      hasInvalidMetadata = true;
+    }
+    if (typeof artifact.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(artifact.sha256)) {
+      errors.push(artifact.path + ": sha256 must be a lowercase 64-character hexadecimal digest");
+      hasInvalidMetadata = true;
+    }
+    if (hasInvalidMetadata) continue;
+
     const segments = artifact.path.split("/");
     let current = root;
     let stat;
