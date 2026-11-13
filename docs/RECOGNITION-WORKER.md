@@ -33,11 +33,11 @@ finish drains all queued blocks, flushes the resampler's final interval, and fin
 
 ## Verification status
 
-Six integration tests and five worker-module unit tests use the feature-gated NoopRecognizer. They cover capture-ring drainage, resampling, phase continuity across chunk boundaries, shutdown draining, empty polling, bounded output preflight, format rejection, explicit cancellation and queued-ring clearing, and temporary scratch cleanup including the final resampler tail.
+Seven integration tests (six using the feature-gated NoopRecognizer and one using a scripted test recognizer) plus five worker-module unit tests cover capture-ring drainage, resampling, phase continuity across chunk boundaries, shutdown draining, empty polling, bounded output preflight, format rejection, explicit cancellation and queued-ring clearing, temporary scratch cleanup including the final resampler tail, and unchanged partial/final native-script transcript passthrough.
 
-These tests exercise the bridge and the recognizer contract, not speech recognition accuracy. The no-op provider deliberately stores no audio and emits no transcript.
+These tests exercise the bridge and transcript contract, not speech recognition accuracy. The no-op provider deliberately stores no audio and emits no transcript; the scripted provider returns predetermined text only to test unchanged transcript delivery.
 
-The complete audio-crate test inventory is now 117 written tests: 31 bounded-buffer unit tests, 17 device-catalogue tests, six discovery tests, 20 resampler tests, 12 SPSC tests, 20 fake-backend capture tests, six recognition-worker integration tests, and five recognition-worker unit tests. They have not yet been compiled or executed successfully. The exact-head private workflow remains pending without allocated jobs; no formatting, compile, test, Clippy, microphone, or model-inference pass is claimed.
+The complete audio-crate test inventory is now 118 written tests: 31 bounded-buffer unit tests, 17 device-catalogue tests, six discovery tests, 20 resampler tests, 12 SPSC tests, 20 fake-backend capture tests, seven recognition-worker integration tests, and five recognition-worker unit tests. They have not yet been compiled or executed successfully. The exact-head private workflow remains pending without allocated jobs; no formatting, compile, test, Clippy, microphone, or model-inference pass is claimed.
 
 ## Remaining work
 
