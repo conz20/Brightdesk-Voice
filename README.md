@@ -95,7 +95,7 @@ The owner-approved implementation work is tracked in [issue #5 — shared local 
 
 The bounded audio-buffer prototype is on the [feature branch](https://github.com/conz20/Brightdesk-Voice/tree/feature/bounded-audio-buffer), with its work tracked in [draft PR #4](https://github.com/conz20/Brightdesk-Voice/pull/4). It is a preallocated fixed-capacity ring buffer for ordered `f32` samples, capped at 1,048,576 samples (4 MiB). Writes are all-or-nothing; callback-facing reads and writes use `Mutex::try_lock` and report contention rather than waiting. The implementation contains 31 written Rust unit tests covering capacity, FIFO ordering, wraparound, overflow, contention, poisoned locks, PCM conversion, and reference-queue comparisons.
 
-Those 18 tests have **not** been compiled or executed successfully. The mutex is not lock-free and its callback suitability has not been measured. The buffer stores samples only: it does not enumerate devices, capture a microphone, play audio, resample, or perform speech recognition. See the [buffer contract](docs/AUDIO-BUFFER-CONTRACT.md) and the [CPAL 0.18.2 static audit](docs/CPAL-0.18.2-CANDIDATE-AUDIT.md); CPAL 0.18.2 is the owner-approved implementation direction, but it is not yet in the Cargo workspace; the exact resolved dependency set, full licence/security review, and offline-build evidence remain gates.
+Those 31 buffer tests have **not** been compiled or executed successfully. The mutex is not lock-free and its callback suitability has not been measured. The buffer stores samples only: it does not enumerate devices, capture a microphone, play audio, resample, or perform speech recognition. See the [buffer contract](docs/AUDIO-BUFFER-CONTRACT.md) and the [CPAL 0.18.2 static audit](docs/CPAL-0.18.2-CANDIDATE-AUDIT.md); CPAL 0.18.2 is the owner-approved implementation direction, but it is not yet in the Cargo workspace; the exact resolved dependency set, full licence/security review, and offline-build evidence remain gates.
 
 ### Callback-to-worker SPSC ring — draft PR #11
 
@@ -113,7 +113,7 @@ The `capture` module now defines a backend-neutral microphone session boundary:
 - Callback helpers downmix interleaved i16/f32 input directly into the bounded ring. Overflow rejects complete callback blocks and increments a content-free counter.
 - Stream errors are normalized into distinct host, device, permission, busy, unsupported-configuration, invalidation and resource errors. Default-route changes and denied real-time scheduling are surfaced as degraded states rather than silently hidden.
 
-Twenty integration tests exercise this lifecycle with a fake backend. They do not open a physical microphone. The actual CPAL adapter, native stream creation, system permission handling and hardware checks remain outstanding. The provider-neutral input-config selector now chooses only advertised F32 or I16 ranges; the CPAL adapter must map unsupported CPAL sample formats to no candidate and reject a device with no usable range.
+Twenty-four fake-backend integration tests exercise this lifecycle and its error handling. They do not open a physical microphone. The actual CPAL adapter, native stream creation, system permission handling and hardware checks remain outstanding. The provider-neutral input-config selector now chooses only advertised F32 or I16 ranges; the CPAL adapter must map unsupported CPAL sample formats to no candidate and reject a device with no usable range.
 
 ### Sample-rate conversion — draft PR #11
 
@@ -141,7 +141,7 @@ This remains backend-neutral work: it does not yet call CPAL, enumerate physical
 
 The provider-neutral selector in `device.rs` now chooses only advertised F32/I16 input ranges: 48 kHz first, then 44.1 kHz, then the lowest advertised minimum rate; F32 wins format ties and mono wins channel-count ties. Eight regression tests cover the rate/format/fallback policy. This prepares the CPAL adapter but does not enumerate devices or open a microphone.
 
-The Rust foundation workflow uses only the approved private self-hosted macOS ARM64 runner, with a non-mutating `cargo fmt --all -- --check` formatting gate. The latest exact-head run [43396927821](https://github.com/conz20/Brightdesk-Voice/actions/runs/43396927821) is queued with job `131790010885`; the job has no assigned runner and no steps have started. Formatting, compilation, tests, and Clippy have not run. The owner-confirmed issue is that Brightdesk-Voice has no registered self-hosted runner; see [runner investigation #3](https://github.com/conz20/Brightdesk-Voice/issues/3).
+The Rust foundation workflow uses only the approved private self-hosted macOS ARM64 runner, with a non-mutating `cargo fmt --all -- --check` formatting gate. The latest exact-head PR #11 run [43397180668](https://github.com/conz20/Brightdesk-Voice/actions/runs/43397180668) is pending with job `131790850518` queued; no runner is assigned and no steps have started. Formatting, compilation, tests, and Clippy have not run. The owner-confirmed issue is that Brightdesk-Voice has no registered self-hosted runner; see [runner investigation #3](https://github.com/conz20/Brightdesk-Voice/issues/3).
 
 ## Provider-neutral local recognition contract
 
