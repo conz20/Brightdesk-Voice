@@ -479,3 +479,18 @@ test("rejects model-pack CLI options without values", () => {
     /--trusted-keyring requires a file path/
   );
 });
+
+test("rejects model artifacts reached through a symlinked parent directory", async () => {
+  const { pack } = makeApprovedPack();
+  const directory = mkdtempSync(join(tmpdir(), "brightdesk-artifact-parent-link-"));
+  const outsideModels = mkdtempSync(join(tmpdir(), "brightdesk-artifact-parent-real-"));
+  try {
+    writeFileSync(join(outsideModels, "recognizer.onnx"), "model-bytes");
+    symlinkSync(outsideModels, join(directory, "models"), "dir");
+    const errors = await verifyArtifactFiles(pack, directory);
+    assert.ok(errors.some((error) => error.includes("symbolic links are not permitted")));
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+    rmSync(outsideModels, { recursive: true, force: true });
+  }
+});
