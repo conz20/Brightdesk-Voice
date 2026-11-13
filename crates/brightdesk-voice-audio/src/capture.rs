@@ -183,7 +183,7 @@ pub struct CaptureHealth {
     state: AtomicU8,
     last_error: AtomicU8,
     dropped_samples: AtomicU64,
-    xruns: AtomicU64,
+    xrun_count: AtomicU64,
 }
 
 impl CaptureHealth {
@@ -192,7 +192,7 @@ impl CaptureHealth {
             state: AtomicU8::new(CaptureState::Prepared as u8),
             last_error: AtomicU8::new(0),
             dropped_samples: AtomicU64::new(0),
-            xruns: AtomicU64::new(0),
+            xrun_count: AtomicU64::new(0),
         }
     }
 
@@ -215,7 +215,7 @@ impl CaptureHealth {
     ///
     /// This counter contains no audio and saturates rather than wrapping.
     pub fn xrun_count(&self) -> u64 {
-        self.xruns.load(Ordering::Relaxed)
+        self.xrun_count.load(Ordering::Relaxed)
     }
 
     /// Records a stream error without retaining platform text or audio content.
@@ -227,7 +227,7 @@ impl CaptureHealth {
     pub fn report_stream_error(&self, error: CaptureStreamError) {
         self.last_error.store(error as u8, Ordering::Release);
         if error == CaptureStreamError::Xrun {
-            let _ = self.xruns.fetch_update(
+            let _ = self.xrun_count.fetch_update(
                 Ordering::Relaxed,
                 Ordering::Relaxed,
                 |current| Some(current.saturating_add(1)),
