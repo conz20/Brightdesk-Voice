@@ -323,14 +323,20 @@ impl SpscConsumer {
 
         let mut slot = self.read_slot;
         for destination in output[..count].iter_mut() {
-            *destination = f32::from_bits(self.inner.samples[slot].load(Ordering::Relaxed));
+            let sample = self.inner.samples[slot].load(Ordering::Relaxed);
+            *destination = f32::from_bits(sample);
+
+            // Clear the consumed PCM before publishing this slot as reusable.
+            // The producer observes the following Release/Acquire hand-off
+            // before it can write to this physical slot again.
+            self.inner.samples[slot].store(0, Ordering::Relaxed);
             slot = advance_slot(slot, 1, self.inner.capacity);
         }
 
-        // Advance the consumer-owned slot cursor only after copying the block.
+        // Advance the consumer-owned slot cursor only after copying and clearing.
         self.read_slot = slot;
 
-        // Release slots only after all corresponding samples have been copied.
+        // Release slots only after their samples have been copied and cleared.
         self.inner
             .read_index
             .store(read.wrapping_add(count), Ordering::Release);
