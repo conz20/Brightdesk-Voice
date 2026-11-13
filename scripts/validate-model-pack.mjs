@@ -62,7 +62,9 @@ export function validateModelPackManifest(manifest, schema, languageCatalogue) {
       if (paths.has(key)) errors.push("duplicate artifact path: " + path);
       paths.add(key);
     }
-    if (Number.isSafeInteger(artifact.size_bytes) && artifact.size_bytes > 0) {
+    if (!Number.isSafeInteger(artifact.size_bytes) || artifact.size_bytes <= 0) {
+      errors.push("artifact " + String(path) + ": size_bytes must be a positive safe integer");
+    } else {
       calculatedSize += artifact.size_bytes;
       if (!Number.isSafeInteger(calculatedSize)) {
         errors.push("artifact sizes: total exceeds JavaScript's safe integer range");
@@ -71,7 +73,9 @@ export function validateModelPackManifest(manifest, schema, languageCatalogue) {
     }
   }
 
-  if (Number.isSafeInteger(manifest.total_size_bytes) && Number.isSafeInteger(calculatedSize) && manifest.total_size_bytes !== calculatedSize) {
+  if (!Number.isSafeInteger(manifest.total_size_bytes) || manifest.total_size_bytes < 0) {
+    errors.push("total_size_bytes must be a non-negative safe integer");
+  } else if (Number.isSafeInteger(calculatedSize) && manifest.total_size_bytes !== calculatedSize) {
     errors.push("total_size_bytes: expected " + calculatedSize + " from the artifact inventory");
   }
 
