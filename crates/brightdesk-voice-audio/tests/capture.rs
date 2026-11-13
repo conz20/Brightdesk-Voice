@@ -604,6 +604,10 @@ fn start_returns_callback_failure_when_play_also_returns_a_later_error() {
     );
     assert_eq!(session.health().state(), CaptureState::Failed);
     assert_eq!(
+        session.health().failure_error(),
+        Some(CaptureStreamError::PermissionDenied)
+    );
+    assert_eq!(
         session.health().last_error(),
         Some(CaptureStreamError::Xrun)
     );
