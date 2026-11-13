@@ -571,3 +571,23 @@ test("rejects FIFO model artifacts without blocking", {
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test("rejects a model artifact modified while its digest is being calculated", { timeout: 5000 }, async () => {
+  const original = Buffer.alloc(16 * 1024 * 1024, 0x41);
+  const replacement = Buffer.alloc(original.length, 0x42);
+  const { pack } = makeApprovedPack(original);
+  const directory = mkdtempSync(join(tmpdir(), "brightdesk-artifact-mutated-during-hash-"));
+  try {
+    mkdirSync(join(directory, "models"));
+    const artifactPath = join(directory, "models/recognizer.onnx");
+    writeFileSync(artifactPath, original);
+
+    const verification = verifyArtifactFiles(pack, directory);
+    setImmediate(() => writeFileSync(artifactPath, replacement));
+    const errors = await verification;
+
+    assert.ok(errors.some((error) => error.includes("changed during hashing")));
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
