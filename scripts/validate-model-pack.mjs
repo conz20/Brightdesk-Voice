@@ -19,7 +19,7 @@ function canonicalLanguageTag(value) {
 
 export function isSafeArtifactPath(value) {
   if (typeof value !== "string" || value.length === 0 || value.includes("\0")) return false;
-  if (value.startsWith("/") || value.startsWith("\\\\") || value.includes("\\\\") || isAbsolute(value)) return false;
+  if (value.startsWith("/") || value.indexOf(String.fromCharCode(92)) >= 0 || isAbsolute(value)) return false;
   if (/^[a-zA-Z]:/.test(value) || value.includes(":")) return false;
   const segments = value.split("/");
   return segments.every((segment) => segment.length > 0 && segment !== "." && segment !== "..");
