@@ -187,6 +187,12 @@ impl<S: CaptureStreamControl> DictationSession<S> {
     /// Any stream pause error is returned inside DictationFinalization while
     /// the already-captured transcript remains available.
     pub fn finish(&mut self) -> Result<DictationFinalization, DictationSessionError> {
+        let state = self.capture.health().state();
+        if matches!(state, CaptureState::Stopped | CaptureState::Cancelled) || self.worker.is_closed()
+        {
+            return Err(DictationSessionError::NotCapturing(state));
+        }
+
         let capture_stop_error = self.capture.stop().err();
         let segments = self.worker.finish()?;
         Ok(DictationFinalization {
