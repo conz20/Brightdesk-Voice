@@ -33,11 +33,11 @@ finish drains all queued blocks, flushes the resampler's final interval, and fin
 
 ## Verification status
 
-Six integration tests use the feature-gated NoopRecognizer. They cover capture-ring drainage, resampling, phase continuity across chunk boundaries, shutdown draining, empty polling, preflight capacity validation, and cancellation/drop cleanup.
+Six integration tests and three worker-module unit tests use the feature-gated NoopRecognizer. They cover capture-ring drainage, resampling, phase continuity across chunk boundaries, shutdown draining, empty polling, preflight capacity validation, cancellation/drop cleanup, and clearing temporary scratch audio.
 
 These tests exercise the bridge and the recognizer contract, not speech recognition accuracy. The no-op provider deliberately stores no audio and emits no transcript.
 
-The complete audio test inventory is now 111 written tests: 31 bounded-buffer unit tests, 17 device-catalogue tests, six discovery tests, 20 resampler tests, 11 SPSC tests, 20 fake-backend capture tests, and six recognition-worker integration tests. They have not yet been compiled or executed successfully. The exact-head private workflow remains pending without allocated jobs; no formatting, compile, test, Clippy, microphone, or model-inference pass is claimed.
+The complete audio test inventory is now 114 written tests: 31 bounded-buffer unit tests, 17 device-catalogue tests, six discovery tests, 20 resampler tests, 11 SPSC tests, 20 fake-backend capture tests, six recognition-worker integration tests, and three recognition-worker unit tests. They have not yet been compiled or executed successfully. The exact-head private workflow remains pending without allocated jobs; no formatting, compile, test, Clippy, microphone, or model-inference pass is claimed.
 
 ## Remaining work
 
