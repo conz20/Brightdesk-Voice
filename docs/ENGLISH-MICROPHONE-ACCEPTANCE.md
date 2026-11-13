@@ -30,7 +30,7 @@ The fixed phrase contains **14 reference words**. Calculate the pace from those 
 
 - **WPM = 14 × 60,000 ÷ utterance duration in milliseconds.**
 - Use reliable recogniser word/utterance timestamps or a verified voice-activity boundary for the start and end offsets.
-- The recognition bridge now exposes a helper that aggregates the earliest start and latest end across transcript segments from one attempt. Every segment must carry both timestamps and share the same monotonic capture timebase; missing timing makes the pace result unavailable instead of guessing.
+- The recognition bridge now exposes a helper that aggregates the earliest start and latest end across transcript segments from one attempt. Every segment must carry both timestamps on the same session-relative input-audio timeline. The origin is the start of that recognition session and must not reset at audio-chunk, utterance, or partial/final boundaries; it is not wall-clock inference time. Missing timing makes the pace result unavailable instead of guessing.
 - The reference phrase count remains fixed at 14 even when a transcript has insertions or omissions. Recognition quality and measured pace remain separate results.
 - Do not count words from the recognised transcript to calculate WPM. Dropped or inserted words must affect the recognition result, not the speaking-rate measurement.
 - Compare SLOW and FAST against this speaker's own NORMAL baseline. A change of at least 15% in the requested direction is distinct; a smaller change or a change in the opposite direction is inconclusive.
