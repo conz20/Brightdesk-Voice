@@ -372,6 +372,30 @@ fn duplicate_start_does_not_cancel_an_active_dictation_session() {
 }
 
 #[test]
+fn finish_before_capture_starts_is_rejected_without_closing_the_session() {
+    let backend = FakeBackend::default();
+    let recognizer = recognizer();
+    let mut session = DictationSession::open(
+        &backend,
+        config(),
+        64,
+        request(),
+        &recognizer,
+        16,
+    )
+    .unwrap();
+
+    assert!(matches!(
+        session.finish(),
+        Err(DictationSessionError::NotCapturing(CaptureState::Prepared))
+    ));
+    assert_eq!(session.capture_state(), CaptureState::Prepared);
+    assert!(!session.worker_is_closed());
+    assert!(!backend.state.playing.load(Ordering::Acquire));
+}
+
+
+#[test]
 fn finish_after_fatal_capture_error_drains_already_captured_audio() {
     let backend = FakeBackend::default();
     let mut session = DictationSession::open(
