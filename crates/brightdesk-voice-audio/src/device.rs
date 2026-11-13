@@ -183,7 +183,9 @@ impl fmt::Display for DeviceDiscoveryError {
         match self {
             Self::HostUnavailable => f.write_str("audio host is unavailable"),
             Self::DeviceNotAvailable => f.write_str("audio device is no longer available"),
-            Self::PermissionDenied => f.write_str("permission to inspect the audio device was denied"),
+            Self::PermissionDenied => {
+                f.write_str("permission to inspect the audio device was denied")
+            },
             Self::DeviceBusy => f.write_str("audio device is busy"),
             Self::UnsupportedConfiguration => {
                 f.write_str("the audio backend could not determine a supported configuration")
