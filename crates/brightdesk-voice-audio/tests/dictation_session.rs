@@ -166,10 +166,6 @@ fn opens_paused_starts_capture_processes_and_finishes_in_safe_order() {
     let finalized = session.finish().unwrap();
     assert!(!backend.state.playing.load(Ordering::Acquire));
     assert_eq!(finalized.capture_stop_error(), None);
-    assert_eq!(
-        finalized.capture_failure_error(),
-        Some(CaptureStreamError::DeviceNotAvailable)
-    );
     assert_eq!(finalized.segments()[0].text(), "hello there");
     assert_eq!(session.capture_state(), CaptureState::Stopped);
     assert!(matches!(
@@ -400,6 +396,10 @@ fn finish_after_fatal_capture_error_drains_already_captured_audio() {
     assert_eq!(session.queued_input_samples(), 0);
     assert!(session.worker_is_closed());
     assert_eq!(finalized.capture_stop_error(), None);
+    assert_eq!(
+        finalized.capture_failure_error(),
+        Some(CaptureStreamError::DeviceNotAvailable)
+    );
     assert_eq!(
         finalized
             .segments()
