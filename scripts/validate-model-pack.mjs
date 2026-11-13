@@ -220,6 +220,7 @@ function hashFileDescriptor(fd) {
     let stream;
     let settled = false;
     let initialStat;
+    let bytesRead = 0n;
 
     const finish = (error, digest) => {
       if (settled) return;
@@ -231,6 +232,7 @@ function hashFileDescriptor(fd) {
             finalStat.dev !== initialStat.dev ||
             finalStat.ino !== initialStat.ino ||
             finalStat.size !== initialStat.size ||
+            bytesRead !== initialStat.size ||
             finalStat.mtimeNs !== initialStat.mtimeNs ||
             finalStat.ctimeNs !== initialStat.ctimeNs) {
           throw new Error("file changed during hashing");
@@ -258,7 +260,10 @@ function hashFileDescriptor(fd) {
       return;
     }
 
-    stream.on("data", (chunk) => hash.update(chunk));
+    stream.on("data", (chunk) => {
+      bytesRead += BigInt(chunk.length);
+      hash.update(chunk);
+    });
     stream.on("error", (error) => finish(error));
     stream.on("end", () => finish(null, hash.digest("hex")));
   });
