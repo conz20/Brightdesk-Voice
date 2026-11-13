@@ -95,6 +95,14 @@ Before packaging, extract each selected archive in a controlled review workspace
 
 **Keep Sherpa-ONNX 2.0.1 as the approved engineering direction, but do not add it to a Brightdesk Cargo manifest or customer installer until the gates above are complete.** Its Rust API and platform assets make it a practical candidate. Its build-time download fallback is specifically incompatible with Brightdesk's controlled offline build requirement unless the build is explicitly provisioned and network-isolated.
 
+## Rust adapter integration design
+
+The source-reviewed Brightdesk integration plan is now recorded in [Sherpa-ONNX Rust ASR integration design](SHERPA-ONNX-RUST-ASR-INTEGRATION-DESIGN.md). It distinguishes native `OnlineRecognizer` streaming from offline utterance recognition, clarifies that Qwen3's VAD microphone example performs repeated offline decode rather than native online decode, and defines the bounded worker/session boundary.
+
+The v2.0.1 build script confirms that setting `SHERPA_ONNX_ARCHIVE_DIR` makes it fail when the exact expected archive is missing; without this variable, the build script may download a release archive. `SHERPA_ONNX_LIB_DIR` is also supported but only checks that the path is a directory, so Brightdesk must independently verify the archive and extracted native-file inventory before using it.
+
+The v2.0.1 release API publishes different archive sizes for static and shared variants. For three desktop targets, the shared `-lib` archive sizes are 8,730,600 bytes (macOS ARM64), 7,899,712 bytes (Windows x64 MT Release), and 9,710,131 bytes (Linux x64); their corresponding static `-lib` archives are 20,829,454, 122,863,596, and 22,694,241 bytes. These compressed archive sizes are not a complete installer-size comparison. Shared linking has runtime-library packaging obligations, while static linking changes the size and notice footprint of the final executable. No linkage mode is selected by this audit.
+
 ## Sources
 
 - Exact upstream release and asset digests: https://github.com/k2-fsa/sherpa-onnx/releases/tag/v2.0.1
