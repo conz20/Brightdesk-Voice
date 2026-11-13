@@ -19,9 +19,9 @@ The example at data/model-pack.example.json is deliberately metadata-only. It ha
 
 ## Artifact integrity
 
-Each artifact declares a safe relative POSIX path, role, byte size, and lowercase SHA-256 digest. The validator rejects absolute paths, dot segments, Windows separators and drive prefixes, duplicate paths (case-insensitive), incorrect aggregate sizes, and symlinked files.
+Each artifact declares a safe relative POSIX path, role, byte size, and lowercase SHA-256 digest. The validator rejects absolute paths, dot segments, Windows separators and drive prefixes, duplicate paths (case-insensitive), incorrect aggregate sizes, and symlinked files. Files are opened through file descriptors with no-follow protection where the platform supports it; file type and size are checked on the opened handle before reading or hashing.
 
-The manifest check verifies that metadata is internally consistent. When an artifact directory is supplied, the verifier streams each file through SHA-256 rather than loading model weights into memory, and checks the declared size and digest.
+The manifest check verifies that metadata is internally consistent. When an artifact directory is supplied, the verifier streams each file through SHA-256 rather than loading model weights into memory, and checks the declared size and digest using the same opened file handle to reduce symlink-swap risk.
 
 Approved packs also require a detached Ed25519 signature over the exact manifest file bytes. The signature file is stored at the safe relative path in the manifest and is checked against a locally provisioned trusted keyring outside the model-pack directory. A model pack cannot provide its own trust root: the validator rejects a keyring path inside the pack. The keyring accepts PEM public keys only and rejects private-key PEM material; each key must be active and explicitly authorised for model-pack signing. Revoked or unknown keys fail closed. Manifest, signature, and signature-parent paths reject symlinks. Neither the keyring nor a signature can be fetched from the model pack's provenance URLs. Protecting and updating the installed trusted keyring is part of Brightdesk's controlled resource process.
 
