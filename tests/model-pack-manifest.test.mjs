@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -675,6 +675,29 @@ test("rejects malformed size and SHA-256 declarations in direct artifact verific
     const errors = await verifyArtifactFiles(pack, directory);
     assert.ok(errors.some((error) => error.includes("size_bytes must be a positive safe integer")));
     assert.ok(errors.some((error) => error.includes("sha256 must be a lowercase 64-character hexadecimal digest")));
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("rejects an artifact pathname replaced while its opened file is being hashed", { timeout: 5000 }, async () => {
+  const original = Buffer.alloc(16 * 1024 * 1024, 0x41);
+  const replacement = Buffer.alloc(original.length, 0x42);
+  const { pack } = makeApprovedPack(original);
+  const directory = mkdtempSync(join(tmpdir(), "brightdesk-artifact-path-replaced-during-hash-"));
+  try {
+    mkdirSync(join(directory, "models"));
+    const artifactPath = join(directory, "models/recognizer.onnx");
+    writeFileSync(artifactPath, original);
+
+    const verification = verifyArtifactFiles(pack, directory);
+    setImmediate(() => {
+      renameSync(artifactPath, artifactPath + ".original");
+      writeFileSync(artifactPath, replacement);
+    });
+    const errors = await verification;
+
+    assert.ok(errors.some((error) => error.includes("file path changed while it was being opened")));
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
