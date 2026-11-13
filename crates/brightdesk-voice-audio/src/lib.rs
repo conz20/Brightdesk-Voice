@@ -9,3 +9,4 @@
 pub mod buffer;
 pub mod device;
 pub mod resample;
+pub mod spsc;
