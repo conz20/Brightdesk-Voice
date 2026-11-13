@@ -1,5 +1,5 @@
 import { createHash, createPublicKey, verify as verifySignature } from "node:crypto";
-import { createReadStream, lstatSync, readFileSync, realpathSync } from "node:fs";
+import { closeSync, constants, createReadStream, fstatSync, lstatSync, openSync, readFileSync, realpathSync } from "node:fs";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { validateDocumentAgainstSchema } from "./validate-language-coverage.mjs";
@@ -132,10 +132,42 @@ export function validateModelPackManifest(manifest, schema, languageCatalogue) {
   return errors;
 }
 
-function hashFile(path) {
+function openRegularFileNoFollow(path) {
+  const flags = constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0);
+  const fd = openSync(path, flags);
+  try {
+    const stat = fstatSync(fd);
+    if (!stat.isFile()) throw new Error("path is not a regular file");
+    return { fd, stat };
+  } catch (error) {
+    closeSync(fd);
+    throw error;
+  }
+}
+
+function readRegularFileNoFollow(path, maximumBytes) {
+  const opened = openRegularFileNoFollow(path);
+  try {
+    if (opened.stat.size > maximumBytes) {
+      throw new Error("file exceeds the " + maximumBytes + " byte verification limit");
+    }
+    return readFileSync(opened.fd);
+  } finally {
+    closeSync(opened.fd);
+  }
+}
+
+function hashFileDescriptor(fd) {
   return new Promise((resolveHash, reject) => {
     const hash = createHash("sha256");
-    const stream = createReadStream(path);
+    let stream;
+    try {
+      stream = createReadStream(null, { fd, autoClose: true });
+    } catch (error) {
+      closeSync(fd);
+      reject(error);
+      return;
+    }
     stream.on("data", (chunk) => hash.update(chunk));
     stream.on("error", reject);
     stream.on("end", () => resolveHash(hash.digest("hex")));
@@ -196,7 +228,7 @@ export function verifyManifestSignature(manifest, manifestPath, rootDirectory, k
     if (manifestFile.stat.size > 1024 * 1024) {
       return ["manifest signature: manifest exceeds the 1 MiB verification limit"];
     }
-    const manifestBytes = readFileSync(manifestFile.path);
+    const manifestBytes = readRegularFileNoFollow(manifestFile.path, 1024 * 1024);
     const signedManifest = JSON.parse(manifestBytes.toString("utf8"));
     if (JSON.stringify(signedManifest) !== JSON.stringify(manifest)) {
       return ["manifest signature: file contents differ from the metadata that was validated"];
@@ -212,14 +244,8 @@ export function verifyManifestSignature(manifest, manifestPath, rootDirectory, k
       return ["manifest signature: trusted keyring must be provisioned outside the model-pack directory"];
     }
 
-    const keyringStat = lstatSync(lexicalKeyringPath);
-    if (keyringStat.isSymbolicLink() || !keyringStat.isFile()) {
-      return ["manifest signature: trusted keyring must be a regular non-symlink file"];
-    }
-    if (keyringStat.size > 1024 * 1024) {
-      return ["manifest signature: trusted keyring exceeds the 1 MiB verification limit"];
-    }
-    const keyring = JSON.parse(readFileSync(lexicalKeyringPath, "utf8"));
+    const keyringBytes = readRegularFileNoFollow(lexicalKeyringPath, 1024 * 1024);
+    const keyring = JSON.parse(keyringBytes.toString("utf8"));
     const keyringSchema = JSON.parse(readFileSync(
       new URL("../schemas/model-pack-trusted-keyring.schema.json", import.meta.url),
       "utf8"
@@ -247,7 +273,10 @@ export function verifyManifestSignature(manifest, manifestPath, rootDirectory, k
     if (publicKey.asymmetricKeyType !== "ed25519") {
       return ["manifest signature: trusted key is not an Ed25519 public key"];
     }
-    const signature = readFileSync(signatureFile.path);
+    const signature = readRegularFileNoFollow(signatureFile.path, 64);
+    if (signature.length !== 64) {
+      return ["manifest signature: Ed25519 signature file must contain exactly 64 bytes"];
+    }
     if (!verifySignature(null, manifestBytes, publicKey, signature)) {
       return ["manifest signature: Ed25519 verification failed"];
     }
@@ -284,8 +313,12 @@ export async function verifyArtifactFiles(manifest, rootDirectory) {
       if (!stat.isFile()) throw new Error("artifact is not a regular file");
       const realFile = realpathSync(current);
       if (realFile !== root && !realFile.startsWith(root + sep)) throw new Error("artifact resolves outside the pack directory");
-      if (stat.size !== artifact.size_bytes) throw new Error("size mismatch (expected " + artifact.size_bytes + ", found " + stat.size + ")");
-      const digest = await hashFile(current);
+      const opened = openRegularFileNoFollow(current);
+      if (opened.stat.size !== artifact.size_bytes) {
+        closeSync(opened.fd);
+        throw new Error("size mismatch (expected " + artifact.size_bytes + ", found " + opened.stat.size + ")");
+      }
+      const digest = await hashFileDescriptor(opened.fd);
       if (digest !== artifact.sha256) throw new Error("SHA-256 mismatch");
     } catch (error) {
       errors.push(artifact.path + ": " + error.message);
