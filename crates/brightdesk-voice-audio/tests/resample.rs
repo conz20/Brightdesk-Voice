@@ -39,10 +39,13 @@ fn fractional_ratio_uses_linear_interpolation_without_output_drift() {
     let input: Vec<f32> = (0..441).map(|value| value as f32).collect();
     let mut output = vec![0.0; 480];
 
-    assert_eq!(resampler.required_output_samples(input.len()), Ok(480));
-    assert_eq!(resampler.process(&input, &mut output), Ok(480));
+    assert_eq!(resampler.required_output_samples(input.len()), Ok(479));
+    assert_eq!(resampler.process(&input, &mut output), Ok(479));
+    assert_eq!(resampler.required_finish_samples(), Ok(1));
+    assert_eq!(resampler.finish(&mut output[479..]), Ok(1));
     assert!(output.iter().all(|sample| sample.is_finite()));
     assert!((output[0] - 0.0).abs() < 0.000001);
+    assert!((output[478] - 439.1625).abs() < 0.0001);
     assert!((output[479] - 440.0).abs() < 0.0001);
 }
 
@@ -150,4 +153,82 @@ fn output_size_calculation_detects_integer_overflow() {
         resampler.required_output_samples(usize::MAX),
         Err(ResampleError::OutputCountOverflow)
     );
+}
+
+
+#[test]
+fn finish_extends_the_last_sample_to_complete_the_stream_duration() {
+    let mut resampler = LinearResampler::new(44_100, 48_000).unwrap();
+    let input: Vec<f32> = (0..441).map(|value| value as f32).collect();
+    let mut output = vec![0.0; 480];
+
+    let produced = resampler.required_output_samples(input.len()).unwrap();
+    assert_eq!(resampler.process(&input, &mut output[..produced]), Ok(produced));
+    assert_eq!(resampler.required_finish_samples(), Ok(1));
+    assert_eq!(resampler.finish(&mut output[produced..]), Ok(1));
+    assert_eq!(produced + 1, 480);
+    assert_eq!(output[479], 440.0);
+}
+
+#[test]
+fn finish_on_empty_stream_is_safe_and_marks_stream_finished() {
+    let mut resampler = LinearResampler::new(16_000, 48_000).unwrap();
+    let mut output = [0.0; 2];
+
+    assert_eq!(resampler.required_finish_samples(), Ok(0));
+    assert_eq!(resampler.finish(&mut output), Ok(0));
+    assert!(resampler.is_finished());
+    assert_eq!(
+        resampler.process(&[0.25], &mut output),
+        Err(ResampleError::StreamFinished)
+    );
+}
+
+#[test]
+fn insufficient_finish_capacity_does_not_finish_the_stream() {
+    let mut resampler = LinearResampler::new(44_100, 48_000).unwrap();
+    let input: Vec<f32> = (0..441).map(|value| value as f32).collect();
+    let mut output = vec![0.0; 479];
+
+    assert_eq!(resampler.process(&input, &mut output), Ok(479));
+    assert_eq!(
+        resampler.finish(&mut []),
+        Err(ResampleError::OutputBufferTooSmall {
+            required: 1,
+            available: 0,
+        })
+    );
+    assert!(!resampler.is_finished());
+    let mut last = [0.0; 1];
+    assert_eq!(resampler.finish(&mut last), Ok(1));
+    assert_eq!(last[0], 440.0);
+}
+
+#[test]
+fn a_finished_stream_cannot_be_resumed_without_reset() {
+    let mut resampler = LinearResampler::new(48_000, 48_000).unwrap();
+    let mut output = [0.0; 1];
+
+    assert_eq!(resampler.process(&[0.25], &mut output), Ok(1));
+    assert_eq!(resampler.finish(&mut []), Ok(0));
+    assert_eq!(
+        resampler.process(&[0.75], &mut output),
+        Err(ResampleError::StreamFinished)
+    );
+
+    resampler.reset();
+    assert_eq!(resampler.process(&[0.75], &mut output), Ok(1));
+    assert_eq!(output[0], 0.75);
+}
+
+#[test]
+fn finish_is_idempotent_after_the_first_successful_call() {
+    let mut resampler = LinearResampler::new(44_100, 48_000).unwrap();
+    let input: Vec<f32> = (0..441).map(|value| value as f32).collect();
+    let mut output = vec![0.0; 479];
+
+    assert_eq!(resampler.process(&input, &mut output), Ok(479));
+    let mut final_sample = [0.0; 1];
+    assert_eq!(resampler.finish(&mut final_sample), Ok(1));
+    assert_eq!(resampler.finish(&mut final_sample), Ok(0));
 }
