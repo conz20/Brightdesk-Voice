@@ -577,3 +577,29 @@ fn invalid_input_has_a_stable_fatal_error_code_separate_from_xrun() {
     );
     assert_eq!(session.health().xrun_count(), 0);
 }
+
+#[test]
+fn callback_input_is_rejected_before_start_and_after_capture_is_cancelled() {
+    let backend = FakeBackend::default();
+    let (mut session, mut consumer) =
+        CaptureSession::open(&backend, config(InputSampleFormat::I16), 8).unwrap();
+
+    assert_eq!(
+        backend.send_i16(&[8_192, 8_192], 2),
+        Err(CaptureIngestError::NotRunning(CaptureState::Prepared))
+    );
+    let mut output = [0.0; 1];
+    assert_eq!(consumer.try_pop(&mut output), 0);
+
+    session.start().unwrap();
+    backend.send_i16(&[8_192, 8_192], 2).unwrap();
+    assert_eq!(consumer.try_pop(&mut output), 1);
+    assert_eq!(output[0], 0.25);
+
+    session.cancel();
+    assert_eq!(
+        backend.send_i16(&[16_384, 16_384], 2),
+        Err(CaptureIngestError::NotRunning(CaptureState::Cancelled))
+    );
+    assert_eq!(consumer.try_pop(&mut output), 0);
+}
