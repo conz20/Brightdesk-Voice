@@ -15,6 +15,7 @@ struct FakeStreamState {
     pause_calls: AtomicUsize,
     drop_calls: AtomicUsize,
     play_error: AtomicU8,
+    pause_error: AtomicU8,
 }
 
 struct FakeStream(Arc<FakeStreamState>);
@@ -32,6 +33,10 @@ impl CaptureStreamControl for FakeStream {
 
     fn pause(&self) -> Result<(), CaptureStreamError> {
         self.0.pause_calls.fetch_add(1, Ordering::Relaxed);
+        let error = self.0.pause_error.load(Ordering::Relaxed);
+        if error != 0 {
+            return Err(CaptureStreamError::from_code(error).unwrap());
+        }
         self.0.playing.store(false, Ordering::Release);
         Ok(())
     }
@@ -382,5 +387,25 @@ fn dropping_an_active_session_releases_the_stream_and_marks_cancelled() {
 
     assert_eq!(health.state(), CaptureState::Cancelled);
     assert!(!backend.state.playing.load(Ordering::Acquire));
+    assert_eq!(backend.state.drop_calls.load(Ordering::Relaxed), 1);
+}
+
+#[test]
+fn pause_failure_still_releases_stream_and_marks_session_failed() {
+    let backend = FakeBackend::default();
+    backend.state.pause_error.store(
+        CaptureStreamError::DeviceBusy as u8,
+        Ordering::Relaxed,
+    );
+    let (mut session, _consumer) =
+        CaptureSession::open(&backend, config(InputSampleFormat::I16), 8).unwrap();
+    session.start().unwrap();
+
+    assert_eq!(
+        session.stop(),
+        Err(CaptureControlError::Stream(CaptureStreamError::DeviceBusy))
+    );
+    assert_eq!(session.health().state(), CaptureState::Failed);
+    assert_eq!(session.health().last_error(), Some(CaptureStreamError::DeviceBusy));
     assert_eq!(backend.state.drop_calls.load(Ordering::Relaxed), 1);
 }
