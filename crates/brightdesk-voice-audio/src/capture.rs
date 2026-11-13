@@ -688,6 +688,23 @@ mod tests {
     use super::*;
 
     #[test]
+    fn later_xrun_does_not_hide_the_fatal_capture_failure_reason() {
+        let health = CaptureHealth::new();
+        health
+            .state
+            .store(CaptureState::Running as u8, Ordering::Release);
+
+        health.report_stream_error(CaptureStreamError::PermissionDenied);
+        health.report_stream_error(CaptureStreamError::Xrun);
+
+        assert_eq!(health.state(), CaptureState::Failed);
+        assert_eq!(
+            health.failure_error(),
+            Some(CaptureStreamError::PermissionDenied)
+        );
+    }
+
+    #[test]
     fn xrun_counter_saturates_at_u64_maximum() {
         let health = CaptureHealth::new();
         health
