@@ -530,8 +530,11 @@ impl<S: CaptureStreamControl> CaptureSession<S> {
                 return Ok(());
             }
             CaptureState::Prepared => {
-                self.stream.take();
+                // Publish the terminal state before releasing the backend.
+                // A late error callback during stream destruction must not
+                // turn a user-requested stop into a failed session.
                 self.health.set_stopped_if_active();
+                self.stream.take();
                 return Ok(());
             }
             CaptureState::Running | CaptureState::RunningDegraded => {}
@@ -546,8 +549,10 @@ impl<S: CaptureStreamControl> CaptureSession<S> {
             }
         }
 
-        self.stream.take();
+        // Close the state transition before dropping the stream: a backend
+        // may still deliver a final callback while its handle is destroyed.
         self.health.set_stopped_if_active();
+        self.stream.take();
         Ok(())
     }
 
@@ -556,8 +561,10 @@ impl<S: CaptureStreamControl> CaptureSession<S> {
     /// Repeated cancellation is harmless. A prior Failed or Stopped result is
     /// preserved so the original outcome remains visible to the product.
     pub fn cancel(&mut self) {
-        self.stream.take();
+        // Mark cancellation first so late callbacks cannot replace the
+        // terminal user-requested outcome with a backend failure.
         self.health.set_cancelled_if_active();
+        self.stream.take();
     }
 
     /// Returns the shared content-free capture health state.
