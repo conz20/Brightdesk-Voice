@@ -500,8 +500,8 @@
           "total_hours": 13.89,
           "validated_hours": 11.96,
           "canonical_tag": "cjk",
-          "display_name": null,
-          "display_name_source": "needs-native-or-authoritative-name-review"
+          "display_name": "Chokwe",
+          "display_name_source": "IANA Language Subtag Registry (File-Date 2026-06-14)"
         },
         {
           "tag": "ckb",
@@ -522,8 +522,8 @@
           "total_hours": 6.04,
           "validated_hours": 2.4,
           "canonical_tag": "cnh",
-          "display_name": null,
-          "display_name_source": "needs-native-or-authoritative-name-review"
+          "display_name": "Hakha Chin",
+          "display_name_source": "IANA Language Subtag Registry (File-Date 2026-06-14)"
         },
         {
           "tag": "cpy",
@@ -533,8 +533,8 @@
           "total_hours": 10.15,
           "validated_hours": 10.02,
           "canonical_tag": "cpy",
-          "display_name": null,
-          "display_name_source": "needs-native-or-authoritative-name-review"
+          "display_name": "South Ucayali Ashéninka",
+          "display_name_source": "IANA Language Subtag Registry (File-Date 2026-06-14)"
         },
         {
           "tag": "cs",
@@ -555,8 +555,8 @@
           "total_hours": 10.34,
           "validated_hours": 10.09,
           "canonical_tag": "cut",
-          "display_name": null,
-          "display_name_source": "needs-native-or-authoritative-name-review"
+          "display_name": "Teutila Cuicatec",
+          "display_name_source": "IANA Language Subtag Registry (File-Date 2026-06-14)"
         },
         {
           "tag": "cux",
@@ -566,8 +566,8 @@
           "total_hours": 10.64,
           "validated_hours": 10.26,
           "canonical_tag": "cux",
-          "display_name": null,
-          "display_name_source": "needs-native-or-authoritative-name-review"
+          "display_name": "Tepeuxila Cuicatec",
+          "display_name_source": "IANA Language Subtag Registry (File-Date 2026-06-14)"
         },
         {
           "tag": "cv",
@@ -610,8 +610,8 @@
           "total_hours": 27.55,
           "validated_hours": 16.4,
           "canonical_tag": "dag",
-          "display_name": null,
-          "display_name_source": "needs-native-or-authoritative-name-review"
+          "display_name": "Dagbani",
+          "display_name_source": "IANA Language Subtag Registry (File-Date 2026-06-14)"
         },
         {
           "tag": "dar",
@@ -654,8 +654,8 @@
           "total_hours": 10.31,
           "validated_hours": 10.18,
           "canonical_tag": "dmk",
-          "display_name": null,
-          "display_name_source": "needs-native-or-authoritative-name-review"
+          "display_name": "Domaaki",
+          "display_name_source": "IANA Language Subtag Registry (File-Date 2026-06-14)"
         },
         {
           "tag": "dml",
@@ -665,8 +665,8 @@
           "total_hours": 10.83,
           "validated_hours": 10.22,
           "canonical_tag": "dml",
-          "display_name": null,
-          "display_name_source": "needs-native-or-authoritative-name-review"
+          "display_name": "Dameli",
+          "display_name_source": "IANA Language Subtag Registry (File-Date 2026-06-14)"
         },
         {
           "tag": "dru",
@@ -676,8 +676,8 @@
           "total_hours": 10.55,
           "validated_hours": 10.36,
           "canonical_tag": "dru",
-          "display_name": null,
-          "display_name_source": "needs-native-or-authoritative-name-review"
+          "display_name": "Rukai",
+          "display_name_source": "IANA Language Subtag Registry (File-Date 2026-06-14)"
         },
         {
           "tag": "dsb",
@@ -731,8 +731,8 @@
           "total_hours": 2.33,
           "validated_hours": 1.78,
           "canonical_tag": "ebr",
-          "display_name": null,
-          "display_name_source": "needs-native-or-authoritative-name-review"
+          "display_name": "Ebrié",
+          "display_name_source": "IANA Language Subtag Registry (File-Date 2026-06-14)"
         },
         {
           "tag": "eko",
@@ -3809,8 +3809,8 @@
           "validated_transcriptions": 2269,
           "pending_transcriptions": 11,
           "canonical_tag": "lke",
-          "display_name": null,
-          "display_name_source": "needs-native-or-authoritative-name-review"
+          "display_name": "Kenyi",
+          "display_name_source": "IANA Language Subtag Registry (File-Date 2026-06-14)"
         },
         {
           "tag": "lth",
@@ -3821,8 +3821,8 @@
           "validated_transcriptions": 1809,
           "pending_transcriptions": 2,
           "canonical_tag": "lth",
-          "display_name": null,
-          "display_name_source": "needs-native-or-authoritative-name-review"
+          "display_name": "Thur",
+          "display_name_source": "IANA Language Subtag Registry (File-Date 2026-06-14)"
         },
         {
           "tag": "lv",
@@ -3845,8 +3845,8 @@
           "validated_transcriptions": 1048,
           "pending_transcriptions": 0,
           "canonical_tag": "meh",
-          "display_name": null,
-          "display_name_source": "needs-native-or-authoritative-name-review"
+          "display_name": "Southwestern Tlaxiaco Mixtec",
+          "display_name_source": "IANA Language Subtag Registry (File-Date 2026-06-14)"
         },
         {
           "tag": "mel",
@@ -3857,8 +3857,8 @@
           "validated_transcriptions": 28,
           "pending_transcriptions": 1554,
           "canonical_tag": "mel",
-          "display_name": null,
-          "display_name_source": "needs-native-or-authoritative-name-review"
+          "display_name": "Central Melanau",
+          "display_name_source": "IANA Language Subtag Registry (File-Date 2026-06-14)"
         },
         {
           "tag": "mmc",
@@ -3869,8 +3869,8 @@
           "validated_transcriptions": 871,
           "pending_transcriptions": 0,
           "canonical_tag": "mmc",
-          "display_name": null,
-          "display_name_source": "needs-native-or-authoritative-name-review"
+          "display_name": "Michoacán Mazahua",
+          "display_name_source": "IANA Language Subtag Registry (File-Date 2026-06-14)"
         },
         {
           "tag": "mnw",
@@ -3881,8 +3881,8 @@
           "validated_transcriptions": 0,
           "pending_transcriptions": 9,
           "canonical_tag": "mnw",
-          "display_name": null,
-          "display_name_source": "needs-native-or-authoritative-name-review"
+          "display_name": "Mon",
+          "display_name_source": "IANA Language Subtag Registry (File-Date 2026-06-14)"
         },
         {
           "tag": "ms-MY",
@@ -3905,8 +3905,8 @@
           "validated_transcriptions": 4,
           "pending_transcriptions": 2273,
           "canonical_tag": "msi",
-          "display_name": null,
-          "display_name_source": "needs-native-or-authoritative-name-review"
+          "display_name": "Sabah Malay",
+          "display_name_source": "IANA Language Subtag Registry (File-Date 2026-06-14)"
         },
         {
           "tag": "nl",
@@ -3941,8 +3941,8 @@
           "validated_transcriptions": 2594,
           "pending_transcriptions": 0,
           "canonical_tag": "pne",
-          "display_name": null,
-          "display_name_source": "needs-native-or-authoritative-name-review"
+          "display_name": "Western Penan",
+          "display_name_source": "IANA Language Subtag Registry (File-Date 2026-06-14)"
         },
         {
           "tag": "ps",
