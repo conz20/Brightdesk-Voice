@@ -218,6 +218,22 @@ fn speech_rate_rejects_empty_reference_and_invalid_time_boundaries() {
 #[test]
 fn every_speech_rate_error_has_a_clear_display_message() {
     assert_eq!(
+        SpeechRateError::EmptyReference.to_string(),
+        "speaking-rate reference must contain at least one word"
+    );
+    assert_eq!(
+        SpeechRateError::InvalidTiming.to_string(),
+        "utterance end time must be later than its start time"
+    );
+    assert_eq!(
+        SpeechRateError::ReferenceWordCountMismatch.to_string(),
+        "speaking-rate comparisons must use the same reference phrase"
+    );
+    assert_eq!(
+        SpeechRateError::NormalIsBaseline.to_string(),
+        "normal pace is the baseline; compare only slow or fast attempts"
+    );
+    assert_eq!(
         SpeechRateError::EmptySegments.to_string(),
         "speaking-rate measurement requires at least one transcript segment"
     );
