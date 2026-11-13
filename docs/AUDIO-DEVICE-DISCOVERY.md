@@ -14,7 +14,7 @@ The `brightdesk-voice-audio` crate now exposes a validated `AudioDeviceCatalog`:
 - `DeviceSelection::Device(id)` resolves only that exact ID. A missing or output-only microphone selection returns an error; it never silently changes to a different microphone.
 - Device IDs must be refreshed against a new enumeration snapshot after device removal, host changes, or stream errors.
 
-The catalogue is a data contract and selection validator. It does not enumerate operating-system devices or start a microphone by itself. The bounded sample buffer can now also accept signed 16-bit PCM directly through `try_push_i16`, normalizing it to f32 without a temporary allocation; this is a sample-ingestion primitive, not a live capture callback.
+The catalogue is a data contract and selection validator. It does not enumerate operating-system devices or start a microphone by itself. The bounded sample buffer can accept signed 16-bit PCM directly through `try_push_i16` and can downmix interleaved signed 16-bit or f32 input to mono through `try_push_interleaved_i16_mono` and `try_push_interleaved_f32_mono`. Conversion writes into preallocated storage without a temporary sample vector. Incomplete frames, zero channels, and non-finite f32 values are rejected before writing. This is still a sample-ingestion primitive, not a live capture callback; sample-rate conversion is not yet implemented.
 
 ## Capability probe boundary
 
@@ -119,7 +119,7 @@ Draft PR #11 now contains 23 deterministic device-catalogue and discovery tests 
 - whole-snapshot rejection when a device disappears during enumeration;
 - exclusion of devices confirmed to support neither direction.
 
-These are written tests, not passing tests. The Rust runner has not executed them. The bounded-buffer crate has 22 written unit tests, including four new signed 16-bit conversion tests; those also remain unverified until the pinned Rust workflow executes. Device enumeration, callback timing, permissions, and real hardware behavior cannot be established by these unit tests; they require platform-specific integration tests on Windows, macOS, and Linux.
+These are written tests, not passing tests. The Rust runner has not executed them. The bounded-buffer crate has 31 written unit tests, including signed 16-bit conversion and multi-channel downmix tests; those also remain unverified until the pinned Rust workflow executes. Device enumeration, callback timing, permissions, and real hardware behavior cannot be established by these unit tests; they require platform-specific integration tests on Windows, macOS, and Linux.
 
 ## Remaining implementation gates
 
