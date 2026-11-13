@@ -65,6 +65,7 @@ Current engineering evaluation:
 These are the selected prototype integration direction, not a claim that the full application has been built or verified. The official Whisper `tiny.en` checkpoint is an English-only baseline, not the multilingual solution. Multilingual Whisper and Qwen3-ASR are being evaluated as offline paths; Qwen3's Sherpa v2.0.1 microphone example uses VAD-assisted repeated offline decoding, not native online streaming. Native streaming candidates such as Nemotron are evaluated separately. Each model and its weights need separate provenance, rights, quality, and offline-delivery checks. See [Multilingual language coverage](docs/LANGUAGE-COVERAGE.md) and the [Sherpa Rust integration design](docs/SHERPA-ONNX-RUST-ASR-INTEGRATION-DESIGN.md).
 
 ## Repository documentation
+- [Sherpa-ONNX native archive verification](docs/SHERPA-NATIVE-ARCHIVE-VERIFICATION.md)
 
 - [Architecture](ARCHITECTURE.md)
 - [Threat model](docs/THREAT-MODEL.md)
