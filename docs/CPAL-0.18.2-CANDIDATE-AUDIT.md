@@ -96,7 +96,7 @@ The approved version was checked again against the upstream release and manifest
 
 ### Brightdesk admission gate — still blocked
 
-The audio feature branch now includes a backend-neutral `CaptureSession` lifecycle, F32/I16 callback ingestion helpers, typed stream-health reporting, and 20 fake-backend integration tests. These provide the contract a CPAL adapter will implement, but **no CPAL adapter or physical microphone stream has been added**.
+The audio feature branch now includes a backend-neutral `CaptureSession` lifecycle, F32/I16 callback ingestion helpers, typed stream-health reporting, a bounded `RecognitionWorker` that drains the SPSC ring and resamples outside the callback, and six worker integration plus five worker unit tests. These provide the capture-to-recognizer boundary a CPAL adapter will connect, but **no CPAL adapter or physical microphone stream has been added**.
 
 The current branch's `Cargo.lock` still contains only the two local Brightdesk crates; CPAL has not been added. This environment does not have `cargo`, `rustc`, or `rustfmt`, and the latest exact-head workflow for this branch is still pending before job allocation (GitHub returns zero job records; see [PR #11](https://github.com/conz20/Brightdesk-Voice/pull/11) for the current run). Consequently, no CPAL dependency graph, lockfile, transitive licence/security report, offline build, or Rust compile/test result has been produced.
 
