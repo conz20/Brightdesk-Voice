@@ -102,10 +102,10 @@ pub enum CaptureStreamError {
     BackendFailure = 11,
     /// A future or otherwise unclassified error.
     Other = 12,
-    /// The backend rejected an invalid stream argument or input parameter.
-    InvalidInput = 13,
     /// A capture-buffer underrun or overrun may have caused an audio glitch.
-    Xrun = 14,
+    Xrun = 13,
+    /// The backend rejected an invalid stream argument or input parameter.
+    InvalidInput = 14,
 }
 
 impl CaptureStreamError {
@@ -127,8 +127,8 @@ impl CaptureStreamError {
             10 => Some(Self::RealtimeDenied),
             11 => Some(Self::BackendFailure),
             12 => Some(Self::Other),
-            13 => Some(Self::InvalidInput),
-            14 => Some(Self::Xrun),
+            13 => Some(Self::Xrun),
+            14 => Some(Self::InvalidInput),
             _ => None,
         }
     }
