@@ -589,6 +589,13 @@ pub enum SegmentFinality {
 
 /// A transcript segment. Text is retained exactly as returned by the model.
 ///
+/// Optional start/end offsets are milliseconds from the beginning of one
+/// recognition session's input-audio timeline. Their origin must remain stable
+/// across every audio-chunk hand-off and partial/final update in that session;
+/// providers must not reset offsets at chunk or utterance boundaries. Offsets
+/// describe position in submitted audio, not wall-clock inference time. Omit a
+/// boundary when it is unavailable rather than estimating or fabricating it.
+///
 /// No translation, transliteration, Unicode normalisation, rewriting, logging,
 /// persistence, or network transfer is performed by this type.
 #[derive(Debug, Clone, PartialEq, Eq)]
