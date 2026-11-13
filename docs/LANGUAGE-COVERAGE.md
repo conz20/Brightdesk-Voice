@@ -10,6 +10,31 @@ No language should be ruled out simply because it is uncommon, has fewer trainin
 
 This is an ambitious coverage goal, not a claim that every language is currently supported. Model availability, audio data, training-data rights, accuracy, and device requirements differ significantly.
 
+## Discovery inventory is separate from recognition coverage
+
+Glottolog 5.4 discovery data is separate from recognition coverage. The full [languoid snapshot](../data/glottolog-languoid-inventory.json) contains 27,275 source records across language families, languages and dialects. The focused [global language discovery inventory](GLOBAL-LANGUAGE-INVENTORY.md) is a companion projection containing 7,913 records selected from that same source: 7,685 Spoken L1 Language and 228 Sign Language records. The focused set overlaps the full snapshot; do not add their counts together. Neither dataset is an exhaustive census of every language or variety, and neither establishes model recognition.
+
+Keep the two datasets separate:
+
+- `data/glottolog-languoid-inventory.json` preserves the full Glottolog languoid hierarchy, including family, language and dialect levels, with Glottocodes and source categories.
+- `data/global-language-inventory.json` is a focused projection of Spoken L1 Language and Sign Language records. It preserves missing ISO 639-3 values as null and keeps spoken and signed modalities separate.
+- `data/language-coverage.json` uses BCP 47 tags and records model claims, evaluation evidence, recognition modes, platform status, and verification state.
+
+Never derive BCP 47 tags from Glottocodes or guessed ISO mappings. Never mark a language as recognised, experimental, usable, or verified solely because it appears in either discovery dataset. Sign languages are not microphone-ASR languages and remain a separate visual-language research and engineering track.
+
+
+## Full Glottolog 5.4 source snapshot
+
+The full Glottolog dataset contains 27,275 languoids: 13,773 dialect-level records, 8,623 language-level records and 4,879 family-level records. The source classifies 7,685 records as Spoken L1 Language and 228 as Sign Language. Other categories include artificial languages, mixed languages, pidgins, speech registers, unattested and unclassifiable records, bookkeeping entries, and family/pseudo-family classifications. These are the source's taxonomy counts, not a count of currently living spoken languages.
+
+The existing 7,913-record focused inventory is a projection of the same Glottolog release. It retains the Spoken L1 Language and Sign Language categories and selected additional metadata, including ISO 639-3 only where Glottolog supplies it. Those 7,913 records are also present in the 27,275-record snapshot; the two counts overlap.
+
+The full snapshot is derived from Glottolog 5.4, released 10 November 2026, under **CC BY 4.0**. Required attribution:
+
+> Hammarström, Harald & Forkel, Robert & Haspelmath, Martin & Bank, Sebastian. 2026. *Glottolog 5.4*. Leipzig: Max Planck Institute for Evolutionary Anthropology.
+
+The manifest records the exact Git blob SHA-1 identifiers for both source CSV files. A developer-only refresh requires the explicit command \`npm run import:glottolog -- --refresh-glottolog-v5.4\`; the importer downloads only the pinned source files, verifies both hashes, stages every shard and the manifest before replacing the previous snapshot, and restores the old files if publication fails. If rollback is incomplete, it retains recovery files and reports their location. Customer products do not run this importer or download Glottolog at install or runtime.
+
 ## What multilingual means
 
 The engine and product adapters must handle:
@@ -27,7 +52,7 @@ The engine and product adapters must handle:
 
 ## Language inventory and coverage registry
 
-Maintain a versioned, machine-readable registry containing every language and locale evaluated. The current seed catalogue is deliberately marked **not exhaustive**; it records model claims and does not pretend that the listed languages are already verified. The initial catalogue is [`data/language-coverage.json`](../data/language-coverage.json), validated by [`schemas/language-coverage.schema.json`](../schemas/language-coverage.schema.json). Expand it using the source and identifier policy below. Each entry must include:
+Maintain a versioned, machine-readable registry containing every language and locale evaluated. The current inventory is deliberately marked **living-language-inventory-in-progress**; it is not exhaustive and does not pretend that the listed languages are already verified. The [machine-readable catalogue](../data/language-coverage.json) currently contains 363 distinct BCP 47 entries: 101 have model language-code claims and 262 are evaluation targets without a linked model claim. It draws on 340 distinct locale identifiers across Common Voice Scripted Speech v27.0 (295 locales) and Spontaneous Speech v5.0 (80 locales; 35 locales occur in both). The [speech-corpus inventory](../data/speech-corpus-inventory.json) stores the separate per-locale evaluation metadata. The registry and its [JSON Schema](../schemas/language-coverage.schema.json) must continue to grow toward a fuller living-language inventory. Each entry must include:
 
 1. Canonical language name and endonym (where available).
 2. BCP 47 language tag, with script and region subtags when applicable.
@@ -46,28 +71,13 @@ A language must never be labelled fully supported just because a model lists it 
 
 ### Identifier and source-data policy
 
-- Use **IETF BCP 47** language tags as the canonical identifiers for engine APIs and saved preferences. Consult the [IANA Language Subtag Registry](https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry) and apply registered preferred-value aliases.
+- Use **IETF BCP 47** language tags for engine APIs and saved preferences. The [IANA Language Subtag Registry](https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry) is authoritative for registered subtags and explicit deprecated-tag preferred values. Preserve a valid, specific language subtag even when IANA lists its broader macrolanguage (for example, `kmr` Northern Kurdish is related to `ku` Kurdish; `mhr` Eastern Mari to `chm` Mari; `bxk` Bukusu to `luy`; and `gya` Northwest Gbaya to `gba`). Do not replace a specific language identifier with its macrolanguage because a locale library returns a display-name alias. Apply an IANA Preferred-Value only when the registry marks the source subtag deprecated and supplies that value.
 - Use **Unicode CLDR 49** for localized language and script display names, likely subtags, script and writing-direction metadata, and locale-specific formatting. CLDR uses BCP 47-based identifiers and supplies important language and locale infrastructure: https://cldr.unicode.org/ and https://cldr.unicode.org/downloads/cldr-49
 - Use **ISO 639-3** as a language-discovery and cross-reference source for individual languages, including living, extinct and ancient identifiers. Do not mirror the raw SIL code tables or expose them as a downloadable data export. SIL's terms allow incorporation into software with attribution but require that the product not provide a means to redistribute the code set. Any import or redistribution must retain the required attribution and be checked against the current SIL terms: https://iso639-3.sil.org/code_tables/download_tables
 - Keep language identity distinct from writing script, locale, dialect, and model support. Do not assume that a base language code means all locales or scripts are supported.
 - Preserve endonyms and alternative names where their data source permits their use. Never replace a community's preferred name with a model vendor's label without review.
 
-The machine-readable seed is a **model coverage catalogue plus an initial language index**, not a complete inventory of the world's living languages. The long-term inventory must be expanded and maintained against the official language-tag and locale standards without violating source-data terms.
-
-
-
-## Speech-data and human acceptance testing
-
-Language coverage must be evaluated without requiring one project owner or tester to speak every language.
-
-- The project owner can contribute **English-only** live microphone acceptance samples when a real capture adapter is available. Do not ask the owner to imitate, pronounce, or record other languages.
-- A short English smoke-test phrase may be used to verify microphone capture, end-to-end audio delivery, and basic English transcription: “Hello, this is a Brightdesk Voice microphone test. I am speaking clearly at my normal pace.”
-- A longer English sample can separately exercise numbers and punctuation: “Today I am testing Brightdesk Voice with 12 items, 45 seconds, and a full stop at the end.”
-- These owner-provided samples are optional and are not a substitute for a representative English evaluation corpus. Do not persist or upload the owner's voice recording or dictated content. Any manual sample must be user-initiated, visible, transient, and handled under the capture privacy rules.
-- For every non-English language and locale, use appropriately licensed evaluation audio with documented provenance, permissions, speaker consent where required, locale/dialect metadata, and reproducible evaluation instructions. Prefer representative public datasets whose licences explicitly permit the intended evaluation and any required local processing.
-- Use qualified native or fluent human reviewers for linguistic quality checks where available. Automated scoring and synthetic speech may help diagnose pipeline behavior, but must not be the sole evidence for a “Verified” language or locale.
-- Keep evidence types separate: Unicode/script passthrough tests prove text preservation; model-card language lists prove only a vendor claim; synthetic/test-support recognizers prove pipeline plumbing; only real audio evaluation can support speech-recognition quality claims.
-- When representative licensed audio or qualified review is not available, record the language as Experimental or Not yet available and keep the evidence gap visible. Never fabricate recordings, translations, pronunciation, or accuracy scores to fill a catalogue entry.
+The inventory uses IANA-registered language identifiers and Unicode CLDR 49 English names where available. When CLDR has no matching English name, an exact registered language subtag may use the IANA Language Subtag Registry `Description` (File-Date 2026-06-14), with that source recorded explicitly. This is a registry description, not necessarily a community-preferred endonym. All 340 distinct Common Voice locale identifiers now have a sourced English display name: 186 from Unicode CLDR 49 and 154 from exact IANA registry descriptions. The 154 IANA-sourced names remain flagged for confirmation against community-preferred names and endonyms; a sourced registry description is not a native-speaker review. Each entry's recognition status remains separate and unverified unless supported by model, quality, platform, and human-review evidence. The inventory remains a **working research index**, not a complete inventory of the world's living languages. Continue expanding it using official language-tag/locale standards and community-reviewed names without violating source-data terms.
 
 
 ## Coverage levels
@@ -92,7 +102,14 @@ Do not rely on one English-only model. Use a provider-neutral recognition interf
 - Automatic language identification must be confidence-aware. When uncertain, ask for or retain the user's selected language rather than silently guessing.
 - Model fallback must not silently translate, transliterate, or change the spoken language.
 
-The current research targets include multilingual Whisper, Qwen3-ASR, Nemotron 3.5 streaming ASR, and Meta MMS. Their coverage and distribution terms differ substantially. Qwen3-ASR 0.6B is an Apache-2.0 model that claims 30 languages plus 22 Chinese dialect/variety labels and offers streaming and offline inference; its 1.88 GB weight file still requires a device-resource and local-runtime assessment. Meta MMS claims ASR across 1,107 languages, but its model card lists CC-BY-NC-4.0, so it is blocked from Brightdesk distribution pending legal review. Nemotron 3.5 documents 40 language-locales with three different readiness levels; its rights review remains open. None of these claims is a Brightdesk support guarantee.
+Current research candidates include multilingual Whisper, Qwen3-ASR 0.6B/1.7B, Nemotron 3.5 streaming ASR, and Meta MMS. Their coverage, runtime, and distribution terms differ substantially.
+
+- Whisper's model card reports training data covering 98 languages, while the current official tokenizer exposes 100 language-code tokens. The catalogue records both values separately. A token is not a quality guarantee; the model card says results are uneven across languages and lower-resource languages can have lower accuracy. It also says Whisper is not real-time transcription out of the box.
+- Qwen3-ASR 0.6B and 1.7B declare Apache-2.0 and claim 30 languages plus 22 Chinese dialect/variety labels, with streaming and offline inference. The 1.7B checkpoint is a larger resource option. Both still need complete runtime, device, licence, and offline-packaging assessment.
+- Meta MMS claims ASR across 1,107 languages, but its model card lists CC-BY-NC-4.0, so it is blocked from Brightdesk distribution pending legal review.
+- Nemotron 3.5 documents 40 language-locales with three different readiness levels; its rights review remains open.
+
+None of these claims is a Brightdesk support guarantee.
 
 ## Sign languages
 
@@ -113,15 +130,36 @@ Sign languages are full languages, but microphone-based speech recognition canno
 The machine-readable catalogue in `data/language-coverage.json` separates language identifiers from model coverage claims. Its current state is intentionally `starter-seed-not-exhaustive`.
 
 
-- OpenAI Whisper's model card describes multilingual recognition and reports training data covering 98 different languages. It also explains that quality correlates with the amount of training data for a language: https://github.com/openai/whisper/blob/main/model-card.md
-- Whisper's official README distinguishes English-only checkpoints (for example, `tiny.en`) from multilingual checkpoints (for example, `tiny`, `base`, `small`, and larger variants): https://github.com/openai/whisper
+- OpenAI Whisper's model card reports training data for 98 non-English languages and warns that performance varies by language and training-data quantity: https://github.com/openai/whisper/blob/main/model-card.md
+- Whisper's official tokenizer defines 100 language codes; the registry stores canonical BCP 47 tags and records legacy aliases separately in limitations: https://github.com/openai/whisper/blob/main/whisper/tokenizer.py
+- Whisper's official README distinguishes English-only checkpoints such as `tiny.en` from multilingual checkpoints and points to the tokenizer for the available language codes: https://github.com/openai/whisper
 - Qwen's official Qwen3-ASR repository states that its 0.6B and 1.7B models support 30 languages and 22 Chinese dialects, with streaming and offline inference: https://github.com/QwenLM/Qwen3-ASR
-- The official Qwen3-ASR-0.6B model card declares Apache-2.0 and lists a 1.88 GB model weight file: https://huggingface.co/Qwen/Qwen3-ASR-0.6B
+- The official Qwen3-ASR-0.6B-hf and Qwen3-ASR-1.7B-hf model cards declare Apache-2.0: https://huggingface.co/Qwen/Qwen3-ASR-0.6B-hf and https://huggingface.co/Qwen/Qwen3-ASR-1.7B-hf
 - Sherpa's Nemotron 3.5 streaming documentation distinguishes 19 transcription-ready, 13 broad-coverage higher-error, and 8 adaptation-required locales: https://k2-fsa.github.io/sherpa/onnx/nemo/nemotron-streaming.html
 - Meta's MMS fine-tuned ASR checkpoint reports transcription for 1,107 languages across adapters, but uses CC-BY-NC-4.0: https://huggingface.co/facebook/mms-1b-all
 - Unicode CLDR 49 is the current locale-data reference used for localized names, scripts, and formatting: https://cldr.unicode.org/downloads/cldr-49
+- Mozilla Common Voice Scripted Speech v27.0 and Spontaneous Speech v5.0 provide locale-level evaluation corpus statistics; release metadata is tracked separately from model claims: https://github.com/common-voice/cv-dataset
 
 These sources establish model research directions, not Brightdesk support guarantees or automatic permission to redistribute every model. Each version, weight file, training-data basis, runtime, and target platform needs its own review.
+
+## Research corpus inventory
+
+The separate [speech corpus inventory](../data/speech-corpus-inventory.json) records two Mozilla Common Voice releases as development/evaluation resources, not as recognizer support:
+
+- Scripted Speech v27.0: 295 locales, 42,592.91 total hours, and 29,295.41 validated hours.
+- Spontaneous Speech v5.0: 80 locales, 541.45 total hours, and 301.99 validated hours.
+
+The inventory contains per-locale counts so evaluation planning can identify languages with small or unvalidated samples. Some locales have little data or no validated transcription. Corpus coverage is not equal to model coverage or acceptable recognition accuracy. The inventory contains metadata only; it does not include recordings or transcripts. Use corpus media only in controlled development/evaluation after checking the release, licence, contribution consent, and handling requirements. Do not bundle corpus media or fetch it during ordinary dictation, and never use customer audio or text as an evaluation corpus.
+
+## Identifier corrections and review notes
+
+The locale library used for formatting can return a broader language alias for a valid, specific IANA subtag. That behaviour must not be used as the identifier key. The registry preserves `bxk` Bukusu (macrolanguage `luy`), `gya` Northwest Gbaya (macrolanguage `gba`), `kmr` Northern Kurdish (macrolanguage `ku`), and `mhr` Eastern Mari (macrolanguage `chm`) as distinct entries. The Common Voice `ipk` source locale is mapped to the IANA tag `ik` (Inupiaq), with the original dataset tag retained in the corpus record. Whisper's `tl` tokenizer code remains Tagalog and is not merged with Qwen's `fil` Filipino tag; the Whisper legacy `jw` token is recorded under its IANA preferred value `jv`.
+
+## Automated validation
+
+The registry is validated by `scripts/validate-language-coverage.mjs` with the committed JSON Schema. Regression tests live in `tests/language-coverage-validator.test.mjs`. Run them with Node.js 24.22.2 using `npm run validate:languages` and `npm test`.
+
+The validator rejects duplicate language tags, dangling model references, unsupported model-coverage claims, model count mismatches, non-commercial/restricted models marked as approved, and any `verified` language entry that lacks at least two human-speaker reviewers, a lawful evaluation corpus, measured metrics and thresholds, platform results, and an independently reviewed model licence with platform verification. This is a safety gate against overstating language support, not a replacement for a language-quality evaluation.
 
 ## Acceptance requirements
 

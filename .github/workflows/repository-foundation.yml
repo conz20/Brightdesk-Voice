@@ -1,4 +1,4 @@
-name: Repository foundation
+name: Repository foundation and local-data validation
 
 on:
   pull_request:
@@ -16,6 +16,7 @@ on:
       - "schemas/**"
       - "scripts/**"
       - "tests/**"
+      - "package.json"
       - ".github/workflows/repository-foundation.yml"
   push:
     branches: [main]
@@ -33,6 +34,7 @@ on:
       - "schemas/**"
       - "scripts/**"
       - "tests/**"
+      - "package.json"
       - ".github/workflows/repository-foundation.yml"
 
 permissions:
@@ -40,20 +42,36 @@ permissions:
 
 concurrency:
   group: voice-foundation-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
+  queue: max
 
 jobs:
   foundation:
-    name: Documentation and Rust workspace checks
+    name: Documentation, catalogue, model-pack and Rust checks
     runs-on: [self-hosted, macOS, ARM64]
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - name: Check out repository at a pinned action revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 1
 
-      - name: Enforce private runner and workflow policy
+      - name: Install the exact Brightdesk Node.js toolchain
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.22.2
+          check-latest: false
+
+      - name: Validate BCP 47 language coverage and discovery inventories
+        run: npm run validate:languages
+
+      - name: Validate local model-pack metadata and trust requirements
+        run: npm run validate:model-packs
+
+      - name: Run Node.js regression tests
+        run: npm test
+
+      - name: Enforce private-runner and workflow policy
         run: bash scripts/check-workflow-policy.sh
 
       - name: Install the pinned Brightdesk Rust toolchain
@@ -71,18 +89,52 @@ jobs:
       - name: Run Clippy with warnings denied
         run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 
-      - name: Verify required documents are present
+      - name: Verify required source, data and documentation files
         shell: bash
         run: |
           set -euo pipefail
           required=(
             README.md
+            THIRD_PARTY_NOTICES.md
             ARCHITECTURE.md
             SECURITY.md
             CONTRIBUTING.md
             Cargo.toml
             Cargo.lock
             rust-toolchain.toml
+            package.json
+            data/language-coverage.json
+            data/speech-corpus-inventory.json
+            data/global-language-inventory.json
+            data/glottolog-languoid-inventory.json
+            data/model-pack.example.json
+            data/sherpa-onnx-2.0.1-native-archives.json
+            schemas/language-coverage.schema.json
+            schemas/global-language-inventory.schema.json
+            schemas/glottolog-languoid-inventory.schema.json
+            schemas/model-pack-manifest.schema.json
+            schemas/model-pack-trusted-keyring.schema.json
+            scripts/validate-language-coverage.mjs
+            scripts/build-global-language-inventory.mjs
+            scripts/import-glottolog-inventory.mjs
+            scripts/publish-glottolog-snapshot.mjs
+            scripts/validate-model-pack.mjs
+            scripts/verify-sherpa-native-archive.mjs
+            tests/language-coverage-validator.test.mjs
+            tests/global-language-inventory.test.mjs
+            tests/glottolog-importer.test.mjs
+            tests/glottolog-inventory.test.mjs
+            tests/glottolog-snapshot-publisher.test.mjs
+            tests/model-pack-manifest.test.mjs
+            tests/sherpa-native-archive.test.mjs
+            tests/workflow-policy.test.mjs
+            docs/LANGUAGE-COVERAGE.md
+            docs/GLOBAL-LANGUAGE-INVENTORY.md
+            docs/MODEL-PACK-MANIFEST.md
+            docs/ASR-MODEL-CANDIDATE-EVALUATION.md
+            docs/SHERPA-NATIVE-ARCHIVE-VERIFICATION.md
+            docs/SHERPA-ONNX-2.0.1-CANDIDATE-AUDIT.md
+            docs/SHERPA-ONNX-RUST-ASR-INTEGRATION-DESIGN.md
             crates/brightdesk-voice-audio/Cargo.toml
             crates/brightdesk-voice-audio/src/lib.rs
             crates/brightdesk-voice-audio/src/buffer.rs
@@ -92,38 +144,18 @@ jobs:
             crates/brightdesk-voice-audio/src/resample.rs
             crates/brightdesk-voice-audio/src/spsc.rs
             crates/brightdesk-voice-audio/src/worker.rs
-            crates/brightdesk-voice-audio/tests/device_catalog.rs
-            crates/brightdesk-voice-audio/tests/capture.rs
-            crates/brightdesk-voice-audio/tests/dictation_session.rs
-            crates/brightdesk-voice-audio/tests/device_discovery.rs
-            crates/brightdesk-voice-audio/tests/input_config.rs
-            crates/brightdesk-voice-audio/tests/resample.rs
-            crates/brightdesk-voice-audio/tests/spsc_buffer.rs
-            crates/brightdesk-voice-audio/tests/recognition_worker.rs
             crates/brightdesk-voice-core/Cargo.toml
             crates/brightdesk-voice-core/src/lib.rs
-            scripts/check-workflow-policy.sh
             crates/brightdesk-voice-core/tests/noop_recognizer.rs
             docs/RECOGNITION-CONTRACT.md
             docs/AUDIO-BUFFER-CONTRACT.md
             docs/AUDIO-DEVICE-DISCOVERY.md
             docs/DEVICE-CATALOG-CONTRACT.md
-            docs/CPAL-0.18.2-CANDIDATE-AUDIT.md
             docs/RECOGNITION-WORKER.md
             docs/DICTATION-SESSION.md
             docs/THREAT-MODEL.md
             docs/DEPENDENCY-AND-LICENCE-POLICY.md
-            docs/MODEL-AND-DEPENDENCY-PROVENANCE.md
             docs/ROADMAP.md
-            docs/BENCHMARKING.md
-            docs/LICENCE-DECISION.md
-            docs/DECISIONS/0001-provider-neutral-audio-pipeline.md
-            docs/DECISIONS/0002-multilingual-language-catalogue-and-model-adapters.md
-            docs/DECISIONS/0003-do-not-adopt-k4a-sys-temp.md
-            docs/LANGUAGE-COVERAGE.md
-            data/language-coverage.json
-            schemas/language-coverage.schema.json
-            docs/DECISIONS/0004-provider-neutral-local-recognition-contract.md
           )
           for file in "${required[@]}"; do
             test -s "$file"

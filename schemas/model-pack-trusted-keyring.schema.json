@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/conz20/Brightdesk-Voice/blob/main/schemas/model-pack-trusted-keyring.schema.json",
+  "title": "Brightdesk locally trusted model-pack signing keys",
+  "description": "Public keys provisioned through the trusted Brightdesk resource process. This file is never fetched from a model pack or remote URL.",
+  "type": "object",
+  "required": ["schema_version", "keys"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "type": "string", "const": "1.0.0" },
+    "keys": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["key_id", "algorithm", "purpose", "status", "public_key_pem"],
+        "additionalProperties": false,
+        "properties": {
+          "key_id": { "type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{2,63}$" },
+          "algorithm": { "type": "string", "const": "ed25519" },
+          "purpose": { "type": "string", "const": "model-pack-signing" },
+          "status": { "type": "string", "enum": ["active", "revoked"] },
+          "public_key_pem": { "type": "string", "minLength": 40 }
+        }
+      }
+    }
+  }
+}

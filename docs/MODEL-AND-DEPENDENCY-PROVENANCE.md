@@ -9,7 +9,7 @@ This register separates code/runtime dependencies from speech models and dataset
 | CPAL | Cross-platform audio capture and device access | https://github.com/RustAudio/cpal/tree/v0.18.2; release commit e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7 | Upstream release and tagged manifest; Apache-2.0 | Approved for engineering implementation. Resolve and lock every target-specific dependency; verify Windows, macOS, and Linux capture/device lifecycle; produce notices. |
 | Sherpa-ONNX Rust API | On-device streaming/offline ASR | https://github.com/k2-fsa/sherpa-onnx/tree/v2.0.1 | Cargo manifests declare Apache-2.0 for sherpa-onnx and sherpa-onnx-sys | Approved for engineering implementation. Lock all Rust dependencies; verify build scripts, platform archives, checksums, native linking, notices, and security findings. |
 | Sherpa-ONNX native runtime archives | Native ASR runtime libraries | Version-matched v2.0.1 assets from https://github.com/k2-fsa/sherpa-onnx/releases/tag/v2.0.1 | Release asset checksums and source licence must be retained with the selected archive | Build-time inputs only. Select the exact archive for each supported OS/architecture, verify its SHA-256 against the official release checksum list, and store a reproducible offline copy. |
-| Brightdesk bounded audio buffer | Bounded handoff between capture and worker threads | Internal Brightdesk-Voice feature branch feature/bounded-audio-buffer | Internal source; repository licence decision remains open | Under review. 18 tests are written but have not been compiled or run successfully. Do not call it verified or real-time safe. |
+| Brightdesk bounded audio buffer | Bounded handoff between capture and worker threads | Internal Brightdesk-Voice feature branch feature/bounded-audio-buffer | Internal source; repository licence decision remains open | Under review. The buffer is now part of the main-branch audio pipeline. Required Rust workspace verification and target-hardware callback measurements remain outstanding; do not call it verified or real-time safe. |
 
 ### CPAL 0.18.2 evidence
 
@@ -50,7 +50,7 @@ The complete resolved dependency set and every native release asset still need t
 | Candidate | Documented language capability | Evidence | Current decision |
 |---|---|---|---|
 | Whisper multilingual checkpoints (for example, `tiny`, `base`, `small`) | Whisper's model card describes training data spanning 98 different languages. Performance differs by language and correlates with the amount of training data. | https://github.com/openai/whisper/blob/main/model-card.md and https://github.com/openai/whisper | Evaluate as a broad-coverage baseline. The English-only `tiny.en` checkpoint is not sufficient for multilingual product coverage. Exact model rights, source hashes, accuracy and offline delivery must be checked per checkpoint. |
-| Qwen3-ASR-0.6B | Qwen's official model card lists 30 languages plus 22 Chinese dialect/variety labels, with language identification and both streaming/offline inference. The official model card identifies a 1.88 GB weights file. | https://github.com/QwenLM/Qwen3-ASR and https://huggingface.co/Qwen/Qwen3-ASR-0.6B | Research candidate. The model card declares Apache-2.0. Verify the immutable model revision, SHA-256 for every weight/config/tokenizer file, full local runtime and dependency tree, training-data information, security, device resource requirements, and offline packaging. It is not yet integrated or platform-verified. |
+| Qwen3-ASR-0.6B | Qwen's official model card lists 30 languages plus 22 Chinese dialect/variety labels, with language identification and a 1.88 GB weights file. In Sherpa-ONNX 2.0.1 Rust, Qwen3 is exposed through the offline recognizer; its VAD microphone example simulates interim output by repeatedly decoding offline prefixes/segments, not through native `OnlineRecognizer` streaming. | https://github.com/QwenLM/Qwen3-ASR and https://huggingface.co/Qwen/Qwen3-ASR-0.6B | Research candidate. The model card declares Apache-2.0. Verify the immutable model revision, SHA-256 for every weight/config/tokenizer file, conversion chain, full local runtime and dependency tree, training-data information, security, device resources, and offline packaging. It is not yet integrated or platform-verified. |
 | Nemotron 3.5 ASR streaming 0.6B | Documentation describes one checkpoint covering 40 language-locales: 19 transcription-ready, 13 broad-coverage with higher error rates, and 8 adaptation-ready that require fine-tuning. | https://k2-fsa.github.io/sherpa/onnx/nemo/nemotron-streaming.html | Blocked pending full licence/provenance review. Do not treat adaptation-ready or broad-coverage locales as transcription-ready. Confirm model licence, training-data rights, exact source revision, memory/runtime needs, and distribution terms. |
 
 These model lists are examples of the available research landscape, not a limit on Brightdesk's language ambition and not guarantees of quality. Every model must be assessed separately. Maintain the language/locale inventory and test evidence in [LANGUAGE-COVERAGE.md](LANGUAGE-COVERAGE.md). The current machine-readable seed is [data/language-coverage.json](../data/language-coverage.json), validated against [schemas/language-coverage.schema.json](../schemas/language-coverage.schema.json). It is explicitly not an exhaustive world-language list.
@@ -77,8 +77,40 @@ A model-card label or runtime-library licence is not a substitute for the exact 
 
 The language catalogue uses BCP 47/IANA identifiers and Unicode CLDR data for locale names, scripts and formatting. SIL's ISO 639-3 code tables are a discovery/reference source, but their terms prohibit a product from providing a means to redistribute the code set; do not add a full raw SIL code-table archive to this repository or a Brightdesk installer without an approved compliance plan. See https://iso639-3.sil.org/code_tables/download_tables and https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry.
 
-## Audio device discovery implementation note — 13 November 2026
 
-Draft PR #11 adds the backend-neutral catalogue, typed capability-probe errors, fail-closed snapshot construction, and signed 16-bit PCM ingestion into the bounded f32 buffer. It contains 17 catalogue tests, six discovery tests, and four additional PCM-conversion tests (22 buffer unit tests total).
+## Sherpa-ONNX runtime admission audit — 13 November 2026
 
-The work remains unverified by Rust execution because the private workflow has not yet started a job. No CPAL dependency is present in Cargo.lock or the Cargo manifests. CPAL 0.18.2 remains the approved implementation direction, subject to complete dependency resolution, legal/security review, offline build proof, and Windows/macOS/Linux hardware checks.
+The owner-approved Sherpa-ONNX 2.0.1 engineering direction now has a dedicated runtime/native-library audit: [Sherpa-ONNX 2.0.1 runtime and native-library audit](SHERPA-ONNX-2.0.1-CANDIDATE-AUDIT.md).
+
+- Exact tag commit: \`af2d8d81dbfa61c4cea4c568da78f3982edca005\`.
+- Wrapper/sys crates both declare Apache-2.0; complete Rust, build, ONNX Runtime and bundled-native licences/notices still need resolution.
+- The build script can download native archives if the build is not given \`SHERPA_ONNX_ARCHIVE_DIR\` or \`SHERPA_ONNX_LIB_DIR\`. Brightdesk must provision and hash-check all native inputs, fail closed, and block build-time network access.
+- Six shared-library archive candidates and upstream SHA-256 digests are recorded in the audit for Windows x64/ARM64, macOS x64/ARM64, and Linux x64/AArch64. These are candidate assets, not a selected linkage mode or redistribution approval.
+
+## Sherpa Rust API integration design — 13 November 2026
+
+The pinned v2.0.1 Rust API has now been reviewed at source level. The Brightdesk adapter plan distinguishes `OnlineRecognizer` native streaming from `OfflineRecognizer` utterance recognition and Qwen's VAD-assisted simulated streaming. See [Sherpa-ONNX Rust ASR integration design](SHERPA-ONNX-RUST-ASR-INTEGRATION-DESIGN.md). No dependency, native archive, or model binaries have been added.
+
+## Offline ASR model evaluation — 13 November 2026
+
+A comparative research note records the first model evaluation plan: [Offline ASR model candidate evaluation](ASR-MODEL-CANDIDATE-EVALUATION.md).
+
+- Nemotron 3.5 streaming ASR: 40 language-locales are split into 19 transcription-ready, 13 higher-error broad-coverage, and 8 adaptation-required. Its OpenMDW-1.1 licence and all source/data/export rights must be checked.
+- Qwen3-ASR: the official base model claims 30 languages and 22 Chinese dialect/variety labels and declares Apache-2.0. The Sherpa int8 export is an 878,702,423-byte archive; the release asset digest is recorded in the evaluation. Sherpa-ONNX 2.0.1 Rust currently exposes Qwen3 as offline ASR; its VAD-driven repeated offline decoding example is simulated streaming, not native online streaming. Conversion provenance and notices remain open.
+- Whisper multilingual remains a comparison baseline. The existing `tiny.en` checkpoint is English-only.
+- Meta MMS-1B-all remains blocked while its public checkpoint declares CC-BY-NC-4.0.
+
+The Qwen and Nemotron packs are optional resource candidates, not installer defaults. No model binaries, third-party converter scripts, Rust dependencies, or runtime downloads were added by this documentation work.
+
+
+## Language inventory and model-pack trust evidence — 13 November 2026
+
+The [BCP 47 coverage registry](../data/language-coverage.json) currently records 363 distinct tags: 101 identifiers have model-language claims and 262 remain evaluation targets. The separate [Common Voice corpus inventory](../data/speech-corpus-inventory.json) records 340 distinct locale identifiers across scripted and spontaneous releases. Locale display labels are sourced from Unicode CLDR and IANA descriptions; they do not establish recognition capability.
+
+The [Glottolog 5.4 full snapshot](../data/glottolog-languoid-inventory.json) contains 27,275 source languoid records. The separate [focused global discovery inventory](../data/global-language-inventory.json) is a projection of that same source containing 7,685 Spoken L1 Language and 228 Sign Language records. The two counts overlap. Neither inventory is a verified recognition-support list or an exhaustive census. See [language coverage and discovery boundaries](LANGUAGE-COVERAGE.md) and [inventory methodology](GLOBAL-LANGUAGE-INVENTORY.md).
+
+Optional local model packs use a versioned manifest, safe relative artifact paths, byte-size and SHA-256 checks, symlink and path-escape rejection, explicit language/licence/provenance claims, and detached Ed25519 signatures checked against a trusted keyring. See [model-pack manifest policy](MODEL-PACK-MANIFEST.md). Packs remain disabled by default; no model weights or native runtime archives are included in the repository, and metadata provenance URLs are never runtime download instructions.
+
+## Native archive verification status
+
+The [Sherpa-ONNX 2.0.1 archive record](../data/sherpa-onnx-2.0.1-native-archives.json) holds reviewed desktop-target filenames, sizes, and release digests. [The verifier](../scripts/verify-sherpa-native-archive.mjs) accepts only an explicitly pre-provisioned archive directory and fails closed on a missing, mismatched, unsafe, or unreviewed archive. This records build-input integrity evidence; it does not complete native-library licence review, offline builds, model approval, or application inference.

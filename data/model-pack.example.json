@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0.0",
+  "pack_id": "example-metadata-only",
+  "pack_version": "0.1.0",
+  "display_name": "Metadata-only example (no model weights)",
+  "status": "research-candidate",
+  "runtime": {
+    "name": "sherpa-onnx",
+    "version": "2.0.1",
+    "recognition_mode": "offline-utterance"
+  },
+  "audio_contract": {
+    "sample_format": null,
+    "sample_rate_hz": null,
+    "channels": null
+  },
+  "language_claims": [],
+  "artifacts": [],
+  "total_size_bytes": 0,
+  "licensing": {
+    "spdx_id": null,
+    "review_status": "not-reviewed",
+    "evidence_urls": []
+  },
+  "provenance": {
+    "upstream_project": "No model candidate selected",
+    "source_urls": [],
+    "revision": null,
+    "reviewed_at": null
+  },
+  "authenticity": {
+    "signature_algorithm": "ed25519",
+    "signature_path": null,
+    "signing_key_id": null
+  },
+  "installation": {
+    "optional": true,
+    "enabled_by_default": false,
+    "delivery": "brightdesk-controlled-local-resource",
+    "network_required": false
+  }
+}

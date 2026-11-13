@@ -8,36 +8,20 @@ This roadmap records the owner-approved direction: Brightdesk-Voice will become 
 - [x] Scope, privacy boundaries, architecture, and provenance rules recorded.
 - [x] Initial engineering foundation merged into main.
 - [x] Owner authorised the dependencies, native components, documentation changes, and main-branch updates required for dictation.
-- [ ] Restore allocation of the approved private self-hosted macOS ARM64 runner and complete a passing CI run.
+- [ ] Restore working GitHub-hosted runner allocation and complete a passing CI run.
 
 ## Phase 1 — Audio device I/O
 
-- [ ] Verify the mutex-backed bounded buffer (31 tests written) and the separate mutex-free SPSC callback-to-worker ring (12 tests written: ten integration tests plus sequence-counter-wrap and consumed-slot-clearing regressions) with the pinned toolchain; neither has been compiled or passed yet.
-- [ ] Verify direct signed 16-bit PCM conversion and interleaved multi-channel downmix into preallocated mono storage.
-- [ ] Verify the provider-neutral device catalogue and fail-closed capability probes (17 catalogue tests and six discovery tests written on draft PR #11; not yet compiled or passed).
-- [ ] Verify the streaming resampler, including its eighth-order Butterworth downsampling filter (20 tests written; not yet compiled or passed).
-- [ ] Verify the provider-neutral capture-session lifecycle, callback PCM ingestion, error-state mapping, non-fatal Xrun counting, and fatal InvalidInput handling (24 fake-backend integration tests plus one Xrun-counter unit test written; not yet compiled or passed).
-- [ ] Verify the capture-to-recognizer worker bridge (seven integration tests (six no-op bridge tests plus native-script transcript passthrough) and seven worker unit tests written; it drains and clears the SPSC ring after capture stops, resamples outside the callback, forwards borrowed mono f32 chunks and transcript segments unchanged, clears scratch buffers, and checks output bounds; not yet compiled or passed).
-- [ ] Verify the coordinated `DictationSession` lifecycle (nine fake-backend integration tests written; opens paused, starts only on request, rejects duplicate starts without cancelling an active session, enforces capture-before-recognizer shutdown, clears audio on cancellation/fatal errors, and preserves queued transcripts after capture failure; not yet compiled or passed).
-- [ ] Add pinned CPAL 0.18.2 dependency and regenerate the exact resolved Cargo.lock with Rust 1.99.1; review the complete dependency tree before use.
-- [ ] Verify the provider-neutral input-config selector (eight tests written; prefers 48 kHz then 44.1 kHz, explicitly chooses F32/I16, and uses the lowest advertised minimum rate as a safe fallback; not yet compiled or passed).
-- [ ] Implement the CPAL 0.18.2 device adapter using one enumeration snapshot, fallible capability probes, and the verified F32/I16 input-config selection policy.
-- [ ] Build and explicitly start a CPAL input stream. Transfer callback samples through the SPSC producer to one recognition worker.
-- [ ] Verify channel conversion and sample-rate conversion (multi-channel downmix and a streaming linear resampler with an eighth-order Butterworth anti-alias low-pass filter for downsampling are implemented on draft PR #11; 20 resampler tests are written but unverified).
-- [ ] Handle permissions, no-device, device-busy, stream errors, device removal, default-device changes, and reconnection in real CPAL callbacks.
-- [ ] Verify stop, cancel, pause, stream drop and idempotent shutdown with physical devices.
+- [ ] Add pinned CPAL 0.18.2 dependency and record its exact resolved dependency tree.
+- [ ] Build device enumeration and input-device selection.
+- [ ] Implement microphone capture for supported sample formats using bounded, preallocated buffers.
+- [ ] Add channel conversion and resampling where required.
+- [ ] Handle permissions, no-device, device-busy, stream errors, device removal, default-device changes, and reconnection.
+- [ ] Implement stop, cancel, and idempotent shutdown.
 - [ ] Test callback behavior, buffer bounds, overflow/underflow, contention, and lifecycle.
 - [ ] Record Windows, macOS, and Linux hardware evidence separately.
 
 ## Phase 2 — Local speech-to-text
-
-### Provider-neutral contract milestone (draft PR #7)
-
-- [ ] Verify the `brightdesk-voice-core` contract crate with Rust 1.99.1.
-- [ ] Execute the 31 core unit tests and seven feature-gated no-op recognizer integration tests (38 written tests total).
-- [ ] Confirm language-tag handling, user-selection precedence, confidence fallback, PCM bounds, Unicode preservation, and session cleanup through passing tests.
-- [ ] Keep the interface separate from capture, model loading, and product UI; no actual recognizer is implemented by this milestone.
-
 
 - [ ] Add pinned Sherpa-ONNX 2.0.1 Rust integration and record all Rust and native runtime dependencies.
 - [ ] Verify the native build archives for each supported OS/architecture, including their hashes and legal notices.
@@ -55,11 +39,15 @@ This roadmap records the owner-approved direction: Brightdesk-Voice will become 
 - [ ] Measure recognition latency, real-time factor, CPU/RAM use, and audio dropouts.
 - [ ] Implement language/locale metadata and a BCP 47 language registry; do not hard-code English in the engine API.
 - [ ] Evaluate multilingual Whisper rather than treating the English-only `tiny.en` baseline as the final recognizer.
-- [ ] Evaluate Qwen3-ASR 0.6B (30 languages plus 22 Chinese dialect/variety labels; Apache-2.0 declared; 1.88 GB weights) and record exact hardware, runtime and language quality.
+- [ ] Evaluate Qwen3-ASR 0.6B and 1.7B (30 languages plus 22 Chinese dialect/variety labels; Apache-2.0 declared) and record exact hardware, runtime and language quality.
 - [ ] Evaluate wider-coverage candidates such as Meta MMS (1,107 ASR languages claimed but CC-BY-NC-4.0; blocked pending rights review) and Nemotron 3.5 streaming ASR (40 locale claims with different readiness levels; rights review open).
-- [ ] Evaluate multilingual Whisper checkpoints alongside the English-only baseline.
+- [ ] Evaluate multilingual Whisper checkpoints alongside the English-only baseline; keep the model-card figure of 98 training languages separate from the 100 tokenizer language codes.
+- [ ] Use the Common Voice v27 scripted (295 locales) and v5 spontaneous (80 locales) inventories to prioritise evaluation gaps, without treating corpus presence as ASR support.
 - [ ] Add user language selection, optional confidence-aware language detection, and a way to lock/correct the language.
-- [ ] Expand the machine-readable language/model registry from its starter seed into a reviewed inventory of living spoken languages, dialects, regional variants, scripts, and platform/mode support, using BCP 47/IANA and Unicode CLDR.
+- [x] Establish an in-progress 363-entry BCP 47 research inventory, with 340 Common Voice locale identifiers, separate model-claim vs untested statuses, CLDR display-name coverage where available, and explicit IANA/macrolanguage distinctions.
+- [x] Add a separate, source-attributed Glottolog 5.4 discovery index (7,685 spoken L1 category records and 228 sign-language category records); do not infer BCP 47 tags or ASR support from discovery records.
+- [ ] Expand the inventory beyond current ASR tokenizer and Common Voice locale sources toward a reviewed, fuller inventory of living spoken languages, regional variants, scripts, and platform/mode support using BCP 47/IANA, CLDR, native names, and community review.
+- [ ] Keep the JSON Schema validator and regression tests passing in Node.js 24.22.2 CI.
 - [ ] Keep source-data licensing visible: do not redistribute raw SIL ISO 639-3 code tables; use standards-compliant identifiers and licensed locale data.
 - [ ] Preserve native scripts, right-to-left text, diacritics, combining marks, and locale-specific text formatting.
 - [ ] Evaluate code-switching without silent translation or transliteration.
@@ -109,11 +97,13 @@ The owner has authorised integration into the existing ten products. No separate
 
 ## Current blockers
 
-- GitHub Actions queues the private macOS ARM64 workflow but cannot allocate a runner because Brightdesk-Voice has zero registered self-hosted runners. The Lists runner is repository-scoped and is not eligible. No checkout, formatting, compilation, test, or Clippy step has run. The owner-confirmed evidence is recorded in [issue #3](https://github.com/conz20/Brightdesk-Voice/issues/3).
-- The active PR #11 branch contains 143 written audio tests and 38 written core tests (181 total). None has been compiled or executed successfully.
-- This execution environment has no Rust compiler or Cargo and cannot reach the official Rust distribution host, so a local Rust verification could not be performed here.
-- No model has been approved for redistribution. Runtime-library permission does not resolve model-weight licensing.
-- Language coverage is not yet implemented. The initial `tiny.en` model is English-only; multilingual coverage requires additional approved model/resource packs and verification.
+- The shared audio pipeline and the related multilingual/model-resource research are now present on `main`. Earlier pull-request references in this roadmap describe the development history, not work waiting to be copied.
+- The Rust workspace has written tests for the buffer, core recognition contract, capture/device lifecycle, worker, dictation session, and speaking-rate measurement. They have **not** yet been confirmed by a successful exact-head formatting, compile, test, and Clippy run.
+- The private self-hosted macOS ARM64 runner must complete the combined Rust and Node.js checks. Previous runs were blocked before runner assignment; see [runner investigation #3](https://github.com/conz20/Brightdesk-Voice/issues/3). No successful CI result is claimed here.
+- The language registry and Glottolog inventories are discovery/evaluation resources, not measured recognition support. The inventories do not establish accuracy, and sign-language records are not microphone dictation.
+- No real CPAL microphone adapter or production recognizer is yet confirmed in the application. The existing worker tests use test recognizers; no physical microphone or speech-model inference pass is claimed.
+- No model pack or Sherpa native archive has been approved for customer redistribution. Complete native dependency/licence/security review, offline builds, model provenance and rights checks, language-quality evaluation, and platform acceptance remain required.
+- The Node.js 24.22.2 workflow is configured to validate the language catalogue, model-pack manifests, native-archive verifier, and regression tests. These checks still need a successful run on the approved private runner.
 
 ## Release status
 

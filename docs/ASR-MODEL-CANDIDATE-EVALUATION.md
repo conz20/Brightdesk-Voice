@@ -1,0 +1,127 @@
+# Offline ASR model candidate evaluation
+
+**Review date:** 13 November 2026  
+**Purpose:** choose a small number of lawful, practical models for prototype testing while keeping the engine open to the world's spoken languages.  
+**Status:** research findings only. No model weights or model pack are approved for Brightdesk distribution by this document.
+
+## Decision direction
+
+Use one Brightdesk-owned, provider-neutral interface with multiple local model packs. No single candidate currently satisfies the global language requirement, and a model's published language count is not evidence of usable accuracy for every language, dialect, accent, or locale.
+
+The best next prototype comparison is:
+
+1. **Nemotron 3.5 streaming ASR** for a streaming-first path and partial results.
+2. **Qwen3-ASR-0.6B int8** for a broader multilingual/offline path.
+3. **Whisper multilingual** as an established comparison baseline; retain the existing official \`tiny.en\` checkpoint only as an English baseline.
+
+This is an evaluation order, not a production selection. Keep model packs optional and installable through a future Brightdesk-controlled resource process. Do not add a model to every Suite/product installer by default.
+
+## Candidate comparison
+
+| Candidate | Published language information | Recognition mode | Rights and provenance snapshot | Size / practical note | Current decision |
+|---|---|---|---|---|---|
+| NVIDIA Nemotron 3.5 ASR Streaming 0.6B | Sherpa documentation separates 40 language-locales into 19 transcription-ready, 13 broad-coverage/higher-error, and 8 adaptation-required. | Streaming; the Sherpa export describes chunk sizes of 80, 160, 560, and 1,120 ms. | Model card declares OpenMDW-1.1. Retain the licence and origin/copyright notices. Training data, source checkpoint and export chain still require separate provenance and redistribution review. | Sherpa int8 560 ms model archive: 475,271,763 bytes (about 453 MiB). | **First streaming candidate to evaluate.** Do not count the 13 higher-error locales as verified; do not count the 8 adaptation-required locales as ready. |
+| Qwen3-ASR-0.6B | Official Qwen material claims 30 languages plus 22 Chinese dialect/variety labels; the Sherpa export provides a local runtime package. | The pinned Sherpa-ONNX 2.0.1 Rust API exposes Qwen3 through `OfflineRecognizer`. Its VAD microphone example simulates streaming by repeatedly decoding offline prefixes/segments; it is not a native `OnlineRecognizer` model path. | Official base model card declares Apache-2.0. The Sherpa export is a separate artifact; its conversion provenance and all notices still need verification. The referenced third-party conversion repository does not currently expose a licence file, so do not vendor or execute its scripts without further review. | Sherpa int8 archive: 878,702,423 bytes (about 838 MiB). Weight files are optional resources, not default installer contents. | **First broader multilingual candidate to evaluate**, alongside Nemotron. Not yet a Brightdesk-supported language list. |
+| OpenAI Whisper multilingual | Official model card reports 98 languages in the non-English training portion and warns that quality varies substantially by language and training-data volume. | Primarily utterance/offline. The project says near-real-time behaviour needs additional application work; it is not a native streaming token interface. | The existing official \`tiny.en\` checkpoint is the English-only baseline approved for the first prototype. Every multilingual checkpoint/export needs its own immutable source, hash, exact licence, conversion-tool and notice record. | Multiple model sizes are available; assess memory, latency and quality rather than assuming the largest model is best. | **Benchmark baseline**, not the only model and not a solution for live partial dictation by itself. |
+| Meta MMS-1B-all | Model card claims broad ASR coverage across 1,107 languages; related training/adapters have still broader language counts. | Offline recognition. | The published model card declares CC-BY-NC-4.0. Its non-commercial restriction is not accepted for Brightdesk distribution. | Large 1B-parameter family and many language adapters; hardware and per-language quality also need assessment. | **Blocked. Do not bundle or redistribute.** A high language count does not override the licence. |
+| NVIDIA Nemotron adaptation-ready locales | Eight of the 40 listed language-locales require adaptation/fine-tuning. | Streaming only after a valid adapted checkpoint exists. | Any adaptation must separately clear dataset licences, consent, speaker rights, model terms, and redistribution. | This is additional training work, not a ready-to-use model pack. | **Gap programme only** until a lawful, evaluated adapted model exists. |
+
+## Immutable model-pack evidence currently available
+
+These are release assets published by the Sherpa-ONNX \`asr-models\` release. The SHA-256 values are the release API's published asset digests; Brightdesk must independently hash each downloaded file before storing or distributing it.
+
+| Pack | Exact asset | Size (bytes) | Published SHA-256 |
+|---|---|---:|---|
+| Qwen3-ASR-0.6B int8 | \`sherpa-onnx-qwen3-asr-0.6B-int8-2026-03-25.tar.bz2\` | 878,702,423 | \`393f8a14e2f5fb96746aaab342997a40641001fbd5bf9592a080a8329178ee96\` |
+| Nemotron 3.5 streaming 0.6B int8, 560 ms | \`sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-560ms-int8-2026-06-11.tar.bz2\` | 475,271,763 | \`c6bf5e0df765f9d5b43bc9e0536d4b4b3e7d40bdf5ecf13e45f134c51c05ae3a\` |
+
+Source release: https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models
+
+These digests identify the hosted archive bytes. They do not prove the training-data rights, the licence of every file inside, the accuracy of the model, or permission to redistribute every converted artifact.
+
+## Licensing and source decisions
+
+### Qwen3-ASR
+
+- The official Qwen3-ASR repository and Qwen3-ASR-0.6B model card declare Apache-2.0 for the base model source/checkpoint.
+- The official model claims 30 languages and 22 Chinese dialect/variety labels; treat these as research claims until native/fluent-speaker evaluation has been completed.
+- Sherpa publishes an int8 conversion as a release asset. The Sherpa documentation points to a third-party conversion repository whose current GitHub metadata has no declared licence and whose default branch does not expose a \`LICENSE\` file.
+- Do not assume the base model's Apache licence automatically clears the converter code, every export file, tokenizers, training material, or all redistribution packaging. Record the immutable upstream model revision, conversion source, scripts/toolchain, input and output hashes, and all notices before admitting the pack.
+
+### Nemotron 3.5 ASR
+
+- The model card declares NVIDIA's OpenMDW-1.1 licence. The OpenMDW FAQ describes broad use and redistribution rights subject to preserving the licence and origin/copyright notices.
+- OpenMDW-1.1 has not yet been assigned an SPDX identifier in the FAQ; retain the exact licence file and use a clearly labelled local licence reference in the Brightdesk notice system until its SPDX status is resolved.
+- The FAQ does not clear third-party rights in training datasets, source recordings, or other components. Verify the model card's dataset/source references and the contents of the Sherpa export independently.
+
+### Whisper
+
+- Keep the official \`tiny.en\` checkpoint as a clearly labelled English-only baseline.
+- Do not confuse the \`tiny.en\` checkpoint with the multilingual \`tiny\` checkpoint.
+- For each multilingual checkpoint, record the exact official source URL, immutable revision and hash, conversion recipe and outputs, model/code licence, and any separate dependency notices.
+- The model card reports uneven performance, especially where training data is limited. Published language presence is not a Brightdesk support guarantee.
+
+### MMS
+
+- Keep Meta MMS out of Brightdesk model packs while the public checkpoint is marked CC-BY-NC-4.0.
+- Do not include it in an installer, resource catalogue marked installable, or redistribution workflow on the basis of its broad language count.
+
+## Sherpa-ONNX 2.0.1 Rust API clarification
+
+The pinned Rust API has distinct native online and offline recognizer types. The Qwen3 path in v2.0.1 uses `OfflineQwen3ASRModelConfig` inside `OfflineRecognizerConfig`. The example named `qwen3_asr_simulate_streaming_microphone.rs` combines VAD with repeated offline Qwen decoding of speech prefixes/segments. That can provide experimental interim text, but it is not native online streaming through `OnlineRecognizer`.
+
+Use the terminology consistently:
+
+- **Native streaming:** model is configured in `OnlineRecognizerConfig`, accepts a stream of audio chunks, and supports incremental decode/endpoint/reset.
+- **Utterance/offline:** model is configured in `OfflineRecognizerConfig` and decodes a bounded completed utterance.
+- **VAD-assisted simulated streaming:** application repeatedly runs an offline recognizer on a prefix or VAD-delimited segment. This costs repeated inference and must be benchmarked separately; do not count it as native streaming capability.
+
+For the Brightdesk adapter implementation details, see [Sherpa-ONNX Rust ASR integration design](SHERPA-ONNX-RUST-ASR-INTEGRATION-DESIGN.md).
+
+Pinned v2.0.1 source evidence:
+- `OfflineQwen3ASRModelConfig` and the offline Qwen example: https://raw.githubusercontent.com/k2-fsa/sherpa-onnx/v2.0.1/rust-api-examples/examples/qwen3_asr.rs
+- Qwen simulated-streaming example (VAD + offline recognizer): https://raw.githubusercontent.com/k2-fsa/sherpa-onnx/v2.0.1/rust-api-examples/examples/qwen3_asr_simulate_streaming_microphone.rs
+- Online model configuration and API: https://raw.githubusercontent.com/k2-fsa/sherpa-onnx/v2.0.1/sherpa-onnx/rust/sherpa-onnx/src/online_asr.rs
+
+## Prototype test plan
+
+Before any model is marked usable:
+
+1. Use only properly licensed, consented, non-customer evaluation recordings and public test material whose terms permit this evaluation.
+2. Record the exact model revision, archive hash, tokenizer, runtime, CPU architecture, OS, audio format, sample rate, channel layout, and decode settings.
+3. Test explicit language selection, automatic identification, low-confidence fallback, language correction, and unsupported-language handling.
+4. Measure streaming latency from end of audio chunk to partial/final segment, not just whole-utterance duration.
+5. Measure word/character error rates by language and locale, with native/fluent-speaker review of transcription errors, names, code-switching, punctuation, and script fidelity.
+6. Test RTL text, combining marks, diacritics, tone marks, script/region tags, numbers, punctuation, and locale-specific spacing.
+7. Measure cold model load, warm-up, peak RAM, CPU utilisation, thermal behaviour, and real-time factor on representative low-, mid-, and high-resource hardware.
+8. Test cancellation, reset, device loss, malformed audio, corrupt/missing weights, and deterministic shutdown.
+9. Repeat on each intended OS/architecture. An OS is not supported until its build, package, microphone permission, model loading and shutdown evidence passes.
+10. Publish coverage status per language + locale + mode + platform: verified, usable with limitations, experimental, or not yet available.
+
+The initial evaluation should compare Nemotron and Qwen on their actual overlapping language tags and include Australian English, a non-Latin script, a right-to-left script, and a lower-resource language only where the candidate explicitly claims support. Do not invent a model-language pairing from a broad marketing statement.
+
+## Resource delivery and privacy
+
+- Model packs are optional, large language resources. Do not silently download them from model vendors at runtime.
+- Deliver approved packs through the Brightdesk-controlled language-resource process after rights and integrity checks, or include them in a separately chosen offline package.
+- Show the resource name, version, language coverage, disk footprint, licence/notice, and source before installation.
+- Recognition remains local. Audio, transcript, model prompts, embeddings, and document text are not uploaded.
+- Provide a clear uninstall path for an optional pack; uninstalling it must not remove unrelated user documents or settings.
+- Do not claim that installed models cover every dialect or every speaker of a listed language.
+
+## Next decision gate
+
+Proceed with a small local prototype comparison using the approved provider-neutral contract. Do not yet choose a default customer model, commit model binaries, add a runtime download feature, change installer contents, or mark any language verified. The decision must follow the measured results, complete model/data rights review, offline package proof, and owner approval.
+
+## Sources
+
+- Qwen3-ASR official repository: https://github.com/QwenLM/Qwen3-ASR
+- Qwen3-ASR-0.6B model card: https://huggingface.co/Qwen/Qwen3-ASR-0.6B
+- Sherpa Qwen3-ASR model/export guide: https://k2-fsa.github.io/sherpa/onnx/qwen3-asr/
+- Sherpa Nemotron 3.5 streaming guide: https://k2-fsa.github.io/sherpa/onnx/nemo/nemotron-streaming.html
+- NVIDIA Nemotron 3.5 streaming ASR model card: https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b
+- OpenMDW-1.1 licence and FAQ: https://www.nvidia.com/en-us/agreements/open-model-license/
+- Official Whisper project: https://github.com/openai/whisper
+- Whisper model card: https://github.com/openai/whisper/blob/main/model-card.md
+- Meta MMS-1B-all model card: https://huggingface.co/facebook/mms-1b-all
+- Sherpa-ONNX model pack release and published asset digests: https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models

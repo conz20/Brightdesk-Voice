@@ -1,0 +1,18 @@
+{
+  "name": "brightdesk-voice-language-catalogue-tools",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.22.2"
+  },
+  "scripts": {
+    "validate:languages": "node scripts/validate-language-coverage.mjs",
+    "validate:model-packs": "node scripts/validate-model-pack.mjs",
+    "test": "node --test",
+    "check": "npm run validate:languages && npm run validate:model-packs && npm test",
+    "build:global-language-inventory": "node scripts/build-global-language-inventory.mjs",
+    "import:glottolog": "node scripts/import-glottolog-inventory.mjs",
+    "publish:glottolog": "node scripts/publish-glottolog-snapshot.mjs"
+  }
+}

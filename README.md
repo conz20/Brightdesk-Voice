@@ -163,3 +163,45 @@ There are **31 written core unit tests and seven no-op integration tests (38 tot
 7. Verify privacy, performance, dependency notices, installers, and behavior on Windows, macOS, and Linux.
 
 No customer release or cross-platform support claim is made until its evidence is available.
+
+
+## Multilingual language catalogue and discovery data
+
+The repository now includes three separate, source-attributed research resources:
+
+- [Machine-readable recognition coverage catalogue](data/language-coverage.json) and [JSON Schema](schemas/language-coverage.schema.json).
+- [Common Voice locale inventory](data/speech-corpus-inventory.json), with corpus metadata only and no audio or transcripts.
+- [Focused Glottolog global discovery inventory](data/global-language-inventory.json), its [method and limitations](docs/GLOBAL-LANGUAGE-INVENTORY.md), and the [full Glottolog 5.4 snapshot index](data/glottolog-languoid-inventory.json).
+
+The in-progress BCP 47 catalogue contains 363 distinct tags: 101 have model-language claims and 262 remain awaiting model evaluation. The Common Voice source inventory contains 340 distinct locale identifiers across its scripted and spontaneous releases. Their display labels are sourced from Unicode CLDR and the IANA registry; a name or model claim is not evidence of recognition quality.
+
+The focused Glottolog inventory contains 7,685 source-classified Spoken L1 Language records and 228 Sign Language records. The full snapshot contains 27,275 Glottolog languoid records; the focused inventory is a projection of that same source, so the counts overlap and must not be added together. These are discovery references, not an exhaustive census and not a claim that Brightdesk recognises those languages. Sign languages remain a separate modality from microphone dictation.
+
+The inventory can be refreshed only through explicit repository-maintenance commands. Customer software does not download language catalogues, corpus media, or external language data at runtime.
+
+## Model-pack integrity and trust
+
+Optional local model packs now have a documented [manifest contract](docs/MODEL-PACK-MANIFEST.md), [example metadata](data/model-pack.example.json), [manifest schema](schemas/model-pack-manifest.schema.json), [trusted Ed25519 keyring schema](schemas/model-pack-trusted-keyring.schema.json), and [validator](scripts/validate-model-pack.mjs).
+
+The validator checks safe relative paths, artifact sizes and SHA-256 hashes, symlink/path-escape protections, language claims, provenance, licence gates, and detached Ed25519 signatures against an explicitly trusted keyring. Model packs remain optional and disabled by default. The example is metadata only: no model weights or speech recordings are included, and manifest URLs are evidence references rather than runtime download instructions.
+
+## Offline ASR research and native archive verification
+
+The pinned [Sherpa-ONNX 2.0.1 candidate audit](docs/SHERPA-ONNX-2.0.1-CANDIDATE-AUDIT.md), [Rust integration design](docs/SHERPA-ONNX-RUST-ASR-INTEGRATION-DESIGN.md), and [offline model evaluation](docs/ASR-MODEL-CANDIDATE-EVALUATION.md) document the proposed local recognition direction and its limitations. The [native archive verification guide](docs/SHERPA-NATIVE-ARCHIVE-VERIFICATION.md), [reviewed archive metadata](data/sherpa-onnx-2.0.1-native-archives.json), and [verification script](scripts/verify-sherpa-native-archive.mjs) provide a fail-closed check for pre-provisioned archives.
+
+No Sherpa native archive binaries or speech-model weights have been committed. The native verifier checks a supplied local archive against the recorded target, size and SHA-256; it does not download anything. The Sherpa Rust API and model candidates are engineering research, not an implemented speech-recognition runtime.
+
+## Main-branch consolidation — 13 November 2026
+
+The shared audio buffer, provider-neutral recognition contract, backend-neutral capture/device lifecycle, resampler, worker, coordinated dictation session, and subsequent capture/SPSC/speaking-rate fixes are now present on `main`. The multilingual inventories, Glottolog snapshot tooling, model-pack manifest and signature validation, Sherpa candidate research, and native-archive verifier are also included.
+
+The Rust foundation workflow and the Node.js catalogue/model-pack tests are configured for the approved private macOS ARM64 runner. Node.js is pinned to 24.22.2 and Rust to 1.99.1. **The code is not yet verified by a successful exact-head CI run.** The Rust workspace tests and Clippy must complete, and the Node.js validators/tests must complete, before treating this work as verified. No physical-microphone, real-model inference, language-accuracy, or cross-platform acceptance result is claimed.
+
+Useful local checks, using the pinned Node.js and Rust toolchains:
+
+```bash
+npm run check
+cargo fmt --all -- --check
+cargo test --workspace --all-features --locked
+cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
+```

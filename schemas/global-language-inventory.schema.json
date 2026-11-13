@@ -1,0 +1,252 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/conz20/Brightdesk-Voice/blob/main/schemas/global-language-inventory.schema.json",
+  "title": "Brightdesk global language discovery inventory",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "inventory_scope",
+    "source",
+    "counts",
+    "limitations",
+    "languages"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "inventory_scope": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "name",
+        "version",
+        "release_tag",
+        "published_date",
+        "citation",
+        "license",
+        "license_url",
+        "doi",
+        "repository_url",
+        "release_url",
+        "file_blob_shas"
+      ],
+      "properties": {
+        "name": {
+          "const": "Glottolog"
+        },
+        "version": {
+          "const": "5.4"
+        },
+        "release_tag": {
+          "const": "v5.4"
+        },
+        "published_date": {
+          "const": "2026-11-10"
+        },
+        "citation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "license": {
+          "const": "CC-BY-4.0"
+        },
+        "license_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "doi": {
+          "type": "string",
+          "format": "uri"
+        },
+        "repository_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "release_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "file_blob_shas": {
+          "type": "object",
+          "required": [
+            "languages_csv",
+            "values_csv"
+          ],
+          "properties": {
+            "languages_csv": {
+              "const": "ae726f85d573b462c0ab95d9c83c63f3e8faa17a"
+            },
+            "values_csv": {
+              "const": "ac9258f5371765310f44bcb883f99bbf3cfe3508"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": true
+    },
+    "counts": {
+      "type": "object",
+      "required": [
+        "cldf_languoid_rows",
+        "cldf_value_rows",
+        "total_records",
+        "spoken_l1_languages",
+        "sign_languages",
+        "missing_iso639_3",
+        "endangerment_status"
+      ],
+      "properties": {
+        "cldf_languoid_rows": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "cldf_value_rows": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "total_records": {
+          "const": 7913
+        },
+        "spoken_l1_languages": {
+          "const": 7685
+        },
+        "sign_languages": {
+          "const": 228
+        },
+        "missing_iso639_3": {
+          "type": "object",
+          "required": [
+            "spoken",
+            "signed"
+          ],
+          "properties": {
+            "spoken": {
+              "const": 485
+            },
+            "signed": {
+              "const": 71
+            }
+          },
+          "additionalProperties": false
+        },
+        "endangerment_status": {
+          "type": "object",
+          "required": [
+            "spoken",
+            "signed"
+          ],
+          "properties": {
+            "spoken": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "signed": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "limitations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "languages": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "glottocode",
+          "name",
+          "modality",
+          "iso639_3",
+          "macroareas",
+          "countries",
+          "family_id",
+          "is_isolate",
+          "endangerment_status"
+        ],
+        "properties": {
+          "glottocode": {
+            "type": "string",
+            "pattern": "^[a-z0-9]{4}[1-9][0-9]{3}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "modality": {
+            "enum": [
+              "spoken",
+              "signed"
+            ]
+          },
+          "iso639_3": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[a-z]{3}$"
+          },
+          "macroareas": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "countries": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z]{2}$"
+            }
+          },
+          "family_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "is_isolate": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "endangerment_status": {
+            "enum": [
+              "not_endangered",
+              "threatened",
+              "shifting",
+              "moribund",
+              "nearly_extinct",
+              "extinct",
+              "not-classified"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

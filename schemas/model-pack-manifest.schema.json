@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/conz20/Brightdesk-Voice/blob/main/schemas/model-pack-manifest.schema.json",
+  "title": "Brightdesk local speech model-pack manifest",
+  "description": "Metadata for optional, locally delivered speech-recognition resources. URLs are provenance evidence only and are never runtime download instructions.",
+  "type": "object",
+  "required": ["schema_version", "pack_id", "pack_version", "display_name", "status", "runtime", "audio_contract", "language_claims", "artifacts", "total_size_bytes", "licensing", "provenance", "authenticity", "installation"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "type": "string", "const": "1.0.0" },
+    "pack_id": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[a-z0-9][a-z0-9._-]*$" },
+    "pack_version": { "type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$" },
+    "display_name": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "status": { "type": "string", "enum": ["research-candidate", "blocked-pending-rights-review", "approved-for-local-delivery"] },
+    "runtime": {
+      "type": "object",
+      "required": ["name", "version", "recognition_mode"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "const": "sherpa-onnx" },
+        "version": { "type": "string", "const": "2.0.1" },
+        "recognition_mode": { "type": "string", "enum": ["offline-utterance", "online-streaming"] }
+      }
+    },
+    "audio_contract": {
+      "type": "object",
+      "required": ["sample_format", "sample_rate_hz", "channels"],
+      "additionalProperties": false,
+      "properties": {
+        "sample_format": { "type": ["string", "null"], "enum": ["f32le", "s16le", null] },
+        "sample_rate_hz": { "type": ["integer", "null"], "minimum": 8000, "maximum": 192000 },
+        "channels": { "type": ["integer", "null"], "minimum": 1, "maximum": 2 }
+      }
+    },
+    "language_claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["tag", "claim_status", "evidence_urls"],
+        "additionalProperties": false,
+        "properties": {
+          "tag": { "type": "string", "pattern": "^[a-zA-Z]{2,8}(-[a-zA-Z0-9]{1,8})*$" },
+          "claim_status": { "type": "string", "enum": ["upstream-claimed", "not-yet-evaluated", "experimental"] },
+          "evidence_urls": { "type": "array", "items": { "type": "string", "format": "uri" }, "uniqueItems": true }
+        }
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "role", "size_bytes", "sha256"],
+        "additionalProperties": false,
+        "properties": {
+          "path": { "type": "string", "minLength": 1, "maxLength": 240 },
+          "role": { "type": "string", "enum": ["model", "tokenizer", "tokens", "configuration", "metadata", "licence", "notice", "auxiliary"] },
+          "size_bytes": { "type": "integer", "minimum": 1 },
+          "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+        }
+      }
+    },
+    "total_size_bytes": { "type": "integer", "minimum": 0 },
+    "licensing": {
+      "type": "object",
+      "required": ["spdx_id", "review_status", "evidence_urls"],
+      "additionalProperties": false,
+      "properties": {
+        "spdx_id": { "type": ["string", "null"], "minLength": 1 },
+        "review_status": { "type": "string", "enum": ["not-reviewed", "upstream-declared", "independently-reviewed", "restricted"] },
+        "evidence_urls": { "type": "array", "items": { "type": "string", "format": "uri" }, "uniqueItems": true }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "required": ["upstream_project", "source_urls", "revision", "reviewed_at"],
+      "additionalProperties": false,
+      "properties": {
+        "upstream_project": { "type": "string", "minLength": 1 },
+        "source_urls": { "type": "array", "items": { "type": "string", "format": "uri" }, "uniqueItems": true },
+        "revision": { "type": ["string", "null"] },
+        "reviewed_at": { "type": ["string", "null"], "format": "date" }
+      }
+    },
+    "authenticity": {
+      "type": "object",
+      "required": ["signature_algorithm", "signature_path", "signing_key_id"],
+      "additionalProperties": false,
+      "properties": {
+        "signature_algorithm": { "type": "string", "const": "ed25519" },
+        "signature_path": { "type": ["string", "null"], "minLength": 1 },
+        "signing_key_id": { "type": ["string", "null"], "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{2,63}$" }
+      }
+    },
+    "installation": {
+      "type": "object",
+      "required": ["optional", "enabled_by_default", "delivery", "network_required"],
+      "additionalProperties": false,
+      "properties": {
+        "optional": { "type": "boolean", "const": true },
+        "enabled_by_default": { "type": "boolean", "const": false },
+        "delivery": { "type": "string", "const": "brightdesk-controlled-local-resource" },
+        "network_required": { "type": "boolean", "const": false }
+      }
+    }
+  }
+}

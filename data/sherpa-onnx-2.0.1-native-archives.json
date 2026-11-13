@@ -1,0 +1,45 @@
+{
+  "schema_version": "1.0.0",
+  "runtime": "sherpa-onnx",
+  "version": "2.0.1",
+  "linkage": "shared",
+  "reviewed_at": "2026-11-13",
+  "release_url": "https://github.com/k2-fsa/sherpa-onnx/releases/tag/v2.0.1",
+  "digest_source": "GitHub Releases API asset digest (sha256)",
+  "notes": [
+    "These records identify exact upstream archive bytes; they do not approve redistribution or the licences of the native libraries inside.",
+    "The verifier accepts only the target triples listed below and never downloads, extracts, or installs an archive."
+  ],
+  "assets": {
+    "x86_64-pc-windows-msvc": {
+      "file": "sherpa-onnx-v2.0.1-win-x64-shared-MT-Release-lib.tar.bz2",
+      "size_bytes": 7899712,
+      "sha256": "afa4de3ca4ab0afd53bb4aab40d28ee15608364b549ffc0fe0caf6489bfc39a5"
+    },
+    "aarch64-pc-windows-msvc": {
+      "file": "sherpa-onnx-v2.0.1-win-arm64-shared-MT-Release-lib.tar.bz2",
+      "size_bytes": 7578353,
+      "sha256": "dafeaf85cb74b2142413052a52b5b8d33f34c68c64bf919f5fde60ec1104e1cf"
+    },
+    "x86_64-apple-darwin": {
+      "file": "sherpa-onnx-v2.0.1-osx-x64-shared-lib.tar.bz2",
+      "size_bytes": 9956644,
+      "sha256": "be9042971c5d1b14da76a960534d2a8cdb6f0e5e02f5e1dc8bddff8576359bdd"
+    },
+    "aarch64-apple-darwin": {
+      "file": "sherpa-onnx-v2.0.1-osx-arm64-shared-lib.tar.bz2",
+      "size_bytes": 8730600,
+      "sha256": "e2d57ad9c83803d6c48f259caa66e44879bd4c4724c61f0d51a277b411bffb1d"
+    },
+    "x86_64-unknown-linux-gnu": {
+      "file": "sherpa-onnx-v2.0.1-linux-x64-shared-lib.tar.bz2",
+      "size_bytes": 9710131,
+      "sha256": "532c45bbd41036d83cd70606797529aa8086c2053395a58967736c727625b120"
+    },
+    "aarch64-unknown-linux-gnu": {
+      "file": "sherpa-onnx-v2.0.1-linux-aarch64-shared-cpu-lib.tar.bz2",
+      "size_bytes": 12500491,
+      "sha256": "15bd737eae467da32ec97e3740a329a535fd21e33caca4f327b0081451d11533"
+    }
+  }
+}
