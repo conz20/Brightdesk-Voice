@@ -418,8 +418,15 @@ export async function verifyArtifactFiles(manifest, rootDirectory) {
     return ["cannot open artifact root: " + error.message];
   }
 
-  for (const artifact of manifest.artifacts) {
-    if (!isRecord(artifact) || !isSafeArtifactPath(artifact.path)) continue;
+  for (const [index, artifact] of manifest.artifacts.entries()) {
+    if (!isRecord(artifact)) {
+      errors.push("artifact entry " + (index + 1) + ": invalid artifact record");
+      continue;
+    }
+    if (!isSafeArtifactPath(artifact.path)) {
+      errors.push("artifact entry " + (index + 1) + ": unsafe relative artifact path");
+      continue;
+    }
     const segments = artifact.path.split("/");
     let current = root;
     let stat;
