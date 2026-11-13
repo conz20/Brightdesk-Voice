@@ -82,11 +82,14 @@ jobs:
             crates/brightdesk-voice-audio/Cargo.toml
             crates/brightdesk-voice-audio/src/lib.rs
             crates/brightdesk-voice-audio/src/buffer.rs
+            crates/brightdesk-voice-audio/src/device.rs
+            crates/brightdesk-voice-audio/tests/device_catalog.rs
             crates/brightdesk-voice-core/Cargo.toml
             crates/brightdesk-voice-core/src/lib.rs
             scripts/check-workflow-policy.sh
             crates/brightdesk-voice-core/tests/noop_recognizer.rs
             docs/RECOGNITION-CONTRACT.md
+            docs/DEVICE-CATALOG-CONTRACT.md
             docs/AUDIO-BUFFER-CONTRACT.md
             docs/THREAT-MODEL.md
             docs/DEPENDENCY-AND-LICENCE-POLICY.md
