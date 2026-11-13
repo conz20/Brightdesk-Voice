@@ -146,6 +146,10 @@ function openRegularFileNoFollow(path) {
 }
 
 function readRegularFileNoFollow(path, maximumBytes) {
+  const linkStat = lstatSync(path);
+  if (linkStat.isSymbolicLink()) {
+    throw new Error("symbolic links are not permitted");
+  }
   const opened = openRegularFileNoFollow(path);
   try {
     if (opened.stat.size > maximumBytes) {
