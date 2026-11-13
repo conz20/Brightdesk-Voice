@@ -489,7 +489,7 @@ fn xrun_error_code_is_stable_and_round_trips() {
 #[test]
 fn xrun_marks_capture_degraded_and_increments_content_free_counter() {
     let backend = FakeBackend::default();
-    let (mut session, _consumer) =
+    let (mut session, mut consumer) =
         CaptureSession::open(&backend, config(InputSampleFormat::I16), 8).unwrap();
     session.start().unwrap();
 
@@ -503,6 +503,11 @@ fn xrun_marks_capture_degraded_and_increments_content_free_counter() {
     );
     assert_eq!(session.health().xrun_count(), 2);
     assert!(backend.state.playing.load(Ordering::Acquire));
+
+    backend.send_i16(&[8_192, 8_192], 2).unwrap();
+    let mut output = [0.0; 1];
+    assert_eq!(consumer.try_pop(&mut output), 1);
+    assert_eq!(output, [0.25]);
 }
 
 #[test]
