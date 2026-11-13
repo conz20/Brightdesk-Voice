@@ -179,9 +179,10 @@ export function validateFiles(manifestPath, schemaPath, languageCataloguePath) {
 async function main() {
   const root = process.cwd();
   const args = process.argv.slice(2);
-  const manifestArg = args.find((arg) => !arg.startsWith("--"));
   const filesRootIndex = args.indexOf("--files-root");
   const filesRoot = filesRootIndex >= 0 ? args[filesRootIndex + 1] : null;
+  const filesRootValueIndex = filesRootIndex >= 0 ? filesRootIndex + 1 : -1;
+  const manifestArg = args.find((arg, index) => index !== filesRootValueIndex && !arg.startsWith("--"));
   if (filesRootIndex >= 0 && (!filesRoot || filesRoot.startsWith("--"))) {
     console.error("--files-root requires a directory path");
     process.exitCode = 1;
