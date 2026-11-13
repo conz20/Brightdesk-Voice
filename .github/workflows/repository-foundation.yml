@@ -57,6 +57,9 @@ jobs:
       - name: Validate language catalogue schema and evidence rules
         run: npm run validate:languages
 
+      - name: Validate local model-pack manifest and rights gates
+        run: npm run validate:model-packs
+
       - name: Run language catalogue regression tests
         run: npm test
 
@@ -90,6 +93,11 @@ jobs:
             tests/language-coverage-validator.test.mjs
             tests/global-language-inventory.test.mjs
             tests/workflow-policy.test.mjs
+            docs/MODEL-PACK-MANIFEST.md
+            data/model-pack.example.json
+            schemas/model-pack-manifest.schema.json
+            scripts/validate-model-pack.mjs
+            tests/model-pack-manifest.test.mjs
             package.json
           )
           for file in "${required[@]}"; do
