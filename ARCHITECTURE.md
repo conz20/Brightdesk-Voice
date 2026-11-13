@@ -39,7 +39,7 @@ The prototype dependency choices still require an exact lockfile, complete trans
 
 Audio callbacks must be short and predictable. They must not perform file or network I/O, allocate memory, wait on blocking locks, invoke model inference, or write audio content to logs. Communication with worker threads must use bounded buffers with explicit overflow and underflow behavior. Queues must never grow without limit.
 
-The original `BoundedSampleBuffer` prototype uses non-blocking try-lock operations; it is not lock-free, and its real-time suitability must be measured. A separate `SpscSampleBuffer` now provides a mutex-free atomic ring with a unique producer and consumer endpoint, intended for the audio callback and one worker. Its acquire/release publication and no-per-operation-allocation behavior are covered by 10 written tests, including a cross-thread FIFO test. It is not yet connected to CPAL or measured on hardware, so it remains a candidate hand-off primitive rather than a verified real-time implementation.
+The original `BoundedSampleBuffer` prototype uses non-blocking try-lock operations; it is not lock-free, and its real-time suitability must be measured. A separate `SpscSampleBuffer` provides a mutex-free atomic ring with a unique producer and consumer endpoint. The provider-neutral `CaptureSession` now defines paused stream construction, explicit start, stop/cancel/drop cleanup, PCM ingestion, and content-free stream-health reporting. Sixteen fake-backend tests cover its lifecycle and error behavior. These boundaries are ready for a CPAL adapter, but no physical microphone is opened yet; callback duration, atomic behavior and dropout rate still require target-hardware measurement.
 
 ## Recognition and model resources
 
