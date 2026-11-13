@@ -193,6 +193,10 @@ export function verifyManifestSignature(manifest, manifestPath, rootDirectory, k
       return ["manifest signature: manifest exceeds the 1 MiB verification limit"];
     }
     const manifestBytes = readFileSync(manifestFile.path);
+    const signedManifest = JSON.parse(manifestBytes.toString("utf8"));
+    if (JSON.stringify(signedManifest) !== JSON.stringify(manifest)) {
+      return ["manifest signature: file contents differ from the metadata that was validated"];
+    }
 
     const keyringStat = lstatSync(keyringPath);
     if (keyringStat.isSymbolicLink() || !keyringStat.isFile()) {
