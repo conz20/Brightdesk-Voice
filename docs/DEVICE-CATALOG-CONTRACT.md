@@ -58,6 +58,8 @@ The Rust integration tests cover:
 - Missing or wrong-direction default IDs.
 - Empty IDs, empty names, and descriptors with neither direction.
 - Preservation of display names and opaque identifiers.
+- Successful and failed input/output capability probes, including permission denial and mid-enumeration device removal.
+- Exclusion of devices confirmed to support neither direction.
 
 These tests exercise only the provider-neutral catalogue. They do not prove that CPAL or any operating system can enumerate hardware.
 
