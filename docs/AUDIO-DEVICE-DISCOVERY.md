@@ -14,7 +14,20 @@ The `brightdesk-voice-audio` crate now exposes a validated `AudioDeviceCatalog`:
 - `DeviceSelection::Device(id)` resolves only that exact ID. A missing or output-only microphone selection returns an error; it never silently changes to a different microphone.
 - Device IDs must be refreshed against a new enumeration snapshot after device removal, host changes, or stream errors.
 
-The catalogue is a data contract and selection validator. It does not enumerate operating-system devices or start a microphone by itself. The bounded sample buffer can accept signed 16-bit PCM directly through `try_push_i16` and can downmix interleaved signed 16-bit or f32 input to mono through `try_push_interleaved_i16_mono` and `try_push_interleaved_f32_mono`. Conversion writes into preallocated storage without a temporary sample vector. Incomplete frames, zero channels, and non-finite f32 values are rejected before writing. This is still a sample-ingestion primitive, not a live capture callback; sample-rate conversion is not yet implemented.
+The catalogue is a data contract and selection validator. It does not enumerate operating-system devices or start a microphone by itself. The bounded sample buffer can accept signed 16-bit PCM directly through `try_push_i16` and can downmix interleaved signed 16-bit or f32 input to mono through `try_push_interleaved_i16_mono` and `try_push_interleaved_f32_mono`. Conversion writes into preallocated storage without a temporary sample vector. Incomplete frames, zero channels, and non-finite f32 values are rejected before writing. The crate also now exposes a streaming mono LinearResampler. It uses linear interpolation and an integer phase accumulator to preserve continuity across chunks at rates such as 44.1 kHz to 48 kHz. The caller sizes output with required_output_samples and calls finish when capture stops to complete the final interval. It does not yet apply an anti-alias filter before downsampling, so it is a first conversion stage rather than final high-fidelity audio processing. No live capture callback is connected yet.
+
+## Streaming sample-rate conversion
+
+The resampler is a separate mono stage in brightdesk-voice-audio:
+
+- Downmix interleaved input to mono first using the buffer's interleaved conversion methods.
+- Create one LinearResampler per capture session with the device's actual input rate and the recognizer's requested rate.
+- Use required_output_samples to determine the exact output capacity before calling process.
+- Feed consecutive chunks to the same instance; the phase and previous sample are retained across chunk boundaries.
+- Call finish on stop/cancel to complete the final output interval. A finished instance must be reset or replaced before a new session.
+- Do not infer that the output is ready for production recognition quality: the current linear method does not include a low-pass anti-alias filter for downsampling.
+
+Sixteen deterministic resampler tests are included in draft PR #11, but remain unverified until the pinned Rust workflow runs.
 
 ## Capability probe boundary
 
