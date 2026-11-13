@@ -20,6 +20,7 @@ test('Voice catalogue CI retains read-only permissions and pinned actions', () =
   assert.doesNotMatch(workflow, /contents:\s*write|npm publish|gh release create|git push/);
 });
 
-test('Voice catalogue CI does not cancel earlier queued runs', () => {
+test('Voice CI queues multiple pending runs instead of replacing older pending runs', () => {
   assert.match(workflow, /cancel-in-progress:\s*false/);
+  assert.match(workflow, /queue:\s*max/);
 });
