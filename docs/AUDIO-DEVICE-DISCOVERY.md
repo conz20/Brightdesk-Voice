@@ -20,16 +20,23 @@ The catalogue is a data contract and selection validator. It does not enumerate 
 
 The owner-approved backend direction is CPAL 0.18.2, pinned to upstream tag commit `e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7`.
 
-The CPAL adapter should populate this catalogue using:
+Use the API from that exact tag, not examples written for older CPAL releases:
 
-1. `cpal::default_host()` to obtain the platform's default host.
-2. `HostTrait::input_devices()` and `HostTrait::output_devices()` to enumerate devices by direction.
-3. `HostTrait::default_input_device()` and `default_output_device()` to capture the host's current defaults.
-4. `DeviceTrait::id()` converted to its string representation as the opaque `AudioDeviceId`. CPAL documents the ID as host-qualified and intended to remain stable across runs/reboots where the backend can provide that guarantee.
-5. `DeviceTrait::description()` for structured device metadata and the user-visible name.
-6. `DeviceTrait::supported_input_configs()` and `default_input_config()` to query supported capture formats before opening a stream.
+1. Call `cpal::default_host()` to obtain the platform's default host.
+2. Call `HostTrait::devices()` once to obtain one device-enumeration snapshot. Do not independently enumerate inputs and outputs and then concatenate those lists: a duplex device could be duplicated and the two scans could observe different device sets.
+3. Call `HostTrait::default_input_device()` and `default_output_device()` to obtain the optional current defaults. `None` means that direction has no system default; it is not a reason to guess another device.
+4. For each enumerated device, call `DeviceTrait::id()` and `DeviceTrait::description()`. Both return `Result`; a device can disconnect during enumeration. Convert the ID using its `Display` representation and retain it as an opaque Brightdesk ID. Use `DeviceDescription::name()` for the display name.
+5. Determine input/output capability using `supported_input_configs()` and `supported_output_configs()`. These return `Result` values and expose disconnection, unsupported-operation, and unsupported-configuration errors. Do not rely solely on the convenience `supports_input()` / `supports_output()` methods when building the catalogue: CPAL implements those convenience methods with `is_ok_and`, which turns every configuration-query error into `false` and can make a disconnected device look like a device with no capability.
+6. Obtain each default device's ID using the same fallible `DeviceTrait::id()` call. Validate that the resulting default IDs exist in the exact enumeration snapshot and support the relevant direction. If a device changes between enumeration and default lookup, discard the inconsistent snapshot and enumerate again; never substitute a different device.
 
-The CPAL API can report host/device errors, permission denial, an already busy device, unsupported formats, and device removal. Convert those into Brightdesk-owned typed errors. Do not use a panic, `expect`, or automatic device fallback for ordinary device failures.
+CPAL `DeviceId` contains the host identity and a device-specific identifier. Its documentation says it should remain stable across runs, disconnections, and reboots where possible; Brightdesk must still treat it as opaque and re-resolve it against a fresh snapshot.
+
+Map CPAL errors into Brightdesk-owned typed outcomes. In particular, distinguish host/backend failure, device disappearance, unsupported direction/configuration, permission denial, device busy, and stream invalidation. Do not use `unwrap`, `expect`, or automatic device fallback for ordinary device failures.
+
+The exact v0.18.2 source references are:
+- [HostTrait and DeviceTrait](https://github.com/RustAudio/cpal/blob/v0.18.2/src/traits.rs)
+- [DeviceDescription and metadata accessors](https://github.com/RustAudio/cpal/blob/v0.18.2/src/device_description.rs)
+- [Upstream enumerate example](https://github.com/RustAudio/cpal/blob/v0.18.2/examples/enumerate.rs)
 
 The first desktop proof of concept uses CPAL's default Windows WASAPI, macOS CoreAudio, and Linux ALSA backends. Do not enable ASIO, JACK, PipeWire, PulseAudio, real-time scheduling, or browser/WebAssembly features without a separate measured requirement and review. Linux build machines need ALSA development files.
 
