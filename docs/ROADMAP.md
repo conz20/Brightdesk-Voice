@@ -109,7 +109,7 @@ The owner has authorised integration into the existing ten products. No separate
 
 ## Current blockers
 
-- Earlier Actions runs created jobs but failed before assigning a runner (runner ID 0, empty runner name, zero steps). The latest exact-head PR #11 run [43394167563](https://github.com/conz20/Brightdesk-Voice/actions/runs/43394167563) completed before any job was exposed; GitHub returned zero jobs and zero check-run results. No checkout, formatting, compilation, test, or Clippy step ran. See [issue #3](https://github.com/conz20/Brightdesk-Voice/issues/3).
+- Earlier Actions runs failed before job/runner allocation. The latest exact-head PR #11 run [43396927821](https://github.com/conz20/Brightdesk-Voice/actions/runs/43396927821) has one queued job (`131790010885`) with no runner assignment or steps. The owner confirmed that Brightdesk-Voice has zero registered self-hosted runners; the Lists runner is repository-scoped and is not eligible. No checkout, formatting, compilation, test, or Clippy step has run. See [issue #3](https://github.com/conz20/Brightdesk-Voice/issues/3).
 - The active PR #11 branch contains 141 written audio tests and 38 written core tests (179 total). None has been compiled or executed successfully.
 - This execution environment has no Rust compiler or Cargo and cannot reach the official Rust distribution host, so a local Rust verification could not be performed here.
 - No model has been approved for redistribution. Runtime-library permission does not resolve model-weight licensing.
