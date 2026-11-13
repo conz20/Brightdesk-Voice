@@ -83,6 +83,8 @@ CPAL 0.18.2 reports input buffer underruns/overruns as `ErrorKind::Xrun` through
 
 The `Xrun` classification means a potential audio glitch, not a guarantee that every backend continues delivering valid samples indefinitely. The adapter must continue to surface later fatal errors, and hardware tests must confirm callback continuity and recovery on each supported OS. The fake-backend regression verifies Brightdesk's state/counter policy and accepted subsequent samples; it is not a hardware test.
 
+A stream-start failure is distinct from an asynchronous error notification on a running stream. If `StreamTrait::play()` returns an error, `CaptureSession::start()` releases the stream and makes the attempted start terminal (`Failed`), even when that category is normally non-fatal for an already-running stream callback. This avoids reporting a released stream as `RunningDegraded`. A fake-backend regression covers `RealtimeDenied` returned directly from `play()`.
+
 The provider-neutral capture layer contains no CPAL dependency. Its new regression tests are written but have not yet been compiled or executed with the pinned Rust toolchain. Dependency admission, exact lockfile generation, native build verification, and platform tests remain outstanding.
 
 Sources:
