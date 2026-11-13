@@ -1,4 +1,5 @@
 import test from "node:test";
+import { execFileSync, spawnSync } from "node:child_process";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -280,7 +281,6 @@ test("does not block if an archive path is replaced by a FIFO between inspection
     t.skip("POSIX FIFO test");
     return;
   }
-  const { execFileSync, spawnSync } = await import("node:child_process");
   const fixture = createFixture();
   const fifoPath = path.join(fixture.root, "replacement.fifo");
   const parkedPath = path.join(fixture.root, "original-archive.bin");
