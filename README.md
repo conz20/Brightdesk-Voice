@@ -95,11 +95,15 @@ The bounded audio-buffer prototype is on the [feature branch](https://github.com
 
 Those 18 tests have **not** been compiled or executed successfully. The mutex is not lock-free and its callback suitability has not been measured. The buffer stores samples only: it does not enumerate devices, capture a microphone, play audio, resample, or perform speech recognition. See the [buffer contract](docs/AUDIO-BUFFER-CONTRACT.md) and the [CPAL 0.18.2 static audit](docs/CPAL-0.18.2-CANDIDATE-AUDIT.md); CPAL 0.18.2 is the owner-approved implementation direction, but it is not yet in the Cargo workspace; the exact resolved dependency set, full licence/security review, and offline-build evidence remain gates.
 
+### Sample-rate conversion — draft PR #11
+
+A dependency-free streaming mono LinearResampler now handles rate conversion with linear interpolation and an integer phase accumulator. It preserves timing across consecutive chunks and provides a finish operation to complete the last interval when capture stops. Sixteen integration tests cover common conversion ratios, continuity, capacity errors, reset and finalization. This implementation is an initial stage only: it has no low-pass anti-aliasing filter for downsampling and is not yet approved for final recognition-quality audio.
+
 ### Device discovery and PCM ingestion — draft PR #11
 
 The audio crate now includes a provider-neutral device catalogue and a fail-closed capability-probe builder. Confirmed lack of a direction is distinct from a failed query: permission denial, device removal, busy-device and host/backend errors invalidate the complete discovery snapshot rather than being reported as a device with no microphone or speaker. Explicit device selection never silently falls back.
 
-The bounded buffer accepts signed 16-bit PCM directly into preallocated f32 storage and downmixes interleaved signed 16-bit or f32 channels to mono without a temporary sample vector. It rejects zero-channel, incomplete-frame and non-finite f32 input before writing. Its 31 written unit tests cover buffer behavior, PCM conversion and multi-channel downmix. The device catalogue and probe builder have 17 catalogue tests and six discovery tests. **These tests have not yet been compiled or executed successfully.**
+The bounded buffer accepts signed 16-bit PCM directly into preallocated f32 storage and downmixes interleaved signed 16-bit or f32 channels to mono without a temporary sample vector. It rejects zero-channel, incomplete-frame and non-finite f32 input before writing. Its 31 written unit tests cover buffer behavior, PCM conversion and multi-channel downmix. The device catalogue and probe builder have 17 catalogue tests and six discovery tests. The streaming resampler has 16 integration tests. **All 70 audio tests are written but have not yet been compiled or executed successfully.**
 
 This remains backend-neutral work: it does not yet call CPAL, enumerate physical hardware, or start a microphone. CPAL 0.18.2 remains gated on its exact lockfile, dependency/licence/security review, reproducible offline build, and per-platform tests. See the [device-discovery contract](docs/DEVICE-CATALOG-CONTRACT.md) and [capture boundary](docs/AUDIO-DEVICE-DISCOVERY.md).
 
