@@ -7,3 +7,4 @@
 //! the repository's licence, security, and offline-build review.
 
 pub mod buffer;
+pub mod device;

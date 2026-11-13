@@ -1,0 +1,133 @@
+# Audio device discovery and capture boundary
+
+**Status:** provider-neutral device catalogue implemented in draft PR #11; the CPAL platform adapter, real microphone capture, and hardware verification are still outstanding. See the [device catalogue contract](DEVICE-CATALOG-CONTRACT.md) for the exact API and selection rules.
+
+## Current contract
+
+The `brightdesk-voice-audio` crate now exposes a validated `AudioDeviceCatalog`:
+
+- `AudioDeviceId` holds an opaque platform identifier. The catalogue does not assume device names are unique or stable.
+- `AudioDeviceDescriptor` records the display name and whether a device supports input, output, or both.
+- `AudioDeviceCatalog` checks duplicate identifiers and verifies that declared default devices exist and support the correct direction.
+- Input and output lists are separate. A duplex headset can appear in both.
+- `DeviceSelection::SystemDefault` resolves the default device for that direction.
+- `DeviceSelection::Device(id)` resolves only that exact ID. A missing or output-only microphone selection returns an error; it never silently changes to a different microphone.
+- Device IDs must be refreshed against a new enumeration snapshot after device removal, host changes, or stream errors.
+
+The catalogue is a data contract and selection validator. It does not enumerate operating-system devices or start a microphone by itself. The bounded sample buffer can now also accept signed 16-bit PCM directly through `try_push_i16`, normalizing it to f32 without a temporary allocation; this is a sample-ingestion primitive, not a live capture callback.
+
+## Capability probe boundary
+
+The device crate now accepts `AudioDeviceProbe` records from a future platform adapter and constructs a catalog only when all probes are reliable:
+
+- A confirmed unsupported direction is represented by `Ok(false)`; a failed capability query remains a typed `DeviceDiscoveryError`.
+- A device that disappears, is permission-blocked, is busy, or produces an unclassified backend error invalidates the whole snapshot. The adapter must not turn these failures into a device with no microphone or speaker.
+- Devices confirmed to support neither direction are excluded from the usable catalogue.
+- Default input/output IDs are checked against the completed snapshot after all probes succeed.
+
+For CPAL, `UnsupportedOperation` from a direction-specific supported-config query can mean that direction is absent and may be recorded as unsupported. `DeviceNotAvailable`, `PermissionDenied`, `DeviceBusy`, `HostUnavailable`, and `UnsupportedConfig` must remain errors. Re-enumerate after an invalidated snapshot rather than publishing partial results.
+
+This is still backend-neutral code. It does not yet call CPAL or enumerate hardware.
+
+## CPAL 0.18.2 adapter mapping
+
+The owner-approved backend direction is CPAL 0.18.2, pinned to upstream tag commit `e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7`.
+
+Use the API from that exact tag, not examples written for older CPAL releases:
+
+1. Call `cpal::default_host()` to obtain the platform's default host.
+2. Call `HostTrait::devices()` once to obtain one device-enumeration snapshot. Do not independently enumerate inputs and outputs and then concatenate those lists: a duplex device could be duplicated and the two scans could observe different device sets.
+3. Call `HostTrait::default_input_device()` and `default_output_device()` to obtain the optional current defaults. `None` means that direction has no system default; it is not a reason to guess another device.
+4. For each enumerated device, call `DeviceTrait::id()` and `DeviceTrait::description()`. Both return `Result`; a device can disconnect during enumeration. Convert the ID using its `Display` representation and retain it as an opaque Brightdesk ID. Use `DeviceDescription::name()` for the display name.
+5. Determine input/output capability using `supported_input_configs()` and `supported_output_configs()`. These return `Result` values and expose disconnection, unsupported-operation, and unsupported-configuration errors. Do not rely solely on the convenience `supports_input()` / `supports_output()` methods when building the catalogue: CPAL implements those convenience methods with `is_ok_and`, which turns every configuration-query error into `false` and can make a disconnected device look like a device with no capability.
+6. Obtain each default device's ID using the same fallible `DeviceTrait::id()` call. Validate that the resulting default IDs exist in the exact enumeration snapshot and support the relevant direction. If a device changes between enumeration and default lookup, discard the inconsistent snapshot and enumerate again; never substitute a different device.
+
+CPAL `DeviceId` contains the host identity and a device-specific identifier. Its documentation says it should remain stable across runs, disconnections, and reboots where possible; Brightdesk must still treat it as opaque and re-resolve it against a fresh snapshot.
+
+Map CPAL errors into Brightdesk-owned typed outcomes. In particular, distinguish host/backend failure, device disappearance, unsupported direction/configuration, permission denial, device busy, and stream invalidation. Do not use `unwrap`, `expect`, or automatic device fallback for ordinary device failures.
+
+The v0.18.2 `ErrorKind` also distinguishes default-route changes and audio dropouts. Apply these rules:
+
+| CPAL error kind | Brightdesk handling |
+|---|---|
+| `DeviceBusy` | Report that the selected device is busy. Keep the chosen ID; do not silently select another device. |
+| `DeviceChanged` | This can occur when a stream built from the system default is automatically rerouted. Re-enumerate immediately, update the visible active-device state, and tell the user that the system route changed. |
+| `DeviceNotAvailable` | Stop or invalidate the stream, refresh the catalogue, and retain the saved ID as unavailable. Require a new user choice rather than selecting a different microphone. |
+| `HostUnavailable` | Report that the audio host/service is unavailable. Do not treat it as an empty device list. |
+| `PermissionDenied` | Show the platform permission guidance. Do not retry in a loop or fall back to another input. |
+| `UnsupportedConfig` / `UnsupportedOperation` | Reject the requested format or direction and show the supported options where available. |
+| `StreamInvalidated` | Rebuild only after revalidating the same selected device and configuration against a fresh snapshot. |
+| `Xrun` | Mark an audio discontinuity/dropout using content-free counters. Do not log or retain the affected samples. |
+| `ResourceExhausted` | Stop capture safely and release resources; do not repeatedly restart. |
+| `InvalidInput`, `BackendError`, or `Other` | Return a typed failure with a generic, non-sensitive message. Keep detailed platform text out of telemetry and customer content. |
+
+CPAL documents that `DeviceChanged` is reported for streams created from the default device on backends that can follow it; a stream created from a specific device instead reports `DeviceNotAvailable` if that device disappears. This distinction must be reflected in the UI so a system-default route change is never invisible to the user.
+
+
+
+The exact v0.18.2 source references are:
+- [HostTrait and DeviceTrait](https://github.com/RustAudio/cpal/blob/v0.18.2/src/traits.rs)
+- [DeviceDescription and metadata accessors](https://github.com/RustAudio/cpal/blob/v0.18.2/src/device_description.rs)
+- [Upstream enumerate example](https://github.com/RustAudio/cpal/blob/v0.18.2/examples/enumerate.rs)
+
+The first desktop proof of concept uses CPAL's default Windows WASAPI, macOS CoreAudio, and Linux ALSA backends. Do not enable ASIO, JACK, PipeWire, PulseAudio, real-time scheduling, or browser/WebAssembly features without a separate measured requirement and review. Linux build machines need ALSA development files.
+
+## Capture callback requirements
+
+CPAL input streams are initially paused and start when `StreamTrait::play()` succeeds. The callback runs on a dedicated audio thread (or a platform-managed callback thread). It must remain bounded and content-private.
+
+The callback may only:
+
+- convert supported input samples into the Brightdesk audio buffer's chosen representation;
+- copy into preallocated bounded storage using a non-waiting operation;
+- update content-free atomic counters for dropped frames/chunks or stream health.
+
+The callback must not:
+
+- allocate or grow a vector;
+- write files, logs, telemetry, or network requests;
+- call the recognizer or product UI;
+- acquire a blocking mutex or wait for another worker;
+- retain the callback's borrowed sample slice beyond the callback lifetime.
+
+If the bounded buffer is full or contended, drop the complete incoming block, increment a content-free counter, and let the worker detect the discontinuity. Never block the audio callback in an attempt to preserve every sample.
+
+## Lifecycle and privacy
+
+- Microphone access begins only after an explicit user action in the owning Brightdesk product.
+- The product UI must visibly indicate active microphone capture and provide a stop/cancel control.
+- Permission denial, no available input device, device busy, device removal, unsupported configuration, stream error, and default-device change need distinct recoverable outcomes.
+- Stopping or cancelling drops the CPAL stream and releases callback resources. Repeated stop/cancel calls must be safe.
+- Audio remains transient in bounded local memory. No automatic recording, file persistence, cloud inference, telemetry, or upload of audio/transcripts is permitted.
+- On device removal or a device-changed event, mark the session interrupted and require a fresh enumeration. Do not silently change the user's selected microphone.
+
+## Test coverage added
+
+Draft PR #11 now contains 23 deterministic device-catalogue and discovery tests for:
+
+- input/output filtering and duplex devices;
+- resolving the system default input and output;
+- explicit input and output selection without fallback;
+- rejecting output-only devices for microphone use and input-only devices for playback;
+- duplicate and invalid identifiers;
+- invalid default-device metadata;
+- absent system defaults and wrong-direction default metadata;
+- preservation of platform display names and opaque backend IDs;
+- empty catalogs without guessed defaults;
+- successful input/output capability probes;
+- permission and device-disconnection failures preserved as typed errors;
+- whole-snapshot rejection when a device disappears during enumeration;
+- exclusion of devices confirmed to support neither direction.
+
+These are written tests, not passing tests. The Rust runner has not executed them. The bounded-buffer crate has 22 written unit tests, including four new signed 16-bit conversion tests; those also remain unverified until the pinned Rust workflow executes. Device enumeration, callback timing, permissions, and real hardware behavior cannot be established by these unit tests; they require platform-specific integration tests on Windows, macOS, and Linux.
+
+## Remaining implementation gates
+
+1. Add exact `cpal = "=0.18.2"` pin on a feature branch and regenerate the workspace Cargo.lock with Rust 1.99.1.
+2. Review the complete target-specific and transitive dependency tree, build scripts, security advisories, licences, notices, and native system requirements.
+3. Prove an offline build with network access blocked and the exact dependencies pre-provisioned.
+4. Implement the CPAL catalogue adapter and stream callback using the bounded buffer.
+5. Verify capture start/stop/cancel, permission denial, device busy/removal/reconnection, sample conversion, buffer overflow, and clean shutdown on each platform.
+6. Record hardware, OS, device, configuration, latency, dropout, and resource-use evidence separately for Windows, macOS, and Linux.
+
+No platform is supported and no dictation capability is customer-ready until its checks pass.

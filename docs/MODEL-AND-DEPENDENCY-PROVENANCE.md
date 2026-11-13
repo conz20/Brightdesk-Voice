@@ -76,3 +76,9 @@ The archived Storytold realtime-voice-conversion project may be consulted only f
 A model-card label or runtime-library licence is not a substitute for the exact upstream rights evidence. A benchmark result is meaningful only with hardware, configuration, input conditions, and measurement method.
 
 The language catalogue uses BCP 47/IANA identifiers and Unicode CLDR data for locale names, scripts and formatting. SIL's ISO 639-3 code tables are a discovery/reference source, but their terms prohibit a product from providing a means to redistribute the code set; do not add a full raw SIL code-table archive to this repository or a Brightdesk installer without an approved compliance plan. See https://iso639-3.sil.org/code_tables/download_tables and https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry.
+
+## Audio device discovery implementation note — 13 November 2026
+
+Draft PR #11 adds the backend-neutral catalogue, typed capability-probe errors, fail-closed snapshot construction, and signed 16-bit PCM ingestion into the bounded f32 buffer. It contains 17 catalogue tests, six discovery tests, and four additional PCM-conversion tests (22 buffer unit tests total).
+
+The work remains unverified by Rust execution because the private workflow has not yet started a job. No CPAL dependency is present in Cargo.lock or the Cargo manifests. CPAL 0.18.2 remains the approved implementation direction, subject to complete dependency resolution, legal/security review, offline build proof, and Windows/macOS/Linux hardware checks.

@@ -1,6 +1,6 @@
 # CPAL 0.18.2 candidate audit
 
-**Status:** static manifest review only. CPAL is **not approved** as a runtime dependency. This document does not authorise adding CPAL to a Cargo manifest.
+**Approval status:** CPAL 0.18.2 is the owner-approved engineering direction for microphone/device I/O (see [issue #5](https://github.com/conz20/Brightdesk-Voice/issues/5)). Implementation in a feature branch is authorised. This file remains a static manifest audit: it is not a completed dependency admission, a customer-release approval, or evidence of successful platform builds.
 
 ## Exact source identity
 
@@ -80,9 +80,9 @@ The Brightdesk runtime must stay local-first. No audio, transcript, embeddings, 
 
 ## Decision
 
-**Candidate only — not approved.**
+**Owner-approved for engineering implementation; not yet verified for release.**
 
-The tagged manifest establishes a plausible native backend mapping and identifies important native build requirements. It does not establish a complete transitive licence/security result, reproducible offline build, Brightdesk platform support, callback suitability, or safe redistribution. Keep CPAL out of Brightdesk manifests until all missing evidence is recorded and the repository owner approves a separate dependency-admission change.
+Use only the exact pin `cpal = "=0.18.2"` and keep optional features disabled for the first desktop proof of concept. The remaining gates are still mandatory: generate the exact workspace lockfile with Rust 1.99.1, review every resolved direct/transitive/build/target-specific dependency and native notice, check security advisories, prove offline builds with network access blocked, and test device enumeration/capture/shutdown on Windows, macOS and Linux. The owner has approved this engineering direction, so the next feature branch may add the dependency once the lockfile and offline-build evidence are available. No production, installer, or platform-support claim is approved by this static audit.
 
 ## Sources
 

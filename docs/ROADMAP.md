@@ -12,6 +12,8 @@ This roadmap records the owner-approved direction: Brightdesk-Voice will become 
 
 ## Phase 1 — Audio device I/O
 
+- [ ] Verify the current bounded buffer, including direct signed 16-bit PCM conversion into preallocated storage (22 tests written on draft PR #11; not yet compiled or passed).
+- [ ] Verify the provider-neutral device catalogue and fail-closed capability probes (17 catalogue tests and six discovery tests written on draft PR #11; not yet compiled or passed).
 - [ ] Add pinned CPAL 0.18.2 dependency and record its exact resolved dependency tree.
 - [ ] Build device enumeration and input-device selection.
 - [ ] Implement microphone capture for supported sample formats using bounded, preallocated buffers.

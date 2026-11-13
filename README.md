@@ -93,7 +93,15 @@ The owner-approved implementation work is tracked in [issue #5 — shared local 
 
 The bounded audio-buffer prototype is on the [feature branch](https://github.com/conz20/Brightdesk-Voice/tree/feature/bounded-audio-buffer), with its work tracked in [draft PR #4](https://github.com/conz20/Brightdesk-Voice/pull/4). It is a preallocated fixed-capacity ring buffer for ordered `f32` samples, capped at 1,048,576 samples (4 MiB). Writes are all-or-nothing; callback-facing reads and writes use `Mutex::try_lock` and report contention rather than waiting. The implementation contains 18 written Rust tests covering capacity, FIFO ordering, wraparound, overflow, contention, poisoned locks, and reference-queue comparisons.
 
-Those 18 tests have **not** been compiled or executed successfully. The mutex is not lock-free and its callback suitability has not been measured. The buffer stores samples only: it does not enumerate devices, capture a microphone, play audio, resample, or perform speech recognition. See the [buffer contract](docs/AUDIO-BUFFER-CONTRACT.md) and the [CPAL 0.18.2 static audit](docs/CPAL-0.18.2-CANDIDATE-AUDIT.md); CPAL remains a candidate only and is not in the Cargo workspace.
+Those 18 tests have **not** been compiled or executed successfully. The mutex is not lock-free and its callback suitability has not been measured. The buffer stores samples only: it does not enumerate devices, capture a microphone, play audio, resample, or perform speech recognition. See the [buffer contract](docs/AUDIO-BUFFER-CONTRACT.md) and the [CPAL 0.18.2 static audit](docs/CPAL-0.18.2-CANDIDATE-AUDIT.md); CPAL 0.18.2 is the owner-approved implementation direction, but it is not yet in the Cargo workspace; the exact resolved dependency set, full licence/security review, and offline-build evidence remain gates.
+
+### Device discovery and PCM ingestion — draft PR #11
+
+The audio crate now includes a provider-neutral device catalogue and a fail-closed capability-probe builder. Confirmed lack of a direction is distinct from a failed query: permission denial, device removal, busy-device and host/backend errors invalidate the complete discovery snapshot rather than being reported as a device with no microphone or speaker. Explicit device selection never silently falls back.
+
+The bounded buffer also accepts signed 16-bit PCM directly into preallocated f32 storage, without a temporary sample vector. Its 22 written unit tests cover buffer behavior and i16 conversion. The device catalogue and probe builder have 17 catalogue tests and six discovery tests. **These tests have not yet been compiled or executed successfully.**
+
+This remains backend-neutral work: it does not yet call CPAL, enumerate physical hardware, or start a microphone. CPAL 0.18.2 remains gated on its exact lockfile, dependency/licence/security review, reproducible offline build, and per-platform tests. See the [device-discovery contract](docs/DEVICE-CATALOG-CONTRACT.md) and [capture boundary](docs/AUDIO-DEVICE-DISCOVERY.md).
 
 The Rust foundation workflow uses only the approved private self-hosted macOS ARM64 runner. The latest exact-head check is pending and has not executed workflow steps, so no Rust formatting, test, or Clippy pass is claimed. Earlier GitHub-hosted runner failures are recorded in [issue #3](https://github.com/conz20/Brightdesk-Voice/issues/3).
 
