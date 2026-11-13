@@ -96,9 +96,9 @@ The approved version was checked again against the upstream release and manifest
 
 ### Brightdesk admission gate — still blocked
 
-The audio feature branch now includes a backend-neutral `CaptureSession` lifecycle, F32/I16 callback ingestion helpers, typed stream-health reporting, and 17 fake-backend integration tests. These provide the contract a CPAL adapter will implement, but **no CPAL adapter or physical microphone stream has been added**.
+The audio feature branch now includes a backend-neutral `CaptureSession` lifecycle, F32/I16 callback ingestion helpers, typed stream-health reporting, and 20 fake-backend integration tests. These provide the contract a CPAL adapter will implement, but **no CPAL adapter or physical microphone stream has been added**.
 
-The current branch's `Cargo.lock` still contains only the two local Brightdesk crates; CPAL has not been added. This environment does not have `cargo`, `rustc`, or `rustfmt`, and exact-head GitHub workflow [43385874233](https://github.com/conz20/Brightdesk-Voice/actions/runs/43385874233) is pending with zero job records. Consequently, no CPAL dependency graph, lockfile, transitive licence/security report, offline build, or Rust compile/test result has been produced.
+The current branch's `Cargo.lock` still contains only the two local Brightdesk crates; CPAL has not been added. This environment does not have `cargo`, `rustc`, or `rustfmt`, and exact-head GitHub workflow [43386372975](https://github.com/conz20/Brightdesk-Voice/actions/runs/43386372975) is pending with zero job records. Consequently, no CPAL dependency graph, lockfile, transitive licence/security report, offline build, or Rust compile/test result has been produced.
 
 **Decision:** retain the exact `cpal = "=0.18.2"` candidate and do not edit `Cargo.toml` or `Cargo.lock` until the pinned Rust 1.99.1 toolchain is available to resolve and verify it. Then inspect the complete platform-specific dependency graphs and native build scripts, review every licence and security advisory, and prove a network-blocked build from pre-provisioned sources. This is a deliberate admission gate, not a permanent dependency rejection.
 
