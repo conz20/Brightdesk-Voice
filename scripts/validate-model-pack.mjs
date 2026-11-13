@@ -238,7 +238,12 @@ export function verifyManifestSignature(manifest, manifestPath, rootDirectory, k
       return ["manifest signature: signing key is revoked or not authorised for model-pack signing"];
     }
 
-    const publicKey = createPublicKey(key.public_key_pem);
+    const publicKeyPem = key.public_key_pem.trim();
+    if (!publicKeyPem.startsWith("-----BEGIN PUBLIC KEY-----") ||
+        !publicKeyPem.endsWith("-----END PUBLIC KEY-----")) {
+      return ["manifest signature: trusted keyring must contain PEM public keys only"];
+    }
+    const publicKey = createPublicKey(publicKeyPem);
     if (publicKey.asymmetricKeyType !== "ed25519") {
       return ["manifest signature: trusted key is not an Ed25519 public key"];
     }
