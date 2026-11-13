@@ -17,7 +17,7 @@ This roadmap records the owner-approved direction: Brightdesk-Voice will become 
 - [ ] Add pinned CPAL 0.18.2 dependency and record its exact resolved dependency tree.
 - [ ] Build device enumeration and input-device selection.
 - [ ] Implement microphone capture for supported sample formats using bounded, preallocated buffers.
-- [ ] Verify channel conversion and sample-rate conversion (multi-channel downmix and an initial linear resampler are in draft PR #11; 16 resampler tests are written but unverified; anti-alias filtering remains open).
+- [ ] Verify channel conversion and sample-rate conversion (multi-channel downmix and a streaming linear resampler with an eighth-order Butterworth anti-alias low-pass filter for downsampling are implemented on draft PR #11; 19 resampler tests are written but unverified).
 - [ ] Handle permissions, no-device, device-busy, stream errors, device removal, default-device changes, and reconnection.
 - [ ] Implement stop, cancel, and idempotent shutdown.
 - [ ] Test callback behavior, buffer bounds, overflow/underflow, contention, and lifecycle.

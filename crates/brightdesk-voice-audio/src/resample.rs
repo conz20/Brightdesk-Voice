@@ -53,12 +53,73 @@ impl fmt::Display for ResampleError {
 
 impl Error for ResampleError {}
 
+const BUTTERWORTH_8_Q: [f64; 4] = [
+    0.509_795_579_104_159_2,
+    0.601_344_886_935_045_3,
+    0.899_976_223_136_415_8,
+    2.562_915_447_741_506_4,
+];
+
+/// One second-order section in the streaming anti-alias filter.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct BiquadLowPass {
+    b0: f64,
+    b1: f64,
+    b2: f64,
+    a1: f64,
+    a2: f64,
+    z1: f64,
+    z2: f64,
+}
+
+impl BiquadLowPass {
+    fn new(sample_rate_hz: u32, cutoff_hz: f64, q: f64) -> Self {
+        let omega = 2.0 * std::f64::consts::PI * cutoff_hz / f64::from(sample_rate_hz);
+        let sine = omega.sin();
+        let cosine = omega.cos();
+        let alpha = sine / (2.0 * q);
+        let a0 = 1.0 + alpha;
+
+        Self {
+            b0: (1.0 - cosine) * 0.5 / a0,
+            b1: (1.0 - cosine) / a0,
+            b2: (1.0 - cosine) * 0.5 / a0,
+            a1: (-2.0 * cosine) / a0,
+            a2: (1.0 - alpha) / a0,
+            z1: 0.0,
+            z2: 0.0,
+        }
+    }
+
+    fn prime(&mut self, constant_sample: f64) {
+        self.z1 = (1.0 - self.b0) * constant_sample;
+        self.z2 = (self.b2 - self.a2) * constant_sample;
+    }
+
+    fn process(&mut self, sample: f64) -> f64 {
+        let output = self.b0 * sample + self.z1;
+        self.z1 = self.b1 * sample - self.a1 * output + self.z2;
+        self.z2 = self.b2 * sample - self.a2 * output;
+        output
+    }
+
+    fn reset(&mut self) {
+        self.z1 = 0.0;
+        self.z2 = 0.0;
+    }
+}
+
+
 /// Streaming, allocation-free linear resampler for mono f32 PCM.
+///
+/// Downsampling also applies an eighth-order Butterworth low-pass filter before
+/// interpolation, using four fixed biquad sections and caller-independent
+/// state. Equal-rate conversion and upsampling do not apply this filter.
 ///
 /// Input chunks must be consecutive parts of the same mono stream. The phase
 /// accumulator is integer-based, so fractional ratios do not accumulate
 /// floating-point timing drift. process is all-or-nothing with respect to
-/// output capacity: on an error, no samples or phase are consumed.
+/// output capacity: on an error, no samples, filter state, or phase are consumed.
 ///
 /// The final interval is held at the last sample by finish, completing the
 /// requested stream duration without extrapolating a new waveform.
@@ -68,6 +129,7 @@ pub struct LinearResampler {
     output_rate_hz: u32,
     next_phase_numerator: u128,
     previous_sample: Option<f32>,
+    anti_alias_filter: Option<[BiquadLowPass; 4]>,
     finished: bool,
 }
 
@@ -78,11 +140,25 @@ impl LinearResampler {
             return Err(ResampleError::InvalidSampleRate);
         }
 
+        let anti_alias_filter = if output_rate_hz < input_rate_hz {
+            let cutoff_hz = f64::from(output_rate_hz) * 0.45;
+            Some(std::array::from_fn(|index| {
+                BiquadLowPass::new(
+                    input_rate_hz,
+                    cutoff_hz,
+                    BUTTERWORTH_8_Q[index],
+                )
+            }))
+        } else {
+            None
+        };
+
         Ok(Self {
             input_rate_hz,
             output_rate_hz,
             next_phase_numerator: u128::from(input_rate_hz),
             previous_sample: None,
+            anti_alias_filter,
             finished: false,
         })
     }
@@ -175,9 +251,25 @@ impl LinearResampler {
         let output_scale_f64 = f64::from(self.output_rate_hz);
         let mut phase = self.next_phase_numerator;
         let mut previous = self.previous_sample;
+        let mut anti_alias_filter = self.anti_alias_filter;
         let mut output_index = 0_usize;
 
-        for &current in input {
+        for &input_sample in input {
+            let current = match anti_alias_filter.as_mut() {
+                Some(stages) => {
+                    if previous.is_none() {
+                        for stage in stages.iter_mut() {
+                            stage.prime(f64::from(input_sample));
+                        }
+                    }
+                    stages
+                        .iter_mut()
+                        .fold(f64::from(input_sample), |sample, stage| stage.process(sample))
+                        as f32
+                }
+                None => input_sample,
+            };
+
             match previous {
                 None => {
                     output[output_index] = current;
@@ -202,6 +294,7 @@ impl LinearResampler {
 
         self.next_phase_numerator = phase;
         self.previous_sample = previous;
+        self.anti_alias_filter = anti_alias_filter;
         debug_assert_eq!(output_index, required);
         Ok(output_index)
     }
@@ -256,6 +349,11 @@ impl LinearResampler {
     pub fn reset(&mut self) {
         self.next_phase_numerator = u128::from(self.input_rate_hz);
         self.previous_sample = None;
+        if let Some(stages) = self.anti_alias_filter.as_mut() {
+            for stage in stages {
+                stage.reset();
+            }
+        }
         self.finished = false;
     }
 }
