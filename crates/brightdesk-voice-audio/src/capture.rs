@@ -1,0 +1,613 @@
+//! Provider-neutral microphone capture lifecycle and callback ingestion.
+//!
+//! This module deliberately has no platform-audio dependency. A CPAL adapter
+//! implements CaptureBackend and CaptureStreamControl, while the callback
+//! forwards borrowed interleaved PCM into the SPSC producer. Recognition,
+//! resampling, and other expensive work remain outside the audio callback.
+
+use crate::buffer::BufferConfigError;
+use crate::spsc::{SpscConsumer, SpscProducer, SpscSampleBuffer, SpscWriteError};
+use std::error::Error;
+use std::fmt;
+use std::sync::atomic::{AtomicU64, AtomicU8, Ordering};
+use std::sync::Arc;
+
+/// Input sample representation accepted by the first capture adapter.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InputSampleFormat {
+    /// Normalized floating-point PCM.
+    F32,
+    /// Signed 16-bit integer PCM.
+    I16,
+}
+
+/// Actual microphone input format selected from the device's supported list.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CaptureConfig {
+    /// Input sample rate reported by the selected device, in hertz.
+    pub sample_rate_hz: u32,
+    /// Number of interleaved input channels.
+    pub channel_count: u16,
+    /// Native input sample representation.
+    pub sample_format: InputSampleFormat,
+}
+
+impl CaptureConfig {
+    fn is_valid(self) -> bool {
+        self.sample_rate_hz > 0 && self.channel_count > 0
+    }
+}
+
+/// Lifecycle state exposed to the product UI and capture worker.
+#[repr(u8)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CaptureState {
+    /// Stream has been built but play has not been requested.
+    Prepared = 0,
+    /// Audio stream is actively capturing.
+    Running = 1,
+    /// Capture continues, but the backend reported a non-fatal route or
+    /// scheduling change that the product should surface.
+    RunningDegraded = 2,
+    /// Capture was stopped normally and the stream handle released.
+    Stopped = 3,
+    /// Capture was explicitly cancelled or the owning session was dropped.
+    Cancelled = 4,
+    /// A fatal stream or backend error occurred.
+    Failed = 5,
+}
+
+impl CaptureState {
+    fn from_code(value: u8) -> Self {
+        match value {
+            0 => Self::Prepared,
+            1 => Self::Running,
+            2 => Self::RunningDegraded,
+            3 => Self::Stopped,
+            4 => Self::Cancelled,
+            _ => Self::Failed,
+        }
+    }
+}
+
+/// Content-free audio-backend errors normalized for the product layer.
+///
+/// This mirrors the meaningful distinctions needed from CPAL 0.18.2 while
+/// keeping the audio core independent of that crate. New backend errors must
+/// be mapped explicitly or to Other; callback code must not log audio data.
+#[repr(u8)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CaptureStreamError {
+    /// The selected audio host or service is unavailable.
+    HostUnavailable = 1,
+    /// The selected microphone was removed or is no longer available.
+    DeviceNotAvailable = 2,
+    /// The operating system denied microphone or device access.
+    PermissionDenied = 3,
+    /// Another application or stream currently holds the device.
+    DeviceBusy = 4,
+    /// The device cannot provide the requested stream configuration.
+    UnsupportedConfiguration = 5,
+    /// The active stream configuration was invalidated and must be rebuilt.
+    StreamInvalidated = 6,
+    /// The operating system could not allocate a required audio resource.
+    ResourceExhausted = 7,
+    /// The default audio route changed; some backends continue capturing.
+    DeviceChanged = 8,
+    /// The backend refused real-time scheduling; capture may continue degraded.
+    RealtimeDenied = 9,
+    /// The backend returned an unclassified error.
+    BackendFailure = 10,
+    /// A future or otherwise unclassified error.
+    Other = 11,
+}
+
+impl CaptureStreamError {
+    /// Converts a stable numeric code back into a capture error.
+    ///
+    /// This is primarily useful to keep callback error storage atomic and
+    /// content-free. Zero and unknown values do not represent an error.
+    pub const fn from_code(value: u8) -> Option<Self> {
+        match value {
+            1 => Some(Self::HostUnavailable),
+            2 => Some(Self::DeviceNotAvailable),
+            3 => Some(Self::PermissionDenied),
+            4 => Some(Self::DeviceBusy),
+            5 => Some(Self::UnsupportedConfiguration),
+            6 => Some(Self::StreamInvalidated),
+            7 => Some(Self::ResourceExhausted),
+            8 => Some(Self::DeviceChanged),
+            9 => Some(Self::RealtimeDenied),
+            10 => Some(Self::BackendFailure),
+            11 => Some(Self::Other),
+            _ => None,
+        }
+    }
+
+    const fn is_non_fatal(self) -> bool {
+        matches!(self, Self::DeviceChanged | Self::RealtimeDenied)
+    }
+}
+
+impl fmt::Display for CaptureStreamError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::HostUnavailable => "audio host is unavailable",
+            Self::DeviceNotAvailable => "selected audio device is unavailable",
+            Self::PermissionDenied => "microphone permission was denied",
+            Self::DeviceBusy => "audio device is busy",
+            Self::UnsupportedConfiguration => "audio configuration is unsupported",
+            Self::StreamInvalidated => "audio stream configuration was invalidated",
+            Self::ResourceExhausted => "audio resources are exhausted",
+            Self::DeviceChanged => "the default audio route changed",
+            Self::RealtimeDenied => "real-time scheduling was denied",
+            Self::BackendFailure => "audio backend failed",
+            Self::Other => "audio backend returned an unknown error",
+        })
+    }
+}
+
+impl Error for CaptureStreamError {}
+
+/// Operations supported by an opened, initially paused audio input stream.
+///
+/// CPAL 0.18.2's stream implementation supplies these operations through
+/// StreamTrait. Keeping the trait local allows the capture lifecycle to be
+/// tested without opening physical audio devices.
+pub trait CaptureStreamControl: Send {
+    /// Starts the stream. A backend must not start capture during construction.
+    fn play(&self) -> Result<(), CaptureStreamError>;
+
+    /// Pauses the stream before its handle is released.
+    fn pause(&self) -> Result<(), CaptureStreamError>;
+}
+
+/// Shared, content-free state written by a backend stream-error callback.
+#[derive(Debug)]
+pub struct CaptureHealth {
+    state: AtomicU8,
+    last_error: AtomicU8,
+    dropped_samples: AtomicU64,
+}
+
+impl CaptureHealth {
+    fn new() -> Self {
+        Self {
+            state: AtomicU8::new(CaptureState::Prepared as u8),
+            last_error: AtomicU8::new(0),
+            dropped_samples: AtomicU64::new(0),
+        }
+    }
+
+    /// Returns the latest lifecycle state.
+    pub fn state(&self) -> CaptureState {
+        CaptureState::from_code(self.state.load(Ordering::Acquire))
+    }
+
+    /// Returns the last normalized backend error, if one has occurred.
+    pub fn last_error(&self) -> Option<CaptureStreamError> {
+        CaptureStreamError::from_code(self.last_error.load(Ordering::Acquire))
+    }
+
+    /// Returns the number of mono samples rejected because the SPSC ring was full.
+    pub fn dropped_samples(&self) -> u64 {
+        self.dropped_samples.load(Ordering::Relaxed)
+    }
+
+    /// Records a stream error without retaining platform text or audio content.
+    ///
+    /// DeviceChanged and RealtimeDenied are non-fatal notifications: capture
+    /// remains active but becomes visibly degraded. Other errors fail the
+    /// session. Terminal states are never changed by a late callback.
+    pub fn report_stream_error(&self, error: CaptureStreamError) {
+        self.last_error.store(error as u8, Ordering::Release);
+
+        loop {
+            let current_code = self.state.load(Ordering::Acquire);
+            let current = CaptureState::from_code(current_code);
+            let next = match (current, error.is_non_fatal()) {
+                (CaptureState::Running, true) | (CaptureState::RunningDegraded, true) => {
+                    CaptureState::RunningDegraded
+                }
+                (
+                    CaptureState::Prepared | CaptureState::Running | CaptureState::RunningDegraded,
+                    false,
+                ) => CaptureState::Failed,
+                _ => current,
+            };
+
+            if next == current {
+                return;
+            }
+
+            if self
+                .state
+                .compare_exchange_weak(
+                    current_code,
+                    next as u8,
+                    Ordering::AcqRel,
+                    Ordering::Acquire,
+                )
+                .is_ok()
+            {
+                return;
+            }
+        }
+    }
+
+    fn record_dropped_samples(&self, count: usize) {
+        let count = count as u64;
+        let _ = self.dropped_samples.fetch_update(
+            Ordering::Relaxed,
+            Ordering::Relaxed,
+            |current| Some(current.saturating_add(count)),
+        );
+    }
+
+    fn transition(&self, expected: CaptureState, next: CaptureState) -> Result<(), CaptureState> {
+        self.state
+            .compare_exchange(
+                expected as u8,
+                next as u8,
+                Ordering::AcqRel,
+                Ordering::Acquire,
+            )
+            .map(|_| ())
+            .map_err(CaptureState::from_code)
+    }
+
+    fn set_stopped_if_active(&self) {
+        loop {
+            let current_code = self.state.load(Ordering::Acquire);
+            let current = CaptureState::from_code(current_code);
+            if !matches!(
+                current,
+                CaptureState::Prepared | CaptureState::Running | CaptureState::RunningDegraded
+            ) {
+                return;
+            }
+            if self
+                .state
+                .compare_exchange_weak(
+                    current_code,
+                    CaptureState::Stopped as u8,
+                    Ordering::AcqRel,
+                    Ordering::Acquire,
+                )
+                .is_ok()
+            {
+                return;
+            }
+        }
+    }
+
+    fn set_cancelled_if_active(&self) {
+        loop {
+            let current_code = self.state.load(Ordering::Acquire);
+            let current = CaptureState::from_code(current_code);
+            if !matches!(
+                current,
+                CaptureState::Prepared | CaptureState::Running | CaptureState::RunningDegraded
+            ) {
+                return;
+            }
+            if self
+                .state
+                .compare_exchange_weak(
+                    current_code,
+                    CaptureState::Cancelled as u8,
+                    Ordering::AcqRel,
+                    Ordering::Acquire,
+                )
+                .is_ok()
+            {
+                return;
+            }
+        }
+    }
+}
+
+/// Platform-specific input-stream construction boundary.
+///
+/// A CPAL 0.18.2 implementation owns the selected Device and uses its
+/// build_input_stream API to move the producer and health handle into callbacks.
+pub trait CaptureBackend {
+    /// Concrete stream handle retained for the duration of the capture session.
+    type Stream: CaptureStreamControl;
+
+    /// Builds a paused stream and transfers ownership of the unique producer
+    /// endpoint into its audio callback.
+    fn build_input_stream(
+        &self,
+        config: CaptureConfig,
+        producer: SpscProducer,
+        health: Arc<CaptureHealth>,
+    ) -> Result<Self::Stream, CaptureStreamError>;
+}
+
+/// Failure while validating or opening a capture stream.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CaptureOpenError {
+    /// Sample rate or channel count was zero.
+    InvalidConfiguration,
+    /// The SPSC ring capacity was invalid.
+    Buffer(BufferConfigError),
+    /// The platform backend could not construct the stream.
+    Backend(CaptureStreamError),
+}
+
+impl fmt::Display for CaptureOpenError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::InvalidConfiguration => {
+                f.write_str("capture sample rate and channel count must be greater than zero")
+            }
+            Self::Buffer(error) => write!(f, "invalid capture buffer: {error}"),
+            Self::Backend(error) => write!(f, "unable to open microphone stream: {error}"),
+        }
+    }
+}
+
+impl Error for CaptureOpenError {}
+
+/// Failure while starting or stopping an opened capture session.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CaptureControlError {
+    /// The requested operation is invalid in the current state.
+    InvalidState(CaptureState),
+    /// The platform stream operation failed.
+    Stream(CaptureStreamError),
+}
+
+impl fmt::Display for CaptureControlError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::InvalidState(state) => {
+                write!(f, "capture operation is invalid while session is {state:?}")
+            }
+            Self::Stream(error) => write!(f, "capture stream operation failed: {error}"),
+        }
+    }
+}
+
+impl Error for CaptureControlError {}
+
+/// Rejection of one callback's PCM input.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CaptureIngestError {
+    /// The entire callback block did not fit in the ring.
+    Full {
+        /// Requested mono sample count.
+        requested: usize,
+        /// Free mono sample slots.
+        available: usize,
+    },
+    /// Interleaved audio declared zero channels.
+    InvalidChannelCount,
+    /// The callback ended before a complete channel frame.
+    IncompleteFrame {
+        /// Number of source samples supplied.
+        sample_count: usize,
+        /// Number of channels in one frame.
+        channel_count: usize,
+    },
+    /// A floating-point callback contained NaN or infinity.
+    NonFiniteSample {
+        /// Index of the invalid source sample.
+        index: usize,
+    },
+}
+
+impl fmt::Display for CaptureIngestError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Full { requested, available } => write!(
+                f,
+                "capture ring is full: requested {requested} samples, {available} available"
+            ),
+            Self::InvalidChannelCount => f.write_str("capture callback declared zero channels"),
+            Self::IncompleteFrame {
+                sample_count,
+                channel_count,
+            } => write!(
+                f,
+                "capture callback supplied {sample_count} samples for {channel_count} channels"
+            ),
+            Self::NonFiniteSample { index } => {
+                write!(f, "capture callback sample {index} is not finite")
+            }
+        }
+    }
+}
+
+impl Error for CaptureIngestError {}
+
+impl From<SpscWriteError> for CaptureIngestError {
+    fn from(error: SpscWriteError) -> Self {
+        match error {
+            SpscWriteError::Full {
+                requested,
+                available,
+            } => Self::Full {
+                requested,
+                available,
+            },
+            SpscWriteError::InvalidChannelCount => Self::InvalidChannelCount,
+            SpscWriteError::IncompleteFrame {
+                sample_count,
+                channel_count,
+            } => Self::IncompleteFrame {
+                sample_count,
+                channel_count,
+            },
+            SpscWriteError::NonFiniteSample { index } => Self::NonFiniteSample { index },
+        }
+    }
+}
+
+/// An opened microphone session with explicit start, stop, and cancel behavior.
+///
+/// The stream is built paused. The caller must invoke start before audio
+/// callbacks are expected. The session owns the stream handle; dropping the
+/// session releases it. The returned consumer endpoint belongs to one worker.
+pub struct CaptureSession<S: CaptureStreamControl> {
+    stream: Option<S>,
+    health: Arc<CaptureHealth>,
+}
+
+impl<S: CaptureStreamControl> CaptureSession<S> {
+    /// Opens a backend stream and returns the session plus its unique worker endpoint.
+    pub fn open<B>(
+        backend: &B,
+        config: CaptureConfig,
+        ring_capacity_samples: usize,
+    ) -> Result<(CaptureSession<B::Stream>, SpscConsumer), CaptureOpenError>
+    where
+        B: CaptureBackend<Stream = S>,
+    {
+        if !config.is_valid() {
+            return Err(CaptureOpenError::InvalidConfiguration);
+        }
+
+        let buffer = SpscSampleBuffer::new(ring_capacity_samples)
+            .map_err(CaptureOpenError::Buffer)?;
+        let (producer, consumer) = buffer.split();
+        let health = Arc::new(CaptureHealth::new());
+        let stream = backend
+            .build_input_stream(config, producer, Arc::clone(&health))
+            .map_err(CaptureOpenError::Backend)?;
+
+        Ok((
+            CaptureSession {
+                stream: Some(stream),
+                health,
+            },
+            consumer,
+        ))
+    }
+
+    /// Starts microphone capture. Calling start more than once is rejected.
+    pub fn start(&mut self) -> Result<(), CaptureControlError> {
+        self.health
+            .transition(CaptureState::Prepared, CaptureState::Running)
+            .map_err(CaptureControlError::InvalidState)?;
+
+        let stream = self
+            .stream
+            .as_ref()
+            .ok_or(CaptureControlError::InvalidState(self.health.state()))?;
+
+        if let Err(error) = stream.play() {
+            self.health.report_stream_error(error);
+            self.stream.take();
+            return Err(CaptureControlError::Stream(error));
+        }
+
+        let state = self.health.state();
+        if state == CaptureState::Failed {
+            return Err(CaptureControlError::Stream(
+                self.health.last_error().unwrap_or(CaptureStreamError::Other),
+            ));
+        }
+
+        Ok(())
+    }
+
+    /// Stops capture, pauses the backend stream, and releases its handle.
+    ///
+    /// Repeated stop calls are harmless. Stopping a failed stream releases its
+    /// handle while preserving the original failure state.
+    pub fn stop(&mut self) -> Result<(), CaptureControlError> {
+        match self.health.state() {
+            CaptureState::Stopped | CaptureState::Cancelled => return Ok(()),
+            CaptureState::Failed => {
+                self.stream.take();
+                return Ok(());
+            }
+            CaptureState::Prepared => {
+                self.stream.take();
+                self.health.set_stopped_if_active();
+                return Ok(());
+            }
+            CaptureState::Running | CaptureState::RunningDegraded => {}
+        }
+
+        if let Some(stream) = self.stream.as_ref() {
+            if let Err(error) = stream.pause() {
+                self.health.report_stream_error(error);
+                self.stream.take();
+                return Err(CaptureControlError::Stream(error));
+            }
+        }
+
+        self.stream.take();
+        self.health.set_stopped_if_active();
+        Ok(())
+    }
+
+    /// Cancels capture and releases the stream without waiting for the worker.
+    ///
+    /// Repeated cancellation is harmless. A prior Failed or Stopped result is
+    /// preserved so the original outcome remains visible to the product.
+    pub fn cancel(&mut self) {
+        self.stream.take();
+        self.health.set_cancelled_if_active();
+    }
+
+    /// Returns the shared content-free capture health state.
+    pub fn health(&self) -> &CaptureHealth {
+        &self.health
+    }
+}
+
+impl<S: CaptureStreamControl> Drop for CaptureSession<S> {
+    fn drop(&mut self) {
+        self.cancel();
+    }
+}
+
+/// Pushes one interleaved i16 callback block into the SPSC ring as mono f32.
+pub fn ingest_interleaved_i16(
+    producer: &mut SpscProducer,
+    health: &CaptureHealth,
+    samples: &[i16],
+    channel_count: usize,
+) -> Result<(), CaptureIngestError> {
+    match producer.try_push_interleaved_i16_mono(samples, channel_count) {
+        Ok(()) => Ok(()),
+        Err(SpscWriteError::Full {
+            requested,
+            available,
+        }) => {
+            health.record_dropped_samples(requested);
+            Err(CaptureIngestError::Full {
+                requested,
+                available,
+            })
+        }
+        Err(error) => Err(CaptureIngestError::from(error)),
+    }
+}
+
+/// Pushes one interleaved f32 callback block into the SPSC ring as mono f32.
+pub fn ingest_interleaved_f32(
+    producer: &mut SpscProducer,
+    health: &CaptureHealth,
+    samples: &[f32],
+    channel_count: usize,
+) -> Result<(), CaptureIngestError> {
+    match producer.try_push_interleaved_f32_mono(samples, channel_count) {
+        Ok(()) => Ok(()),
+        Err(SpscWriteError::Full {
+            requested,
+            available,
+        }) => {
+            health.record_dropped_samples(requested);
+            Err(CaptureIngestError::Full {
+                requested,
+                available,
+            })
+        }
+        Err(error) => Err(CaptureIngestError::from(error)),
+    }
+}
