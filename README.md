@@ -141,7 +141,7 @@ This remains backend-neutral work: it does not yet call CPAL, enumerate physical
 
 The provider-neutral selector in `device.rs` now chooses only advertised F32/I16 input ranges: 48 kHz first, then 44.1 kHz, then the lowest advertised minimum rate; F32 wins format ties and mono wins channel-count ties. Eight regression tests cover the rate/format/fallback policy. This prepares the CPAL adapter but does not enumerate devices or open a microphone.
 
-The Rust foundation workflow targets only the approved private self-hosted macOS ARM64 runner and uses a non-mutating `cargo fmt --all -- --check` formatting gate. The latest exact-head run [43402403400](https://github.com/conz20/Brightdesk-Voice/actions/runs/43402403400) has a queued job with no runner assigned and no steps started. No checkout, formatting, compilation, test, or Clippy step has started. The owner-confirmed blocker is recorded in [runner investigation #3](https://github.com/conz20/Brightdesk-Voice/issues/3).
+The Rust foundation workflow targets only the approved private self-hosted macOS ARM64 runner and uses a non-mutating `cargo fmt --all -- --check` formatting gate. The latest exact-head run [43402981929](https://github.com/conz20/Brightdesk-Voice/actions/runs/43402981929) has a queued job with no runner assigned and no steps started. No checkout, formatting, compilation, test, or Clippy step has started. The owner-confirmed blocker is recorded in [runner investigation #3](https://github.com/conz20/Brightdesk-Voice/issues/3).
 
 ## Provider-neutral local recognition contract
 
