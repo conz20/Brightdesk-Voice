@@ -218,16 +218,47 @@ function hashFileDescriptor(fd) {
   return new Promise((resolveHash, reject) => {
     const hash = createHash("sha256");
     let stream;
+    let settled = false;
+    let initialStat;
+
+    const finish = (error, digest) => {
+      if (settled) return;
+      settled = true;
+      try {
+        if (error) throw error;
+        const finalStat = fstatSync(fd);
+        if (!finalStat.isFile() ||
+            finalStat.dev !== initialStat.dev ||
+            finalStat.ino !== initialStat.ino ||
+            finalStat.size !== initialStat.size ||
+            finalStat.mtimeMs !== initialStat.mtimeMs ||
+            finalStat.ctimeMs !== initialStat.ctimeMs) {
+          throw new Error("file changed during hashing");
+        }
+        resolveHash(digest);
+      } catch (verificationError) {
+        reject(verificationError);
+      } finally {
+        closeSync(fd);
+      }
+    };
+
     try {
-      stream = createReadStream(null, { fd, autoClose: true });
+      initialStat = fstatSync(fd);
+      stream = createReadStream(null, { fd, autoClose: false });
     } catch (error) {
-      closeSync(fd);
+      try {
+        closeSync(fd);
+      } catch {
+        // Preserve the original open/stat error.
+      }
       reject(error);
       return;
     }
+
     stream.on("data", (chunk) => hash.update(chunk));
-    stream.on("error", reject);
-    stream.on("end", () => resolveHash(hash.digest("hex")));
+    stream.on("error", (error) => finish(error));
+    stream.on("end", () => finish(null, hash.digest("hex")));
   });
 }
 
