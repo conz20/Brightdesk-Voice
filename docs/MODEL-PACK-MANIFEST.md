@@ -21,11 +21,15 @@ The example at data/model-pack.example.json is deliberately metadata-only. It ha
 
 Each artifact declares a safe relative POSIX path, role, byte size, and lowercase SHA-256 digest. The validator rejects absolute paths, dot segments, Windows separators and drive prefixes, duplicate paths (case-insensitive), incorrect aggregate sizes, and symlinked files.
 
-The manifest check verifies that metadata is internally consistent. When an artifact directory is supplied, the verifier streams each file through SHA-256 rather than loading model weights into memory, and checks the declared size and digest. This detects file mismatch; it does not establish publisher authenticity. A separate trusted provenance/signature and intake review is still required before distribution.
+The manifest check verifies that metadata is internally consistent. When an artifact directory is supplied, the verifier streams each file through SHA-256 rather than loading model weights into memory, and checks the declared size and digest.
+
+Approved packs also require a detached Ed25519 signature over the exact manifest file bytes. The signature file is stored at the safe relative path in the manifest and is checked against a locally provisioned trusted keyring. The keyring contains public keys only; each key must be active and explicitly authorised for model-pack signing. Revoked or unknown keys fail closed. Neither the keyring nor a signature can be fetched from the model pack's provenance URLs. Protecting and updating the installed trusted keyring is part of Brightdesk's controlled resource process.
+
+A valid signature authenticates the manifest against a trusted signing key. It does not independently establish that a model is safe, lawful, or accurate; licence, provenance, quality, and human-review gates remain separate.
 
 ## Approval gate
 
-A pack cannot be marked approved for local delivery unless it has at least one artifact, an independently reviewed SPDX licence, explicit sample format/rate/channel requirements, and at least one provenance source. Restricted material cannot be approved. The example remains research-only until real candidate resources have passed those checks.
+A pack cannot be marked approved for local delivery unless it has at least one artifact, an independently reviewed SPDX licence, explicit sample format/rate/channel requirements, at least one provenance source, and detached Ed25519 signature metadata. The command-line validator additionally requires the pack files and a trusted local keyring, then verifies the actual signature before reporting an approved pack as validated. Restricted material cannot be approved. The example remains unsigned and research-only.
 
 ## Validation
 
@@ -33,8 +37,8 @@ Use the repository's pinned Node.js version, 24.22.2.
 
 - Validate the example manifest: npm run validate:model-packs
 - Run all regression tests: npm test
-- Validate an installed pack and its files: npm run validate:model-packs -- --files-root path/to/pack-directory
+- Validate an installed pack, its files, and its detached signature: npm run validate:model-packs -- path/to/manifest.json --files-root path/to/pack-directory --trusted-keyring path/to/brightdesk-trusted-keyring.json
 
 The optional file-verification argument checks the paths listed in the selected manifest. The default example contains no artifacts, so it verifies metadata only.
 
-This contract does not implement model downloading, installation, signature verification, runtime loading, microphone capture, or model-quality evaluation. Those remain separate engineering and release gates.
+This contract does not implement model downloading, installation, trusted-keyring provisioning, runtime loading, microphone capture, or model-quality evaluation. Those remain separate engineering and release gates.
