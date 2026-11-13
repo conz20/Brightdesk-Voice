@@ -8,6 +8,7 @@
 
 pub mod buffer;
 pub mod capture;
+pub mod dictation;
 pub mod device;
 pub mod resample;
 pub mod spsc;
