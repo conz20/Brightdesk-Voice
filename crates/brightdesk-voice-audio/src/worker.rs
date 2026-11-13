@@ -314,6 +314,9 @@ impl RecognitionWorker {
     fn clear_audio_scratch(&mut self) {
         self.input_scratch.fill(0.0);
         self.output_scratch.fill(0.0);
+        // The resampler retains its previous sample and anti-alias filter
+        // history between blocks. Reset it on terminal cleanup as well.
+        self.resampler.reset();
     }
 
     /// Cancels the recognizer and makes the worker terminal.
