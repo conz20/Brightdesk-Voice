@@ -521,3 +521,17 @@ fn invalid_input_error_is_distinct_and_fails_capture() {
     );
     assert_eq!(session.health().xrun_count(), 0);
 }
+
+#[test]
+fn xrun_error_uses_stable_capture_code_13() {
+    assert_eq!(CaptureStreamError::Xrun as u8, 13);
+    assert_eq!(CaptureStreamError::InvalidInput as u8, 14);
+    assert_eq!(
+        CaptureStreamError::from_code(13),
+        Some(CaptureStreamError::Xrun)
+    );
+    assert_eq!(
+        CaptureStreamError::from_code(14),
+        Some(CaptureStreamError::InvalidInput)
+    );
+}
