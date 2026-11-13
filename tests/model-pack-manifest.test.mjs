@@ -99,8 +99,8 @@ test("rejects duplicate artifact paths even when case differs", () => {
 test("rejects artifact paths that collide after Unicode normalization", () => {
   const input = copyExample();
   input.artifacts = [
-    { path: "models/caf\\u00e9.onnx", role: "model", size_bytes: 1, sha256: "a".repeat(64) },
-    { path: "models/cafe\\u0301.onnx", role: "auxiliary", size_bytes: 1, sha256: "b".repeat(64) }
+    { path: "models/café.onnx", role: "model", size_bytes: 1, sha256: "a".repeat(64) },
+    { path: "models/café.onnx", role: "auxiliary", size_bytes: 1, sha256: "b".repeat(64) }
   ];
   input.total_size_bytes = 2;
   const errors = validateModelPackManifest(input, schema, languageCatalogue);
@@ -136,13 +136,13 @@ test("rejects a signature path that overlaps a model artifact", () => {
 test("rejects a signature path that overlaps an artifact after Unicode normalization", () => {
   const input = copyExample();
   input.artifacts = [{
-    path: "signatures/caf\\u00e9.ed25519",
+    path: "signatures/café.ed25519",
     role: "auxiliary",
     size_bytes: 64,
     sha256: "a".repeat(64)
   }];
   input.total_size_bytes = 64;
-  input.authenticity.signature_path = "signatures/cafe\\u0301.ed25519";
+  input.authenticity.signature_path = "signatures/café.ed25519";
   const errors = validateModelPackManifest(input, schema, languageCatalogue);
   assert.ok(errors.some((error) => error.includes("must not overlap an artifact path")));
 });
@@ -695,11 +695,11 @@ test("rejects duplicate artifact paths after Unicode normalization in direct fil
   const directory = mkdtempSync(join(tmpdir(), "brightdesk-direct-unicode-duplicate-artifact-"));
   try {
     mkdirSync(join(directory, "models"));
-    pack.artifacts[0].path = "models/caf\\u00e9.onnx";
+    pack.artifacts[0].path = "models/café.onnx";
     writeFileSync(join(directory, pack.artifacts[0].path), bytes);
     pack.artifacts.push({
       ...pack.artifacts[0],
-      path: "models/cafe\\u0301.onnx"
+      path: "models/café.onnx"
     });
 
     const errors = await verifyArtifactFiles(pack, directory);
