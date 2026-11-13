@@ -12,6 +12,17 @@ Use this exact phrase for the first live smoke test:
 
 Say it once at a comfortable, natural pace. No special accent, exaggerated pronunciation, or repeated takes are required.
 
+## Speaking-speed variation
+
+People naturally speak at different speeds, and the same person may speed up or slow down during a sentence. Brightdesk Voice must not assume one fixed speaking rate.
+
+- The owner should speak the smoke-test phrase once at their normal, comfortable pace. Do not ask them to speak unnaturally slowly, rush, repeat the phrase, or imitate another accent.
+- Model evaluation must include naturally slower, typical, and faster speech, including changes of pace within an utterance.
+- Report recognition quality separately by speaking-rate group as well as overall. An overall average must not hide poor results for slower or faster speakers.
+- Check that pauses, word endings, short function words, numbers, and punctuation are not routinely lost when speech is slower, faster, or changes pace.
+- Use properly licensed and consented speech recordings with documented timing/rate metadata where available. Synthetic tempo changes may be a supplementary diagnostic only; they do not replace naturally spoken evaluation audio.
+- Do not penalise a speaker or declare their speech invalid merely because their natural rate differs from a test reference. If audio quality or model confidence is insufficient, report uncertainty clearly rather than silently dropping words.
+
 ## Do not request the sample until these gates are complete
 
 - [ ] The CPAL 0.18.2 input adapter is implemented and compiled on the target machine.
