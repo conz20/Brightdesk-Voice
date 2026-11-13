@@ -53,7 +53,7 @@ The 20 resampler integration tests cover equal-rate identity, 3:1 downsampling, 
 
 This is a mutex-free SPSC transfer primitive, not a claim of hard real-time performance. It is not yet wired to CPAL, and its callback duration, atomic behavior, overflow rate, and audio discontinuity handling have not been measured on Windows, macOS, or Linux. Do not use it as a multi-producer or multi-consumer queue.
 
-The ten SPSC integration tests cover FIFO wraparound, exact capacity and all-or-nothing overflow, non-finite rejection, i16 normalization, i16 and f32 mono downmix, incomplete-frame and zero-channel rejection, partial reads, and cross-thread producer/consumer ordering. They are written but have not been compiled or executed successfully.
+The ten SPSC integration tests cover FIFO wraparound, exact capacity and all-or-nothing overflow, non-finite rejection, i16 normalization, i16 and f32 mono downmix, incomplete-frame and zero-channel rejection, partial reads, and cross-thread producer/consumer ordering. An additional internal unit regression test verifies physical slot cursors remain correct when the monotonic sequence counters wrap at a non-power-of-two capacity. These tests are written but have not been compiled or executed successfully.
 
 ## Capture-session lifecycle boundary
 
@@ -66,7 +66,7 @@ The `capture` module provides a platform-neutral microphone session contract:
 - Full-buffer drops are counted as mono samples. Health state contains only lifecycle/error codes and counters, never audio or transcript text.
 - Device route changes and real-time scheduling denial are non-fatal degraded states; permission/device/host/configuration/resource errors fail the capture session.
 
-The 17 capture integration tests use a fake backend. They cover configuration validation, paused construction, explicit start, i16/f32 ingestion, FIFO delivery, overflow accounting, malformed input rejection, route-change/degraded state, permission failure, stop/cancel idempotence, stream-start failure, pause failure and cleanup, backend-open failure, one-shot start, capacity limits and drop cleanup. They do not exercise a physical microphone.
+The 20 capture integration tests use a fake backend. They cover configuration validation, paused construction, explicit start, i16/f32 ingestion, FIFO delivery, overflow accounting, malformed input rejection, route-change/degraded state, permission failure, stop/cancel idempotence, stream-start failure, pause failure and cleanup, backend-open failure, one-shot start, capacity limits, drop cleanup, and a fatal asynchronous error delivered during startup. They do not exercise a physical microphone.
 
 The CPAL adapter must query supported input formats and explicitly select F32 or I16 for this initial conversion boundary. Unsupported CPAL sample formats must return a typed error; do not reinterpret sample bytes. CPAL 0.18.2 streams are created paused and require explicit `play()`. The exact dependency lockfile, platform adapter and hardware verification remain outstanding.
 
