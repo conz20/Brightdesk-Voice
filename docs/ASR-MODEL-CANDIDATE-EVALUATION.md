@@ -21,7 +21,7 @@ This is an evaluation order, not a production selection. Keep model packs option
 | Candidate | Published language information | Recognition mode | Rights and provenance snapshot | Size / practical note | Current decision |
 |---|---|---|---|---|---|
 | NVIDIA Nemotron 3.5 ASR Streaming 0.6B | Sherpa documentation separates 40 language-locales into 19 transcription-ready, 13 broad-coverage/higher-error, and 8 adaptation-required. | Streaming; the Sherpa export describes chunk sizes of 80, 160, 560, and 1,120 ms. | Model card declares OpenMDW-1.1. Retain the licence and origin/copyright notices. Training data, source checkpoint and export chain still require separate provenance and redistribution review. | Sherpa int8 560 ms model archive: 475,271,763 bytes (about 453 MiB). | **First streaming candidate to evaluate.** Do not count the 13 higher-error locales as verified; do not count the 8 adaptation-required locales as ready. |
-| Qwen3-ASR-0.6B | Official Qwen material claims 30 languages plus 22 Chinese dialect/variety labels; the Sherpa export provides a local runtime package. | Offline/utterance and streaming paths are documented for the model family/export. | Official base model card declares Apache-2.0. The Sherpa export is a separate artifact; its conversion provenance and all notices still need verification. The referenced third-party conversion repository does not currently expose a licence file, so do not vendor or execute its scripts without further review. | Sherpa int8 archive: 878,702,423 bytes (about 838 MiB). Weight files are optional resources, not default installer contents. | **First broader multilingual candidate to evaluate**, alongside Nemotron. Not yet a Brightdesk-supported language list. |
+| Qwen3-ASR-0.6B | Official Qwen material claims 30 languages plus 22 Chinese dialect/variety labels; the Sherpa export provides a local runtime package. | The pinned Sherpa-ONNX 2.0.1 Rust API exposes Qwen3 through `OfflineRecognizer`. Its VAD microphone example simulates streaming by repeatedly decoding offline prefixes/segments; it is not a native `OnlineRecognizer` model path. | Official base model card declares Apache-2.0. The Sherpa export is a separate artifact; its conversion provenance and all notices still need verification. The referenced third-party conversion repository does not currently expose a licence file, so do not vendor or execute its scripts without further review. | Sherpa int8 archive: 878,702,423 bytes (about 838 MiB). Weight files are optional resources, not default installer contents. | **First broader multilingual candidate to evaluate**, alongside Nemotron. Not yet a Brightdesk-supported language list. |
 | OpenAI Whisper multilingual | Official model card reports 98 languages in the non-English training portion and warns that quality varies substantially by language and training-data volume. | Primarily utterance/offline. The project says near-real-time behaviour needs additional application work; it is not a native streaming token interface. | The existing official \`tiny.en\` checkpoint is the English-only baseline approved for the first prototype. Every multilingual checkpoint/export needs its own immutable source, hash, exact licence, conversion-tool and notice record. | Multiple model sizes are available; assess memory, latency and quality rather than assuming the largest model is best. | **Benchmark baseline**, not the only model and not a solution for live partial dictation by itself. |
 | Meta MMS-1B-all | Model card claims broad ASR coverage across 1,107 languages; related training/adapters have still broader language counts. | Offline recognition. | The published model card declares CC-BY-NC-4.0. Its non-commercial restriction is not accepted for Brightdesk distribution. | Large 1B-parameter family and many language adapters; hardware and per-language quality also need assessment. | **Blocked. Do not bundle or redistribute.** A high language count does not override the licence. |
 | NVIDIA Nemotron adaptation-ready locales | Eight of the 40 listed language-locales require adaptation/fine-tuning. | Streaming only after a valid adapted checkpoint exists. | Any adaptation must separately clear dataset licences, consent, speaker rights, model terms, and redistribution. | This is additional training work, not a ready-to-use model pack. | **Gap programme only** until a lawful, evaluated adapted model exists. |
@@ -65,6 +65,23 @@ These digests identify the hosted archive bytes. They do not prove the training-
 
 - Keep Meta MMS out of Brightdesk model packs while the public checkpoint is marked CC-BY-NC-4.0.
 - Do not include it in an installer, resource catalogue marked installable, or redistribution workflow on the basis of its broad language count.
+
+## Sherpa-ONNX 2.0.1 Rust API clarification
+
+The pinned Rust API has distinct native online and offline recognizer types. The Qwen3 path in v2.0.1 uses `OfflineQwen3ASRModelConfig` inside `OfflineRecognizerConfig`. The example named `qwen3_asr_simulate_streaming_microphone.rs` combines VAD with repeated offline Qwen decoding of speech prefixes/segments. That can provide experimental interim text, but it is not native online streaming through `OnlineRecognizer`.
+
+Use the terminology consistently:
+
+- **Native streaming:** model is configured in `OnlineRecognizerConfig`, accepts a stream of audio chunks, and supports incremental decode/endpoint/reset.
+- **Utterance/offline:** model is configured in `OfflineRecognizerConfig` and decodes a bounded completed utterance.
+- **VAD-assisted simulated streaming:** application repeatedly runs an offline recognizer on a prefix or VAD-delimited segment. This costs repeated inference and must be benchmarked separately; do not count it as native streaming capability.
+
+For the Brightdesk adapter implementation details, see [Sherpa-ONNX Rust ASR integration design](SHERPA-ONNX-RUST-ASR-INTEGRATION-DESIGN.md).
+
+Pinned v2.0.1 source evidence:
+- `OfflineQwen3ASRModelConfig` and the offline Qwen example: https://raw.githubusercontent.com/k2-fsa/sherpa-onnx/v2.0.1/rust-api-examples/examples/qwen3_asr.rs
+- Qwen simulated-streaming example (VAD + offline recognizer): https://raw.githubusercontent.com/k2-fsa/sherpa-onnx/v2.0.1/rust-api-examples/examples/qwen3_asr_simulate_streaming_microphone.rs
+- Online model configuration and API: https://raw.githubusercontent.com/k2-fsa/sherpa-onnx/v2.0.1/sherpa-onnx/rust/sherpa-onnx/src/online_asr.rs
 
 ## Prototype test plan
 
