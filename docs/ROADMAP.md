@@ -17,6 +17,7 @@ This roadmap records the owner-approved direction: Brightdesk-Voice will become 
 - [ ] Verify the provider-neutral device catalogue and fail-closed capability probes (17 catalogue tests and six discovery tests written on draft PR #11; not yet compiled or passed).
 - [ ] Verify the streaming resampler, including its eighth-order Butterworth downsampling filter (20 tests written; not yet compiled or passed).
 - [ ] Verify the provider-neutral capture-session lifecycle, callback PCM ingestion and error-state mapping (20 fake-backend tests written; not yet compiled or passed).
+- [ ] Verify the capture-to-recognizer worker bridge (six no-op integration tests written; it drains the SPSC ring, resamples outside the callback and forwards borrowed mono f32 chunks; not yet compiled or passed).
 - [ ] Add pinned CPAL 0.18.2 dependency and regenerate the exact resolved Cargo.lock with Rust 1.99.1; review the complete dependency tree before use.
 - [ ] Implement the CPAL 0.18.2 device adapter using one enumeration snapshot, fallible capability probes, and explicit F32/I16 input-config selection.
 - [ ] Build and explicitly start a CPAL input stream. Transfer callback samples through the SPSC producer to one recognition worker.
