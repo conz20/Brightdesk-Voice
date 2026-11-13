@@ -129,6 +129,10 @@ The current branch's `Cargo.lock` still contains only the two local Brightdesk c
 
 **Decision:** retain the exact `cpal = "=0.18.2"` candidate and do not edit `Cargo.toml` or `Cargo.lock` until the pinned Rust 1.99.1 toolchain is available to resolve and verify it. Then inspect the complete platform-specific dependency graphs and native build scripts, review every licence and security advisory, and prove a network-blocked build from pre-provisioned sources. This is a deliberate admission gate, not a permanent dependency rejection.
 
+## CPAL forward-compatibility watch
+
+See [CPAL 0.19 migration watch](CPAL-0.19-MIGRATION-WATCH.md) for the inspected upstream development snapshot and API differences that must be reviewed before any future dependency upgrade. This does not change Brightdesk's current exact 0.18.2 implementation decision.
+
 ## Sources
 
 - Exact tagged manifest: https://github.com/RustAudio/cpal/blob/e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7/Cargo.toml
