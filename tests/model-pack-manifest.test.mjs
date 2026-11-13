@@ -375,3 +375,24 @@ test("rejects an unknown signing key ID even when the detached signature is othe
     rmSync(directory + ".trusted-keyring.json", { force: true });
   }
 });
+
+test("rejects a trusted keyring larger than the bounded verification limit", () => {
+  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+  const directory = mkdtempSync(join(tmpdir(), "brightdesk-oversized-keyring-"));
+  try {
+    mkdirSync(join(directory, "signatures"));
+    const pack = makeApprovedPack().pack;
+    const manifestPath = join(directory, "manifest.json");
+    const manifestBytes = Buffer.from(JSON.stringify(pack, null, 2) + "\\n");
+    writeFileSync(manifestPath, manifestBytes);
+    writeFileSync(join(directory, pack.authenticity.signature_path), sign(null, manifestBytes, privateKey));
+    const keyringPath = writeTrustedKeyring(directory, publicKey);
+    writeFileSync(keyringPath, Buffer.alloc(1024 * 1024 + 1, 0x20));
+
+    const errors = verifyManifestSignature(pack, manifestPath, directory, keyringPath);
+    assert.ok(errors.some((error) => error.includes("exceeds the 1048576 byte verification limit")));
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+    rmSync(directory + ".trusted-keyring.json", { force: true });
+  }
+});
