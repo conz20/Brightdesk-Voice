@@ -519,3 +519,31 @@ fn late_xrun_does_not_reopen_a_stopped_capture_session() {
     assert_eq!(session.health().xruns(), 1);
     assert!(!backend.state.playing.load(Ordering::Acquire));
 }
+
+#[test]
+fn invalid_input_has_a_stable_fatal_error_code_separate_from_xrun() {
+    assert_eq!(CaptureStreamError::Xrun as u8, 13);
+    assert_eq!(CaptureStreamError::InvalidInput as u8, 14);
+    assert_eq!(
+        CaptureStreamError::from_code(13),
+        Some(CaptureStreamError::Xrun)
+    );
+    assert_eq!(
+        CaptureStreamError::from_code(14),
+        Some(CaptureStreamError::InvalidInput)
+    );
+
+    let backend = FakeBackend::default();
+    let (mut session, _consumer) =
+        CaptureSession::open(&backend, config(InputSampleFormat::I16), 8).unwrap();
+    session.start().unwrap();
+
+    backend.report_stream_error(CaptureStreamError::InvalidInput);
+
+    assert_eq!(session.health().state(), CaptureState::Failed);
+    assert_eq!(
+        session.health().last_error(),
+        Some(CaptureStreamError::InvalidInput)
+    );
+    assert_eq!(session.health().xruns(), 0);
+}
