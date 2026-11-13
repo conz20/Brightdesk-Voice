@@ -278,7 +278,121 @@ test("uses sourced IANA names for resolved Common Voice locale tags without clai
   "quy": "Ayacucho Quechua",
   "xka": "Kalkoti",
   "yaq": "Yaqui",
-  "ydg": "Yidgha"
+  "ydg": "Yidgha",
+  "cjk": "Chokwe",
+  "cnh": "Hakha Chin",
+  "cpy": "South Ucayali Ashéninka",
+  "cut": "Teutila Cuicatec",
+  "cux": "Tepeuxila Cuicatec",
+  "dag": "Dagbani",
+  "dmk": "Domaaki",
+  "dml": "Dameli",
+  "dru": "Rukai",
+  "ebr": "Ebrié",
+  "lke": "Kenyi",
+  "lth": "Thur",
+  "meh": "Southwestern Tlaxiaco Mixtec",
+  "mel": "Central Melanau",
+  "mmc": "Michoacán Mazahua",
+  "mnw": "Mon",
+  "msi": "Sabah Malay",
+  "pne": "Western Penan",
+  "rwm": "Amba (Uganda)",
+  "sdo": "Bukar-Sadung Bidayuh",
+  "snv": "Sa'ban",
+  "top": "Papantla Totonac",
+  "ttj": "Tooro",
+  "tuq": "Tedaga",
+  "xkl": "Mainstream Kenyah",
+  "var": "Huarijio",
+  "wbl": "Wakhi",
+  "wes": "Cameroon Pidgin",
+  "xhe": "Khetrani",
+  "zoc": "Copainalá Zoque",
+  "bxk": "Bukusu",
+  "gya": "Northwest Gbaya",
+  "ik": "Inupiaq",
+  "kmr": "Northern Kurdish",
+  "mhr": "Eastern Mari",
+  "eko": "Koti",
+  "eto": "Eton (Cameroon)",
+  "fmp": "Fe'fe'",
+  "fub": "Adamawa Fulfulde",
+  "fue": "Borgu Fulfulde",
+  "gej": "Gen",
+  "ggg": "Gurgula",
+  "gid": "Gidar",
+  "gig": "Goaria",
+  "giz": "South Giziga",
+  "gjk": "Kachi Koli",
+  "gju": "Gujari",
+  "gwc": "Gawri",
+  "gwt": "Gawar-Bati",
+  "haz": "Hazaragi",
+  "hem": "Hemba",
+  "hno": "Northern Hindko",
+  "lrk": "Loarki",
+  "lss": "Lasi",
+  "mau": "Huautla Mazatec",
+  "mbo": "Mbo (Cameroon)",
+  "mcf": "Matsés",
+  "mcn": "Masana",
+  "mcx": "Mpiemo",
+  "mdd": "Mbum",
+  "mgg": "Mpumpong",
+  "mhk": "Mungaka",
+  "mki": "Dhatki",
+  "mse": "Musey",
+  "mug": "Musgu",
+  "mve": "Marwari (Pakistan)",
+  "mvy": "Indus Kohistani",
+  "mxu": "Mada (Cameroon)",
+  "ncx": "Central Puebla Nahuatl",
+  "nhi": "Zacatlán-Ahuacatlán-Tepetzintla Nahuatl",
+  "nla": "Ngombale",
+  "nlv": "Orizaba Nahuatl",
+  "nmz": "Nawdm",
+  "nyu": "Nyungwe",
+  "odk": "Od",
+  "oru": "Ormuri",
+  "phl": "Phalura",
+  "phr": "Pahari-Potwari",
+  "plk": "Kohistani Shina",
+  "qva": "Ambo-Pasco Quechua",
+  "qvi": "Imbabura Highland Quichua",
+  "qvj": "Loja Highland Quichua",
+  "qvl": "Cajatambo North Lima Quechua",
+  "qwa": "Corongo Ancash Quechua",
+  "qws": "Sihuas Ancash Quechua",
+  "qxa": "Chiquián Ancash Quechua",
+  "qxp": "Puno Quechua",
+  "qxt": "Santa Ana de Tusi Pasco Quechua",
+  "qxu": "Arequipa-La Unión Quechua",
+  "qxw": "Jauja Wanca Quechua",
+  "sbn": "Sindhi Bhil",
+  "scl": "Shina",
+  "skr": "Saraiki",
+  "ssi": "Sansi",
+  "sva": "Svan",
+  "szy": "Sakizaya",
+  "tar": "Central Tarahumara",
+  "tay": "Atayal",
+  "tui": "Tupuri",
+  "tvu": "Tunen",
+  "udl": "Wuzlam",
+  "ush": "Ushojo",
+  "cpx": "Pu-Xian Chinese",
+  "hac": "Gurani",
+  "hch": "Huichol",
+  "kcn": "Nubi",
+  "koo": "Konzo",
+  "kzi": "Kelabit",
+  "laj": "Lango (Uganda)",
+  "led": "Lendu",
+  "rki": "Rakhine",
+  "ruc": "Ruuli",
+  "tob": "Toba",
+  "ukv": "Kuku"
 };
   const ianaRegistry = "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry";
 
@@ -287,7 +401,7 @@ test("uses sourced IANA names for resolved Common Voice locale tags without clai
     assert.ok(language, `Missing language entry for ${tag}`);
     assert.equal(language.display_name, displayName);
     assert.ok(language.evidence.includes(ianaRegistry));
-    assert.equal(language.recognition_status, "not-yet-tested");
+    assert.notEqual(language.recognition_status, "verified", "a registry display name must never imply verified recognition support");
 
     const matchingLocales = corpusInventory.corpora.flatMap((corpus) =>
       corpus.locales.filter((locale) => locale.canonical_tag.toLowerCase() === tag)
@@ -301,4 +415,46 @@ test("uses sourced IANA names for resolved Common Voice locale tags without clai
       );
     }
   }
+});
+
+test("every Common Voice locale has a sourced display name linked to the language catalogue", () => {
+  const registryUrl = "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry";
+  const ianaSource = "IANA Language Subtag Registry (File-Date 2026-06-14)";
+  const cldrSource = "Unicode CLDR 49 en";
+  const allLocales = corpusInventory.corpora.flatMap((corpus) => corpus.locales);
+  const uniqueTags = new Set();
+
+  for (const locale of allLocales) {
+    const tag = locale.canonical_tag.toLowerCase();
+    uniqueTags.add(tag);
+
+    assert.equal(
+      typeof locale.display_name,
+      "string",
+      `Missing sourced display name for ${tag}`
+    );
+    assert.ok(locale.display_name.trim().length > 0, `Empty display name for ${tag}`);
+
+    const language = catalogue.languages.find((entry) =>
+      entry.tag.toLowerCase() === tag
+    );
+    assert.ok(language, `Missing language catalogue entry for ${tag}`);
+    assert.equal(
+      language.display_name,
+      locale.display_name,
+      `Language/corpus display-name mismatch for ${tag}`
+    );
+
+    if (locale.display_name_source === ianaSource) {
+      assert.ok(language.evidence.includes(registryUrl), `Missing IANA source evidence for ${tag}`);
+    } else {
+      assert.equal(
+        locale.display_name_source,
+        cldrSource,
+        `Unexpected display-name source for ${tag}`
+      );
+    }
+  }
+
+  assert.equal(uniqueTags.size, 340);
 });
