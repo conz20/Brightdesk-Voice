@@ -5,6 +5,8 @@ import { pathToFileURL } from "node:url";
 import { validateDocumentAgainstSchema } from "./validate-language-coverage.mjs";
 
 const MAX_METADATA_BYTES = 1024 * 1024;
+const WINDOWS_INVALID_FILENAME_CHARACTERS = /[<>"|?*\u0001-\u001f]/;
+const WINDOWS_RESERVED_DEVICE_BASENAME = /^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])$/i;
 
 function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -24,7 +26,17 @@ export function isSafeArtifactPath(value) {
   if (value.startsWith("/") || value.indexOf(String.fromCharCode(92)) >= 0 || isAbsolute(value)) return false;
   if (/^[a-zA-Z]:/.test(value) || value.includes(":")) return false;
   const segments = value.split("/");
-  return segments.every((segment) => segment.length > 0 && segment !== "." && segment !== "..");
+  return segments.every((segment) => {
+    const deviceBasename = segment.split(".", 1)[0];
+    return segment.length > 0 &&
+      segment !== "." &&
+      segment !== ".." &&
+      !segment.startsWith(" ") &&
+      !segment.endsWith(" ") &&
+      !segment.endsWith(".") &&
+      !WINDOWS_INVALID_FILENAME_CHARACTERS.test(segment) &&
+      !WINDOWS_RESERVED_DEVICE_BASENAME.test(deviceBasename);
+  });
 }
 
 function canonicalArtifactPathKey(value) {
