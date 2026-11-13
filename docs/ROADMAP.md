@@ -13,8 +13,9 @@ This roadmap is evidence-gated. Completing a document does not automatically app
 ## Phase 1 — Audio I/O proof of concept
 - [ ] Review and verify the bounded in-memory sample-buffer prototype (currently on a feature branch; not merged or test-passed).
 - [ ] Complete CPAL 0.18.2 dependency, licence, notice, security, and compatibility review before adoption (see [static manifest audit](CPAL-0.18.2-CANDIDATE-AUDIT.md); full review remains open).
-- [ ] Add an approved audio backend with an exact locked dependency set.
-- [ ] Enumerate input and output devices.
+- [ ] Add CPAL 0.18.2 with an exact locked dependency set after offline-build and licence/security checks. Owner has approved CPAL as the engineering direction; the full dependency admission remains open.
+- [ ] Implement the provider-neutral device catalogue and test explicit/default input/output selection (code and 11 tests are on draft PR #11; execution pending).
+- [ ] Implement actual Windows, macOS, and Linux enumeration through the pinned CPAL backend.
 - [ ] Capture and play a bounded generated test signal without persisting microphone content.
 - [ ] Support cancellation and idempotent shutdown.
 - [ ] Handle permission denial, unsupported formats, busy devices, device removal, and reconnection.
