@@ -1,0 +1,123 @@
+# Multilingual language coverage
+
+**Status:** mandatory product requirement and active engineering work. Coverage is not complete until each language/locale has recorded evidence.
+
+## Objective
+
+Brightdesk-Voice must be designed to support the widest practical range of the world's spoken languages, not just English or a small set of major commercial languages. The long-term goal is to make dictation useful across living languages, regional variants, and communities that are commonly under-served by speech-recognition systems.
+
+No language should be ruled out simply because it is uncommon, has fewer training datasets, or uses a different writing system. Where reliable local recognition is not yet available, record the gap openly and keep the architecture ready for a future model or language resource.
+
+This is an ambitious coverage goal, not a claim that every language is currently supported. Model availability, audio data, training-data rights, accuracy, and device requirements differ significantly.
+
+## What multilingual means
+
+The engine and product adapters must handle:
+
+- **Language choice:** user-selected language, automatic language identification where reliable, and a clear way to correct the detected language.
+- **Locales and dialects:** regional spelling, vocabulary, pronunciation, accents, and variants (for example, en-AU vs en-US, pt-BR vs pt-PT, and regional Arabic varieties).
+- **Multiple scripts:** Latin, Cyrillic, Greek, Arabic, Hebrew, Devanagari, Bengali, Gurmukhi, Gujarati, Tamil, Telugu, Kannada, Malayalam, Thai, Lao, Khmer, Myanmar, Ethiopic, Georgian, Armenian, Han characters, Hiragana, Katakana, Hangul, and other writing systems.
+- **Right-to-left text:** correct logical text order, bidirectional handling, punctuation placement, and cursor behavior for Arabic, Hebrew, Persian, Urdu, and other RTL languages.
+- **Diacritics and combining marks:** preserve accents, tone marks, vowel marks, and other orthographic distinctions. Use Unicode-safe normalization without damaging the user's chosen spelling.
+- **Language-specific formatting:** punctuation, spacing, capitalization, dates, numbers, decimal separators, measurement units, quotation marks, and paragraph rules must follow the selected locale. Do not apply English rules globally.
+- **Code-switching:** support speech that moves between languages in one phrase or conversation where the selected model can do so; otherwise let the user select a language or correct a segment without losing the original words.
+- **Names and specialist vocabulary:** connect the recognition pipeline to approved Brightdesk dictionaries and user-controlled vocabulary lists without uploading content.
+- **Offline use:** once the required approved language model/resources are installed, recognition must run without a network connection.
+- **Accessibility:** support clear language selection and correction, readable language names, keyboard access, and screen-reader labels. Do not rely on flags as the only language indicator.
+
+## Language inventory and coverage registry
+
+Maintain a versioned, machine-readable registry containing every language and locale evaluated. The current seed catalogue is deliberately marked **not exhaustive**; it records model claims and does not pretend that the listed languages are already verified. The initial catalogue is [`data/language-coverage.json`](../data/language-coverage.json), validated by [`schemas/language-coverage.schema.json`](../schemas/language-coverage.schema.json). Expand it using the source and identifier policy below. Each entry must include:
+
+1. Canonical language name and endonym (where available).
+2. BCP 47 language tag, with script and region subtags when applicable.
+3. Alternative names, dialects, and recognised variants.
+4. Supported model(s) and exact model/resource versions.
+5. Whether language identification is available and how reliable it is.
+6. Supported mode: streaming, phrase/utterance, or offline file only.
+7. Tested operating systems and hardware classes.
+8. Evaluation corpus provenance, rights, and consent.
+9. Recognition quality by locale, accent, noise condition, and speaking style.
+10. Known failure modes, limitations, and last verification date.
+11. Whether punctuation, formatting, and dictionary resources are available.
+12. Resource size, RAM/CPU/GPU needs, licence, notices, and offline delivery status.
+
+A language must never be labelled fully supported just because a model lists it as an input. Require representative testing with native or fluent speakers and publish the limitation level.
+
+### Identifier and source-data policy
+
+- Use **IETF BCP 47** language tags as the canonical identifiers for engine APIs and saved preferences. Consult the [IANA Language Subtag Registry](https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry) and apply registered preferred-value aliases.
+- Use **Unicode CLDR 49** for localized language and script display names, likely subtags, script and writing-direction metadata, and locale-specific formatting. CLDR uses BCP 47-based identifiers and supplies important language and locale infrastructure: https://cldr.unicode.org/ and https://cldr.unicode.org/downloads/cldr-49
+- Use **ISO 639-3** as a language-discovery and cross-reference source for individual languages, including living, extinct and ancient identifiers. Do not mirror the raw SIL code tables or expose them as a downloadable data export. SIL's terms allow incorporation into software with attribution but require that the product not provide a means to redistribute the code set. Any import or redistribution must retain the required attribution and be checked against the current SIL terms: https://iso639-3.sil.org/code_tables/download_tables
+- Keep language identity distinct from writing script, locale, dialect, and model support. Do not assume that a base language code means all locales or scripts are supported.
+- Preserve endonyms and alternative names where their data source permits their use. Never replace a community's preferred name with a model vendor's label without review.
+
+The machine-readable seed is a **model coverage catalogue plus an initial language index**, not a complete inventory of the world's living languages. The long-term inventory must be expanded and maintained against the official language-tag and locale standards without violating source-data terms.
+
+
+## Coverage levels
+
+Use clear evidence-based levels:
+
+- **Verified:** model/resource rights are checked; native or fluent speakers have reviewed a representative test set; accuracy and lifecycle thresholds pass on supported platforms.
+- **Usable with limitations:** technically available, but quality, dialect, noise, vocabulary, or locale coverage has known gaps. Explain these clearly.
+- **Experimental:** model is being evaluated; not a customer-facing support claim.
+- **Not yet available:** no model/resource or sufficient evidence yet. Keep the language on the gap list rather than implying support.
+
+Coverage levels apply separately to language, locale, dialect, mode, and operating system. One verified locale does not verify every dialect or region of that language.
+
+## Model strategy
+
+Do not rely on one English-only model. Use a provider-neutral recognition interface and an approved collection of model/resource packs:
+
+- An English-only model may be retained as a performance baseline, but it must not be the only dictation model.
+- Multilingual models can provide broader initial coverage, subject to exact model and training-data rights.
+- Language-specific and regional models may be selected when they provide materially better accuracy or support for an under-served language.
+- Multiple models may coexist. Select by explicit user preference, declared language, capability metadata, device resources, and measured quality.
+- Automatic language identification must be confidence-aware. When uncertain, ask for or retain the user's selected language rather than silently guessing.
+- Model fallback must not silently translate, transliterate, or change the spoken language.
+
+The current research targets include multilingual Whisper, Qwen3-ASR, Nemotron 3.5 streaming ASR, and Meta MMS. Their coverage and distribution terms differ substantially. Qwen3-ASR 0.6B is an Apache-2.0 model that claims 30 languages plus 22 Chinese dialect/variety labels and offers streaming and offline inference; its 1.88 GB weight file still requires a device-resource and local-runtime assessment. Meta MMS claims ASR across 1,107 languages, but its model card lists CC-BY-NC-4.0, so it is blocked from Brightdesk distribution pending legal review. Nemotron 3.5 documents 40 language-locales with three different readiness levels; its rights review remains open. None of these claims is a Brightdesk support guarantee.
+
+## Sign languages
+
+Sign languages are full languages, but microphone-based speech recognition cannot recognise signing. Sign-language support requires a separate, camera-based visual-language capability, an explicit consent/privacy design, suitable signed-language datasets and model rights, and its own human-reviewed evaluation. Do not claim that spoken-language dictation coverage includes sign languages. Keep this as a separate accessibility research track rather than mislabelling it as ASR.
+
+## Privacy, rights, and local resources
+
+- No audio, transcript, language selection, or document text may be sent to a cloud service.
+- No telemetry or analytics may record language choices or speech content.
+- Model and dataset rights must be verified independently for every resource.
+- Build-time dependencies and native libraries must be pinned, hashed, documented, and reproducible.
+- Model packs must be distributed through the Brightdesk-controlled language-resource process or included in a verified offline package.
+- No model may fetch updates or arbitrary files from third-party hosts during ordinary dictation.
+- Users must be able to use installed language resources offline and know which resources are installed.
+
+## Initial model research evidence
+
+The machine-readable catalogue in `data/language-coverage.json` separates language identifiers from model coverage claims. Its current state is intentionally `starter-seed-not-exhaustive`.
+
+
+- OpenAI Whisper's model card describes multilingual recognition and reports training data covering 98 different languages. It also explains that quality correlates with the amount of training data for a language: https://github.com/openai/whisper/blob/main/model-card.md
+- Whisper's official README distinguishes English-only checkpoints (for example, `tiny.en`) from multilingual checkpoints (for example, `tiny`, `base`, `small`, and larger variants): https://github.com/openai/whisper
+- Qwen's official Qwen3-ASR repository states that its 0.6B and 1.7B models support 30 languages and 22 Chinese dialects, with streaming and offline inference: https://github.com/QwenLM/Qwen3-ASR
+- The official Qwen3-ASR-0.6B model card declares Apache-2.0 and lists a 1.88 GB model weight file: https://huggingface.co/Qwen/Qwen3-ASR-0.6B
+- Sherpa's Nemotron 3.5 streaming documentation distinguishes 19 transcription-ready, 13 broad-coverage higher-error, and 8 adaptation-required locales: https://k2-fsa.github.io/sherpa/onnx/nemo/nemotron-streaming.html
+- Meta's MMS fine-tuned ASR checkpoint reports transcription for 1,107 languages across adapters, but uses CC-BY-NC-4.0: https://huggingface.co/facebook/mms-1b-all
+- Unicode CLDR 49 is the current locale-data reference used for localized names, scripts, and formatting: https://cldr.unicode.org/downloads/cldr-49
+
+These sources establish model research directions, not Brightdesk support guarantees or automatic permission to redistribute every model. Each version, weight file, training-data basis, runtime, and target platform needs its own review.
+
+## Acceptance requirements
+
+- [ ] The model interface supports language and locale metadata rather than hard-coding English.
+- [ ] The language picker uses readable native names and searchable text, not flags alone.
+- [ ] The user can select, lock, and change the dictation language.
+- [ ] Automatic detection can be disabled and exposes uncertainty safely.
+- [ ] Text is preserved in its native script, including RTL and combining marks.
+- [ ] Locale-specific punctuation and formatting are tested.
+- [ ] Code-switching behavior is defined and tested for every model that claims it.
+- [ ] Language resources install/update through Brightdesk-controlled sources and work offline.
+- [ ] The coverage registry contains measured quality and limitations for each supported locale.
+- [ ] Lower-resource, indigenous, and regional languages have an active gap and evaluation process.
+- [ ] Sign-language support is described separately and is never falsely counted as microphone dictation.

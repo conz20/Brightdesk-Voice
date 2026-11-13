@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/conz20/Brightdesk-Voice/blob/main/schemas/language-coverage.schema.json",
+  "title": "Brightdesk-Voice language coverage registry",
+  "description": "Machine-readable catalogue of spoken-language entries and speech-recognition model claims. A model claim is not verified support.",
+  "type": "object",
+  "required": ["schema_version", "last_reviewed", "inventory_scope", "identifier_policy", "languages", "model_profiles"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "type": "string", "const": "1.0.0" },
+    "last_reviewed": { "type": "string", "format": "date" },
+    "inventory_scope": {
+      "type": "string",
+      "enum": ["starter-seed-not-exhaustive", "living-language-inventory-in-progress", "reviewed-inventory"]
+    },
+    "identifier_policy": {
+      "type": "object",
+      "required": ["primary_tag_standard", "registry_url", "display_and_locale_data", "cldr_version", "notes"],
+      "additionalProperties": false,
+      "properties": {
+        "primary_tag_standard": { "type": "string", "const": "IETF BCP 47" },
+        "registry_url": { "type": "string", "format": "uri" },
+        "display_and_locale_data": { "type": "string" },
+        "cldr_version": { "type": "string" },
+        "iso_639_3_reference": { "type": "string", "format": "uri" },
+        "notes": { "type": "string" }
+      }
+    },
+    "languages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["tag", "display_name", "entry_kind", "recognition_status", "model_ids", "evidence"],
+        "additionalProperties": false,
+        "properties": {
+          "tag": {
+            "type": "string",
+            "pattern": "^[a-zA-Z]{2,8}(-[a-zA-Z0-9]{1,8})*$"
+          },
+          "display_name": { "type": "string", "minLength": 1 },
+          "endonym": { "type": ["string", "null"] },
+          "entry_kind": { "type": "string", "enum": ["language", "macrolanguage", "locale", "regional-variety", "sign-language-research"] },
+          "script": { "type": ["string", "null"] },
+          "direction": { "type": "string", "enum": ["ltr", "rtl", "vertical-or-mixed", "unknown"] },
+          "recognition_status": {
+            "type": "string",
+            "enum": ["not-yet-tested", "model-claims-coverage", "experimental", "usable-with-limitations", "verified", "not-yet-available"]
+          },
+          "model_ids": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+          "evidence": { "type": "array", "items": { "type": "string", "format": "uri" } },
+          "limitations": { "type": "array", "items": { "type": "string" } },
+          "last_verified": { "type": ["string", "null"], "format": "date" }
+        }
+      }
+    },
+    "model_profiles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["model_id", "provider", "model_name", "source_url", "licence", "licence_evidence", "distribution_decision", "asr_modes", "claimed_language_count", "language_tags", "variant_names", "language_identification", "platform_verification", "evidence_urls", "limitations"],
+        "additionalProperties": false,
+        "properties": {
+          "model_id": { "type": "string", "minLength": 1 },
+          "provider": { "type": "string", "minLength": 1 },
+          "model_name": { "type": "string", "minLength": 1 },
+          "source_url": { "type": "string", "format": "uri" },
+          "licence": { "type": ["string", "null"] },
+          "licence_evidence": { "type": "string", "enum": ["upstream-declared", "independently-reviewed", "unknown", "restricted"] },
+          "distribution_decision": { "type": "string", "enum": ["prototype-baseline", "research-candidate", "blocked-pending-rights-review", "rejected"] },
+          "parameter_count": { "type": ["integer", "null"], "minimum": 1 },
+          "largest_single_file_bytes": { "type": ["integer", "null"], "minimum": 1 },
+          "asr_modes": {
+            "type": "array",
+            "items": { "type": "string", "enum": ["streaming", "offline", "utterance", "batch"] },
+            "uniqueItems": true
+          },
+          "claimed_language_count": { "type": ["integer", "null"], "minimum": 0 },
+          "claimed_locale_count": { "type": ["integer", "null"], "minimum": 0 },
+          "claimed_variant_count": { "type": ["integer", "null"], "minimum": 0 },
+          "language_tags": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+          "variant_names": { "type": "array", "items": { "type": "string" } },
+          "readiness_counts": {
+            "type": "object",
+            "additionalProperties": { "type": "integer", "minimum": 0 }
+          },
+          "language_identification": { "type": "boolean" },
+          "platform_verification": { "type": "string", "enum": ["not-assessed", "partial", "verified"] },
+          "evidence_urls": { "type": "array", "items": { "type": "string", "format": "uri" } },
+          "limitations": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    }
+  }
+}
