@@ -370,3 +370,38 @@ fn duplicate_start_does_not_cancel_an_active_dictation_session() {
     assert!(session.process_next().is_ok());
     assert!(session.finish().is_ok());
 }
+
+#[test]
+fn finish_after_fatal_capture_error_drains_already_captured_audio() {
+    let backend = FakeBackend::default();
+    let mut session = DictationSession::open(
+        &backend,
+        config(),
+        64,
+        request(),
+        &recognizer(),
+        16,
+    )
+    .unwrap();
+    session.start().unwrap();
+    backend.send(&[0.25; 12]);
+    session
+        .capture_health()
+        .report_stream_error(CaptureStreamError::DeviceNotAvailable);
+
+    let finalized = session.finish().unwrap();
+
+    assert!(!backend.state.playing.load(Ordering::Acquire));
+    assert_eq!(session.capture_state(), CaptureState::Failed);
+    assert_eq!(session.queued_input_samples(), 0);
+    assert!(session.worker_is_closed());
+    assert_eq!(finalized.capture_stop_error(), None);
+    assert_eq!(
+        finalized
+            .segments()
+            .iter()
+            .map(|segment| segment.text())
+            .collect::<Vec<_>>(),
+        vec!["hello", "hello there"]
+    );
+}
