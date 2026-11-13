@@ -7,6 +7,7 @@ import { join } from "node:path";
 import {
   isSafeArtifactPath,
   validateModelPackManifest,
+  validateFiles,
   verifyArtifactFiles,
   verifyManifestSignature
 } from "../scripts/validate-model-pack.mjs";
@@ -418,5 +419,23 @@ test("rejects duplicate trusted entries for the selected signing key", () => {
   } finally {
     rmSync(directory, { recursive: true, force: true });
     rmSync(directory + ".trusted-keyring.json", { force: true });
+  }
+});
+
+test("rejects an oversized manifest before the CLI validation path parses it", () => {
+  const directory = mkdtempSync(join(tmpdir(), "brightdesk-oversized-manifest-"));
+  const manifestPath = join(directory, "manifest.json");
+  try {
+    writeFileSync(manifestPath, Buffer.alloc(1024 * 1024 + 1, 0x20));
+    assert.throws(
+      () => validateFiles(
+        manifestPath,
+        new URL("../schemas/model-pack-manifest.schema.json", import.meta.url),
+        new URL("../data/language-coverage.json", import.meta.url)
+      ),
+      /exceeds the 1048576 byte verification limit/
+    );
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
   }
 });
