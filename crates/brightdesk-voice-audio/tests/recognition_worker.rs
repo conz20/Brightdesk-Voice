@@ -154,6 +154,7 @@ fn preserves_partial_and_final_transcripts_without_rewriting_native_scripts() {
         vec![
             LanguageTag::parse("en-AU").unwrap(),
             LanguageTag::parse("hi").unwrap(),
+            LanguageTag::parse("ar").unwrap(),
             LanguageTag::parse("ja").unwrap(),
         ],
         vec![RecognitionMode::Streaming],
@@ -166,17 +167,26 @@ fn preserves_partial_and_final_transcripts_without_rewriting_native_scripts() {
     )
     .unwrap();
 
-    let partial = TranscriptSegment::try_new(
+    let partial_hindi = TranscriptSegment::try_new(
         1,
-        "नमस्ते، مرحبا",
+        "नमस्ते",
         Some(LanguageTag::parse("hi").unwrap()),
         SegmentFinality::Partial,
         Some(0),
+        Some(120),
+    )
+    .unwrap();
+    let partial_arabic = TranscriptSegment::try_new(
+        2,
+        "مرحبًا",
+        Some(LanguageTag::parse("ar").unwrap()),
+        SegmentFinality::Partial,
+        Some(120),
         Some(240),
     )
     .unwrap();
     let final_segment = TranscriptSegment::try_new(
-        2,
+        3,
         "こんにちは世界",
         Some(LanguageTag::parse("ja").unwrap()),
         SegmentFinality::Final,
@@ -184,10 +194,17 @@ fn preserves_partial_and_final_transcripts_without_rewriting_native_scripts() {
         Some(520),
     )
     .unwrap();
+    let code_switch_request = RecognitionRequest::new(
+        AudioFormat::new(16_000, 1, PcmSampleFormat::F32).unwrap(),
+        RecognitionMode::Streaming,
+        LanguageSelection::Selected(LanguageTag::parse("en-AU").unwrap()),
+        Confidence::from_basis_points(8_000).unwrap(),
+        true,
+    );
 
     let recognizer = ScriptedRecognizer::new(
         capabilities,
-        vec![partial.clone()],
+        vec![partial_hindi.clone(), partial_arabic.clone()],
         vec![final_segment.clone()],
     );
     let (mut producer, consumer) = SpscSampleBuffer::new(32).unwrap().split();
@@ -196,13 +213,13 @@ fn preserves_partial_and_final_transcripts_without_rewriting_native_scripts() {
     let mut worker = RecognitionWorker::new(
         consumer,
         16_000,
-        request(),
+        code_switch_request,
         &recognizer,
         12,
     )
     .unwrap();
 
     let batch = worker.process_next().unwrap();
-    assert_eq!(batch.segments(), &[partial]);
+    assert_eq!(batch.segments(), &[partial_hindi, partial_arabic]);
     assert_eq!(worker.finish().unwrap(), vec![final_segment]);
 }
