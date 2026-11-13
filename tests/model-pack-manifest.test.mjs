@@ -130,6 +130,24 @@ test("rejects artifact inventories whose declared total does not match their fil
   assert.ok(errors.some((error) => error.includes("total_size_bytes")));
 });
 
+test("rejects artifact sizes above JavaScript's safe integer limit", () => {
+  const { pack } = makeApprovedPack();
+  const unsafeSize = Number.MAX_SAFE_INTEGER + 1;
+  pack.artifacts[0].size_bytes = unsafeSize;
+  pack.total_size_bytes = unsafeSize;
+
+  const errors = validateModelPackManifest(pack, schema, languageCatalogue);
+  assert.ok(errors.some((error) => error.includes("size_bytes must be a positive safe integer")));
+});
+
+test("rejects aggregate model-pack sizes above JavaScript's safe integer limit", () => {
+  const { pack } = makeApprovedPack();
+  pack.total_size_bytes = Number.MAX_SAFE_INTEGER + 1;
+
+  const errors = validateModelPackManifest(pack, schema, languageCatalogue);
+  assert.ok(errors.some((error) => error.includes("total_size_bytes must be a non-negative safe integer")));
+});
+
 test("accepts a valid language claim but never labels it verified", () => {
   const input = copyExample();
   input.language_claims = [{ tag: "en", claim_status: "upstream-claimed", evidence_urls: ["https://example.org/model-card"] }];
