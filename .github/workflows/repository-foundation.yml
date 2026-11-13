@@ -91,11 +91,13 @@ jobs:
             crates/brightdesk-voice-audio/src/device.rs
             crates/brightdesk-voice-audio/src/resample.rs
             crates/brightdesk-voice-audio/src/spsc.rs
+            crates/brightdesk-voice-audio/src/worker.rs
             crates/brightdesk-voice-audio/tests/device_catalog.rs
             crates/brightdesk-voice-audio/tests/capture.rs
             crates/brightdesk-voice-audio/tests/device_discovery.rs
             crates/brightdesk-voice-audio/tests/resample.rs
             crates/brightdesk-voice-audio/tests/spsc_buffer.rs
+            crates/brightdesk-voice-audio/tests/recognition_worker.rs
             crates/brightdesk-voice-core/Cargo.toml
             crates/brightdesk-voice-core/src/lib.rs
             scripts/check-workflow-policy.sh
