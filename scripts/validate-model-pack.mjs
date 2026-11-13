@@ -40,7 +40,10 @@ export function isSafeArtifactPath(value) {
 }
 
 function canonicalArtifactPathKey(value) {
-  return value.normalize("NFC").toLowerCase().normalize("NFC");
+  // JavaScript lowercasing does not unify Greek final sigma with ordinary
+  // sigma. Unicode default case folding does, which matters for APFS-style
+  // case-insensitive name identity.
+  return value.normalize("NFC").toLowerCase().replace(/\u03c2/g, "\u03c3").normalize("NFC");
 }
 
 function validateHttpsUrls(urls, path, errors) {
