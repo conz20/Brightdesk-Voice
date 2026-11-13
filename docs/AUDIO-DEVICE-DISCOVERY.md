@@ -103,7 +103,7 @@ The first CPAL adapter must explicitly choose a format supported by the capture-
 
 1. Query `DeviceTrait::supported_input_configs()` and preserve any error. Do not assume the device's default configuration uses an already-supported sample type.
 2. Consider only ranges whose `sample_format()` is `SampleFormat::F32` or `SampleFormat::I16`. The capture module currently converts only those two formats. Do not reinterpret I24, I32, U16, F64, or DSD buffers as F32/I16.
-3. Prefer 48 kHz when the chosen range contains it, then 44.1 kHz, then a documented supported rate. Use `try_with_sample_rate` or `try_with_standard_sample_rate`; do not call a panicking `with_sample_rate` outside a verified range.
+3. Use the provider-neutral `select_input_capture_config` policy in `device.rs`: prefer 48 kHz, then 44.1 kHz; at the same rate choose F32 before I16 and then fewer channels. If neither standard rate is advertised, choose the lowest advertised minimum rate, again preferring F32 and fewer channels for equal-rate candidates. The CPAL adapter must still create the actual stream config through `try_with_sample_rate` or `try_with_standard_sample_rate`; do not call a panicking `with_sample_rate` outside a verified range.
 4. Pass `SupportedStreamConfig::config()` by value to `DeviceTrait::build_input_stream::<f32>` or `build_input_stream::<i16>`. CPAL 0.18 changed stream configuration parameters from references to values.
 5. Store the returned stream inside the capture session. Streams are paused after construction on every backend; call `StreamTrait::play()` only after the owner has established the active-capture UI state and the stream error callback is ready.
 6. Implement `CaptureStreamControl` by forwarding to `StreamTrait::play()` and `pause()`. Keep the CPAL stream handle alive for the full session and drop it on stop/cancel.
@@ -111,7 +111,7 @@ The first CPAL adapter must explicitly choose a format supported by the capture-
 
 CPAL 0.18.2 changed its default sample-format ranking and now covers all supported sample-format variants. F32 remains highest, but I32/I24 can be chosen ahead of I16. Brightdesk therefore selects the stream format from the supported ranges rather than trusting `default_input_config()` to match the converter.
 
-The backend-neutral `CaptureSession` and callback ingestion helpers are implemented and covered by 20 fake-backend tests. The CPAL adapter itself is **not implemented yet**. No physical microphone has been opened, and no operating-system permission prompt, stream callback, or hardware route has been verified.
+The backend-neutral `CaptureSession` and callback ingestion helpers are implemented and covered by 20 fake-backend tests. The provider-neutral supported-input-range selector is implemented in `device.rs` and has eight regression tests for preferred rates, F32/I16 choice, channel count, minimum-rate fallback, and invalid/empty ranges. These tests do not call CPAL. The CPAL adapter itself is **not implemented yet**. No physical microphone has been opened, and no operating-system permission prompt, stream callback, or hardware route has been verified.
 
 The exact v0.18.2 source references are:
 - [HostTrait and DeviceTrait](https://github.com/RustAudio/cpal/blob/v0.18.2/src/traits.rs)
@@ -179,7 +179,7 @@ Draft PR #11 now contains 23 deterministic device-catalogue and discovery tests 
 - whole-snapshot rejection when a device disappears during enumeration;
 - exclusion of devices confirmed to support neither direction.
 
-These are written tests, not passing tests. The audio crate now has 31 bounded-buffer unit tests, 17 device-catalogue tests, six fail-closed discovery tests, 20 resampler tests, 12 SPSC tests (ten integration tests and two internal regressions), 20 capture-lifecycle tests, 14 recognition-worker tests (seven integration tests and seven unit tests), and nine coordinated dictation-session tests: **129 audio-crate tests in total**. The separate recognition core adds 38 more, for 167 written Rust tests across the workspace. None has been compiled or executed successfully. Device enumeration, callback timing, permissions, CPAL stream behavior, real speech recognition, and hardware behavior still require platform-specific integration tests on Windows, macOS, and Linux.
+These are written tests, not passing tests. The audio crate now has 31 bounded-buffer unit tests, 17 device-catalogue tests, six fail-closed discovery tests, 20 resampler tests, 12 SPSC tests (ten integration tests and two internal regressions), 20 capture-lifecycle tests, 14 recognition-worker tests (seven integration tests and seven unit tests), eight supported-input-configuration selection tests, and nine coordinated dictation-session tests: **137 audio-crate tests in total**. The separate recognition core adds 38 more, for 175 written Rust tests across the workspace. None has been compiled or executed successfully. Device enumeration, callback timing, permissions, CPAL stream behavior, real speech recognition, and hardware behavior still require platform-specific integration tests on Windows, macOS, and Linux. The eight input-configuration tests have been written but not compiled or executed.
 
 ## Remaining implementation gates
 

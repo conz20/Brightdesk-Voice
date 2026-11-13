@@ -71,7 +71,8 @@ This module does not:
 - Enumerate physical devices or receive hot-plug notifications.
 - Open microphone or playback streams.
 - Request or manage OS microphone permissions.
-- Select supported sample rates/formats or perform conversion/resampling.
+- Query platform-supported sample-rate/format ranges; the provider-neutral selector chooses from caller-supplied F32/I16 ranges, but CPAL enumeration and actual stream-config creation are not implemented here.
+- Perform audio conversion/resampling.
 - Capture, persist, log, or transmit audio.
 
-The next platform increment must add the exact CPAL 0.18.2 dependency only after its locked direct/transitive dependency review and offline-build evidence are ready. It must enumerate one combined device snapshot, preserve fallible ID/description/capability queries, map confirmed unsupported-direction results separately from real errors, and reject an inconsistent snapshot in full. It must test default-device semantics and device removal behavior on Windows, macOS, and Linux, and keep the audio callback bounded and free of inference, logging, filesystem, or network work.
+The next platform increment must add the exact CPAL 0.18.2 dependency only after its locked direct/transitive dependency review and offline-build evidence are ready. It must enumerate one combined device snapshot, preserve fallible ID/description/capability queries, map confirmed unsupported-direction results separately from real errors, and reject an inconsistent snapshot in full. Map only CPAL F32/I16 ranges into `InputConfigRange`, use `select_input_capture_config` for deterministic selection, then create the actual stream configuration through CPAL's checked rate-selection API. It must test default-device semantics and device removal behavior on Windows, macOS, and Linux, and keep the audio callback bounded and free of inference, logging, filesystem, or network work.

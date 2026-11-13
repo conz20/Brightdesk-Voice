@@ -18,9 +18,10 @@ This roadmap records the owner-approved direction: Brightdesk-Voice will become 
 - [ ] Verify the streaming resampler, including its eighth-order Butterworth downsampling filter (20 tests written; not yet compiled or passed).
 - [ ] Verify the provider-neutral capture-session lifecycle, callback PCM ingestion and error-state mapping (20 fake-backend tests written; not yet compiled or passed).
 - [ ] Verify the capture-to-recognizer worker bridge (seven integration tests (six no-op bridge tests plus native-script transcript passthrough) and seven worker unit tests written; it drains and clears the SPSC ring after capture stops, resamples outside the callback, forwards borrowed mono f32 chunks and transcript segments unchanged, clears scratch buffers, and checks output bounds; not yet compiled or passed).
-- [ ] Verify the coordinated `DictationSession` lifecycle (eight fake-backend integration tests written; opens paused, starts only on request, rejects duplicate starts without cancelling an active session, enforces capture-before-recognizer shutdown, clears audio on cancellation/fatal errors, and preserves transcripts on pause errors; not yet compiled or passed).
+- [ ] Verify the coordinated `DictationSession` lifecycle (nine fake-backend integration tests written; opens paused, starts only on request, rejects duplicate starts without cancelling an active session, enforces capture-before-recognizer shutdown, clears audio on cancellation/fatal errors, and preserves queued transcripts after capture failure; not yet compiled or passed).
 - [ ] Add pinned CPAL 0.18.2 dependency and regenerate the exact resolved Cargo.lock with Rust 1.99.1; review the complete dependency tree before use.
-- [ ] Implement the CPAL 0.18.2 device adapter using one enumeration snapshot, fallible capability probes, and explicit F32/I16 input-config selection.
+- [ ] Verify the provider-neutral input-config selector (eight tests written; prefers 48 kHz then 44.1 kHz, explicitly chooses F32/I16, and uses the lowest advertised minimum rate as a safe fallback; not yet compiled or passed).
+- [ ] Implement the CPAL 0.18.2 device adapter using one enumeration snapshot, fallible capability probes, and the verified F32/I16 input-config selection policy.
 - [ ] Build and explicitly start a CPAL input stream. Transfer callback samples through the SPSC producer to one recognition worker.
 - [ ] Verify channel conversion and sample-rate conversion (multi-channel downmix and a streaming linear resampler with an eighth-order Butterworth anti-alias low-pass filter for downsampling are implemented on draft PR #11; 20 resampler tests are written but unverified).
 - [ ] Handle permissions, no-device, device-busy, stream errors, device removal, default-device changes, and reconnection in real CPAL callbacks.
@@ -109,7 +110,7 @@ The owner has authorised integration into the existing ten products. No separate
 ## Current blockers
 
 - Earlier Actions runs created jobs but failed before assigning a runner (runner ID 0, empty runner name, zero steps). The latest exact-head PR #11 run [43392550383](https://github.com/conz20/Brightdesk-Voice/actions/runs/43392550383) completed before any job was exposed; GitHub returned zero jobs and zero check-run results. No checkout, formatting, compilation, test, or Clippy step ran. See [issue #3](https://github.com/conz20/Brightdesk-Voice/issues/3).
-- The active PR #11 branch contains 129 written audio tests and 38 written core tests (167 total). None has been compiled or executed successfully.
+- The active PR #11 branch contains 137 written audio tests and 38 written core tests (175 total). None has been compiled or executed successfully.
 - This execution environment has no Rust compiler or Cargo and cannot reach the official Rust distribution host, so a local Rust verification could not be performed here.
 - No model has been approved for redistribution. Runtime-library permission does not resolve model-weight licensing.
 - Language coverage is not yet implemented. The initial `tiny.en` model is English-only; multilingual coverage requires additional approved model/resource packs and verification.

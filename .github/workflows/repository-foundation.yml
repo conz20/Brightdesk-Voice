@@ -97,6 +97,7 @@ jobs:
             crates/brightdesk-voice-audio/tests/capture.rs
             crates/brightdesk-voice-audio/tests/dictation_session.rs
             crates/brightdesk-voice-audio/tests/device_discovery.rs
+            crates/brightdesk-voice-audio/tests/input_config.rs
             crates/brightdesk-voice-audio/tests/resample.rs
             crates/brightdesk-voice-audio/tests/spsc_buffer.rs
             crates/brightdesk-voice-audio/tests/recognition_worker.rs
