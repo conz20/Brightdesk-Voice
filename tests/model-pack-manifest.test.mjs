@@ -173,7 +173,7 @@ test("validates a detached Ed25519 manifest signature against a locally trusted 
     mkdirSync(join(directory, "signatures"));
     const pack = makeApprovedPack().pack;
     const manifestPath = join(directory, "manifest.json");
-    const manifestBytes = Buffer.from(JSON.stringify(pack, null, 2) + "\\n");
+    const manifestBytes = Buffer.from(JSON.stringify(pack, null, 2) + "\n");
     writeFileSync(manifestPath, manifestBytes);
     writeFileSync(
       join(directory, pack.authenticity.signature_path),
@@ -204,7 +204,7 @@ test("rejects a tampered manifest after a valid signature was created", () => {
     mkdirSync(join(directory, "signatures"));
     const pack = makeApprovedPack().pack;
     const manifestPath = join(directory, "manifest.json");
-    const manifestBytes = Buffer.from(JSON.stringify(pack, null, 2) + "\\n");
+    const manifestBytes = Buffer.from(JSON.stringify(pack, null, 2) + "\n");
     writeFileSync(manifestPath, manifestBytes);
     writeFileSync(join(directory, pack.authenticity.signature_path), sign(null, manifestBytes, privateKey));
     writeFileSync(manifestPath, Buffer.from(JSON.stringify({ ...pack, display_name: "Tampered" }, null, 2) + "\\n"));
@@ -233,7 +233,7 @@ test("rejects revoked signing keys", () => {
     mkdirSync(join(directory, "signatures"));
     const pack = makeApprovedPack().pack;
     const manifestPath = join(directory, "manifest.json");
-    const manifestBytes = Buffer.from(JSON.stringify(pack, null, 2) + "\\n");
+    const manifestBytes = Buffer.from(JSON.stringify(pack, null, 2) + "\n");
     writeFileSync(manifestPath, manifestBytes);
     writeFileSync(join(directory, pack.authenticity.signature_path), sign(null, manifestBytes, privateKey));
     const keyringPath = join(directory, "trusted-keyring.json");
@@ -261,7 +261,7 @@ test("rejects a signature stored behind a symlink", () => {
     mkdirSync(join(directory, "signatures"));
     const pack = makeApprovedPack().pack;
     const manifestPath = join(directory, "manifest.json");
-    const manifestBytes = Buffer.from(JSON.stringify(pack, null, 2) + "\\n");
+    const manifestBytes = Buffer.from(JSON.stringify(pack, null, 2) + "\n");
     writeFileSync(manifestPath, manifestBytes);
     const outside = join(directory, "outside.sig");
     writeFileSync(outside, sign(null, manifestBytes, privateKey));
