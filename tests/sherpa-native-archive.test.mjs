@@ -6,6 +6,7 @@ import os from "node:os";
 import path from "node:path";
 
 import {
+  loadNativeArchiveManifest,
   parseTargetArgs,
   verifyNativeArchive,
 } from "../scripts/verify-sherpa-native-archive.mjs";
@@ -17,7 +18,6 @@ function createFixture() {
   const bytes = Buffer.from("pre-provisioned sherpa native archive fixture");
   const file = "sherpa-test-shared-lib.tar.bz2";
   fs.writeFileSync(path.join(root, file), bytes, { flag: "wx" });
-
   const manifest = {
     runtime: "sherpa-onnx",
     version: "2.0.1",
@@ -30,15 +30,9 @@ function createFixture() {
       },
     },
   };
-
   return {
-    root,
-    bytes,
-    file,
-    manifest,
-    cleanup() {
-      fs.rmSync(root, { recursive: true, force: true });
-    },
+    root, bytes, file, manifest,
+    cleanup() { fs.rmSync(root, { recursive: true, force: true }); },
   };
 }
 
@@ -50,7 +44,6 @@ test("verifies a pre-provisioned archive against the exact target size and SHA-2
       archiveDir: fixture.root,
       manifest: fixture.manifest,
     });
-
     assert.deepEqual(result, {
       target: TARGET,
       file: fixture.file,
@@ -116,7 +109,6 @@ test("rejects a symbolic-link archive", (t) => {
     t.skip("symbolic-link creation may require elevated Windows privileges");
     return;
   }
-
   const fixture = createFixture();
   try {
     const outside = path.join(fixture.root, "outside.bin");
@@ -157,8 +149,7 @@ test("rejects a directory where an archive file is expected", () => {
 test("rejects an archive whose byte size differs from the release metadata", () => {
   const fixture = createFixture();
   try {
-    const asset = fixture.manifest.assets[TARGET];
-    asset.size_bytes += 1;
+    fixture.manifest.assets[TARGET].size_bytes += 1;
     assert.throws(
       () => verifyNativeArchive({
         target: TARGET,
@@ -239,4 +230,46 @@ test("rejects missing, duplicate, or unknown command-line arguments", () => {
     () => parseTargetArgs(["--target", "aarch64-apple-darwin", "--download"]),
     /unknown argument/i,
   );
+});
+
+test("the checked-in release manifest is pinned to the six reviewed desktop targets", () => {
+  const manifest = loadNativeArchiveManifest();
+  assert.equal(manifest.runtime, "sherpa-onnx");
+  assert.equal(manifest.version, "2.0.1");
+  assert.equal(manifest.linkage, "shared");
+  assert.deepEqual(Object.keys(manifest.assets).sort(), [
+    "aarch64-apple-darwin",
+    "aarch64-pc-windows-msvc",
+    "aarch64-unknown-linux-gnu",
+    "x86_64-apple-darwin",
+    "x86_64-pc-windows-msvc",
+    "x86_64-unknown-linux-gnu",
+  ]);
+  for (const asset of Object.values(manifest.assets)) {
+    assert.match(asset.sha256, /^[a-f0-9]{64}$/);
+    assert.ok(Number.isSafeInteger(asset.size_bytes) && asset.size_bytes > 0);
+  }
+});
+
+test("rejects a symbolic-link archive directory", (t) => {
+  if (process.platform === "win32") {
+    t.skip("symbolic-link creation may require elevated Windows privileges");
+    return;
+  }
+  const fixture = createFixture();
+  const linkRoot = fixture.root + "-link";
+  try {
+    fs.symlinkSync(fixture.root, linkRoot, "dir");
+    assert.throws(
+      () => verifyNativeArchive({
+        target: TARGET,
+        archiveDir: linkRoot,
+        manifest: fixture.manifest,
+      }),
+      /SHERPA_ONNX_ARCHIVE_DIR must be a real directory/i,
+    );
+  } finally {
+    try { fs.unlinkSync(linkRoot); } catch {}
+    fixture.cleanup();
+  }
 });
