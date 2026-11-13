@@ -278,9 +278,7 @@ impl SpscProducer {
         let available = self.inner.capacity.saturating_sub(queued);
 
         if input_len > available {
-            self.inner
-                .dropped_samples
-                .fetch_add(input_len as u64, Ordering::Relaxed);
+            self.inner.record_dropped_samples(input_len);
             return Err(SpscWriteError::Full {
                 requested: input_len,
                 available,
@@ -363,6 +361,15 @@ fn advance_slot(slot: usize, count: usize, capacity: usize) -> usize {
 }
 
 impl SpscInner {
+    fn record_dropped_samples(&self, count: usize) {
+        let count = u64::try_from(count).unwrap_or(u64::MAX);
+        let _ = self.dropped_samples.fetch_update(
+            Ordering::Relaxed,
+            Ordering::Relaxed,
+            |current| Some(current.saturating_add(count)),
+        );
+    }
+
     fn stats(&self) -> SpscBufferStats {
         let read = self.read_index.load(Ordering::Acquire);
         let write = self.write_index.load(Ordering::Acquire);
