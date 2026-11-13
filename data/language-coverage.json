@@ -1276,7 +1276,7 @@
     },
     {
       "tag": "cpx",
-      "display_name": "Language tag cpx (name review needed)",
+      "display_name": "Pu-Xian Chinese",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -1287,11 +1287,12 @@
         "mozilla-common-voice-spontaneous-v5"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/spontaneous-speech/sps-corpus-5.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/spontaneous-speech/sps-corpus-5.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -1735,7 +1736,7 @@
     },
     {
       "tag": "eko",
-      "display_name": "Language tag eko (name review needed)",
+      "display_name": "Koti",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -1746,11 +1747,12 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -1928,7 +1930,7 @@
     },
     {
       "tag": "eto",
-      "display_name": "Language tag eto (name review needed)",
+      "display_name": "Eton (Cameroon)",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -1939,11 +1941,12 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -2087,7 +2090,7 @@
     },
     {
       "tag": "fmp",
-      "display_name": "Language tag fmp (name review needed)",
+      "display_name": "Fe'fe'",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -2098,11 +2101,12 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -2157,7 +2161,7 @@
     },
     {
       "tag": "fub",
-      "display_name": "Language tag fub (name review needed)",
+      "display_name": "Adamawa Fulfulde",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -2168,18 +2172,19 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
     },
     {
       "tag": "fue",
-      "display_name": "Language tag fue (name review needed)",
+      "display_name": "Borgu Fulfulde",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -2190,11 +2195,12 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -2247,7 +2253,7 @@
     },
     {
       "tag": "gej",
-      "display_name": "Language tag gej (name review needed)",
+      "display_name": "Gen",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -2258,18 +2264,19 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
     },
     {
       "tag": "ggg",
-      "display_name": "Language tag ggg (name review needed)",
+      "display_name": "Gurgula",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -2280,18 +2287,19 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
     },
     {
       "tag": "gid",
-      "display_name": "Language tag gid (name review needed)",
+      "display_name": "Gidar",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -2302,18 +2310,19 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
     },
     {
       "tag": "gig",
-      "display_name": "Language tag gig (name review needed)",
+      "display_name": "Goaria",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -2324,18 +2333,19 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
     },
     {
       "tag": "giz",
-      "display_name": "Language tag giz (name review needed)",
+      "display_name": "South Giziga",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -2346,18 +2356,19 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
     },
     {
       "tag": "gjk",
-      "display_name": "Language tag gjk (name review needed)",
+      "display_name": "Kachi Koli",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -2368,18 +2379,19 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
     },
     {
       "tag": "gju",
-      "display_name": "Language tag gju (name review needed)",
+      "display_name": "Gujari",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -2390,11 +2402,12 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -2516,7 +2529,7 @@
     },
     {
       "tag": "gwc",
-      "display_name": "Language tag gwc (name review needed)",
+      "display_name": "Gawri",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -2527,18 +2540,19 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
     },
     {
       "tag": "gwt",
-      "display_name": "Language tag gwt (name review needed)",
+      "display_name": "Gawar-Bati",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -2549,11 +2563,12 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -2608,7 +2623,7 @@
     },
     {
       "tag": "hac",
-      "display_name": "Language tag hac (name review needed)",
+      "display_name": "Gurani",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -2619,11 +2634,12 @@
         "mozilla-common-voice-spontaneous-v5"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/spontaneous-speech/sps-corpus-5.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/spontaneous-speech/sps-corpus-5.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -2651,7 +2667,7 @@
     },
     {
       "tag": "haz",
-      "display_name": "Language tag haz (name review needed)",
+      "display_name": "Hazaragi",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -2662,18 +2678,19 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
     },
     {
       "tag": "hch",
-      "display_name": "Language tag hch (name review needed)",
+      "display_name": "Huichol",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -2684,11 +2701,12 @@
         "mozilla-common-voice-spontaneous-v5"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/spontaneous-speech/sps-corpus-5.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/spontaneous-speech/sps-corpus-5.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -2720,7 +2738,7 @@
     },
     {
       "tag": "hem",
-      "display_name": "Language tag hem (name review needed)",
+      "display_name": "Hemba",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -2731,11 +2749,12 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -2767,7 +2786,7 @@
     },
     {
       "tag": "hno",
-      "display_name": "Language tag hno (name review needed)",
+      "display_name": "Northern Hindko",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -2778,11 +2797,12 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -3278,7 +3298,7 @@
     },
     {
       "tag": "kcn",
-      "display_name": "Language tag kcn (name review needed)",
+      "display_name": "Nubi",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -3289,11 +3309,12 @@
         "mozilla-common-voice-spontaneous-v5"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/spontaneous-speech/sps-corpus-5.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/spontaneous-speech/sps-corpus-5.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -3530,7 +3551,7 @@
     },
     {
       "tag": "koo",
-      "display_name": "Language tag koo (name review needed)",
+      "display_name": "Konzo",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -3541,11 +3562,12 @@
         "mozilla-common-voice-spontaneous-v5"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/spontaneous-speech/sps-corpus-5.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/spontaneous-speech/sps-corpus-5.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -3661,7 +3683,7 @@
     },
     {
       "tag": "kzi",
-      "display_name": "Language tag kzi (name review needed)",
+      "display_name": "Kelabit",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -3672,11 +3694,12 @@
         "mozilla-common-voice-spontaneous-v5"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/spontaneous-speech/sps-corpus-5.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/spontaneous-speech/sps-corpus-5.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -3704,7 +3727,7 @@
     },
     {
       "tag": "laj",
-      "display_name": "Language tag laj (name review needed)",
+      "display_name": "Lango (Uganda)",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -3715,11 +3738,12 @@
         "mozilla-common-voice-spontaneous-v5"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/spontaneous-speech/sps-corpus-5.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/spontaneous-speech/sps-corpus-5.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -3747,7 +3771,7 @@
     },
     {
       "tag": "led",
-      "display_name": "Language tag led (name review needed)",
+      "display_name": "Lendu",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -3758,11 +3782,12 @@
         "mozilla-common-voice-spontaneous-v5"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/spontaneous-speech/sps-corpus-5.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/spontaneous-speech/sps-corpus-5.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -3882,7 +3907,7 @@
     },
     {
       "tag": "lrk",
-      "display_name": "Language tag lrk (name review needed)",
+      "display_name": "Loarki",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -3893,18 +3918,19 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
     },
     {
       "tag": "lss",
-      "display_name": "Language tag lss (name review needed)",
+      "display_name": "Lasi",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -3915,11 +3941,12 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -4085,7 +4112,7 @@
     },
     {
       "tag": "mau",
-      "display_name": "Language tag mau (name review needed)",
+      "display_name": "Huautla Mazatec",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -4096,18 +4123,19 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
     },
     {
       "tag": "mbo",
-      "display_name": "Language tag mbo (name review needed)",
+      "display_name": "Mbo (Cameroon)",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -4118,18 +4146,19 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
     },
     {
       "tag": "mcf",
-      "display_name": "Language tag mcf (name review needed)",
+      "display_name": "Matsés",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -4140,18 +4169,19 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
     },
     {
       "tag": "mcn",
-      "display_name": "Language tag mcn (name review needed)",
+      "display_name": "Masana",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -4162,18 +4192,19 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
     },
     {
       "tag": "mcx",
-      "display_name": "Language tag mcx (name review needed)",
+      "display_name": "Mpiemo",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -4184,18 +4215,19 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
     },
     {
       "tag": "mdd",
-      "display_name": "Language tag mdd (name review needed)",
+      "display_name": "Mbum",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -4206,11 +4238,12 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -4305,7 +4338,7 @@
     },
     {
       "tag": "mgg",
-      "display_name": "Language tag mgg (name review needed)",
+      "display_name": "Mpumpong",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -4316,18 +4349,19 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
     },
     {
       "tag": "mhk",
-      "display_name": "Language tag mhk (name review needed)",
+      "display_name": "Mungaka",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -4338,11 +4372,12 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -4418,7 +4453,7 @@
     },
     {
       "tag": "mki",
-      "display_name": "Language tag mki (name review needed)",
+      "display_name": "Dhatki",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -4429,11 +4464,12 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -4628,7 +4664,7 @@
     },
     {
       "tag": "mse",
-      "display_name": "Language tag mse (name review needed)",
+      "display_name": "Musey",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -4639,11 +4675,12 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -4719,7 +4756,7 @@
     },
     {
       "tag": "mug",
-      "display_name": "Language tag mug (name review needed)",
+      "display_name": "Musgu",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -4730,18 +4767,19 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
     },
     {
       "tag": "mve",
-      "display_name": "Language tag mve (name review needed)",
+      "display_name": "Marwari (Pakistan)",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -4752,18 +4790,19 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
     },
     {
       "tag": "mvy",
-      "display_name": "Language tag mvy (name review needed)",
+      "display_name": "Indus Kohistani",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -4774,18 +4813,19 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
     },
     {
       "tag": "mxu",
-      "display_name": "Language tag mxu (name review needed)",
+      "display_name": "Mada (Cameroon)",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -4796,11 +4836,12 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -4891,7 +4932,7 @@
     },
     {
       "tag": "ncx",
-      "display_name": "Language tag ncx (name review needed)",
+      "display_name": "Central Puebla Nahuatl",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -4902,11 +4943,12 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -4955,7 +4997,7 @@
     },
     {
       "tag": "nhi",
-      "display_name": "Language tag nhi (name review needed)",
+      "display_name": "Zacatlán-Ahuacatlán-Tepetzintla Nahuatl",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -4966,11 +5008,12 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -5004,7 +5047,7 @@
     },
     {
       "tag": "nla",
-      "display_name": "Language tag nla (name review needed)",
+      "display_name": "Ngombale",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -5015,18 +5058,19 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
     },
     {
       "tag": "nlv",
-      "display_name": "Language tag nlv (name review needed)",
+      "display_name": "Orizaba Nahuatl",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -5037,11 +5081,12 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -5069,7 +5114,7 @@
     },
     {
       "tag": "nmz",
-      "display_name": "Language tag nmz (name review needed)",
+      "display_name": "Nawdm",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -5080,11 +5125,12 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -5217,7 +5263,7 @@
     },
     {
       "tag": "nyu",
-      "display_name": "Language tag nyu (name review needed)",
+      "display_name": "Nyungwe",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -5228,11 +5274,12 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -5264,7 +5311,7 @@
     },
     {
       "tag": "odk",
-      "display_name": "Language tag odk (name review needed)",
+      "display_name": "Od",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -5275,11 +5322,12 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -5330,7 +5378,7 @@
     },
     {
       "tag": "oru",
-      "display_name": "Language tag oru (name review needed)",
+      "display_name": "Ormuri",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -5341,11 +5389,12 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -5436,7 +5485,7 @@
     },
     {
       "tag": "phl",
-      "display_name": "Language tag phl (name review needed)",
+      "display_name": "Phalura",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -5447,18 +5496,19 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
     },
     {
       "tag": "phr",
-      "display_name": "Language tag phr (name review needed)",
+      "display_name": "Pahari-Potwari",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -5469,11 +5519,12 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -5505,7 +5556,7 @@
     },
     {
       "tag": "plk",
-      "display_name": "Language tag plk (name review needed)",
+      "display_name": "Kohistani Shina",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -5516,11 +5567,12 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -5786,7 +5838,7 @@
     },
     {
       "tag": "qva",
-      "display_name": "Language tag qva (name review needed)",
+      "display_name": "Ambo-Pasco Quechua",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -5797,18 +5849,19 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
     },
     {
       "tag": "qvi",
-      "display_name": "Language tag qvi (name review needed)",
+      "display_name": "Imbabura Highland Quichua",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -5819,18 +5872,19 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
     },
     {
       "tag": "qvj",
-      "display_name": "Language tag qvj (name review needed)",
+      "display_name": "Loja Highland Quichua",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -5841,18 +5895,19 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
     },
     {
       "tag": "qvl",
-      "display_name": "Language tag qvl (name review needed)",
+      "display_name": "Cajatambo North Lima Quechua",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -5863,18 +5918,19 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
     },
     {
       "tag": "qwa",
-      "display_name": "Language tag qwa (name review needed)",
+      "display_name": "Corongo Ancash Quechua",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -5885,18 +5941,19 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
     },
     {
       "tag": "qws",
-      "display_name": "Language tag qws (name review needed)",
+      "display_name": "Sihuas Ancash Quechua",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -5907,18 +5964,19 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
     },
     {
       "tag": "qxa",
-      "display_name": "Language tag qxa (name review needed)",
+      "display_name": "Chiquián Ancash Quechua",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -5929,18 +5987,19 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
     },
     {
       "tag": "qxp",
-      "display_name": "Language tag qxp (name review needed)",
+      "display_name": "Puno Quechua",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -5953,18 +6012,19 @@
       ],
       "evidence": [
         "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/spontaneous-speech/sps-corpus-5.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/spontaneous-speech/sps-corpus-5.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
     },
     {
       "tag": "qxt",
-      "display_name": "Language tag qxt (name review needed)",
+      "display_name": "Santa Ana de Tusi Pasco Quechua",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -5975,18 +6035,19 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
     },
     {
       "tag": "qxu",
-      "display_name": "Language tag qxu (name review needed)",
+      "display_name": "Arequipa-La Unión Quechua",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -5997,18 +6058,19 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
     },
     {
       "tag": "qxw",
-      "display_name": "Language tag qxw (name review needed)",
+      "display_name": "Jauja Wanca Quechua",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -6019,18 +6081,19 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
     },
     {
       "tag": "rki",
-      "display_name": "Language tag rki (name review needed)",
+      "display_name": "Rakhine",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -6041,11 +6104,12 @@
         "mozilla-common-voice-spontaneous-v5"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/spontaneous-speech/sps-corpus-5.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/spontaneous-speech/sps-corpus-5.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -6167,7 +6231,7 @@
     },
     {
       "tag": "ruc",
-      "display_name": "Language tag ruc (name review needed)",
+      "display_name": "Ruuli",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -6178,11 +6242,12 @@
         "mozilla-common-voice-spontaneous-v5"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/spontaneous-speech/sps-corpus-5.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/spontaneous-speech/sps-corpus-5.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -6317,7 +6382,7 @@
     },
     {
       "tag": "sbn",
-      "display_name": "Language tag sbn (name review needed)",
+      "display_name": "Sindhi Bhil",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -6328,11 +6393,12 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -6360,7 +6426,7 @@
     },
     {
       "tag": "scl",
-      "display_name": "Language tag scl (name review needed)",
+      "display_name": "Shina",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -6371,11 +6437,12 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -6564,7 +6631,7 @@
     },
     {
       "tag": "skr",
-      "display_name": "Language tag skr (name review needed)",
+      "display_name": "Saraiki",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -6575,11 +6642,12 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -6751,7 +6819,7 @@
     },
     {
       "tag": "ssi",
-      "display_name": "Language tag ssi (name review needed)",
+      "display_name": "Sansi",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -6762,11 +6830,12 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -6861,7 +6930,7 @@
     },
     {
       "tag": "sva",
-      "display_name": "Language tag sva (name review needed)",
+      "display_name": "Svan",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -6872,11 +6941,12 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -6931,7 +7001,7 @@
     },
     {
       "tag": "szy",
-      "display_name": "Language tag szy (name review needed)",
+      "display_name": "Sakizaya",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -6942,11 +7012,12 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -6978,7 +7049,7 @@
     },
     {
       "tag": "tar",
-      "display_name": "Language tag tar (name review needed)",
+      "display_name": "Central Tarahumara",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -6989,18 +7060,19 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
     },
     {
       "tag": "tay",
-      "display_name": "Language tag tay (name review needed)",
+      "display_name": "Atayal",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -7011,11 +7083,12 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -7230,7 +7303,7 @@
     },
     {
       "tag": "tob",
-      "display_name": "Language tag tob (name review needed)",
+      "display_name": "Toba",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -7241,11 +7314,12 @@
         "mozilla-common-voice-spontaneous-v5"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/spontaneous-speech/sps-corpus-5.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/spontaneous-speech/sps-corpus-5.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -7436,7 +7510,7 @@
     },
     {
       "tag": "tui",
-      "display_name": "Language tag tui (name review needed)",
+      "display_name": "Tupuri",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -7447,11 +7521,12 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -7481,7 +7556,7 @@
     },
     {
       "tag": "tvu",
-      "display_name": "Language tag tvu (name review needed)",
+      "display_name": "Tunen",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -7492,11 +7567,12 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -7524,7 +7600,7 @@
     },
     {
       "tag": "udl",
-      "display_name": "Language tag udl (name review needed)",
+      "display_name": "Wuzlam",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -7535,11 +7611,12 @@
         "mozilla-common-voice-scripted-v27"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -7592,7 +7669,7 @@
     },
     {
       "tag": "ukv",
-      "display_name": "Language tag ukv (name review needed)",
+      "display_name": "Kuku",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -7603,11 +7680,12 @@
         "mozilla-common-voice-spontaneous-v5"
       ],
       "evidence": [
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/spontaneous-speech/sps-corpus-5.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/spontaneous-speech/sps-corpus-5.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
@@ -7639,7 +7717,7 @@
     },
     {
       "tag": "ush",
-      "display_name": "Language tag ush (name review needed)",
+      "display_name": "Ushojo",
       "endonym": null,
       "entry_kind": "language",
       "script": null,
@@ -7652,11 +7730,12 @@
       ],
       "evidence": [
         "https://github.com/common-voice/cv-dataset/blob/main/datasets/scripted-speech/cv-corpus-27.0-2026-09-11.json",
-        "https://github.com/common-voice/cv-dataset/blob/main/datasets/spontaneous-speech/sps-corpus-5.0-2026-09-11.json"
+        "https://github.com/common-voice/cv-dataset/blob/main/datasets/spontaneous-speech/sps-corpus-5.0-2026-09-11.json",
+        "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry"
       ],
       "limitations": [
         "Common Voice provides evaluation-corpus metadata for this locale, but no linked ASR model currently claims coverage in this registry. Dataset presence is not recognition support.",
-        "Unicode CLDR 49 does not provide an English language display name for this tag in the imported language-name data; a native or authoritative language-name review is required.",
+        "The English display name is sourced from the IANA Language Subtag Registry Description (File-Date 2026-06-14). Confirm the community-preferred name and endonym with speakers or further authoritative language resources before customer display.",
         "Speaker diversity, script, orthography, locale quality, dialect boundaries, lawful evaluation splits, and target-platform results still need review."
       ],
       "last_verified": null
