@@ -1,6 +1,6 @@
 # Audio device discovery and capture boundary
 
-**Status:** provider-neutral device catalogue, capture-session lifecycle and callback-ingestion boundary implemented in draft PR #11. The CPAL platform adapter, real microphone stream, and hardware verification are still outstanding. See the [device catalogue contract](DEVICE-CATALOG-CONTRACT.md) for the exact API and selection rules.
+**Status:** provider-neutral device catalogue, capture-session lifecycle, callback-ingestion boundary and recognition-worker foundation are implemented on `main`. The CPAL platform adapter, real microphone stream, and hardware verification are still outstanding. See the [device catalogue contract](DEVICE-CATALOG-CONTRACT.md) for the exact API and selection rules.
 
 ## Current contract
 
@@ -31,7 +31,7 @@ The audio crate now exposes a backend-neutral `CaptureSession` boundary. It keep
 
 The current callback ingestion API accepts interleaved F32 and I16 only. CPAL exposes additional formats; the first CPAL adapter must query supported input ranges and choose an explicit F32 or I16 format. It must return a typed unsupported-configuration result rather than silently reinterpret I24/I32/U16/F64 or DSD data. Additional sample converters can be added later with their own regression tests.
 
-The lifecycle contract has 20 integration tests using a fake backend. They cover state transitions, ring hand-off, terminal-state protection during stream destruction, and a fatal callback delivered synchronously during startup. They do not open a real microphone, invoke an operating-system permission prompt, or prove physical stream behavior. The CPAL implementation remains a separate step because the exact Cargo lockfile and Rust 1.99.1 build must be regenerated and verified together.
+The capture-session tests now include 28 fake-backend integration tests and two capture-module unit tests. The coordinated `DictationSession` adds 11 fake-backend integration tests. Together they exercise state transitions, ring hand-off, terminal-state protection during stream destruction, fatal callbacks, and capture-before-recognition shutdown. They do not open a real microphone, invoke an operating-system permission prompt, or prove physical stream behavior. The CPAL implementation remains a separate step because the exact Cargo lockfile and Rust 1.99.1 build must be regenerated and verified together.
 
 For CPAL 0.18.2 specifically, stream construction returns a paused stream and capture must explicitly call `StreamTrait::play()`. Its stream configuration is passed by value, and errors use the unified non-exhaustive `ErrorKind`; map every known kind plus a fallback. The current candidate implementation must use this API rather than older CPAL examples.
 
@@ -46,7 +46,7 @@ The resampler is a separate mono stage in brightdesk-voice-audio:
 - Call finish on stop/cancel to complete the final output interval. A finished instance must be reset or replaced before a new session.
 - Downsampling applies an eighth-order Butterworth low-pass filter before linear interpolation. This reduces content above the output Nyquist limit but does not, by itself, prove production recognition quality; test the response, CPU cost, and transient behavior on target hardware.
 
-Twenty deterministic resampler tests are included in draft PR #11, including downsampling alias attenuation and filter continuity across chunks. They remain unverified until the pinned Rust workflow runs.
+Twenty deterministic resampler tests are present on `main`, including downsampling alias attenuation and filter continuity across chunks. They remain unverified until the pinned Rust workflow runs.
 
 ## Capability probe boundary
 
@@ -112,7 +112,7 @@ The first CPAL adapter must explicitly choose a format supported by the capture-
 
 CPAL 0.18.2 changed its default sample-format ranking and now covers all supported sample-format variants. F32 remains highest, but I32/I24 can be chosen ahead of I16. Brightdesk therefore selects the stream format from the supported ranges rather than trusting `default_input_config()` to match the converter.
 
-The backend-neutral `CaptureSession` and callback ingestion helpers are implemented and covered by 26 capture tests: 25 fake-backend integration tests, including three Xrun regressions, one fatal InvalidInput regression, and one failed-play terminal-state regression, plus one unit test for saturating Xrun-counter behavior. When the future CPAL adapter maps `ErrorKind::Xrun` to `CaptureStreamError::Xrun`, the capture layer increments the saturating, content-free `xrun_count()` counter and leaves active capture in a visible degraded state. `ErrorKind::InvalidInput` maps to the distinct fatal `CaptureStreamError::InvalidInput` value. Neither mapping requires a CPAL dependency in the capture core. The provider-neutral supported-input-range selector is implemented in `device.rs` and has eight regression tests for preferred rates, F32/I16 choice, channel count, minimum-rate fallback, and invalid/empty ranges. These tests do not call CPAL. The CPAL adapter itself is **not implemented yet**. No physical microphone has been opened, and no operating-system permission prompt, stream callback, or hardware route has been verified.
+The backend-neutral `CaptureSession` and callback ingestion helpers are implemented on `main` and covered by 30 capture tests: 28 fake-backend integration tests, including three Xrun regressions, one fatal InvalidInput regression, and one failed-play terminal-state regression, plus two capture-module unit tests for preserving the first fatal error and saturating the Xrun counter. When the future CPAL adapter maps `ErrorKind::Xrun` to `CaptureStreamError::Xrun`, the capture layer increments the saturating, content-free `xrun_count()` counter and leaves active capture in a visible degraded state. `ErrorKind::InvalidInput` maps to the distinct fatal `CaptureStreamError::InvalidInput` value. Neither mapping requires a CPAL dependency in the capture core. The provider-neutral supported-input-range selector is implemented in `device.rs` and has eight regression tests for preferred rates, F32/I16 choice, channel count, minimum-rate fallback, and invalid/empty ranges. These tests do not call CPAL. The CPAL adapter itself is **not implemented yet**. No physical microphone has been opened, and no operating-system permission prompt, stream callback, or hardware route has been verified.
 
 The exact v0.18.2 source references are:
 - [HostTrait and DeviceTrait](https://github.com/RustAudio/cpal/blob/v0.18.2/src/traits.rs)
@@ -164,7 +164,7 @@ If the bounded buffer is full or contended, drop the complete incoming block, in
 
 ## Test coverage added
 
-Draft PR #11 now contains 23 deterministic device-catalogue and discovery tests for:
+The `main` branch contains 23 deterministic device-catalogue and discovery tests for:
 
 - input/output filtering and duplex devices;
 - resolving the system default input and output;
@@ -180,7 +180,7 @@ Draft PR #11 now contains 23 deterministic device-catalogue and discovery tests 
 - whole-snapshot rejection when a device disappears during enumeration;
 - exclusion of devices confirmed to support neither direction.
 
-These are written tests, not passing tests. The audio crate now has 31 bounded-buffer unit tests, 17 device-catalogue tests, six fail-closed discovery tests, 20 resampler tests, 12 SPSC tests (ten integration tests and two internal regressions), 26 capture tests (25 fake-backend integration tests plus one Xrun-counter unit test), 14 recognition-worker tests (seven integration tests and seven unit tests), eight supported-input-configuration selection tests, and nine coordinated dictation-session tests: **143 audio-crate tests in total**. The separate recognition core adds 38 more, for 181 written Rust tests across the workspace. None has been compiled or executed successfully. Device enumeration, callback timing, permissions, CPAL stream behavior, real speech recognition, and hardware behavior still require platform-specific integration tests on Windows, macOS, and Linux. The eight input-configuration tests have been written but not compiled or executed.
+These are written tests, not passing tests. The current `main` branch contains **163 audio-crate tests**: 31 bounded-buffer unit tests; 17 device-catalogue tests; six fail-closed discovery tests; 20 resampler tests; 13 SPSC tests (ten integration tests and three module-unit tests); 30 capture tests (28 fake-backend integration tests and two module-unit tests); eight supported-input-configuration tests; 14 recognition-worker tests (seven integration tests and seven module-unit tests); 11 coordinated dictation-session tests; and 13 speaking-rate tests. The separate recognition core adds 38 tests, for **201 written Rust tests across the workspace**. None has been compiled or executed successfully. Device enumeration, callback timing, permissions, CPAL stream behavior, real speech recognition, and hardware behavior still require platform-specific integration tests on Windows, macOS, and Linux. The eight input-configuration tests have been written but not compiled or executed.
 
 ## Remaining implementation gates
 
