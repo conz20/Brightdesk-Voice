@@ -351,3 +351,36 @@ fn session_cannot_be_started_twice_or_restarted_after_stop() {
         Err(CaptureControlError::InvalidState(CaptureState::Stopped))
     );
 }
+
+#[test]
+fn rejects_ring_capacity_above_the_fixed_four_mib_limit() {
+    let backend = FakeBackend::default();
+
+    assert!(matches!(
+        CaptureSession::open(
+            &backend,
+            config(InputSampleFormat::I16),
+            1_048_577
+        ),
+        Err(CaptureOpenError::Buffer(BufferConfigError::CapacityTooLarge {
+            requested: 1_048_577,
+            maximum: 1_048_576,
+        }))
+    ));
+    assert_eq!(backend.build_calls.load(Ordering::Relaxed), 0);
+}
+
+#[test]
+fn dropping_an_active_session_releases_the_stream_and_marks_cancelled() {
+    let backend = FakeBackend::default();
+    let (mut session, _consumer) =
+        CaptureSession::open(&backend, config(InputSampleFormat::I16), 8).unwrap();
+    session.start().unwrap();
+
+    let health = Arc::clone(backend.health.lock().unwrap().as_ref().unwrap());
+    drop(session);
+
+    assert_eq!(health.state(), CaptureState::Cancelled);
+    assert!(!backend.state.playing.load(Ordering::Acquire));
+    assert_eq!(backend.state.drop_calls.load(Ordering::Relaxed), 1);
+}
