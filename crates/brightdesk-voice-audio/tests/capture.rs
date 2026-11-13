@@ -476,3 +476,46 @@ fn callback_fatal_error_during_play_releases_stream() {
     assert_eq!(backend.state.drop_calls.load(Ordering::Relaxed), 1);
     assert!(!backend.state.playing.load(Ordering::Acquire));
 }
+
+#[test]
+fn xrun_error_code_is_stable_and_round_trips() {
+    assert_eq!(CaptureStreamError::Xrun as u8, 13);
+    assert_eq!(
+        CaptureStreamError::from_code(13),
+        Some(CaptureStreamError::Xrun)
+    );
+}
+
+#[test]
+fn xrun_marks_capture_degraded_and_increments_content_free_counter() {
+    let backend = FakeBackend::default();
+    let (mut session, _consumer) =
+        CaptureSession::open(&backend, config(InputSampleFormat::I16), 8).unwrap();
+    session.start().unwrap();
+
+    backend.report_stream_error(CaptureStreamError::Xrun);
+    backend.report_stream_error(CaptureStreamError::Xrun);
+
+    assert_eq!(session.health().state(), CaptureState::RunningDegraded);
+    assert_eq!(
+        session.health().last_error(),
+        Some(CaptureStreamError::Xrun)
+    );
+    assert_eq!(session.health().xruns(), 2);
+    assert!(backend.state.playing.load(Ordering::Acquire));
+}
+
+#[test]
+fn late_xrun_does_not_reopen_a_stopped_capture_session() {
+    let backend = FakeBackend::default();
+    let (mut session, _consumer) =
+        CaptureSession::open(&backend, config(InputSampleFormat::I16), 8).unwrap();
+    session.start().unwrap();
+    session.stop().unwrap();
+
+    backend.report_stream_error(CaptureStreamError::Xrun);
+
+    assert_eq!(session.health().state(), CaptureState::Stopped);
+    assert_eq!(session.health().xruns(), 1);
+    assert!(!backend.state.playing.load(Ordering::Acquire));
+}
