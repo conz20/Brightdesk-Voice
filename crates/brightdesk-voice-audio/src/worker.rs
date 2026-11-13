@@ -1,0 +1,333 @@
+//! Worker-side bridge from the bounded microphone ring to local recognition.
+//!
+//! Call this type from a dedicated worker thread, never from an audio callback.
+//! It drains a fixed-size number of mono samples, resamples into the exact
+//! format requested by the recognizer, and passes borrowed chunks to the
+//! validated local-recognition session. No audio or transcript is persisted.
+
+use crate::buffer::MAX_CAPACITY_SAMPLES;
+use crate::resample::{LinearResampler, ResampleError};
+use crate::spsc::SpscConsumer;
+use brightdesk_voice_core::{
+    AudioChunk, AudioFormat, LocalRecognitionSession, LocalRecognizer, PcmSampleFormat,
+    PcmSamples, RecognitionError, RecognitionRequest, TranscriptSegment,
+};
+use std::error::Error;
+use std::fmt;
+
+/// Configuration, resampling, or local-recognizer failure from the worker.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RecognitionWorkerError {
+    /// The microphone's source sample rate must be non-zero.
+    InvalidInputSampleRate,
+    /// The worker's bounded input chunk size must be non-zero.
+    InvalidChunkCapacity,
+    /// The requested recognizer format must be mono f32 PCM.
+    RecognitionFormatMustBeMonoF32,
+    /// The preallocated output scratch buffer would exceed the audio limit.
+    OutputCapacityTooLarge,
+    /// The worker was already finished or cancelled.
+    SessionClosed,
+    /// Streaming sample-rate conversion failed.
+    Resample(ResampleError),
+    /// The validated local recognizer rejected the audio or session operation.
+    Recognition(RecognitionError),
+}
+
+impl fmt::Display for RecognitionWorkerError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::InvalidInputSampleRate => f.write_str("input sample rate must be greater than zero"),
+            Self::InvalidChunkCapacity => f.write_str("worker input chunk capacity must be greater than zero"),
+            Self::RecognitionFormatMustBeMonoF32 => {
+                f.write_str("the audio worker requires a mono f32 recognizer input format")
+            }
+            Self::OutputCapacityTooLarge => {
+                f.write_str("worker output scratch capacity exceeds the audio sample limit")
+            }
+            Self::SessionClosed => f.write_str("audio recognition worker is already closed"),
+            Self::Resample(error) => write!(f, "audio resampling failed: {error}"),
+            Self::Recognition(error) => write!(f, "local recognition failed: {error}"),
+        }
+    }
+}
+
+impl Error for RecognitionWorkerError {}
+
+impl From<ResampleError> for RecognitionWorkerError {
+    fn from(error: ResampleError) -> Self {
+        Self::Resample(error)
+    }
+}
+
+impl From<RecognitionError> for RecognitionWorkerError {
+    fn from(error: RecognitionError) -> Self {
+        Self::Recognition(error)
+    }
+}
+
+/// One bounded unit of worker activity. It contains counts and transcript
+/// output only; it never exposes or retains the captured PCM samples.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RecognitionWorkerBatch {
+    input_samples: usize,
+    output_samples: usize,
+    segments: Vec<TranscriptSegment>,
+}
+
+impl RecognitionWorkerBatch {
+    fn empty() -> Self {
+        Self {
+            input_samples: 0,
+            output_samples: 0,
+            segments: Vec::new(),
+        }
+    }
+
+    /// Number of mono samples drained from the capture ring.
+    pub const fn input_samples(&self) -> usize {
+        self.input_samples
+    }
+
+    /// Number of resampled mono samples accepted by the recognizer.
+    pub const fn output_samples(&self) -> usize {
+        self.output_samples
+    }
+
+    /// Transcript segments emitted for this batch, if any.
+    pub fn segments(&self) -> &[TranscriptSegment] {
+        &self.segments
+    }
+
+    /// Consumes the batch and returns its transcript segments.
+    pub fn into_segments(self) -> Vec<TranscriptSegment> {
+        self.segments
+    }
+}
+
+/// Bounded worker-side audio bridge for one validated local recognizer session.
+///
+/// The capture callback owns the matching SPSC producer. This worker owns the
+/// consumer and must be called from a separate worker thread. Stop microphone
+/// capture before calling finish, so no more samples can be published while
+/// the worker drains the remaining ring contents.
+pub struct RecognitionWorker {
+    consumer: SpscConsumer,
+    resampler: LinearResampler,
+    output_format: AudioFormat,
+    input_scratch: Vec<f32>,
+    output_scratch: Vec<f32>,
+    session: Box<dyn LocalRecognitionSession>,
+    closed: bool,
+}
+
+impl RecognitionWorker {
+    /// Creates a worker and starts a capability-validated local recognizer
+    /// session. Both scratch buffers are allocated once, before processing.
+    ///
+    /// The SPSC consumer supplies mono f32 samples at input_sample_rate_hz.
+    /// The request must ask the recognizer for mono f32 PCM; the worker performs
+    /// the required sample-rate conversion outside the microphone callback.
+    pub fn new<R>(
+        consumer: SpscConsumer,
+        input_sample_rate_hz: u32,
+        request: RecognitionRequest,
+        recognizer: &R,
+        max_input_chunk_samples: usize,
+    ) -> Result<Self, RecognitionWorkerError>
+    where
+        R: LocalRecognizer + ?Sized,
+    {
+        if input_sample_rate_hz == 0 {
+            return Err(RecognitionWorkerError::InvalidInputSampleRate);
+        }
+        if max_input_chunk_samples == 0 || max_input_chunk_samples > MAX_CAPACITY_SAMPLES {
+            return Err(RecognitionWorkerError::InvalidChunkCapacity);
+        }
+
+        let output_format = request.audio_format();
+        if output_format.channel_count() != 1
+            || output_format.sample_format() != PcmSampleFormat::F32
+        {
+            return Err(RecognitionWorkerError::RecognitionFormatMustBeMonoF32);
+        }
+
+        let output_capacity = maximum_output_capacity(
+            max_input_chunk_samples,
+            input_sample_rate_hz,
+            output_format.sample_rate_hz(),
+        )?;
+        let resampler = LinearResampler::new(
+            input_sample_rate_hz,
+            output_format.sample_rate_hz(),
+        )?;
+        let input_scratch = vec![0.0; max_input_chunk_samples];
+        let output_scratch = vec![0.0; output_capacity];
+
+        // Start only after all local configuration and bounded allocations pass.
+        let session = recognizer.start_session(request)?;
+
+        Ok(Self {
+            consumer,
+            resampler,
+            output_format,
+            input_scratch,
+            output_scratch,
+            session,
+            closed: false,
+        })
+    }
+
+    /// Drains and processes at most one bounded input chunk.
+    ///
+    /// An empty ring returns a zero-count batch without sending an empty audio
+    /// chunk to the recognizer. Any processing/provider error cancels the
+    /// session so already-consumed audio cannot be mistaken for a retryable
+    /// operation.
+    pub fn process_next(
+        &mut self,
+    ) -> Result<RecognitionWorkerBatch, RecognitionWorkerError> {
+        if self.closed {
+            return Err(RecognitionWorkerError::SessionClosed);
+        }
+
+        let result = self.process_next_inner();
+        if result.is_err() {
+            self.cancel();
+        }
+        result
+    }
+
+    fn process_next_inner(
+        &mut self,
+    ) -> Result<RecognitionWorkerBatch, RecognitionWorkerError> {
+        let input_count = self.consumer.try_pop(&mut self.input_scratch);
+        if input_count == 0 {
+            return Ok(RecognitionWorkerBatch::empty());
+        }
+
+        let output_count = self.resampler.process(
+            &self.input_scratch[..input_count],
+            &mut self.output_scratch,
+        )?;
+
+        let segments = if output_count == 0 {
+            Vec::new()
+        } else {
+            let chunk = AudioChunk::new(
+                self.output_format,
+                PcmSamples::F32(&self.output_scratch[..output_count]),
+            )?;
+            self.session.push_audio(chunk)?
+        };
+
+        Ok(RecognitionWorkerBatch {
+            input_samples: input_count,
+            output_samples: output_count,
+            segments,
+        })
+    }
+
+    /// Drains all currently queued samples, flushes the resampler tail, and
+    /// finalizes the local recognizer session.
+    ///
+    /// The caller must stop the capture stream first. Calling finish twice,
+    /// or processing after finish, returns SessionClosed.
+    pub fn finish(
+        &mut self,
+    ) -> Result<Vec<TranscriptSegment>, RecognitionWorkerError> {
+        if self.closed {
+            return Err(RecognitionWorkerError::SessionClosed);
+        }
+
+        let mut segments = Vec::new();
+        loop {
+            let batch = self.process_next()?;
+            if batch.input_samples() == 0 {
+                break;
+            }
+            segments.extend(batch.into_segments());
+        }
+
+        let finish_result = (|| {
+            let tail_capacity = self.resampler.required_finish_samples()?;
+            if tail_capacity > self.output_scratch.len() {
+                return Err(RecognitionWorkerError::OutputCapacityTooLarge);
+            }
+            let tail_count = self.resampler.finish(&mut self.output_scratch)?;
+            if tail_count > 0 {
+                let chunk = AudioChunk::new(
+                    self.output_format,
+                    PcmSamples::F32(&self.output_scratch[..tail_count]),
+                )?;
+                segments.extend(self.session.push_audio(chunk)?);
+            }
+            Ok(())
+        })();
+
+        if let Err(error) = finish_result {
+            self.cancel();
+            return Err(error);
+        }
+
+        // Mark closed before invoking provider finalisation.
+        self.closed = true;
+        match self.session.finish() {
+            Ok(final_segments) => {
+                segments.extend(final_segments);
+                Ok(segments)
+            }
+            Err(error) => Err(RecognitionWorkerError::Recognition(error)),
+        }
+    }
+
+    /// Cancels the recognizer and makes the worker terminal.
+    pub fn cancel(&mut self) {
+        if !self.closed {
+            self.closed = true;
+            self.session.cancel();
+        }
+    }
+
+    /// Returns a best-effort, content-free snapshot of the capture ring.
+    pub fn queued_input_samples(&self) -> usize {
+        self.consumer.stats().queued_samples
+    }
+
+    /// Returns whether this worker has finished or been cancelled.
+    pub const fn is_closed(&self) -> bool {
+        self.closed
+    }
+}
+
+impl Drop for RecognitionWorker {
+    fn drop(&mut self) {
+        self.cancel();
+    }
+}
+
+fn maximum_output_capacity(
+    input_samples: usize,
+    input_rate_hz: u32,
+    output_rate_hz: u32,
+) -> Result<usize, RecognitionWorkerError> {
+    let input_samples = u128::try_from(input_samples)
+        .map_err(|_| RecognitionWorkerError::OutputCapacityTooLarge)?;
+    let scaled = input_samples
+        .checked_mul(u128::from(output_rate_hz))
+        .ok_or(RecognitionWorkerError::OutputCapacityTooLarge)?;
+    let rounded = scaled
+        .checked_add(u128::from(input_rate_hz) - 1)
+        .ok_or(RecognitionWorkerError::OutputCapacityTooLarge)?
+        / u128::from(input_rate_hz);
+    let capacity = rounded
+        .checked_add(2)
+        .ok_or(RecognitionWorkerError::OutputCapacityTooLarge)?;
+    let capacity = usize::try_from(capacity)
+        .map_err(|_| RecognitionWorkerError::OutputCapacityTooLarge)?;
+
+    if capacity > MAX_CAPACITY_SAMPLES {
+        return Err(RecognitionWorkerError::OutputCapacityTooLarge);
+    }
+    Ok(capacity)
+}
