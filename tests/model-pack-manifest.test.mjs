@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   isSafeArtifactPath,
+  parseModelPackArguments,
   validateModelPackManifest,
   validateFiles,
   verifyArtifactFiles,
@@ -438,4 +439,43 @@ test("rejects an oversized manifest before the CLI validation path parses it", (
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
+});
+
+test("parses supported model-pack CLI arguments in either option order", () => {
+  assert.deepEqual(
+    parseModelPackArguments(["packs/model.json", "--files-root", "packs", "--trusted-keyring", "keys.json"]),
+    { manifestPath: "packs/model.json", filesRoot: "packs", keyringPath: "keys.json" }
+  );
+  assert.deepEqual(
+    parseModelPackArguments(["--trusted-keyring", "keys.json", "--files-root", "packs", "packs/model.json"]),
+    { manifestPath: "packs/model.json", filesRoot: "packs", keyringPath: "keys.json" }
+  );
+});
+
+test("rejects duplicate model-pack CLI options", () => {
+  assert.throws(
+    () => parseModelPackArguments(["--files-root", "one", "--files-root", "two"]),
+    /may only be specified once/
+  );
+});
+
+test("rejects unknown model-pack CLI options", () => {
+  assert.throws(
+    () => parseModelPackArguments(["--allow-network", "manifest.json"]),
+    /unknown option: --allow-network/
+  );
+});
+
+test("rejects multiple positional model-pack manifests", () => {
+  assert.throws(
+    () => parseModelPackArguments(["one.json", "two.json"]),
+    /only one manifest path may be supplied/
+  );
+});
+
+test("rejects model-pack CLI options without values", () => {
+  assert.throws(
+    () => parseModelPackArguments(["--trusted-keyring"]),
+    /--trusted-keyring requires a file path/
+  );
 });
