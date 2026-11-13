@@ -331,3 +331,89 @@ fn maximum_output_capacity(
     }
     Ok(capacity)
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::spsc::SpscSampleBuffer;
+    use brightdesk_voice_core::{
+        testing::NoopRecognizer, Confidence, LanguageSelection, LanguageTag,
+        RecognitionMode, RecognitionRequest, RecognizerCapabilities,
+    };
+
+    fn recognizer() -> NoopRecognizer {
+        NoopRecognizer::new(
+            RecognizerCapabilities::new(
+                "brightdesk.worker-scratch-test",
+                "test-only",
+                vec![LanguageTag::parse("en-AU").unwrap()],
+                vec![RecognitionMode::Streaming],
+                vec![PcmSampleFormat::F32],
+                vec![16_000],
+                vec![1],
+                false,
+                false,
+                true,
+            )
+            .unwrap(),
+        )
+    }
+
+    fn request() -> RecognitionRequest {
+        RecognitionRequest::new(
+            AudioFormat::new(16_000, 1, PcmSampleFormat::F32).unwrap(),
+            RecognitionMode::Streaming,
+            LanguageSelection::Selected(LanguageTag::parse("en-AU").unwrap()),
+            Confidence::ZERO,
+            false,
+        )
+    }
+
+    #[test]
+    fn process_next_clears_audio_scratch_after_recognizer_handoff() {
+        let recognizer = recognizer();
+        let (mut producer, consumer) = SpscSampleBuffer::new(32).unwrap().split();
+        producer.try_push(&[0.25; 8]).unwrap();
+
+        let mut worker =
+            RecognitionWorker::new(consumer, 48_000, request(), &recognizer, 8).unwrap();
+        let batch = worker.process_next().unwrap();
+
+        assert_eq!(batch.input_samples(), 8);
+        assert!(worker.input_scratch.iter().all(|sample| *sample == 0.0));
+        assert!(worker.output_scratch.iter().all(|sample| *sample == 0.0));
+    }
+
+    #[test]
+    fn cancel_clears_audio_scratch_and_cancels_once() {
+        let recognizer = recognizer();
+        let (mut producer, consumer) = SpscSampleBuffer::new(32).unwrap().split();
+        producer.try_push(&[0.5; 8]).unwrap();
+
+        let mut worker =
+            RecognitionWorker::new(consumer, 48_000, request(), &recognizer, 8).unwrap();
+        worker.process_next().unwrap();
+        worker.cancel();
+
+        assert!(worker.input_scratch.iter().all(|sample| *sample == 0.0));
+        assert!(worker.output_scratch.iter().all(|sample| *sample == 0.0));
+        drop(worker);
+        assert_eq!(recognizer.stats().sessions_cancelled(), 1);
+    }
+
+    #[test]
+    fn finish_clears_resampler_tail_scratch() {
+        let recognizer = recognizer();
+        let (mut producer, consumer) = SpscSampleBuffer::new(32).unwrap().split();
+        producer.try_push(&[0.25; 8]).unwrap();
+
+        let mut worker =
+            RecognitionWorker::new(consumer, 44_100, request(), &recognizer, 8).unwrap();
+        worker.finish().unwrap();
+
+        assert!(worker.input_scratch.iter().all(|sample| *sample == 0.0));
+        assert!(worker.output_scratch.iter().all(|sample| *sample == 0.0));
+        assert!(worker.is_closed());
+    }
+}
