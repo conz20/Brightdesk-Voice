@@ -693,6 +693,32 @@ test("rejects private-key PEM material in an unused trusted keyring entry", () =
   }
 });
 
+test("rejects multiple public-key PEM blocks in one trusted keyring entry", () => {
+  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+  const { publicKey: secondPublicKey } = generateKeyPairSync("ed25519");
+  const directory = mkdtempSync(join(tmpdir(), "brightdesk-multiple-pem-blocks-"));
+  try {
+    mkdirSync(join(directory, "signatures"));
+    const pack = makeApprovedPack().pack;
+    const manifestPath = join(directory, "manifest.json");
+    const manifestBytes = Buffer.from(JSON.stringify(pack, null, 2) + "\n");
+    writeFileSync(manifestPath, manifestBytes);
+    writeFileSync(join(directory, pack.authenticity.signature_path), sign(null, manifestBytes, privateKey));
+
+    const firstPem = publicKey.export({ type: "spki", format: "pem" }).toString().trim();
+    const secondPem = secondPublicKey.export({ type: "spki", format: "pem" }).toString().trim();
+    const keyringPath = writeTrustedKeyring(directory, publicKey, {
+      publicKeyPem: firstPem + "\n" + secondPem
+    });
+
+    const errors = verifyManifestSignature(pack, manifestPath, directory, keyringPath);
+    assert.ok(errors.some((error) => error.includes("invalid PEM public key")));
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+    rmSync(directory + ".trusted-keyring.json", { force: true });
+  }
+});
+
 test("rejects a non-Ed25519 key in an unused trusted keyring entry", () => {
   const { publicKey, privateKey } = generateKeyPairSync("ed25519");
   const { publicKey: otherPublicKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
