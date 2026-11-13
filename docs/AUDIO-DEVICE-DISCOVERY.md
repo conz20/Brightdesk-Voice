@@ -14,7 +14,7 @@ The `brightdesk-voice-audio` crate now exposes a validated `AudioDeviceCatalog`:
 - `DeviceSelection::Device(id)` resolves only that exact ID. A missing or output-only microphone selection returns an error; it never silently changes to a different microphone.
 - Device IDs must be refreshed against a new enumeration snapshot after device removal, host changes, or stream errors.
 
-The catalogue is a data contract and selection validator. It does not enumerate operating-system devices or start a microphone by itself. The bounded sample buffer can accept signed 16-bit PCM directly through `try_push_i16` and can downmix interleaved signed 16-bit or f32 input to mono through `try_push_interleaved_i16_mono` and `try_push_interleaved_f32_mono`. Conversion writes into preallocated storage without a temporary sample vector. Incomplete frames, zero channels, and non-finite f32 values are rejected before writing. The crate also now exposes a streaming mono LinearResampler. It uses linear interpolation and an integer phase accumulator to preserve continuity across chunks at rates such as 44.1 kHz to 48 kHz. The caller sizes output with required_output_samples and calls finish when capture stops to complete the final interval. It does not yet apply an anti-alias filter before downsampling, so it is a first conversion stage rather than final high-fidelity audio processing. No live capture callback is connected yet.
+The catalogue is a data contract and selection validator. It does not enumerate operating-system devices or start a microphone by itself. The mutex-backed buffer supports direct i16-to-f32 conversion and interleaved i16/f32 downmix to mono in preallocated storage. A separate `SpscSampleBuffer` offers a mutex-free, fixed-capacity ring with unique producer and consumer endpoints for the future microphone callback and recognition worker. Both paths reject non-finite f32 input, zero channels, and incomplete frames before publishing samples. The crate also exposes a streaming mono `LinearResampler` with an integer phase accumulator and linear interpolation. Downsampling applies an eighth-order Butterworth low-pass filter before interpolation; equal-rate conversion and upsampling do not use this filter. Filter response and real-time performance still need platform measurement. No live capture callback is connected yet.
 
 ## Streaming sample-rate conversion
 
@@ -25,9 +25,9 @@ The resampler is a separate mono stage in brightdesk-voice-audio:
 - Use required_output_samples to determine the exact output capacity before calling process.
 - Feed consecutive chunks to the same instance; the phase and previous sample are retained across chunk boundaries.
 - Call finish on stop/cancel to complete the final output interval. A finished instance must be reset or replaced before a new session.
-- Do not infer that the output is ready for production recognition quality: the current linear method does not include a low-pass anti-alias filter for downsampling.
+- Downsampling applies an eighth-order Butterworth low-pass filter before linear interpolation. This reduces content above the output Nyquist limit but does not, by itself, prove production recognition quality; test the response, CPU cost, and transient behavior on target hardware.
 
-Sixteen deterministic resampler tests are included in draft PR #11, but remain unverified until the pinned Rust workflow runs.
+Twenty deterministic resampler tests are included in draft PR #11, including downsampling alias attenuation and filter continuity across chunks. They remain unverified until the pinned Rust workflow runs.
 
 ## Capability probe boundary
 
@@ -85,6 +85,18 @@ The exact v0.18.2 source references are:
 
 The first desktop proof of concept uses CPAL's default Windows WASAPI, macOS CoreAudio, and Linux ALSA backends. Do not enable ASIO, JACK, PipeWire, PulseAudio, real-time scheduling, or browser/WebAssembly features without a separate measured requirement and review. Linux build machines need ALSA development files.
 
+## SPSC hand-off for the capture callback
+
+The audio crate provides a `SpscSampleBuffer` for the planned callback-to-worker boundary:
+
+- Create one ring at the start of a capture session and split it into its unique producer and consumer endpoints.
+- The CPAL input callback owns the producer. One worker owns the consumer and performs resampling and recognition outside the callback.
+- Push operations publish only complete blocks. A full ring rejects the complete incoming block and increments a content-free rejected-sample counter; the callback must not retry by waiting.
+- The ring uses atomic sample slots and acquire/release index publication. It does not take a mutex or allocate during push/pop.
+- The endpoints are single-producer/single-consumer only. Do not clone them or share them among multiple capture or worker threads.
+
+The ring is not connected to CPAL yet. It has not been benchmarked for callback duration, overrun rates, or target-platform atomic behavior, so it is a candidate capture hand-off primitive rather than a verified real-time implementation.
+
 ## Capture callback requirements
 
 CPAL input streams are initially paused and start when `StreamTrait::play()` succeeds. The callback runs on a dedicated audio thread (or a platform-managed callback thread). It must remain bounded and content-private.
@@ -132,14 +144,14 @@ Draft PR #11 now contains 23 deterministic device-catalogue and discovery tests 
 - whole-snapshot rejection when a device disappears during enumeration;
 - exclusion of devices confirmed to support neither direction.
 
-These are written tests, not passing tests. The Rust runner has not executed them. The bounded-buffer crate has 31 written unit tests, including signed 16-bit conversion and multi-channel downmix tests; those also remain unverified until the pinned Rust workflow executes. Device enumeration, callback timing, permissions, and real hardware behavior cannot be established by these unit tests; they require platform-specific integration tests on Windows, macOS, and Linux.
+These are written tests, not passing tests. The audio crate now has 31 bounded-buffer unit tests, 17 device-catalogue tests, six fail-closed discovery tests, 20 resampler tests, and 10 SPSC-ring tests: **84 audio tests in total**. None has been compiled or executed successfully. Device enumeration, callback timing, permissions, and real hardware behavior still require platform-specific integration tests on Windows, macOS, and Linux.
 
 ## Remaining implementation gates
 
 1. Add exact `cpal = "=0.18.2"` pin on a feature branch and regenerate the workspace Cargo.lock with Rust 1.99.1.
 2. Review the complete target-specific and transitive dependency tree, build scripts, security advisories, licences, notices, and native system requirements.
 3. Prove an offline build with network access blocked and the exact dependencies pre-provisioned.
-4. Implement the CPAL catalogue adapter and stream callback using the bounded buffer.
+4. Implement the CPAL catalogue adapter and stream callback using the `SpscProducer` endpoint; deliver samples to one recognition worker through the matching `SpscConsumer` endpoint.
 5. Verify capture start/stop/cancel, permission denial, device busy/removal/reconnection, sample conversion, buffer overflow, and clean shutdown on each platform.
 6. Record hardware, OS, device, configuration, latency, dropout, and resource-use evidence separately for Windows, macOS, and Linux.
 
