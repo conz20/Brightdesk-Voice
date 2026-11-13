@@ -14,7 +14,7 @@ The `brightdesk-voice-audio` crate now exposes a validated `AudioDeviceCatalog`:
 - `DeviceSelection::Device(id)` resolves only that exact ID. A missing or output-only microphone selection returns an error; it never silently changes to a different microphone.
 - Device IDs must be refreshed against a new enumeration snapshot after device removal, host changes, or stream errors.
 
-The catalogue is a data contract and selection validator. It does not enumerate operating-system devices or start a microphone by itself.
+The catalogue is a data contract and selection validator. It does not enumerate operating-system devices or start a microphone by itself. The bounded sample buffer can now also accept signed 16-bit PCM directly through `try_push_i16`, normalizing it to f32 without a temporary allocation; this is a sample-ingestion primitive, not a live capture callback.
 
 ## Capability probe boundary
 
@@ -115,7 +115,7 @@ Draft PR #11 now contains 23 deterministic device-catalogue and discovery tests 
 - preservation of platform display names and opaque backend IDs;
 - empty catalogs without guessed defaults.
 
-These are written tests, not passing tests. The Rust runner has not executed them. Device enumeration, callback timing, permissions, and real hardware behavior cannot be established by these unit tests; they require platform-specific integration tests on Windows, macOS, and Linux.
+These are written tests, not passing tests. The Rust runner has not executed them. The bounded-buffer crate has 22 written unit tests, including four new signed 16-bit conversion tests; those also remain unverified until the pinned Rust workflow executes. Device enumeration, callback timing, permissions, and real hardware behavior cannot be established by these unit tests; they require platform-specific integration tests on Windows, macOS, and Linux.
 
 ## Remaining implementation gates
 
