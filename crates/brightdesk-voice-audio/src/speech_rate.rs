@@ -8,6 +8,8 @@
 use std::error::Error;
 use std::fmt;
 
+use brightdesk_voice_core::TranscriptSegment;
+
 /// Word count of the fixed English pace-comparison phrase in the acceptance guide.
 pub const GUIDED_ENGLISH_TEST_WORD_COUNT: u32 = 14;
 
@@ -47,6 +49,10 @@ pub enum SpeechRateError {
     ReferenceWordCountMismatch,
     /// The normal attempt is the baseline and cannot be compared to itself as a variant.
     NormalIsBaseline,
+    /// No transcript segments were supplied for this utterance.
+    EmptySegments,
+    /// At least one segment is missing a start or end timestamp.
+    MissingSegmentTiming,
 }
 
 impl fmt::Display for SpeechRateError {
@@ -118,6 +124,42 @@ impl SpeechRate {
     /// Measured rate in words per minute.
     pub const fn words_per_minute(&self) -> f64 {
         self.words_per_minute
+    }
+
+    /// Measures one fixed-phrase attempt from recognizer transcript timing.
+    ///
+    /// Every segment must belong to the same capture attempt and use the same
+    /// monotonic millisecond timebase. The earliest segment start and latest
+    /// segment end are used so overlapping partial/final recognizer updates
+    /// do not double-count duration. The expected reference phrase word count
+    /// is used; recognised transcript text is never counted.
+    pub fn from_transcript_segments(
+        reference_word_count: u32,
+        segments_for_single_attempt: &[TranscriptSegment],
+    ) -> Result<Self, SpeechRateError> {
+        if segments_for_single_attempt.is_empty() {
+            return Err(SpeechRateError::EmptySegments);
+        }
+
+        let mut earliest_start_ms = u64::MAX;
+        let mut latest_end_ms = 0_u64;
+
+        for segment in segments_for_single_attempt {
+            let start_ms = segment
+                .start_offset_ms()
+                .ok_or(SpeechRateError::MissingSegmentTiming)?;
+            let end_ms = segment
+                .end_offset_ms()
+                .ok_or(SpeechRateError::MissingSegmentTiming)?;
+            earliest_start_ms = earliest_start_ms.min(start_ms);
+            latest_end_ms = latest_end_ms.max(end_ms);
+        }
+
+        Self::from_utterance_timing(
+            reference_word_count,
+            earliest_start_ms,
+            latest_end_ms,
+        )
     }
 
     /// Marks this normal-speed attempt as the speaker-specific baseline.
