@@ -113,7 +113,11 @@ Draft PR #11 now contains 23 deterministic device-catalogue and discovery tests 
 - invalid default-device metadata;
 - absent system defaults and wrong-direction default metadata;
 - preservation of platform display names and opaque backend IDs;
-- empty catalogs without guessed defaults.
+- empty catalogs without guessed defaults;
+- successful input/output capability probes;
+- permission and device-disconnection failures preserved as typed errors;
+- whole-snapshot rejection when a device disappears during enumeration;
+- exclusion of devices confirmed to support neither direction.
 
 These are written tests, not passing tests. The Rust runner has not executed them. The bounded-buffer crate has 22 written unit tests, including four new signed 16-bit conversion tests; those also remain unverified until the pinned Rust workflow executes. Device enumeration, callback timing, permissions, and real hardware behavior cannot be established by these unit tests; they require platform-specific integration tests on Windows, macOS, and Linux.
 
