@@ -1,6 +1,6 @@
 # Audio device discovery and capture boundary
 
-**Status:** provider-neutral device catalogue implemented on a feature branch; the CPAL platform adapter, real microphone capture, and hardware verification are still outstanding.
+**Status:** provider-neutral device catalogue implemented in draft PR #11; the CPAL platform adapter, real microphone capture, and hardware verification are still outstanding. See the [device catalogue contract](DEVICE-CATALOG-CONTRACT.md) for the exact API and selection rules.
 
 ## Current contract
 
@@ -64,16 +64,17 @@ If the bounded buffer is full or contended, drop the complete incoming block, in
 
 ## Test coverage added
 
-Draft PR #11 adds 11 deterministic catalogue tests for:
+Draft PR #11 adds 17 deterministic catalogue tests for:
 
 - input/output filtering and duplex devices;
-- resolving the system default;
-- explicit selection without fallback;
-- rejecting output-only devices for microphone use;
+- resolving the system default input and output;
+- explicit input and output selection without fallback;
+- rejecting output-only devices for microphone use and input-only devices for playback;
 - duplicate and invalid identifiers;
 - invalid default-device metadata;
-- absent system defaults;
-- preservation of platform display names.
+- absent system defaults and wrong-direction default metadata;
+- preservation of platform display names and opaque backend IDs;
+- empty catalogs without guessed defaults.
 
 These are written tests, not passing tests. The Rust runner has not executed them. Device enumeration, callback timing, permissions, and real hardware behavior cannot be established by these unit tests; they require platform-specific integration tests on Windows, macOS, and Linux.
 
