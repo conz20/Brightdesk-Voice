@@ -54,30 +54,41 @@ This table is the direct dependency declaration from CPAL's exact tagged manifes
 
 ## CPAL 0.18.2 stream-error normalization
 
-The future adapter must map every published CPAL 0.18.2 `ErrorKind` to a Brightdesk-owned content-free category:
+The Brightdesk capture boundary now represents every published CPAL 0.18.2 `ErrorKind` explicitly. The adapter must map the non-exhaustive enum as follows:
 
-| CPAL `ErrorKind` | Brightdesk error | Policy |
+| CPAL 0.18.2 `ErrorKind` | Brightdesk `CaptureStreamError` | Capture policy |
 |---|---|---|
-| `DeviceBusy` | `DeviceBusy` | Fatal for this session; let the user retry once the device is available |
-| `DeviceChanged` | `DeviceChanged` | Non-fatal route-change notice; capture may continue on the default route |
+| `DeviceBusy` | `DeviceBusy` | Fatal for the current open attempt/session; allow the user to retry after the device is free |
+| `DeviceChanged` | `DeviceChanged` | Degraded notification; CPAL says an automatically rerouted stream remains active |
 | `DeviceNotAvailable` | `DeviceNotAvailable` | Fatal; selected device is unavailable |
-| `HostUnavailable` | `HostUnavailable` | Fatal; audio host/service is unavailable |
-| `InvalidInput` | `InvalidInput` | Fatal; invalid stream argument or input parameter |
+| `HostUnavailable` | `HostUnavailable` | Fatal; audio host/service unavailable |
+| `InvalidInput` | `InvalidInput` | Fatal; backend rejected a stream argument or input parameter |
 | `PermissionDenied` | `PermissionDenied` | Fatal; surface the operating-system permission action |
-| `RealtimeDenied` | `RealtimeDenied` | Non-fatal degraded notice; capture may continue with increased latency or glitches |
-| `ResourceExhausted` | `ResourceExhausted` | Fatal; operating-system resource limit reached |
-| `StreamInvalidated` | `StreamInvalidated` | Fatal; stream configuration must be rebuilt |
-| `UnsupportedConfig` | `UnsupportedConfiguration` | Fatal; choose a supported format/rate/channel configuration |
-| `UnsupportedOperation` | `UnsupportedOperation` | Fatal; backend or selected device does not support the operation |
-| `Xrun` | `Xrun` | Non-fatal dropout notice; mark capture degraded and increment `xrun_count()` |
-| `BackendError` | `BackendFailure` | Fatal; no narrower platform classification is available |
-| `Other` | `Other` | Fatal catch-all for otherwise unclassified errors |
+| `RealtimeDenied` | `RealtimeDenied` | Degraded notification; capture may continue with increased latency/glitches |
+| `ResourceExhausted` | `ResourceExhausted` | Fatal; required operating-system resources are unavailable |
+| `StreamInvalidated` | `StreamInvalidated` | Fatal; stream must be rebuilt |
+| `UnsupportedConfig` | `UnsupportedConfiguration` | Fatal; select a supported input format/configuration |
+| `UnsupportedOperation` | `UnsupportedOperation` | Fatal; requested input operation is unsupported |
+| `Xrun` | `Xrun` | Non-fatal glitch notification; mark capture degraded and increment a content-free saturating counter |
+| `BackendError` | `BackendFailure` | Fatal; no narrower backend classification is available |
+| `Other` | `Other` | Fatal; preserve the catch-all classification |
 
-Brightdesk keeps the stable numeric assignments `Xrun = 13` and `InvalidInput = 14`. The counter API is `CaptureHealth::xrun_count()`; it saturates rather than wrapping and stores no audio. `InvalidInput` remains fatal because it is not included in the non-fatal error set.
+Because CPAL marks `ErrorKind` as `#[non_exhaustive]`, the future adapter must include a wildcard arm that maps unknown future variants to Brightdesk `Other`. It must not omit any of the 14 variants listed in the pinned 0.18.2 source.
 
-CPAL declares `ErrorKind` as `#[non_exhaustive]`; the adapter must include a wildcard arm mapping any future variant to Brightdesk `Other`. The published v0.18.2 variants and Xrun semantics are documented in the [CPAL 0.18.2 ErrorKind reference](https://docs.rs/cpal/0.18.2/cpal/enum.ErrorKind.html) and [v0.18.2 changelog](https://github.com/RustAudio/cpal/blob/e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7/CHANGELOG.md).
+### Xrun handling
 
-These mappings are provider-neutral capture policy only. The CPAL dependency, stream callback, and physical-device behavior have not yet been implemented or verified.
+The stable numeric capture-error codes are also preserved: `Xrun` remains code `13`, while the newly added `InvalidInput` uses code `14`. This keeps the CPAL adapter branch compatible with the existing provider-neutral capture contract. A regression test checks both enum discriminants and their `from_code` round trips.
+
+CPAL 0.18.2 reports input buffer underruns/overruns as `ErrorKind::Xrun` through the stream error callback on WASAPI and several other backends. Brightdesk records the last normalized error, increments `CaptureHealth::xrun_count()` without storing audio, and transitions active capture to `RunningDegraded`. This differs from a fatal device/host/permission error, which moves the session to `Failed`.
+
+The `Xrun` classification means a potential audio glitch, not a guarantee that every backend continues delivering valid samples indefinitely. The adapter must continue to surface later fatal errors, and hardware tests must confirm callback continuity and recovery on each supported OS. The fake-backend regression verifies Brightdesk's state/counter policy and accepted subsequent samples; it is not a hardware test.
+
+The provider-neutral capture layer contains no CPAL dependency. Its new regression tests are written but have not yet been compiled or executed with the pinned Rust toolchain. Dependency admission, exact lockfile generation, native build verification, and platform tests remain outstanding.
+
+Sources:
+- CPAL 0.18.2 `ErrorKind` reference: https://docs.rs/cpal/0.18.2/cpal/enum.ErrorKind.html
+- CPAL 0.18.2 source: https://docs.rs/crate/cpal/0.18.2/source/src/error.rs
+- CPAL 0.18.2 changelog: https://github.com/RustAudio/cpal/blob/e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7/CHANGELOG.md
 
 ## Preliminary licence evidence
 
