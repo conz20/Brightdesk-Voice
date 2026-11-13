@@ -313,6 +313,31 @@ impl CaptureHealth {
         }
     }
 
+    fn set_failed_if_active(&self) {
+        loop {
+            let current_code = self.state.load(Ordering::Acquire);
+            let current = CaptureState::from_code(current_code);
+            if !matches!(
+                current,
+                CaptureState::Prepared | CaptureState::Running | CaptureState::RunningDegraded
+            ) {
+                return;
+            }
+            if self
+                .state
+                .compare_exchange_weak(
+                    current_code,
+                    CaptureState::Failed as u8,
+                    Ordering::AcqRel,
+                    Ordering::Acquire,
+                )
+                .is_ok()
+            {
+                return;
+            }
+        }
+    }
+
     fn set_cancelled_if_active(&self) {
         loop {
             let current_code = self.state.load(Ordering::Acquire);
@@ -530,7 +555,11 @@ impl<S: CaptureStreamControl> CaptureSession<S> {
             .ok_or(CaptureControlError::InvalidState(self.health.state()))?;
 
         if let Err(error) = stream.play() {
+            // A failed play operation means there is no active stream to
+            // degrade. Preserve callback error details/counters, then make
+            // the failed start terminal even for normally non-fatal notices.
             self.health.report_stream_error(error);
+            self.health.set_failed_if_active();
             self.stream.take();
             return Err(CaptureControlError::Stream(error));
         }
