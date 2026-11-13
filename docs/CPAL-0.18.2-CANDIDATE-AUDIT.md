@@ -77,6 +77,8 @@ Because CPAL marks `ErrorKind` as `#[non_exhaustive]`, the future adapter must i
 
 ### Xrun handling
 
+The stable numeric capture-error codes are also preserved: `Xrun` remains code `13`, while the newly added `InvalidInput` uses code `14`. This keeps the CPAL adapter branch compatible with the existing provider-neutral capture contract. A regression test checks both enum discriminants and their `from_code` round trips.
+
 CPAL 0.18.2 reports input buffer underruns/overruns as `ErrorKind::Xrun` through the stream error callback on WASAPI and several other backends. Brightdesk records the last normalized error, increments `CaptureHealth::xrun_count()` without storing audio, and transitions active capture to `RunningDegraded`. This differs from a fatal device/host/permission error, which moves the session to `Failed`.
 
 The `Xrun` classification means a potential audio glitch, not a guarantee that every backend continues delivering valid samples indefinitely. The adapter must continue to surface later fatal errors, and hardware tests must confirm callback continuity and recovery on each supported OS. The fake-backend regression verifies Brightdesk's state/counter policy and accepted subsequent samples; it is not a hardware test.
