@@ -645,7 +645,12 @@ impl<S: CaptureStreamControl> CaptureSession<S> {
                 self.health.report_stream_error(error);
                 self.stream.take();
                 self.health.set_stopped_if_active();
-                return Err(CaptureControlError::Stream(error));
+                // A callback may already have failed capture with a more
+                // important reason than this later pause error. Keep that
+                // original reason for the caller while last_error retains the
+                // most recent backend notification.
+                let failure = self.health.failure_error().unwrap_or(error);
+                return Err(CaptureControlError::Stream(failure));
             }
         }
 
