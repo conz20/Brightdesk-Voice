@@ -623,4 +623,74 @@ mod tests {
             }
         );
     }
+
+    #[test]
+    fn i16_input_is_normalized_to_the_f32_sample_range() {
+        let buffer = BoundedSampleBuffer::new(3).unwrap();
+
+        assert_eq!(buffer.try_push_i16(&[i16::MIN, 0, i16::MAX]), Ok(()));
+
+        let mut output = [0.0; 3];
+        assert_eq!(buffer.try_pop(&mut output).unwrap(), 3);
+        assert_eq!(
+            output,
+            [-1.0, 0.0, f32::from(i16::MAX) / 32_768.0]
+        );
+    }
+
+    #[test]
+    fn i16_conversion_preserves_fifo_order_across_ring_wraparound() {
+        let buffer = BoundedSampleBuffer::new(5).unwrap();
+        buffer.try_push_i16(&[8_192, 16_384, 24_576]).unwrap();
+
+        let mut first = [0.0; 2];
+        assert_eq!(buffer.try_pop(&mut first).unwrap(), 2);
+        assert_eq!(first, [0.25, 0.5]);
+
+        buffer.try_push_i16(&[i16::MIN, 0, i16::MAX]).unwrap();
+
+        let mut remaining = [0.0; 4];
+        assert_eq!(buffer.try_pop(&mut remaining).unwrap(), 4);
+        assert_eq!(
+            remaining,
+            [
+                0.75,
+                -1.0,
+                0.0,
+                f32::from(i16::MAX) / 32_768.0
+            ]
+        );
+    }
+
+    #[test]
+    fn oversized_i16_write_is_atomic_and_counts_rejected_samples() {
+        let buffer = BoundedSampleBuffer::new(2).unwrap();
+
+        assert_eq!(
+            buffer.try_push_i16(&[1, 2, 3]),
+            Err(BufferWriteError::Full {
+                requested: 3,
+                available: 2,
+            })
+        );
+        assert_eq!(buffer.try_stats().unwrap().queued_samples, 0);
+        assert_eq!(buffer.dropped_samples(), 3);
+    }
+
+    #[test]
+    fn i16_callback_push_returns_contended_without_waiting() {
+        let buffer = Arc::new(BoundedSampleBuffer::new(4).unwrap());
+        let (result, returned_without_waiting) =
+            run_while_another_thread_holds_lock(Arc::clone(&buffer), |buffer| {
+                buffer.try_push_i16(&[i16::MAX, i16::MIN])
+            });
+
+        assert!(
+            returned_without_waiting,
+            "i16 conversion waited for the other endpoint"
+        );
+        assert_eq!(result, Err(BufferWriteError::Contended));
+        assert_eq!(buffer.dropped_samples(), 2);
+    }
+
 }
