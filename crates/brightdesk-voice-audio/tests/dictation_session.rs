@@ -166,6 +166,10 @@ fn opens_paused_starts_capture_processes_and_finishes_in_safe_order() {
     let finalized = session.finish().unwrap();
     assert!(!backend.state.playing.load(Ordering::Acquire));
     assert_eq!(finalized.capture_stop_error(), None);
+    assert_eq!(
+        finalized.capture_failure_error(),
+        Some(CaptureStreamError::DeviceNotAvailable)
+    );
     assert_eq!(finalized.segments()[0].text(), "hello there");
     assert_eq!(session.capture_state(), CaptureState::Stopped);
     assert!(matches!(
