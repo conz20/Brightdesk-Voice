@@ -41,6 +41,9 @@ Audio callbacks must be short and predictable. They must not perform file or net
 
 The original `BoundedSampleBuffer` prototype uses non-blocking try-lock operations; it is not lock-free, and its real-time suitability must be measured. A separate `SpscSampleBuffer` provides a mutex-free atomic ring with a unique producer and consumer endpoint. The provider-neutral `CaptureSession` now defines paused stream construction, explicit start, stop/cancel/drop cleanup, PCM ingestion, and content-free stream-health reporting. Twenty fake-backend tests cover its lifecycle, terminal-state handling and error behavior. These boundaries are ready for a CPAL adapter, but no physical microphone is opened yet; callback duration, atomic behavior and dropout rate still require target-hardware measurement.
 
+
+A bounded `RecognitionWorker` now owns the SPSC consumer on a separate worker thread. It drains one fixed-size block per call, preserves resampler state across blocks, converts to the validated recognizer request's mono f32 sample rate, and passes borrowed chunks to the local-recognition session. It preallocates bounded scratch buffers and never runs inference in the callback. The caller must stop capture before worker finalisation so the ring can be drained safely. See [the recognition worker contract](docs/RECOGNITION-WORKER.md). Six no-op integration tests cover the bridge, but no real recognizer or physical microphone is connected.
+
 ## Recognition and model resources
 
 The ASR interface must define:
