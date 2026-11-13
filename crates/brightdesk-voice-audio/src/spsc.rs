@@ -278,9 +278,7 @@ impl SpscProducer {
         let available = self.inner.capacity.saturating_sub(queued);
 
         if input_len > available {
-            self.inner
-                .dropped_samples
-                .fetch_add(input_len as u64, Ordering::Relaxed);
+            self.inner.record_dropped_samples(input_len);
             return Err(SpscWriteError::Full {
                 requested: input_len,
                 available,
@@ -363,6 +361,15 @@ fn advance_slot(slot: usize, count: usize, capacity: usize) -> usize {
 }
 
 impl SpscInner {
+    fn record_dropped_samples(&self, count: usize) {
+        let count = u64::try_from(count).unwrap_or(u64::MAX);
+        let _ = self.dropped_samples.fetch_update(
+            Ordering::Relaxed,
+            Ordering::Relaxed,
+            |current| Some(current.saturating_add(count)),
+        );
+    }
+
     fn stats(&self) -> SpscBufferStats {
         let read = self.read_index.load(Ordering::Acquire);
         let write = self.write_index.load(Ordering::Acquire);
@@ -405,6 +412,35 @@ mod tests {
         let mut follow_up = [0.0; 2];
         assert_eq!(consumer.try_pop(&mut follow_up), 2);
         assert_eq!(follow_up, [4.0, 5.0]);
+    }
+
+    #[test]
+    fn dropped_sample_counter_saturates_instead_of_wrapping() {
+        let (mut producer, _consumer) = SpscSampleBuffer::new(1).unwrap().split();
+        producer.try_push(&[0.0]).unwrap();
+
+        producer
+            .inner
+            .dropped_samples
+            .store(u64::MAX - 1, Ordering::Relaxed);
+
+        assert_eq!(
+            producer.try_push(&[1.0, 2.0]),
+            Err(SpscWriteError::Full {
+                requested: 2,
+                available: 0,
+            })
+        );
+        assert_eq!(producer.stats().dropped_samples, u64::MAX);
+
+        assert_eq!(
+            producer.try_push(&[3.0]),
+            Err(SpscWriteError::Full {
+                requested: 1,
+                available: 0,
+            })
+        );
+        assert_eq!(producer.stats().dropped_samples, u64::MAX);
     }
 
     #[test]
