@@ -62,7 +62,7 @@ impl Error for ResampleError {}
 ///
 /// The final interval is held at the last sample by finish, completing the
 /// requested stream duration without extrapolating a new waveform.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct LinearResampler {
     input_rate_hz: u32,
     output_rate_hz: u32,
