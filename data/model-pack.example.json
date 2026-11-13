@@ -28,6 +28,11 @@
     "revision": null,
     "reviewed_at": null
   },
+  "authenticity": {
+    "signature_algorithm": "ed25519",
+    "signature_path": null,
+    "signing_key_id": null
+  },
   "installation": {
     "optional": true,
     "enabled_by_default": false,
