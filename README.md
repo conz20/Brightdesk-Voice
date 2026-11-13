@@ -77,6 +77,7 @@ These are the selected prototype integration direction, not a claim that the ful
 - [Benchmarking method](docs/BENCHMARKING.md)
 - [Audio buffer contract](docs/AUDIO-BUFFER-CONTRACT.md)
 - [Recognition worker pipeline](docs/RECOGNITION-WORKER.md)
+- [Coordinated dictation session](docs/DICTATION-SESSION.md)
 - [CPAL 0.18.2 static candidate audit](docs/CPAL-0.18.2-CANDIDATE-AUDIT.md)
 - [Provider-neutral recognition contract](docs/RECOGNITION-CONTRACT.md)
 - [Architecture decision record — provider-neutral audio pipeline](docs/DECISIONS/0001-provider-neutral-audio-pipeline.md)
@@ -92,7 +93,7 @@ The owner-approved implementation work is tracked in [issue #5 — shared local 
 
 ## Current implementation and verification
 
-The bounded audio-buffer prototype is on the [feature branch](https://github.com/conz20/Brightdesk-Voice/tree/feature/bounded-audio-buffer), with its work tracked in [draft PR #4](https://github.com/conz20/Brightdesk-Voice/pull/4). It is a preallocated fixed-capacity ring buffer for ordered `f32` samples, capped at 1,048,576 samples (4 MiB). Writes are all-or-nothing; callback-facing reads and writes use `Mutex::try_lock` and report contention rather than waiting. The implementation contains 18 written Rust tests covering capacity, FIFO ordering, wraparound, overflow, contention, poisoned locks, and reference-queue comparisons.
+The bounded audio-buffer prototype is on the [feature branch](https://github.com/conz20/Brightdesk-Voice/tree/feature/bounded-audio-buffer), with its work tracked in [draft PR #4](https://github.com/conz20/Brightdesk-Voice/pull/4). It is a preallocated fixed-capacity ring buffer for ordered `f32` samples, capped at 1,048,576 samples (4 MiB). Writes are all-or-nothing; callback-facing reads and writes use `Mutex::try_lock` and report contention rather than waiting. The implementation contains 31 written Rust unit tests covering capacity, FIFO ordering, wraparound, overflow, contention, poisoned locks, PCM conversion, and reference-queue comparisons.
 
 Those 18 tests have **not** been compiled or executed successfully. The mutex is not lock-free and its callback suitability has not been measured. The buffer stores samples only: it does not enumerate devices, capture a microphone, play audio, resample, or perform speech recognition. See the [buffer contract](docs/AUDIO-BUFFER-CONTRACT.md) and the [CPAL 0.18.2 static audit](docs/CPAL-0.18.2-CANDIDATE-AUDIT.md); CPAL 0.18.2 is the owner-approved implementation direction, but it is not yet in the Cargo workspace; the exact resolved dependency set, full licence/security review, and offline-build evidence remain gates.
 
@@ -124,11 +125,17 @@ A new `RecognitionWorker` now bridges the SPSC consumer to the provider-neutral 
 
 Seven integration tests and five worker-module unit tests exercise ring drainage, resampler continuity, shutdown, empty polling, output-size limits, cancellation, queued-ring clearing, temporary audio-scratch cleanup, and unchanged native-script partial/final transcript passthrough. They verify plumbing only: the no-op recognizer stores no samples and emits no transcript. The worker does not create its own thread, open a microphone, or perform real speech recognition. See the [recognition worker contract](docs/RECOGNITION-WORKER.md).
 
+### Coordinated dictation session — draft PR #11
+
+A new `DictationSession` owns the backend-neutral capture session and recognition worker together. It opens capture paused, validates and prepares the recognizer, then starts the microphone only when requested. It only accepts audio-processing calls while capture is running. On finish it releases capture before draining the remaining ring and finalizing recognition. On cancellation or fatal device errors it releases the producer before clearing queued samples. Transcript segments are returned unchanged; a pause error is included alongside the final transcript instead of discarding it.
+
+Seven fake-backend integration tests cover start/finish ordering, calls before start, cancellation and ring clearing, failed capture start, unsupported recognizer formats, fatal device errors, and transcript preservation when pause reports an error. This is lifecycle orchestration only; no CPAL backend or physical microphone is connected. See the [dictation session contract](docs/DICTATION-SESSION.md).
+
 ### Device discovery and PCM ingestion — draft PR #11
 
 The audio crate now includes a provider-neutral device catalogue and a fail-closed capability-probe builder. Confirmed lack of a direction is distinct from a failed query: permission denial, device removal, busy-device and host/backend errors invalidate the complete discovery snapshot rather than being reported as a device with no microphone or speaker. Explicit device selection never silently falls back.
 
-The existing bounded buffer has 31 written unit tests for capacity, PCM conversion and downmixing. The device catalogue and fail-closed probe builder have 17 catalogue tests and six discovery tests. The streaming resampler has 20 integration tests. The SPSC ring has 12 tests: ten integration tests plus two internal regressions for sequence-counter wrap and clearing consumed slots. The capture lifecycle and callback-ingestion boundary has 20 fake-backend tests for startup, fatal callbacks during startup, stop/cancel/drop, terminal-state safety, PCM delivery, error handling and buffer limits. **All 118 audio-crate tests are written but have not yet been compiled or executed successfully.** The 12 worker-specific tests are included in that total and cover the no-op local-recognizer bridge and scripted transcript passthrough; they do not establish real speech recognition. The separate core contract has 38 written tests, making 156 written Rust tests across the workspace.
+The existing bounded buffer has 31 written unit tests for capacity, PCM conversion and downmixing. The device catalogue and fail-closed probe builder have 17 catalogue tests and six discovery tests. The streaming resampler has 20 integration tests. The SPSC ring has 12 tests: ten integration tests plus two internal regressions for sequence-counter wrap and clearing consumed slots. The capture lifecycle and callback-ingestion boundary has 20 fake-backend tests for startup, fatal callbacks during startup, stop/cancel/drop, terminal-state safety, PCM delivery, error handling and buffer limits. **All 125 audio-crate tests are written but have not yet been compiled or executed successfully.** They include 12 recognition-worker tests and seven coordinated dictation-session tests. The separate core contract has 38 written tests, making 163 written Rust tests across the workspace. These tests verify plumbing and lifecycle boundaries, not real speech recognition.
 
 This remains backend-neutral work: it does not yet call CPAL, enumerate physical hardware, or start a microphone. CPAL 0.18.2 remains gated on its exact lockfile, dependency/licence/security review, reproducible offline build, and per-platform tests. See the [device-discovery contract](docs/DEVICE-CATALOG-CONTRACT.md) and [capture boundary](docs/AUDIO-DEVICE-DISCOVERY.md).
 
