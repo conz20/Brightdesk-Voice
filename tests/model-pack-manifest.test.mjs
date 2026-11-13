@@ -20,7 +20,7 @@ function copyExample() {
   return structuredClone(example);
 }
 
-function writeTrustedKeyring(packDirectory, publicKey, { keyId = "test-key-01", status = "active" } = {}) {
+function writeTrustedKeyring(packDirectory, publicKey, { keyId = "test-key-01", status = "active", publicKeyPem } = {}) {
   const keyringPath = packDirectory + ".trusted-keyring.json";
   writeFileSync(keyringPath, JSON.stringify({
     schema_version: "1.0.0",
@@ -29,7 +29,7 @@ function writeTrustedKeyring(packDirectory, publicKey, { keyId = "test-key-01", 
       algorithm: "ed25519",
       purpose: "model-pack-signing",
       status,
-      public_key_pem: publicKey.export({ type: "spki", format: "pem" }).toString()
+      public_key_pem: publicKeyPem ?? publicKey.export({ type: "spki", format: "pem" }).toString()
     }]
   }));
   return keyringPath;
@@ -309,6 +309,27 @@ test("rejects a signature stored inside a symlinked parent directory", () => {
   } finally {
     rmSync(directory, { recursive: true, force: true });
     rmSync(outsideSignatures, { recursive: true, force: true });
+    rmSync(directory + ".trusted-keyring.json", { force: true });
+  }
+});
+
+
+test("rejects private-key PEM material in the trusted public-key ring", () => {
+  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+  const directory = mkdtempSync(join(tmpdir(), "brightdesk-private-keyring-"));
+  try {
+    mkdirSync(join(directory, "signatures"));
+    const pack = makeApprovedPack().pack;
+    const manifestPath = join(directory, "manifest.json");
+    const manifestBytes = Buffer.from(JSON.stringify(pack, null, 2) + "\n");
+    writeFileSync(manifestPath, manifestBytes);
+    writeFileSync(join(directory, pack.authenticity.signature_path), sign(null, manifestBytes, privateKey));
+    const privateKeyPem = privateKey.export({ type: "pkcs8", format: "pem" }).toString();
+    const keyringPath = writeTrustedKeyring(directory, publicKey, { publicKeyPem: privateKeyPem });
+    const errors = verifyManifestSignature(pack, manifestPath, directory, keyringPath);
+    assert.ok(errors.some((error) => error.includes("public keys only")));
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
     rmSync(directory + ".trusted-keyring.json", { force: true });
   }
 });
