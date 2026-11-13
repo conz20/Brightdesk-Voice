@@ -33,6 +33,25 @@ CPAL `DeviceId` contains the host identity and a device-specific identifier. Its
 
 Map CPAL errors into Brightdesk-owned typed outcomes. In particular, distinguish host/backend failure, device disappearance, unsupported direction/configuration, permission denial, device busy, and stream invalidation. Do not use `unwrap`, `expect`, or automatic device fallback for ordinary device failures.
 
+The v0.18.2 `ErrorKind` also distinguishes default-route changes and audio dropouts. Apply these rules:
+
+| CPAL error kind | Brightdesk handling |
+|---|---|
+| `DeviceBusy` | Report that the selected device is busy. Keep the chosen ID; do not silently select another device. |
+| `DeviceChanged` | This can occur when a stream built from the system default is automatically rerouted. Re-enumerate immediately, update the visible active-device state, and tell the user that the system route changed. |
+| `DeviceNotAvailable` | Stop or invalidate the stream, refresh the catalogue, and retain the saved ID as unavailable. Require a new user choice rather than selecting a different microphone. |
+| `HostUnavailable` | Report that the audio host/service is unavailable. Do not treat it as an empty device list. |
+| `PermissionDenied` | Show the platform permission guidance. Do not retry in a loop or fall back to another input. |
+| `UnsupportedConfig` / `UnsupportedOperation` | Reject the requested format or direction and show the supported options where available. |
+| `StreamInvalidated` | Rebuild only after revalidating the same selected device and configuration against a fresh snapshot. |
+| `Xrun` | Mark an audio discontinuity/dropout using content-free counters. Do not log or retain the affected samples. |
+| `ResourceExhausted` | Stop capture safely and release resources; do not repeatedly restart. |
+| `InvalidInput`, `BackendError`, or `Other` | Return a typed failure with a generic, non-sensitive message. Keep detailed platform text out of telemetry and customer content. |
+
+CPAL documents that `DeviceChanged` is reported for streams created from the default device on backends that can follow it; a stream created from a specific device instead reports `DeviceNotAvailable` if that device disappears. This distinction must be reflected in the UI so a system-default route change is never invisible to the user.
+
+
+
 The exact v0.18.2 source references are:
 - [HostTrait and DeviceTrait](https://github.com/RustAudio/cpal/blob/v0.18.2/src/traits.rs)
 - [DeviceDescription and metadata accessors](https://github.com/RustAudio/cpal/blob/v0.18.2/src/device_description.rs)
