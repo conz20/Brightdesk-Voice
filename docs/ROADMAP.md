@@ -16,12 +16,13 @@ This roadmap records the owner-approved direction: Brightdesk-Voice will become 
 - [ ] Verify direct signed 16-bit PCM conversion and interleaved multi-channel downmix into preallocated mono storage.
 - [ ] Verify the provider-neutral device catalogue and fail-closed capability probes (17 catalogue tests and six discovery tests written on draft PR #11; not yet compiled or passed).
 - [ ] Verify the streaming resampler, including its eighth-order Butterworth downsampling filter (20 tests written; not yet compiled or passed).
-- [ ] Add pinned CPAL 0.18.2 dependency and record its exact resolved dependency tree.
-- [ ] Build device enumeration and input-device selection.
-- [ ] Implement microphone capture for supported sample formats using bounded, preallocated buffers.
-- [ ] Verify channel conversion and sample-rate conversion (multi-channel downmix and a streaming linear resampler with an eighth-order Butterworth anti-alias low-pass filter for downsampling are implemented on draft PR #11; 19 resampler tests are written but unverified).
-- [ ] Handle permissions, no-device, device-busy, stream errors, device removal, default-device changes, and reconnection.
-- [ ] Implement stop, cancel, and idempotent shutdown.
+- [ ] Verify the provider-neutral capture-session lifecycle, callback PCM ingestion and error-state mapping (16 fake-backend tests written; not yet compiled or passed).
+- [ ] Add pinned CPAL 0.18.2 dependency and regenerate the exact resolved Cargo.lock with Rust 1.99.1; review the complete dependency tree before use.
+- [ ] Implement the CPAL 0.18.2 device adapter using one enumeration snapshot, fallible capability probes, and explicit F32/I16 input-config selection.
+- [ ] Build and explicitly start a CPAL input stream. Transfer callback samples through the SPSC producer to one recognition worker.
+- [ ] Verify channel conversion and sample-rate conversion (multi-channel downmix and a streaming linear resampler with an eighth-order Butterworth anti-alias low-pass filter for downsampling are implemented on draft PR #11; 20 resampler tests are written but unverified).
+- [ ] Handle permissions, no-device, device-busy, stream errors, device removal, default-device changes, and reconnection in real CPAL callbacks.
+- [ ] Verify stop, cancel, pause, stream drop and idempotent shutdown with physical devices.
 - [ ] Test callback behavior, buffer bounds, overflow/underflow, contention, and lifecycle.
 - [ ] Record Windows, macOS, and Linux hardware evidence separately.
 
