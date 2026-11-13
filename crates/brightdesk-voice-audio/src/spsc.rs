@@ -134,7 +134,7 @@ impl SpscSampleBuffer {
             });
         }
 
-        let samples = std::iter::repeat_with(|| AtomicU32::new(0))
+        let samples: Vec<AtomicU32> = std::iter::repeat_with(|| AtomicU32::new(0))
             .take(capacity_samples)
             .collect();
 
