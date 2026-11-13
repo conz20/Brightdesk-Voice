@@ -79,13 +79,13 @@ impl fmt::Display for BufferWriteError {
             ),
             Self::Contended => write!(f, "sample buffer is busy; write was dropped"),
             Self::Poisoned => write!(f, "sample buffer lock is poisoned"),
-            Self::InvalidChannelCount => write!(f, "interleaved audio must contain at least one channel"),
+            Self::InvalidChannelCount => {\n                write!(f, "interleaved audio must contain at least one channel")\n            }
             Self::IncompleteFrame {
                 sample_count,
                 channel_count,
             } => write!(
                 f,
-                "interleaved audio has {sample_count} samples, not a complete {channel_count}-channel frame"
+                "interleaved audio has {sample_count} samples, not a complete \\u{7b}channel_count\\u{7d}-channel frame"
             ),
             Self::NonFiniteSample { index } => {
                 write!(f, "audio sample at index {index} is not finite")
