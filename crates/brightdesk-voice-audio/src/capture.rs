@@ -652,3 +652,23 @@ pub fn ingest_interleaved_f32(
         Err(error) => Err(CaptureIngestError::from(error)),
     }
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn xrun_counter_saturates_at_u64_maximum() {
+        let health = CaptureHealth::new();
+        health
+            .state
+            .store(CaptureState::Running as u8, Ordering::Release);
+        health.xrun_count.store(u64::MAX, Ordering::Relaxed);
+
+        health.report_stream_error(CaptureStreamError::Xrun);
+
+        assert_eq!(health.xrun_count(), u64::MAX);
+        assert_eq!(health.state(), CaptureState::RunningDegraded);
+    }
+}
