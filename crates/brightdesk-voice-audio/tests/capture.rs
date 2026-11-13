@@ -338,6 +338,31 @@ fn play_failure_is_reported_and_stream_is_released() {
 }
 
 #[test]
+fn start_failure_is_terminal_even_for_non_fatal_stream_errors() {
+    let backend = FakeBackend::default();
+    backend.state.play_error.store(
+        CaptureStreamError::RealtimeDenied as u8,
+        Ordering::Relaxed,
+    );
+    let (mut session, _consumer) =
+        CaptureSession::open(&backend, config(InputSampleFormat::I16), 8).unwrap();
+
+    assert_eq!(
+        session.start(),
+        Err(CaptureControlError::Stream(
+            CaptureStreamError::RealtimeDenied
+        ))
+    );
+    assert_eq!(session.health().state(), CaptureState::Failed);
+    assert_eq!(
+        session.health().last_error(),
+        Some(CaptureStreamError::RealtimeDenied)
+    );
+    assert!(!backend.state.playing.load(Ordering::Acquire));
+    assert_eq!(backend.state.drop_calls.load(Ordering::Relaxed), 1);
+}
+
+#[test]
 fn backend_open_failure_is_returned_without_a_session() {
     let backend = FakeBackend::default();
     *backend.open_error.lock().unwrap() = Some(CaptureStreamError::HostUnavailable);
