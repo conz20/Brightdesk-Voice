@@ -134,6 +134,23 @@ export function validateModelPackManifest(manifest, schema, languageCatalogue) {
   return errors;
 }
 
+function resolvePackRoot(rootDirectory) {
+  const lexicalRoot = resolve(rootDirectory);
+  const lexicalStat = lstatSync(lexicalRoot);
+  if (lexicalStat.isSymbolicLink()) {
+    throw new Error("pack root must not be a symbolic link");
+  }
+  if (!lexicalStat.isDirectory()) {
+    throw new Error("pack root must be a directory");
+  }
+
+  const canonicalRoot = realpathSync(lexicalRoot);
+  if (!lstatSync(canonicalRoot).isDirectory()) {
+    throw new Error("pack root must resolve to a directory");
+  }
+  return { lexicalRoot, canonicalRoot };
+}
+
 function openRegularFileNoFollow(path) {
   const flags = constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0);
   const fd = openSync(path, flags);
@@ -335,11 +352,7 @@ export function verifyManifestSignature(manifest, manifestPath, rootDirectory, k
       return ["manifest signature: detached Ed25519 signature metadata is missing or invalid"];
     }
 
-    const lexicalPackRoot = resolve(rootDirectory);
-    const packRoot = realpathSync(lexicalPackRoot);
-    if (!lstatSync(packRoot).isDirectory()) {
-      return ["manifest signature: pack root must be a directory"];
-    }
+    const { lexicalRoot: lexicalPackRoot, canonicalRoot: packRoot } = resolvePackRoot(rootDirectory);
 
     const signatureFile = resolveSafePackFile(packRoot, authenticity.signature_path);
     if (signatureFile.stat.size !== 64) {
@@ -439,8 +452,7 @@ export async function verifyArtifactFiles(manifest, rootDirectory) {
 
   let root;
   try {
-    root = realpathSync(resolve(rootDirectory));
-    if (!lstatSync(root).isDirectory()) return ["artifact root must be a directory"];
+    root = resolvePackRoot(rootDirectory).canonicalRoot;
   } catch (error) {
     return ["cannot open artifact root: " + error.message];
   }
