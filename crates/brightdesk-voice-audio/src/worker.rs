@@ -26,6 +26,8 @@ pub enum RecognitionWorkerError {
     RecognitionFormatMustBeMonoF32,
     /// The preallocated output scratch buffer would exceed the audio limit.
     OutputCapacityTooLarge,
+    /// A bounded worker scratch buffer could not be allocated.
+    ScratchAllocationFailed,
     /// The worker was already finished or cancelled.
     SessionClosed,
     /// Streaming sample-rate conversion failed.
@@ -44,6 +46,9 @@ impl fmt::Display for RecognitionWorkerError {
             }
             Self::OutputCapacityTooLarge => {
                 f.write_str("worker output scratch capacity exceeds the audio sample limit")
+            }
+            Self::ScratchAllocationFailed => {
+                f.write_str("could not allocate bounded worker audio scratch storage")
             }
             Self::SessionClosed => f.write_str("audio recognition worker is already closed"),
             Self::Resample(error) => write!(f, "audio resampling failed: {error}"),
@@ -161,8 +166,8 @@ impl RecognitionWorker {
             input_sample_rate_hz,
             output_format.sample_rate_hz(),
         )?;
-        let input_scratch = vec![0.0; max_input_chunk_samples];
-        let output_scratch = vec![0.0; output_capacity];
+        let input_scratch = allocate_scratch(max_input_chunk_samples)?;
+        let output_scratch = allocate_scratch(output_capacity)?;
 
         // Start only after all local configuration and bounded allocations pass.
         let session = recognizer.start_session(request)?;
@@ -206,21 +211,31 @@ impl RecognitionWorker {
             return Ok(RecognitionWorkerBatch::empty());
         }
 
-        let output_count = self.resampler.process(
-            &self.input_scratch[..input_count],
-            &mut self.output_scratch,
-        )?;
+        let mut output_count = 0;
+        let result = (|| -> Result<Vec<TranscriptSegment>, RecognitionWorkerError> {
+            output_count = self.resampler.process(
+                &self.input_scratch[..input_count],
+                &mut self.output_scratch,
+            )?;
 
-        let segments = if output_count == 0 {
-            Vec::new()
-        } else {
+            if output_count == 0 {
+                return Ok(Vec::new());
+            }
+
             let chunk = AudioChunk::new(
                 self.output_format,
                 PcmSamples::F32(&self.output_scratch[..output_count]),
             )?;
-            self.session.push_audio(chunk)?
-        };
+            Ok(self.session.push_audio(chunk)?)
+        })();
 
+        // Audio is borrowed by the recognizer only for the duration of the
+        // call. Clear the consumed source and produced destination samples
+        // before the worker returns to its polling loop.
+        self.input_scratch[..input_count].fill(0.0);
+        self.output_scratch[..output_count].fill(0.0);
+
+        let segments = result?;
         Ok(RecognitionWorkerBatch {
             input_samples: input_count,
             output_samples: output_count,
@@ -249,12 +264,13 @@ impl RecognitionWorker {
             segments.extend(batch.into_segments());
         }
 
+        let mut tail_count = 0;
         let finish_result = (|| {
             let tail_capacity = self.resampler.required_finish_samples()?;
             if tail_capacity > self.output_scratch.len() {
                 return Err(RecognitionWorkerError::OutputCapacityTooLarge);
             }
-            let tail_count = self.resampler.finish(&mut self.output_scratch)?;
+            tail_count = self.resampler.finish(&mut self.output_scratch)?;
             if tail_count > 0 {
                 let chunk = AudioChunk::new(
                     self.output_format,
@@ -265,10 +281,14 @@ impl RecognitionWorker {
             Ok(())
         })();
 
+        self.output_scratch[..tail_count].fill(0.0);
         if let Err(error) = finish_result {
             self.cancel();
             return Err(error);
         }
+
+        // Release temporary audio before finalising the provider session.
+        self.clear_audio_scratch();
 
         // Mark closed before invoking provider finalisation.
         self.closed = true;
@@ -281,8 +301,15 @@ impl RecognitionWorker {
         }
     }
 
+    fn clear_audio_scratch(&mut self) {
+        self.input_scratch.fill(0.0);
+        self.output_scratch.fill(0.0);
+    }
+
     /// Cancels the recognizer and makes the worker terminal.
     pub fn cancel(&mut self) {
+        // Clear buffered samples even when the session was already closed.
+        self.clear_audio_scratch();
         if !self.closed {
             self.closed = true;
             self.session.cancel();
@@ -304,6 +331,16 @@ impl Drop for RecognitionWorker {
     fn drop(&mut self) {
         self.cancel();
     }
+}
+
+
+fn allocate_scratch(capacity: usize) -> Result<Vec<f32>, RecognitionWorkerError> {
+    let mut samples = Vec::new();
+    samples
+        .try_reserve_exact(capacity)
+        .map_err(|_| RecognitionWorkerError::ScratchAllocationFailed)?;
+    samples.resize(capacity, 0.0);
+    Ok(samples)
 }
 
 fn maximum_output_capacity(
