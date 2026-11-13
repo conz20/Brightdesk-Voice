@@ -10,9 +10,9 @@ This repository now records the exact shared-library archive expected for six de
 
 - requires an explicit existing SHERPA_ONNX_ARCHIVE_DIR;
 - accepts only a reviewed target triple and exact archive filename;
-- rejects a missing file, symbolic link, directory, malformed metadata, or path-traversal filename;
+- rejects a missing file, symbolic link, directory, FIFO/special file, malformed metadata, or path-traversal filename;
 - checks the exact byte size and SHA-256 from the upstream release asset metadata;
-- hashes the opened file descriptor and checks file identity/metadata before and after reading;
+- opens with no-follow and non-blocking flags where supported, then hashes the opened file descriptor and checks file identity/metadata before and after reading;
 - never downloads, extracts, installs, or contacts a network service.
 
 ## Reviewed archive records
@@ -60,4 +60,4 @@ Run the dependency-free tests with:
 node --test tests/sherpa-native-archive.test.mjs
 ~~~
 
-The suite uses temporary test files and does not download or unpack runtime archives.
+The suite contains 15 tests using temporary fixture files. It includes a race simulation that replaces a checked regular file with a FIFO immediately before open and confirms the verifier rejects it without hanging. The suite does not download or unpack runtime archives.
