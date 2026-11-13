@@ -120,6 +120,18 @@ test("rejects traversal paths in a manifest", () => {
   assert.ok(errors.some((error) => error.includes("safe relative POSIX path")));
 });
 
+test("rejects Greek final-sigma path aliases under Unicode case folding", () => {
+  const input = copyExample();
+  input.artifacts = [
+    { path: "models/ΟΣ.onnx", role: "model", size_bytes: 1, sha256: "a".repeat(64) },
+    { path: "models/οσ.onnx", role: "auxiliary", size_bytes: 1, sha256: "b".repeat(64) }
+  ];
+  input.total_size_bytes = 2;
+
+  const errors = validateModelPackManifest(input, schema, languageCatalogue);
+  assert.ok(errors.some((error) => error.includes("duplicate artifact path")));
+});
+
 test("rejects duplicate artifact paths even when case differs", () => {
   const input = copyExample();
   input.artifacts = [
