@@ -4,7 +4,7 @@
   "title": "Brightdesk local speech model-pack manifest",
   "description": "Metadata for optional, locally delivered speech-recognition resources. URLs are provenance evidence only and are never runtime download instructions.",
   "type": "object",
-  "required": ["schema_version", "pack_id", "pack_version", "display_name", "status", "runtime", "audio_contract", "language_claims", "artifacts", "total_size_bytes", "licensing", "provenance", "installation"],
+  "required": ["schema_version", "pack_id", "pack_version", "display_name", "status", "runtime", "audio_contract", "language_claims", "artifacts", "total_size_bytes", "licensing", "provenance", "authenticity", "installation"],
   "additionalProperties": false,
   "properties": {
     "schema_version": { "type": "string", "const": "1.0.0" },
@@ -79,6 +79,16 @@
         "source_urls": { "type": "array", "items": { "type": "string", "format": "uri" }, "uniqueItems": true },
         "revision": { "type": ["string", "null"] },
         "reviewed_at": { "type": ["string", "null"], "format": "date" }
+      }
+    },
+    "authenticity": {
+      "type": "object",
+      "required": ["signature_algorithm", "signature_path", "signing_key_id"],
+      "additionalProperties": false,
+      "properties": {
+        "signature_algorithm": { "type": "string", "const": "ed25519" },
+        "signature_path": { "type": ["string", "null"], "minLength": 1 },
+        "signing_key_id": { "type": ["string", "null"], "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{2,63}$" }
       }
     },
     "installation": {
