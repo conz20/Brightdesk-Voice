@@ -15,7 +15,6 @@ const root = new URL("../", import.meta.url);
 const schema = JSON.parse(readFileSync(new URL("schemas/model-pack-manifest.schema.json", root), "utf8"));
 const example = JSON.parse(readFileSync(new URL("data/model-pack.example.json", root), "utf8"));
 const languageCatalogue = JSON.parse(readFileSync(new URL("data/language-coverage.json", root), "utf8"));
-const keyringSchema = JSON.parse(readFileSync(new URL("schemas/model-pack-trusted-keyring.schema.json", root), "utf8"));
 
 function copyExample() {
   return structuredClone(example);
@@ -76,6 +75,15 @@ test("rejects duplicate artifact paths even when case differs", () => {
   input.total_size_bytes = 2;
   const errors = validateModelPackManifest(input, schema, languageCatalogue);
   assert.ok(errors.some((error) => error.includes("duplicate artifact path")));
+});
+
+test("rejects a signature path that overlaps a model artifact", () => {
+  const input = copyExample();
+  input.artifacts = [{ path: "signatures/manifest.ed25519", role: "auxiliary", size_bytes: 64, sha256: "a".repeat(64) }];
+  input.total_size_bytes = 64;
+  input.authenticity.signature_path = "signatures/manifest.ed25519";
+  const errors = validateModelPackManifest(input, schema, languageCatalogue);
+  assert.ok(errors.some((error) => error.includes("must not overlap an artifact path")));
 });
 
 test("rejects artifact inventories whose declared total does not match their files", () => {
