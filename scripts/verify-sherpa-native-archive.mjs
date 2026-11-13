@@ -110,9 +110,16 @@ export function verifyNativeArchive({ target, archiveDir, manifest }) {
 
   const noFollow =
     process.platform === "win32" ? 0 : (fs.constants.O_NOFOLLOW ?? 0);
+  const nonBlocking =
+    process.platform === "win32" ? 0 : (fs.constants.O_NONBLOCK ?? 0);
   let descriptor;
   try {
-    descriptor = fs.openSync(archivePath, fs.constants.O_RDONLY | noFollow);
+    // The file may be replaced after lstat. O_NONBLOCK prevents a raced FIFO
+    // from hanging the verifier before fstat can reject the non-regular file.
+    descriptor = fs.openSync(
+      archivePath,
+      fs.constants.O_RDONLY | noFollow | nonBlocking,
+    );
   } catch {
     fail("archive could not be opened safely");
   }
