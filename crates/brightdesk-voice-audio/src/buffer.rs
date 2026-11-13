@@ -54,6 +54,20 @@ pub enum BufferWriteError {
     Contended,
     /// A previous panic poisoned the internal mutex.
     Poisoned,
+    /// The interleaved input declared zero channels.
+    InvalidChannelCount,
+    /// The interleaved input ended before a complete frame was available.
+    IncompleteFrame {
+        /// Number of source samples supplied.
+        sample_count: usize,
+        /// Number of samples required for one frame.
+        channel_count: usize,
+    },
+    /// A floating-point input contained NaN or infinity.
+    NonFiniteSample {
+        /// Index of the invalid sample in the supplied input slice.
+        index: usize,
+    },
 }
 
 impl fmt::Display for BufferWriteError {
@@ -65,6 +79,17 @@ impl fmt::Display for BufferWriteError {
             ),
             Self::Contended => write!(f, "sample buffer is busy; write was dropped"),
             Self::Poisoned => write!(f, "sample buffer lock is poisoned"),
+            Self::InvalidChannelCount => write!(f, "interleaved audio must contain at least one channel"),
+            Self::IncompleteFrame {
+                sample_count,
+                channel_count,
+            } => write!(
+                f,
+                "interleaved audio has {sample_count} samples, not a complete {channel_count}-channel frame"
+            ),
+            Self::NonFiniteSample { index } => {
+                write!(f, "audio sample at index {index} is not finite")
+            }
         }
     }
 }
@@ -156,6 +181,10 @@ impl BoundedSampleBuffer {
     /// insufficient capacity, no part of input is written and its sample count
     /// is added to the drop counter. Empty writes are successful no-ops.
     pub fn try_push(&self, input: &[f32]) -> Result<(), BufferWriteError> {
+        if let Some(index) = input.iter().position(|sample| !sample.is_finite()) {
+            return Err(BufferWriteError::NonFiniteSample { index });
+        }
+
         self.try_push_with(input.len(), |first, second| {
             let first_len = first.len();
             first.copy_from_slice(&input[..first_len]);
@@ -180,6 +209,103 @@ impl BoundedSampleBuffer {
 
             for (destination, source) in second.iter_mut().zip(&input[first_len..]) {
                 *destination = f32::from(*source) / 32_768.0;
+            }
+        })
+    }
+
+    /// Downmixes interleaved signed 16-bit PCM frames to mono and enqueues them.
+    ///
+    /// Each output frame is the arithmetic mean of its channels. The result is
+    /// normalized to the f32 range using 32768 as the divisor. The conversion
+    /// writes directly into preallocated ring-buffer storage; it creates no
+    /// temporary sample vector. The complete input must contain whole frames.
+    ///
+    /// Capacity and contention are measured in output (mono) samples.
+    pub fn try_push_interleaved_i16_mono(
+        &self,
+        input: &[i16],
+        channel_count: usize,
+    ) -> Result<(), BufferWriteError> {
+        if channel_count == 0 {
+            return Err(BufferWriteError::InvalidChannelCount);
+        }
+        if input.len() % channel_count != 0 {
+            return Err(BufferWriteError::IncompleteFrame {
+                sample_count: input.len(),
+                channel_count,
+            });
+        }
+
+        let frame_count = input.len() / channel_count;
+        self.try_push_with(frame_count, |first, second| {
+            let first_frames = first.len();
+            for (frame_index, destination) in first.iter_mut().enumerate() {
+                let source_start = frame_index * channel_count;
+                let sum: f64 = input[source_start..source_start + channel_count]
+                    .iter()
+                    .map(|sample| f64::from(*sample) / 32_768.0)
+                    .sum();
+                *destination = (sum / channel_count as f64) as f32;
+            }
+
+            for (frame_index, destination) in second.iter_mut().enumerate() {
+                let source_frame = first_frames + frame_index;
+                let source_start = source_frame * channel_count;
+                let sum: f64 = input[source_start..source_start + channel_count]
+                    .iter()
+                    .map(|sample| f64::from(*sample) / 32_768.0)
+                    .sum();
+                *destination = (sum / channel_count as f64) as f32;
+            }
+        })
+    }
+
+    /// Downmixes interleaved f32 PCM frames to mono and enqueues them.
+    ///
+    /// Each output frame is the arithmetic mean of its channels. Non-finite
+    /// source samples and incomplete frames are rejected before the buffer is
+    /// modified. Conversion writes directly into preallocated ring-buffer
+    /// storage and creates no temporary sample vector.
+    ///
+    /// Capacity and contention are measured in output (mono) samples.
+    pub fn try_push_interleaved_f32_mono(
+        &self,
+        input: &[f32],
+        channel_count: usize,
+    ) -> Result<(), BufferWriteError> {
+        if channel_count == 0 {
+            return Err(BufferWriteError::InvalidChannelCount);
+        }
+        if input.len() % channel_count != 0 {
+            return Err(BufferWriteError::IncompleteFrame {
+                sample_count: input.len(),
+                channel_count,
+            });
+        }
+        if let Some(index) = input.iter().position(|sample| !sample.is_finite()) {
+            return Err(BufferWriteError::NonFiniteSample { index });
+        }
+
+        let frame_count = input.len() / channel_count;
+        self.try_push_with(frame_count, |first, second| {
+            let first_frames = first.len();
+            for (frame_index, destination) in first.iter_mut().enumerate() {
+                let source_start = frame_index * channel_count;
+                let sum: f64 = input[source_start..source_start + channel_count]
+                    .iter()
+                    .map(|sample| f64::from(*sample))
+                    .sum();
+                *destination = (sum / channel_count as f64) as f32;
+            }
+
+            for (frame_index, destination) in second.iter_mut().enumerate() {
+                let source_frame = first_frames + frame_index;
+                let source_start = source_frame * channel_count;
+                let sum: f64 = input[source_start..source_start + channel_count]
+                    .iter()
+                    .map(|sample| f64::from(*sample))
+                    .sum();
+                *destination = (sum / channel_count as f64) as f32;
             }
         })
     }
