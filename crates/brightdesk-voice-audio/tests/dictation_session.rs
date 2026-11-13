@@ -1,0 +1,270 @@
+use brightdesk_voice_audio::{
+    capture::{
+        ingest_interleaved_f32, CaptureBackend, CaptureConfig, CaptureControlError,
+        CaptureHealth, CaptureState, CaptureStreamControl, CaptureStreamError,
+        InputSampleFormat,
+    },
+    dictation::{DictationSession, DictationSessionError},
+    spsc::SpscProducer,
+};
+use brightdesk_voice_core::{
+    testing::ScriptedRecognizer, AudioFormat, Confidence, LanguageSelection, LanguageTag,
+    PcmSampleFormat, RecognitionMode, RecognitionRequest, RecognizerCapabilities,
+    SegmentFinality, TranscriptSegment,
+};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
+use std::sync::{Arc, Mutex};
+
+#[derive(Default)]
+struct FakeBackendState {
+    playing: AtomicBool,
+    play_error: AtomicU8,
+    producer: Mutex<Option<SpscProducer>>,
+    health: Mutex<Option<Arc<CaptureHealth>>>,
+}
+
+#[derive(Clone, Default)]
+struct FakeBackend {
+    state: Arc<FakeBackendState>,
+}
+
+struct FakeStream(Arc<FakeBackendState>);
+
+impl CaptureStreamControl for FakeStream {
+    fn play(&self) -> Result<(), CaptureStreamError> {
+        let error = self.0.play_error.load(Ordering::Acquire);
+        if let Some(error) = CaptureStreamError::from_code(error) {
+            return Err(error);
+        }
+        self.0.playing.store(true, Ordering::Release);
+        Ok(())
+    }
+
+    fn pause(&self) -> Result<(), CaptureStreamError> {
+        self.0.playing.store(false, Ordering::Release);
+        Ok(())
+    }
+}
+
+impl Drop for FakeStream {
+    fn drop(&mut self) {
+        self.0.playing.store(false, Ordering::Release);
+    }
+}
+
+impl FakeBackend {
+    fn send(&self, samples: &[f32]) {
+        let health = self.state.health.lock().unwrap().as_ref().unwrap().clone();
+        let mut producer = self.state.producer.lock().unwrap();
+        ingest_interleaved_f32(
+            producer.as_mut().unwrap(),
+            &health,
+            samples,
+            1,
+        )
+        .unwrap();
+    }
+}
+
+impl CaptureBackend for FakeBackend {
+    type Stream = FakeStream;
+
+    fn build_input_stream(
+        &self,
+        _config: CaptureConfig,
+        producer: SpscProducer,
+        health: Arc<CaptureHealth>,
+    ) -> Result<Self::Stream, CaptureStreamError> {
+        *self.state.producer.lock().unwrap() = Some(producer);
+        *self.state.health.lock().unwrap() = Some(health);
+        Ok(FakeStream(Arc::clone(&self.state)))
+    }
+}
+
+fn config() -> CaptureConfig {
+    CaptureConfig {
+        sample_rate_hz: 16_000,
+        channel_count: 1,
+        sample_format: InputSampleFormat::F32,
+    }
+}
+
+fn request() -> RecognitionRequest {
+    RecognitionRequest::new(
+        AudioFormat::new(16_000, 1, PcmSampleFormat::F32).unwrap(),
+        RecognitionMode::Streaming,
+        LanguageSelection::Selected(LanguageTag::parse("en-AU").unwrap()),
+        Confidence::from_basis_points(8_000).unwrap(),
+        false,
+    )
+}
+
+fn recognizer() -> ScriptedRecognizer {
+    let capabilities = RecognizerCapabilities::new(
+        "brightdesk.dictation-session-test",
+        "test-only",
+        vec![LanguageTag::parse("en-AU").unwrap()],
+        vec![RecognitionMode::Streaming],
+        vec![PcmSampleFormat::F32],
+        vec![16_000],
+        vec![1],
+        false,
+        false,
+        true,
+    )
+    .unwrap();
+    let partial = TranscriptSegment::try_new(
+        1,
+        "hello",
+        Some(LanguageTag::parse("en-AU").unwrap()),
+        SegmentFinality::Partial,
+        Some(0),
+        Some(120),
+    )
+    .unwrap();
+    let final_segment = TranscriptSegment::try_new(
+        2,
+        "hello there",
+        Some(LanguageTag::parse("en-AU").unwrap()),
+        SegmentFinality::Final,
+        Some(0),
+        Some(240),
+    )
+    .unwrap();
+    ScriptedRecognizer::new(capabilities, vec![partial], vec![final_segment])
+}
+
+#[test]
+fn opens_paused_starts_capture_processes_and_finishes_in_safe_order() {
+    let backend = FakeBackend::default();
+    let mut session = DictationSession::open(
+        &backend,
+        config(),
+        64,
+        request(),
+        &recognizer(),
+        16,
+    )
+    .unwrap();
+
+    assert_eq!(session.capture_state(), CaptureState::Prepared);
+    assert!(!backend.state.playing.load(Ordering::Acquire));
+
+    session.start().unwrap();
+    assert_eq!(session.capture_state(), CaptureState::Running);
+    assert!(backend.state.playing.load(Ordering::Acquire));
+
+    backend.send(&[0.25; 12]);
+    let partial = session.process_next().unwrap();
+    assert_eq!(partial.segments()[0].text(), "hello");
+
+    let finalized = session.finish().unwrap();
+    assert!(!backend.state.playing.load(Ordering::Acquire));
+    assert_eq!(finalized.capture_stop_error(), None);
+    assert_eq!(finalized.segments()[0].text(), "hello there");
+    assert_eq!(session.capture_state(), CaptureState::Stopped);
+}
+
+#[test]
+fn refuses_to_process_audio_before_capture_starts() {
+    let backend = FakeBackend::default();
+    let mut session = DictationSession::open(
+        &backend,
+        config(),
+        64,
+        request(),
+        &recognizer(),
+        16,
+    )
+    .unwrap();
+
+    assert!(matches!(
+        session.process_next(),
+        Err(DictationSessionError::NotCapturing(CaptureState::Prepared))
+    ));
+    assert!(!backend.state.playing.load(Ordering::Acquire));
+}
+
+#[test]
+fn cancellation_stops_capture_before_clearing_queued_audio() {
+    let backend = FakeBackend::default();
+    let mut session = DictationSession::open(
+        &backend,
+        config(),
+        64,
+        request(),
+        &recognizer(),
+        16,
+    )
+    .unwrap();
+    session.start().unwrap();
+    backend.send(&[0.5; 12]);
+
+    assert_eq!(session.queued_input_samples(), 12);
+    session.cancel();
+
+    assert!(!backend.state.playing.load(Ordering::Acquire));
+    assert_eq!(session.capture_state(), CaptureState::Cancelled);
+    assert_eq!(session.queued_input_samples(), 0);
+    assert!(matches!(
+        session.process_next(),
+        Err(DictationSessionError::NotCapturing(CaptureState::Cancelled))
+    ));
+}
+
+#[test]
+fn failed_capture_start_cancels_the_prepared_recognizer_session() {
+    let backend = FakeBackend::default();
+    backend
+        .state
+        .play_error
+        .store(CaptureStreamError::DeviceBusy as u8, Ordering::Release);
+
+    let mut session = DictationSession::open(
+        &backend,
+        config(),
+        64,
+        request(),
+        &recognizer(),
+        16,
+    )
+    .unwrap();
+
+    assert!(matches!(
+        session.start(),
+        Err(DictationSessionError::CaptureControl(
+            CaptureControlError::Stream(CaptureStreamError::DeviceBusy)
+        ))
+    ));
+    assert!(!backend.state.playing.load(Ordering::Acquire));
+    assert!(session.worker_is_closed());
+}
+
+#[test]
+fn rejects_unsupported_recognition_request_before_capture_can_start() {
+    let backend = FakeBackend::default();
+    let unsupported = RecognitionRequest::new(
+        AudioFormat::new(44_100, 1, PcmSampleFormat::F32).unwrap(),
+        RecognitionMode::Streaming,
+        LanguageSelection::Selected(LanguageTag::parse("en-AU").unwrap()),
+        Confidence::from_basis_points(8_000).unwrap(),
+        false,
+    );
+
+    assert!(matches!(
+        DictationSession::open(
+            &backend,
+            config(),
+            64,
+            unsupported,
+            &recognizer(),
+            16,
+        ),
+        Err(DictationSessionError::Worker(
+            brightdesk_voice_audio::worker::RecognitionWorkerError::Recognition(
+                brightdesk_voice_core::RecognitionError::UnsupportedSampleRate
+            )
+        ))
+    ));
+    assert!(!backend.state.playing.load(Ordering::Acquire));
+}
