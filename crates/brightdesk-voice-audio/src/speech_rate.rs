@@ -152,11 +152,23 @@ impl SpeechRate {
             - normal_baseline.words_per_minute)
             / normal_baseline.words_per_minute)
             * 100.0;
-        let threshold = f64::from(MIN_PACE_DIFFERENCE_PERCENT);
+        // Compare integer durations to make the 15% boundary deterministic.
+        // The same reference word count is required, so WPM ratios are the
+        // inverse of utterance-duration ratios.
+        let baseline_duration = u128::from(normal_baseline.duration_ms);
+        let attempt_duration = u128::from(self.duration_ms);
+        let threshold_percent = u128::from(MIN_PACE_DIFFERENCE_PERCENT);
+        let scale = 100_u128;
         let target_met = match requested_label {
             PaceLabel::Normal => false,
-            PaceLabel::Slow => deviation_percent <= -threshold,
-            PaceLabel::Fast => deviation_percent >= threshold,
+            PaceLabel::Slow => {
+                attempt_duration * (scale - threshold_percent)
+                    >= baseline_duration * scale
+            }
+            PaceLabel::Fast => {
+                baseline_duration * scale
+                    >= attempt_duration * (scale + threshold_percent)
+            }
         };
 
         Ok(PaceAssessment {
