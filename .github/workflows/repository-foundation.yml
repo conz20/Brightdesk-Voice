@@ -98,6 +98,7 @@ jobs:
             schemas/model-pack-manifest.schema.json
             scripts/validate-model-pack.mjs
             tests/model-pack-manifest.test.mjs
+            schemas/model-pack-trusted-keyring.schema.json
             package.json
           )
           for file in "${required[@]}"; do
