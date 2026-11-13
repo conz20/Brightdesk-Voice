@@ -112,9 +112,9 @@ struct BufferState {
 /// Prototype fixed-capacity sample storage for an audio processing boundary.
 ///
 /// Memory is allocated once during construction and is never grown. Callback
-/// code must use try_push and try_pop, which return immediately if the lock is
-/// busy. A contended write or a write that does not fit is dropped as one
-/// complete block, and the drop count is exposed by dropped_samples.
+/// code must use try_push, try_push_i16, and try_pop, which return immediately
+/// if the lock is busy. A contended write or a write that does not fit is
+/// dropped as one complete block, and the drop count is exposed by dropped_samples.
 ///
 /// This type stores samples only in memory. It performs no file or network I/O.
 #[derive(Debug)]
@@ -156,43 +156,32 @@ impl BoundedSampleBuffer {
     /// insufficient capacity, no part of input is written and its sample count
     /// is added to the drop counter. Empty writes are successful no-ops.
     pub fn try_push(&self, input: &[f32]) -> Result<(), BufferWriteError> {
-        if input.is_empty() {
-            return Ok(());
-        }
+        self.try_push_with(input.len(), |first, second| {
+            let first_len = first.len();
+            first.copy_from_slice(&input[..first_len]);
+            second.copy_from_slice(&input[first_len..]);
+        })
+    }
 
-        let mut state = match self.state.try_lock() {
-            Ok(state) => state,
-            Err(TryLockError::WouldBlock) => {
-                self.record_dropped(input.len());
-                return Err(BufferWriteError::Contended);
+    /// Converts signed 16-bit PCM samples to normalized f32 and enqueues them.
+    ///
+    /// The conversion maps -32768 to -1.0 and 32767 to 32767/32768. It uses
+    /// the same fixed storage and non-blocking write path as try_push; no
+    /// temporary sample vector or other allocation is created.
+    ///
+    /// The write is all-or-nothing. Empty writes are successful no-ops.
+    pub fn try_push_i16(&self, input: &[i16]) -> Result<(), BufferWriteError> {
+        self.try_push_with(input.len(), |first, second| {
+            let first_len = first.len();
+
+            for (destination, source) in first.iter_mut().zip(&input[..first_len]) {
+                *destination = f32::from(*source) / 32_768.0;
             }
-            Err(TryLockError::Poisoned(_)) => {
-                self.record_dropped(input.len());
-                return Err(BufferWriteError::Poisoned);
+
+            for (destination, source) in second.iter_mut().zip(&input[first_len..]) {
+                *destination = f32::from(*source) / 32_768.0;
             }
-        };
-
-        let available = self.capacity - state.len;
-        if input.len() > available {
-            self.record_dropped(input.len());
-            return Err(BufferWriteError::Full {
-                requested: input.len(),
-                available,
-            });
-        }
-
-        let write_index = (state.read_index + state.len) % self.capacity;
-        let first_segment_len = input.len().min(self.capacity - write_index);
-        let (first_segment, second_segment) = input.split_at(first_segment_len);
-
-        state.samples[write_index..write_index + first_segment_len]
-            .copy_from_slice(first_segment);
-        if !second_segment.is_empty() {
-            state.samples[..second_segment.len()].copy_from_slice(second_segment);
-        }
-        state.len += input.len();
-
-        Ok(())
+        })
     }
 
     /// Copies up to output.len() queued samples into output without waiting.
@@ -249,6 +238,53 @@ impl BoundedSampleBuffer {
             queued_samples: state.len,
             dropped_samples: self.dropped_samples(),
         })
+    }
+
+    fn try_push_with<F>(
+        &self,
+        input_len: usize,
+        write_samples: F,
+    ) -> Result<(), BufferWriteError>
+    where
+        F: FnOnce(&mut [f32], &mut [f32]),
+    {
+        if input_len == 0 {
+            return Ok(());
+        }
+
+        let mut state = match self.state.try_lock() {
+            Ok(state) => state,
+            Err(TryLockError::WouldBlock) => {
+                self.record_dropped(input_len);
+                return Err(BufferWriteError::Contended);
+            }
+            Err(TryLockError::Poisoned(_)) => {
+                self.record_dropped(input_len);
+                return Err(BufferWriteError::Poisoned);
+            }
+        };
+
+        let available = self.capacity - state.len;
+        if input_len > available {
+            self.record_dropped(input_len);
+            return Err(BufferWriteError::Full {
+                requested: input_len,
+                available,
+            });
+        }
+
+        let write_index = (state.read_index + state.len) % self.capacity;
+        let first_segment_len = input_len.min(self.capacity - write_index);
+        let second_segment_len = input_len - first_segment_len;
+        let (before_write, from_write) = state.samples.split_at_mut(write_index);
+
+        write_samples(
+            &mut from_write[..first_segment_len],
+            &mut before_write[..second_segment_len],
+        );
+        state.len += input_len;
+
+        Ok(())
     }
 
     fn record_dropped(&self, samples: usize) {
