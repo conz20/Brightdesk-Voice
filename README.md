@@ -26,6 +26,7 @@ The initial engineering foundation has been merged into `main`.
 - [Threat model](docs/THREAT-MODEL.md)
 - [Dependency and licence policy](docs/DEPENDENCY-AND-LICENCE-POLICY.md)
 - [Model and dependency provenance register](docs/MODEL-AND-DEPENDENCY-PROVENANCE.md)
+- [Audio device discovery and capture boundary](docs/AUDIO-DEVICE-DISCOVERY.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Benchmarking method](docs/BENCHMARKING.md)
 - [Architecture decision record](docs/DECISIONS/0001-provider-neutral-audio-pipeline.md)
