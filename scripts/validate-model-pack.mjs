@@ -370,28 +370,60 @@ export function validateFiles(manifestPath, schemaPath, languageCataloguePath) {
   return { manifest, errors: validateModelPackManifest(manifest, schema, languageCatalogue) };
 }
 
+export function parseModelPackArguments(args) {
+  if (!Array.isArray(args)) {
+    throw new Error("arguments must be supplied as an array");
+  }
+
+  const parsed = { manifestPath: null, filesRoot: null, keyringPath: null };
+  const seenOptions = new Set();
+
+  for (let index = 0; index < args.length; index += 1) {
+    const argument = args[index];
+    if (typeof argument !== "string" || argument.length === 0) {
+      throw new Error("arguments must be non-empty strings");
+    }
+
+    if (argument === "--files-root" || argument === "--trusted-keyring") {
+      if (seenOptions.has(argument)) {
+        throw new Error(argument + " may only be specified once");
+      }
+      seenOptions.add(argument);
+
+      const value = args[index + 1];
+      if (typeof value !== "string" || value.length === 0 || value.startsWith("--")) {
+        const description = argument === "--files-root" ? "a directory path" : "a file path";
+        throw new Error(argument + " requires " + description);
+      }
+      if (argument === "--files-root") parsed.filesRoot = value;
+      else parsed.keyringPath = value;
+      index += 1;
+      continue;
+    }
+
+    if (argument.startsWith("--")) {
+      throw new Error("unknown option: " + argument);
+    }
+    if (parsed.manifestPath !== null) {
+      throw new Error("only one manifest path may be supplied");
+    }
+    parsed.manifestPath = argument;
+  }
+
+  return parsed;
+}
+
 async function main() {
   const root = process.cwd();
-  const args = process.argv.slice(2);
-  const filesRootIndex = args.indexOf("--files-root");
-  const filesRoot = filesRootIndex >= 0 ? args[filesRootIndex + 1] : null;
-  const keyringIndex = args.indexOf("--trusted-keyring");
-  const keyringPath = keyringIndex >= 0 ? args[keyringIndex + 1] : null;
-  const valueIndexes = new Set([
-    filesRootIndex >= 0 ? filesRootIndex + 1 : -1,
-    keyringIndex >= 0 ? keyringIndex + 1 : -1
-  ]);
-  const manifestArg = args.find((arg, index) => !valueIndexes.has(index) && !arg.startsWith("--"));
-  if (filesRootIndex >= 0 && (!filesRoot || filesRoot.startsWith("--"))) {
-    console.error("--files-root requires a directory path");
+  let parsedArguments;
+  try {
+    parsedArguments = parseModelPackArguments(process.argv.slice(2));
+  } catch (error) {
+    console.error("Invalid model-pack arguments: " + error.message);
     process.exitCode = 1;
     return;
   }
-  if (keyringIndex >= 0 && (!keyringPath || keyringPath.startsWith("--"))) {
-    console.error("--trusted-keyring requires a file path");
-    process.exitCode = 1;
-    return;
-  }
+  const { manifestPath: manifestArg, filesRoot, keyringPath } = parsedArguments;
 
   try {
     const result = validateFiles(
