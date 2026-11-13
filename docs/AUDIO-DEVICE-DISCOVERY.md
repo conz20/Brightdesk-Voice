@@ -179,7 +179,7 @@ Draft PR #11 now contains 23 deterministic device-catalogue and discovery tests 
 - whole-snapshot rejection when a device disappears during enumeration;
 - exclusion of devices confirmed to support neither direction.
 
-These are written tests, not passing tests. The audio crate now has 31 bounded-buffer unit tests, 17 device-catalogue tests, six fail-closed discovery tests, 20 resampler tests, 10 SPSC integration tests plus one internal wraparound regression, and 20 capture-lifecycle tests: **105 audio tests in total**. None has been compiled or executed successfully. Device enumeration, callback timing, permissions, CPAL stream behavior, and real hardware behavior still require platform-specific integration tests on Windows, macOS, and Linux.
+These are written tests, not passing tests. The audio crate now has 31 bounded-buffer unit tests, 17 device-catalogue tests, six fail-closed discovery tests, 20 resampler tests, 12 SPSC tests (ten integration tests and two internal regressions), 20 capture-lifecycle tests, 12 recognition-worker tests (seven integration tests and five unit tests), and seven coordinated dictation-session tests: **125 audio-crate tests in total**. The separate recognition core adds 38 more, for 163 written Rust tests across the workspace. None has been compiled or executed successfully. Device enumeration, callback timing, permissions, CPAL stream behavior, real speech recognition, and hardware behavior still require platform-specific integration tests on Windows, macOS, and Linux.
 
 ## Remaining implementation gates
 
