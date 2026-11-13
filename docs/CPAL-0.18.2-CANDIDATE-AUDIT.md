@@ -59,7 +59,7 @@ The future adapter must map every published CPAL 0.18.2 `ErrorKind` to a Brightd
 | CPAL `ErrorKind` | Brightdesk error | Policy |
 |---|---|---|
 | `DeviceBusy` | `DeviceBusy` | Fatal for this session; let the user retry once the device is available |
-| `DeviceChanged` | `DeviceChanged` | Non-fatal route-change notice; capture may continue on the default route |
+| `DeviceChanged` | `DeviceChanged` | Degraded notification; CPAL documents that an automatically rerouted stream remains active |
 | `DeviceNotAvailable` | `DeviceNotAvailable` | Fatal; selected device is unavailable |
 | `HostUnavailable` | `HostUnavailable` | Fatal; audio host/service is unavailable |
 | `InvalidInput` | `InvalidInput` | Fatal; invalid stream argument or input parameter |
@@ -76,6 +76,15 @@ The future adapter must map every published CPAL 0.18.2 `ErrorKind` to a Brightd
 Brightdesk keeps the stable numeric assignments `Xrun = 13` and `InvalidInput = 14`. The counter API is `CaptureHealth::xrun_count()`; it saturates rather than wrapping and stores no audio. `InvalidInput` remains fatal because it is not included in the non-fatal error set.
 
 CPAL declares `ErrorKind` as `#[non_exhaustive]`; the adapter must include a wildcard arm mapping any future variant to Brightdesk `Other`. The published v0.18.2 variants and Xrun semantics are documented in the [CPAL 0.18.2 ErrorKind reference](https://docs.rs/cpal/0.18.2/cpal/enum.ErrorKind.html) and [v0.18.2 changelog](https://github.com/RustAudio/cpal/blob/e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7/CHANGELOG.md).
+
+### Xrun and stream-start behavior
+
+CPAL 0.18.2 reports input buffer underruns/overruns as `ErrorKind::Xrun` through its stream-error callback on WASAPI and several other backends. Brightdesk records the latest normalized notification and increments `CaptureHealth::xrun_count()` without storing audio. An Xrun moves active capture to `RunningDegraded`; a later fatal device, host, permission, or resource error must still move the session to `Failed` and remain visible as the original failure reason.
+
+An Xrun is a potential audio glitch, not a guarantee that every backend will continue delivering valid samples indefinitely. The adapter must continue to surface later fatal errors. Platform hardware tests must confirm callback continuity and recovery on Windows, macOS, and Linux. Fake-backend tests prove only Brightdesk's state/counter policy; they are not hardware tests.
+
+A stream-start failure is distinct from an asynchronous notification on a running stream. When `StreamTrait::play()` returns an error, `CaptureSession::start()` releases the stream and makes the attempted start terminal (`Failed`), even when that error category is normally non-fatal for an already-running callback. This avoids reporting a released stream as `RunningDegraded`. A fake-backend regression covers `RealtimeDenied` returned directly from `play()`.
+
 
 These mappings are provider-neutral capture policy only. The CPAL dependency, stream callback, and physical-device behavior have not yet been implemented or verified.
 
