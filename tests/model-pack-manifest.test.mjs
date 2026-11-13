@@ -268,6 +268,51 @@ test("rejects a signature stored behind a symlink", () => {
   }
 });
 
+
+test("rejects a manifest file stored behind a symlink", () => {
+  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+  const directory = mkdtempSync(join(tmpdir(), "brightdesk-manifest-link-"));
+  const outsideManifest = mkdtempSync(join(tmpdir(), "brightdesk-manifest-real-"));
+  try {
+    mkdirSync(join(directory, "signatures"));
+    const pack = makeApprovedPack().pack;
+    const realManifestPath = join(outsideManifest, "manifest.json");
+    const manifestPath = join(directory, "manifest.json");
+    const manifestBytes = Buffer.from(JSON.stringify(pack, null, 2) + "\n");
+    writeFileSync(realManifestPath, manifestBytes);
+    symlinkSync(realManifestPath, manifestPath);
+    writeFileSync(join(directory, pack.authenticity.signature_path), sign(null, manifestBytes, privateKey));
+    const keyringPath = writeTrustedKeyring(directory, publicKey);
+    const errors = verifyManifestSignature(pack, manifestPath, directory, keyringPath);
+    assert.ok(errors.some((error) => error.includes("symbolic links are not permitted")));
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+    rmSync(outsideManifest, { recursive: true, force: true });
+    rmSync(directory + ".trusted-keyring.json", { force: true });
+  }
+});
+
+test("rejects a signature stored inside a symlinked parent directory", () => {
+  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+  const directory = mkdtempSync(join(tmpdir(), "brightdesk-signature-parent-link-"));
+  const outsideSignatures = mkdtempSync(join(tmpdir(), "brightdesk-signature-parent-real-"));
+  try {
+    const pack = makeApprovedPack().pack;
+    const manifestPath = join(directory, "manifest.json");
+    const manifestBytes = Buffer.from(JSON.stringify(pack, null, 2) + "\n");
+    writeFileSync(manifestPath, manifestBytes);
+    writeFileSync(join(outsideSignatures, "manifest.ed25519"), sign(null, manifestBytes, privateKey));
+    symlinkSync(outsideSignatures, join(directory, "signatures"), "dir");
+    const keyringPath = writeTrustedKeyring(directory, publicKey);
+    const errors = verifyManifestSignature(pack, manifestPath, directory, keyringPath);
+    assert.ok(errors.some((error) => error.includes("symbolic links are not permitted")));
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+    rmSync(outsideSignatures, { recursive: true, force: true });
+    rmSync(directory + ".trusted-keyring.json", { force: true });
+  }
+});
+
 test("rejects an unknown signing key ID even when the detached signature is otherwise valid", () => {
   const { publicKey, privateKey } = generateKeyPairSync("ed25519");
   const directory = mkdtempSync(join(tmpdir(), "brightdesk-unknown-key-pack-"));
