@@ -77,6 +77,31 @@ test("rejects unsafe artifact paths", () => {
   }
 });
 
+test("rejects Windows-trimmed and reserved device path segments", () => {
+  const rejected = [
+    "models/trailing./weights.onnx",
+    "models/trailing /weights.onnx",
+    " models/recognizer.onnx",
+    "models/CON",
+    "models/CON.txt",
+    "models/nUl.tar.gz",
+    "models/PRN",
+    "models/AUX.onnx",
+    "models/COM1",
+    "models/com9.onnx",
+    "models/LPT1",
+    "models/lpt9.onnx",
+    "models/COM¹.txt",
+    "models/LPT³"
+  ];
+
+  for (const path of rejected) {
+    assert.equal(isSafeArtifactPath(path), false, "expected rejection for " + path);
+  }
+
+  assert.equal(isSafeArtifactPath("models/.cache/CONSOLE.txt"), true);
+});
+
 test("rejects traversal paths in a manifest", () => {
   const input = copyExample();
   input.artifacts = [{ path: "weights/../../escape.onnx", role: "model", size_bytes: 1, sha256: "a".repeat(64) }];
