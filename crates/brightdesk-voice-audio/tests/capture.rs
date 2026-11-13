@@ -501,7 +501,7 @@ fn xrun_marks_capture_degraded_and_increments_content_free_counter() {
         session.health().last_error(),
         Some(CaptureStreamError::Xrun)
     );
-    assert_eq!(session.health().xruns(), 2);
+    assert_eq!(session.health().xrun_count(), 2);
     assert!(backend.state.playing.load(Ordering::Acquire));
 }
 
@@ -516,7 +516,7 @@ fn late_xrun_does_not_reopen_a_stopped_capture_session() {
     backend.report_stream_error(CaptureStreamError::Xrun);
 
     assert_eq!(session.health().state(), CaptureState::Stopped);
-    assert_eq!(session.health().xruns(), 1);
+    assert_eq!(session.health().xrun_count(), 1);
     assert!(!backend.state.playing.load(Ordering::Acquire));
 }
 
@@ -545,5 +545,5 @@ fn invalid_input_has_a_stable_fatal_error_code_separate_from_xrun() {
         session.health().last_error(),
         Some(CaptureStreamError::InvalidInput)
     );
-    assert_eq!(session.health().xruns(), 0);
+    assert_eq!(session.health().xrun_count(), 0);
 }
