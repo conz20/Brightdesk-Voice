@@ -84,6 +84,7 @@ jobs:
             crates/brightdesk-voice-audio/src/buffer.rs
             crates/brightdesk-voice-audio/src/device.rs
             crates/brightdesk-voice-audio/tests/device_catalog.rs
+            crates/brightdesk-voice-audio/tests/device_discovery.rs
             crates/brightdesk-voice-core/Cargo.toml
             crates/brightdesk-voice-core/src/lib.rs
             scripts/check-workflow-policy.sh
