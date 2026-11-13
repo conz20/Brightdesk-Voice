@@ -991,6 +991,73 @@ pub mod testing {
             }))
         }
     }
+
+    /// A test-only local recognizer that returns caller-supplied transcript
+    /// segments. It never inspects or retains PCM samples.
+    ///
+    /// Use this to verify that audio-pipeline layers preserve native-script
+    /// partial and final text exactly as a provider supplies it.
+    pub struct ScriptedRecognizer {
+        capabilities: RecognizerCapabilities,
+        push_segments: Vec<TranscriptSegment>,
+        finish_segments: Vec<TranscriptSegment>,
+    }
+
+    impl ScriptedRecognizer {
+        /// Creates a scripted recognizer with explicit local capabilities and
+        /// transcript segments to return from audio pushes and session finish.
+        pub fn new(
+            capabilities: RecognizerCapabilities,
+            push_segments: Vec<TranscriptSegment>,
+            finish_segments: Vec<TranscriptSegment>,
+        ) -> Self {
+            Self {
+                capabilities,
+                push_segments,
+                finish_segments,
+            }
+        }
+    }
+
+    struct ScriptedSession {
+        push_segments: Vec<TranscriptSegment>,
+        finish_segments: Vec<TranscriptSegment>,
+    }
+
+    impl LocalRecognitionSession for ScriptedSession {
+        fn push_audio(
+            &mut self,
+            _chunk: AudioChunk<'_>,
+        ) -> Result<Vec<TranscriptSegment>, RecognitionError> {
+            Ok(self.push_segments.clone())
+        }
+
+        fn finish(&mut self) -> Result<Vec<TranscriptSegment>, RecognitionError> {
+            Ok(std::mem::take(&mut self.finish_segments))
+        }
+
+        fn cancel(&mut self) {
+            self.push_segments.clear();
+            self.finish_segments.clear();
+        }
+    }
+
+    impl super::recognizer_backend::RecognizerBackend for ScriptedRecognizer {
+        fn capabilities(&self) -> &RecognizerCapabilities {
+            &self.capabilities
+        }
+
+        fn create_session(
+            &self,
+            _request: RecognitionRequest,
+        ) -> Result<Box<dyn LocalRecognitionSession>, RecognitionError> {
+            Ok(Box::new(ScriptedSession {
+                push_segments: self.push_segments.clone(),
+                finish_segments: self.finish_segments.clone(),
+            }))
+        }
+    }
+
 }
 
 #[cfg(test)]
