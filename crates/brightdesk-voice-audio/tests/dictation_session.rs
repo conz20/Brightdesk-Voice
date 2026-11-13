@@ -344,6 +344,43 @@ fn returns_transcript_even_when_capture_pause_reports_an_error() {
 
 
 #[test]
+fn finalization_reports_fatal_pause_failure_and_preserves_transcript() {
+    let backend = FakeBackend::default();
+    backend
+        .state
+        .pause_error
+        .store(CaptureStreamError::PermissionDenied as u8, Ordering::Release);
+    let mut session = DictationSession::open(
+        &backend,
+        config(),
+        64,
+        request(),
+        &recognizer(),
+        16,
+    )
+    .unwrap();
+    session.start().unwrap();
+    backend.send(&[0.25; 12]);
+
+    let finalized = session.finish().unwrap();
+
+    assert_eq!(
+        finalized.capture_stop_error(),
+        Some(CaptureControlError::Stream(CaptureStreamError::PermissionDenied))
+    );
+    assert_eq!(
+        finalized.capture_failure_error(),
+        Some(CaptureStreamError::PermissionDenied)
+    );
+    assert_eq!(session.capture_state(), CaptureState::Failed);
+    assert!(!backend.state.playing.load(Ordering::Acquire));
+    assert_eq!(
+        finalized.segments().iter().map(|segment| segment.text()).collect::<Vec<_>>(),
+        vec!["hello", "hello there"]
+    );
+}
+
+#[test]
 fn duplicate_start_does_not_cancel_an_active_dictation_session() {
     let backend = FakeBackend::default();
     let mut session = DictationSession::open(
@@ -434,6 +471,10 @@ fn finish_after_fatal_capture_error_drains_already_captured_audio() {
     assert_eq!(session.queued_input_samples(), 0);
     assert!(session.worker_is_closed());
     assert_eq!(finalized.capture_stop_error(), None);
+    assert_eq!(
+        finalized.capture_failure_error(),
+        Some(CaptureStreamError::DeviceNotAvailable)
+    );
     assert_eq!(
         finalized
             .segments()

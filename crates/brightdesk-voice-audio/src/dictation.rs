@@ -7,7 +7,7 @@
 
 use crate::capture::{
     CaptureBackend, CaptureConfig, CaptureControlError, CaptureHealth, CaptureOpenError,
-    CaptureSession, CaptureState, CaptureStreamControl,
+    CaptureSession, CaptureState, CaptureStreamControl, CaptureStreamError,
 };
 use crate::worker::{
     RecognitionWorker, RecognitionWorkerBatch, RecognitionWorkerError,
@@ -58,15 +58,17 @@ impl From<RecognitionWorkerError> for DictationSessionError {
     }
 }
 
-/// Final transcript data and any capture-stop error.
+/// Final transcript data and capture errors observed while finalizing.
 ///
 /// CaptureSession releases its backend stream even when pause reports an
-/// error. The worker can therefore safely drain and finish; the stop error is
-/// retained here so the product can report it without discarding transcript.
+/// error. The worker can therefore safely drain and finish; both the stop
+/// operation error and the original fatal capture reason are retained here so
+/// the product can report them without discarding the transcript.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DictationFinalization {
     segments: Vec<TranscriptSegment>,
     capture_stop_error: Option<CaptureControlError>,
+    capture_failure_error: Option<CaptureStreamError>,
 }
 
 impl DictationFinalization {
@@ -78,6 +80,14 @@ impl DictationFinalization {
     /// Capture pause error, if one occurred while its stream was being released.
     pub const fn capture_stop_error(&self) -> Option<CaptureControlError> {
         self.capture_stop_error
+    }
+
+    /// Original fatal microphone or backend error, if capture failed.
+    ///
+    /// This remains separate from the stop-operation error, which may describe
+    /// a later pause notification.
+    pub const fn capture_failure_error(&self) -> Option<CaptureStreamError> {
+        self.capture_failure_error
     }
 
     /// Consumes the finalization and returns its transcript segments.
@@ -198,10 +208,12 @@ impl<S: CaptureStreamControl> DictationSession<S> {
         }
 
         let capture_stop_error = self.capture.stop().err();
+        let capture_failure_error = self.capture.health().failure_error();
         let segments = self.worker.finish()?;
         Ok(DictationFinalization {
             segments,
             capture_stop_error,
+            capture_failure_error,
         })
     }
 

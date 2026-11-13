@@ -182,6 +182,7 @@ pub trait CaptureStreamControl: Send {
 pub struct CaptureHealth {
     state: AtomicU8,
     last_error: AtomicU8,
+    failure_error: AtomicU8,
     dropped_samples: AtomicU64,
     xrun_count: AtomicU64,
 }
@@ -191,6 +192,7 @@ impl CaptureHealth {
         Self {
             state: AtomicU8::new(CaptureState::Prepared as u8),
             last_error: AtomicU8::new(0),
+            failure_error: AtomicU8::new(0),
             dropped_samples: AtomicU64::new(0),
             xrun_count: AtomicU64::new(0),
         }
@@ -204,6 +206,17 @@ impl CaptureHealth {
     /// Returns the last normalized backend error, if one has occurred.
     pub fn last_error(&self) -> Option<CaptureStreamError> {
         CaptureStreamError::from_code(self.last_error.load(Ordering::Acquire))
+    }
+
+    /// Returns the first error that caused this capture session to fail.
+    ///
+    /// This is separate from `last_error`, which continues to show the latest
+    /// backend notification. The failure reason is published before `Failed`.
+    pub fn failure_error(&self) -> Option<CaptureStreamError> {
+        if self.state() != CaptureState::Failed {
+            return None;
+        }
+        CaptureStreamError::from_code(self.failure_error.load(Ordering::Acquire))
     }
 
     /// Returns the number of mono samples rejected because the SPSC ring was full.
@@ -252,6 +265,12 @@ impl CaptureHealth {
                 return;
             }
 
+            // Reserve the first fatal reason before publishing Failed. Readers
+            // that observe Failed can therefore also observe its reason.
+            if next == CaptureState::Failed {
+                self.record_failure_error(error);
+            }
+
             if self
                 .state
                 .compare_exchange_weak(
@@ -265,6 +284,15 @@ impl CaptureHealth {
                 return;
             }
         }
+    }
+
+    fn record_failure_error(&self, error: CaptureStreamError) {
+        let _ = self.failure_error.compare_exchange(
+            0,
+            error as u8,
+            Ordering::AcqRel,
+            Ordering::Acquire,
+        );
     }
 
     fn record_dropped_samples(&self, count: usize) {
@@ -313,7 +341,7 @@ impl CaptureHealth {
         }
     }
 
-    fn set_failed_if_active(&self) {
+    fn set_failed_if_active(&self, error: CaptureStreamError) {
         loop {
             let current_code = self.state.load(Ordering::Acquire);
             let current = CaptureState::from_code(current_code);
@@ -323,6 +351,8 @@ impl CaptureHealth {
             ) {
                 return;
             }
+            // Publish the reason before the Failed state becomes visible.
+            self.record_failure_error(error);
             if self
                 .state
                 .compare_exchange_weak(
@@ -564,16 +594,24 @@ impl<S: CaptureStreamControl> CaptureSession<S> {
             // degrade. Preserve callback error details/counters, then make
             // the failed start terminal even for normally non-fatal notices.
             self.health.report_stream_error(error);
-            self.health.set_failed_if_active();
+            self.health.set_failed_if_active(error);
             self.stream.take();
-            return Err(CaptureControlError::Stream(error));
+            let failure = self
+                .health
+                .failure_error()
+                .or_else(|| self.health.last_error())
+                .unwrap_or(error);
+            return Err(CaptureControlError::Stream(failure));
         }
 
         let state = self.health.state();
         if state == CaptureState::Failed {
             self.stream.take();
             return Err(CaptureControlError::Stream(
-                self.health.last_error().unwrap_or(CaptureStreamError::Other),
+                self.health
+                    .failure_error()
+                    .or_else(|| self.health.last_error())
+                    .unwrap_or(CaptureStreamError::Other),
             ));
         }
 
@@ -607,7 +645,12 @@ impl<S: CaptureStreamControl> CaptureSession<S> {
                 self.health.report_stream_error(error);
                 self.stream.take();
                 self.health.set_stopped_if_active();
-                return Err(CaptureControlError::Stream(error));
+                // A callback may already have failed capture with a more
+                // important reason than this later pause error. Keep that
+                // original reason for the caller while last_error retains the
+                // most recent backend notification.
+                let failure = self.health.failure_error().unwrap_or(error);
+                return Err(CaptureControlError::Stream(failure));
             }
         }
 
@@ -701,6 +744,23 @@ pub fn ingest_interleaved_f32(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn later_xrun_does_not_hide_the_fatal_capture_failure_reason() {
+        let health = CaptureHealth::new();
+        health
+            .state
+            .store(CaptureState::Running as u8, Ordering::Release);
+
+        health.report_stream_error(CaptureStreamError::PermissionDenied);
+        health.report_stream_error(CaptureStreamError::Xrun);
+
+        assert_eq!(health.state(), CaptureState::Failed);
+        assert_eq!(
+            health.failure_error(),
+            Some(CaptureStreamError::PermissionDenied)
+        );
+    }
 
     #[test]
     fn xrun_counter_saturates_at_u64_maximum() {
