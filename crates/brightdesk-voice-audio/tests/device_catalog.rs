@@ -222,3 +222,107 @@ fn descriptor_requires_a_name_and_at_least_one_direction() {
         Err(DeviceCatalogError::NoSupportedDirection)
     );
 }
+
+
+#[test]
+fn system_default_selects_the_current_default_output_device() {
+    let catalog = AudioDeviceCatalog::new(
+        vec![
+            device("usb-speakers", "USB speakers", false, true),
+            device("built-in-speakers", "Built-in speakers", false, true),
+        ],
+        None,
+        Some(AudioDeviceId::new("built-in-speakers").unwrap()),
+    )
+    .unwrap();
+
+    assert_eq!(
+        catalog
+            .select_output_device(&DeviceSelection::SystemDefault)
+            .unwrap()
+            .id()
+            .as_str(),
+        "built-in-speakers"
+    );
+}
+
+#[test]
+fn explicit_output_selection_does_not_fall_back_when_the_device_is_missing() {
+    let catalog = AudioDeviceCatalog::new(
+        vec![device("default-speakers", "Default speakers", false, true)],
+        None,
+        Some(AudioDeviceId::new("default-speakers").unwrap()),
+    )
+    .unwrap();
+
+    assert_eq!(
+        catalog.select_output_device(&DeviceSelection::Device(
+            AudioDeviceId::new("removed-speakers").unwrap(),
+        )),
+        Err(DeviceSelectionError::DeviceNotFound)
+    );
+}
+
+#[test]
+fn input_only_device_cannot_be_selected_for_playback() {
+    let catalog = AudioDeviceCatalog::new(
+        vec![
+            device("mic-1", "USB microphone", true, false),
+            device("speaker-1", "USB speakers", false, true),
+        ],
+        Some(AudioDeviceId::new("mic-1").unwrap()),
+        Some(AudioDeviceId::new("speaker-1").unwrap()),
+    )
+    .unwrap();
+
+    assert_eq!(
+        catalog.select_output_device(&DeviceSelection::Device(
+            AudioDeviceId::new("mic-1").unwrap(),
+        )),
+        Err(DeviceSelectionError::DeviceDoesNotSupportOutput)
+    );
+}
+
+#[test]
+fn catalog_rejects_a_default_output_that_is_missing_or_input_only() {
+    let missing = AudioDeviceCatalog::new(
+        vec![device("speaker-1", "USB speakers", false, true)],
+        None,
+        Some(AudioDeviceId::new("missing").unwrap()),
+    );
+    assert_eq!(missing, Err(DeviceCatalogError::DefaultDeviceNotFound));
+
+    let wrong_direction = AudioDeviceCatalog::new(
+        vec![device("mic-1", "USB microphone", true, false)],
+        None,
+        Some(AudioDeviceId::new("mic-1").unwrap()),
+    );
+    assert_eq!(
+        wrong_direction,
+        Err(DeviceCatalogError::DefaultDeviceDoesNotSupportOutput)
+    );
+}
+
+#[test]
+fn audio_device_id_preserves_the_backend_identifier_without_rewriting_it() {
+    let original = "  backend:device/opaque-id  ";
+    let id = AudioDeviceId::new(original).unwrap();
+
+    assert_eq!(id.as_str(), original);
+}
+
+#[test]
+fn empty_catalog_has_no_devices_or_implicit_defaults() {
+    let catalog = AudioDeviceCatalog::new(Vec::new(), None, None).unwrap();
+
+    assert_eq!(catalog.input_devices().count(), 0);
+    assert_eq!(catalog.output_devices().count(), 0);
+    assert_eq!(
+        catalog.select_input_device(&DeviceSelection::SystemDefault),
+        Err(DeviceSelectionError::DefaultInputUnavailable)
+    );
+    assert_eq!(
+        catalog.select_output_device(&DeviceSelection::SystemDefault),
+        Err(DeviceSelectionError::DefaultOutputUnavailable)
+    );
+}
