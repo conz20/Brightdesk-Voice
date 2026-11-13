@@ -131,9 +131,23 @@ impl<S: CaptureStreamControl> DictationSession<S> {
 
     /// Starts microphone capture after both capture and recognizer are prepared.
     pub fn start(&mut self) -> Result<(), DictationSessionError> {
+        let state = self.capture.health().state();
+        if state != CaptureState::Prepared {
+            if state == CaptureState::Failed {
+                // A prior fatal callback may leave a stream handle retained.
+                // Release it before clearing the worker's bounded audio ring.
+                self.capture.cancel();
+                self.worker.cancel();
+            }
+            return Err(DictationSessionError::CaptureControl(
+                CaptureControlError::InvalidState(state),
+            ));
+        }
+
         if let Err(error) = self.capture.start() {
-            // CaptureSession drops its stream when play fails. Close recognition
-            // as well so no prepared model session remains active on failure.
+            // CaptureSession drops its stream when play fails. Explicitly close
+            // both sides so a prepared recognizer and queued audio are released.
+            self.capture.cancel();
             self.worker.cancel();
             return Err(DictationSessionError::CaptureControl(error));
         }
