@@ -135,7 +135,7 @@ export function validateModelPackManifest(manifest, schema, languageCatalogue) {
 }
 
 function openRegularFileNoFollow(path) {
-  const flags = constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0);
+  const flags = constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0);
   const fd = openSync(path, flags);
   try {
     const stat = fstatSync(fd);
@@ -172,6 +172,9 @@ function readRegularFileNoFollow(path, maximumBytes, pathPolicy = {}) {
   const linkStat = lstatSync(path);
   if (linkStat.isSymbolicLink()) {
     throw new Error("symbolic links are not permitted");
+  }
+  if (!linkStat.isFile()) {
+    throw new Error("path is not a regular file");
   }
   const opened = openRegularFileNoFollow(path);
   try {
