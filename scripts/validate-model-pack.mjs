@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, createPublicKey, verify as verifySignature } from "node:crypto";
 import { createReadStream, lstatSync, readFileSync, realpathSync } from "node:fs";
 import { isAbsolute, join, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -114,6 +114,11 @@ export function validateModelPackManifest(manifest, schema, languageCatalogue) {
     if (!isRecord(manifest.provenance) || !Array.isArray(manifest.provenance.source_urls) || manifest.provenance.source_urls.length === 0) {
       errors.push("approved pack: at least one provenance source URL is required");
     }
+    if (!isRecord(manifest.authenticity) || manifest.authenticity.signature_algorithm !== "ed25519" ||
+        !isSafeArtifactPath(manifest.authenticity.signature_path) ||
+        typeof manifest.authenticity.signing_key_id !== "string") {
+      errors.push("approved pack: a detached Ed25519 signature and trusted signing key ID are required");
+    }
   }
   return errors;
 }
@@ -126,6 +131,96 @@ function hashFile(path) {
     stream.on("error", reject);
     stream.on("end", () => resolveHash(hash.digest("hex")));
   });
+}
+
+function resolveSafePackFile(root, relativePath) {
+  if (!isSafeArtifactPath(relativePath)) throw new Error("unsafe relative path");
+  const segments = relativePath.split("/");
+  let current = root;
+  let stat;
+  for (let index = 0; index < segments.length; index += 1) {
+    current = join(current, segments[index]);
+    stat = lstatSync(current);
+    if (stat.isSymbolicLink()) throw new Error("symbolic links are not permitted");
+    if (index < segments.length - 1 && !stat.isDirectory()) {
+      throw new Error("parent path component is not a directory");
+    }
+  }
+  if (!stat.isFile()) throw new Error("path is not a regular file");
+  const realFile = realpathSync(current);
+  if (realFile !== root && !realFile.startsWith(root + sep)) {
+    throw new Error("path resolves outside the pack directory");
+  }
+  return { path: current, stat };
+}
+
+export function verifyManifestSignature(manifest, manifestPath, rootDirectory, keyringPath) {
+  try {
+    const authenticity = manifest?.authenticity;
+    if (!isRecord(authenticity) ||
+        authenticity.signature_algorithm !== "ed25519" ||
+        !isSafeArtifactPath(authenticity.signature_path) ||
+        typeof authenticity.signing_key_id !== "string") {
+      return ["manifest signature: detached Ed25519 signature metadata is missing or invalid"];
+    }
+
+    const packRoot = realpathSync(resolve(rootDirectory));
+    if (!lstatSync(packRoot).isDirectory()) {
+      return ["manifest signature: pack root must be a directory"];
+    }
+
+    const signatureFile = resolveSafePackFile(packRoot, authenticity.signature_path);
+    if (signatureFile.stat.size !== 64) {
+      return ["manifest signature: Ed25519 signature file must contain exactly 64 bytes"];
+    }
+
+    const manifestStat = lstatSync(manifestPath);
+    if (manifestStat.isSymbolicLink() || !manifestStat.isFile()) {
+      return ["manifest signature: manifest must be a regular non-symlink file"];
+    }
+    if (manifestStat.size > 1024 * 1024) {
+      return ["manifest signature: manifest exceeds the 1 MiB verification limit"];
+    }
+    const manifestBytes = readFileSync(manifestPath);
+
+    const keyringStat = lstatSync(keyringPath);
+    if (keyringStat.isSymbolicLink() || !keyringStat.isFile()) {
+      return ["manifest signature: trusted keyring must be a regular non-symlink file"];
+    }
+    if (keyringStat.size > 1024 * 1024) {
+      return ["manifest signature: trusted keyring exceeds the 1 MiB verification limit"];
+    }
+    const keyring = JSON.parse(readFileSync(keyringPath, "utf8"));
+    const keyringSchema = JSON.parse(readFileSync(
+      new URL("../schemas/model-pack-trusted-keyring.schema.json", import.meta.url),
+      "utf8"
+    ));
+    const keyringErrors = validateDocumentAgainstSchema(keyring, keyringSchema);
+    if (keyringErrors.length > 0) {
+      return ["trusted keyring: " + keyringErrors[0]];
+    }
+
+    const matchingKeys = keyring.keys.filter((key) => key.key_id === authenticity.signing_key_id);
+    if (matchingKeys.length !== 1) {
+      return ["manifest signature: signing key ID must resolve to exactly one trusted key"];
+    }
+    const key = matchingKeys[0];
+    if (key.status !== "active" || key.purpose !== "model-pack-signing" || key.algorithm !== "ed25519") {
+      return ["manifest signature: signing key is revoked or not authorised for model-pack signing"];
+    }
+
+    const publicKey = createPublicKey(key.public_key_pem);
+    if (publicKey.asymmetricKeyType !== "ed25519") {
+      return ["manifest signature: trusted key is not an Ed25519 public key"];
+    }
+    const signature = readFileSync(signatureFile.path);
+    if (!verifySignature(null, manifestBytes, publicKey, signature)) {
+      return ["manifest signature: Ed25519 verification failed"];
+    }
+    return [];
+  } catch (error) {
+    return ["manifest signature: " + error.message];
+  }
 }
 
 export async function verifyArtifactFiles(manifest, rootDirectory) {
@@ -181,10 +276,20 @@ async function main() {
   const args = process.argv.slice(2);
   const filesRootIndex = args.indexOf("--files-root");
   const filesRoot = filesRootIndex >= 0 ? args[filesRootIndex + 1] : null;
-  const filesRootValueIndex = filesRootIndex >= 0 ? filesRootIndex + 1 : -1;
-  const manifestArg = args.find((arg, index) => index !== filesRootValueIndex && !arg.startsWith("--"));
+  const keyringIndex = args.indexOf("--trusted-keyring");
+  const keyringPath = keyringIndex >= 0 ? args[keyringIndex + 1] : null;
+  const valueIndexes = new Set([
+    filesRootIndex >= 0 ? filesRootIndex + 1 : -1,
+    keyringIndex >= 0 ? keyringIndex + 1 : -1
+  ]);
+  const manifestArg = args.find((arg, index) => !valueIndexes.has(index) && !arg.startsWith("--"));
   if (filesRootIndex >= 0 && (!filesRoot || filesRoot.startsWith("--"))) {
     console.error("--files-root requires a directory path");
+    process.exitCode = 1;
+    return;
+  }
+  if (keyringIndex >= 0 && (!keyringPath || keyringPath.startsWith("--"))) {
+    console.error("--trusted-keyring requires a file path");
     process.exitCode = 1;
     return;
   }
@@ -202,11 +307,35 @@ async function main() {
       return;
     }
 
+    if (result.manifest.status === "approved-for-local-delivery" && (!filesRoot || !keyringPath)) {
+      console.error("Approved model packs require both --files-root and --trusted-keyring for cryptographic verification");
+      process.exitCode = 1;
+      return;
+    }
     if (filesRoot) {
       const fileErrors = await verifyArtifactFiles(result.manifest, filesRoot);
       if (fileErrors.length > 0) {
         console.error("Model-pack artifact verification failed:");
         for (const error of fileErrors) console.error("- " + error);
+        process.exitCode = 1;
+        return;
+      }
+    }
+    if (result.manifest.authenticity?.signature_path) {
+      if (!filesRoot || !keyringPath) {
+        console.error("Signed model packs require both --files-root and --trusted-keyring for verification");
+        process.exitCode = 1;
+        return;
+      }
+      const signatureErrors = verifyManifestSignature(
+        result.manifest,
+        manifestArg ? resolve(root, manifestArg) : resolve(root, "data/model-pack.example.json"),
+        filesRoot,
+        resolve(root, keyringPath)
+      );
+      if (signatureErrors.length > 0) {
+        console.error("Model-pack authenticity verification failed:");
+        for (const error of signatureErrors) console.error("- " + error);
         process.exitCode = 1;
         return;
       }
