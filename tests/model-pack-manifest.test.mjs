@@ -20,6 +20,21 @@ function copyExample() {
   return structuredClone(example);
 }
 
+function writeTrustedKeyring(packDirectory, publicKey, { keyId = "test-key-01", status = "active" } = {}) {
+  const keyringPath = packDirectory + ".trusted-keyring.json";
+  writeFileSync(keyringPath, JSON.stringify({
+    schema_version: "1.0.0",
+    keys: [{
+      key_id: keyId,
+      algorithm: "ed25519",
+      purpose: "model-pack-signing",
+      status,
+      public_key_pem: publicKey.export({ type: "spki", format: "pem" }).toString()
+    }]
+  }));
+  return keyringPath;
+}
+
 function makeApprovedPack(fileBytes = "model-bytes") {
   const bytes = Buffer.from(fileBytes);
   const pack = copyExample();
@@ -179,21 +194,16 @@ test("validates a detached Ed25519 manifest signature against a locally trusted 
       join(directory, pack.authenticity.signature_path),
       sign(null, manifestBytes, privateKey)
     );
-    const keyringPath = join(directory, "trusted-keyring.json");
-    writeFileSync(keyringPath, JSON.stringify({
-      schema_version: "1.0.0",
-      keys: [{
-        key_id: "test-key-01",
-        algorithm: "ed25519",
-        purpose: "model-pack-signing",
-        status: "active",
-        public_key_pem: publicKey.export({ type: "spki", format: "pem" }).toString()
-      }]
-    }));
+    const keyringPath = writeTrustedKeyring(directory, publicKey);
     const signatureErrors = verifyManifestSignature(pack, manifestPath, directory, keyringPath);
     assert.deepEqual(signatureErrors, []);
+    const embeddedKeyring = join(directory, "embedded-keyring.json");
+    writeFileSync(embeddedKeyring, readFileSync(keyringPath));
+    const embeddedErrors = verifyManifestSignature(pack, manifestPath, directory, embeddedKeyring);
+    assert.ok(embeddedErrors.some((error) => error.includes("outside the model-pack directory")));
   } finally {
     rmSync(directory, { recursive: true, force: true });
+    rmSync(directory + ".trusted-keyring.json", { force: true });
   }
 });
 
@@ -208,22 +218,13 @@ test("rejects a tampered manifest after a valid signature was created", () => {
     writeFileSync(manifestPath, manifestBytes);
     writeFileSync(join(directory, pack.authenticity.signature_path), sign(null, manifestBytes, privateKey));
     writeFileSync(manifestPath, Buffer.from(JSON.stringify({ ...pack, display_name: "Tampered" }, null, 2) + "\n"));
-    const keyringPath = join(directory, "trusted-keyring.json");
-    writeFileSync(keyringPath, JSON.stringify({
-      schema_version: "1.0.0",
-      keys: [{
-        key_id: "test-key-01",
-        algorithm: "ed25519",
-        purpose: "model-pack-signing",
-        status: "active",
-        public_key_pem: publicKey.export({ type: "spki", format: "pem" }).toString()
-      }]
-    }));
+    const keyringPath = writeTrustedKeyring(directory, publicKey);
     const tamperedManifest = JSON.parse(readFileSync(manifestPath, "utf8"));
     const errors = verifyManifestSignature(tamperedManifest, manifestPath, directory, keyringPath);
     assert.ok(errors.some((error) => error.includes("verification failed")));
   } finally {
     rmSync(directory, { recursive: true, force: true });
+    rmSync(directory + ".trusted-keyring.json", { force: true });
   }
 });
 
@@ -237,21 +238,12 @@ test("rejects revoked signing keys", () => {
     const manifestBytes = Buffer.from(JSON.stringify(pack, null, 2) + "\n");
     writeFileSync(manifestPath, manifestBytes);
     writeFileSync(join(directory, pack.authenticity.signature_path), sign(null, manifestBytes, privateKey));
-    const keyringPath = join(directory, "trusted-keyring.json");
-    writeFileSync(keyringPath, JSON.stringify({
-      schema_version: "1.0.0",
-      keys: [{
-        key_id: "test-key-01",
-        algorithm: "ed25519",
-        purpose: "model-pack-signing",
-        status: "revoked",
-        public_key_pem: publicKey.export({ type: "spki", format: "pem" }).toString()
-      }]
-    }));
+    const keyringPath = writeTrustedKeyring(directory, publicKey, { status: "revoked" });
     const errors = verifyManifestSignature(pack, manifestPath, directory, keyringPath);
     assert.ok(errors.some((error) => error.includes("revoked")));
   } finally {
     rmSync(directory, { recursive: true, force: true });
+    rmSync(directory + ".trusted-keyring.json", { force: true });
   }
 });
 
@@ -267,21 +259,12 @@ test("rejects a signature stored behind a symlink", () => {
     const outside = join(directory, "outside.sig");
     writeFileSync(outside, sign(null, manifestBytes, privateKey));
     symlinkSync(outside, join(directory, pack.authenticity.signature_path));
-    const keyringPath = join(directory, "trusted-keyring.json");
-    writeFileSync(keyringPath, JSON.stringify({
-      schema_version: "1.0.0",
-      keys: [{
-        key_id: "test-key-01",
-        algorithm: "ed25519",
-        purpose: "model-pack-signing",
-        status: "active",
-        public_key_pem: publicKey.export({ type: "spki", format: "pem" }).toString()
-      }]
-    }));
+    const keyringPath = writeTrustedKeyring(directory, publicKey);
     const errors = verifyManifestSignature(pack, manifestPath, directory, keyringPath);
     assert.ok(errors.some((error) => error.includes("symbolic links are not permitted")));
   } finally {
     rmSync(directory, { recursive: true, force: true });
+    rmSync(directory + ".trusted-keyring.json", { force: true });
   }
 });
 
@@ -295,20 +278,11 @@ test("rejects an unknown signing key ID even when the detached signature is othe
     const manifestBytes = Buffer.from(JSON.stringify(pack, null, 2) + "\n");
     writeFileSync(manifestPath, manifestBytes);
     writeFileSync(join(directory, pack.authenticity.signature_path), sign(null, manifestBytes, privateKey));
-    const keyringPath = join(directory, "trusted-keyring.json");
-    writeFileSync(keyringPath, JSON.stringify({
-      schema_version: "1.0.0",
-      keys: [{
-        key_id: "different-key-01",
-        algorithm: "ed25519",
-        purpose: "model-pack-signing",
-        status: "active",
-        public_key_pem: publicKey.export({ type: "spki", format: "pem" }).toString()
-      }]
-    }));
+    const keyringPath = writeTrustedKeyring(directory, publicKey, { keyId: "different-key-01" });
     const errors = verifyManifestSignature(pack, manifestPath, directory, keyringPath);
     assert.ok(errors.some((error) => error.includes("exactly one trusted key")));
   } finally {
     rmSync(directory, { recursive: true, force: true });
+    rmSync(directory + ".trusted-keyring.json", { force: true });
   }
 });
