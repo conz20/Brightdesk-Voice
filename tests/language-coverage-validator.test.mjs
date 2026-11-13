@@ -416,3 +416,45 @@ test("uses sourced IANA names for resolved Common Voice locale tags without clai
     }
   }
 });
+
+test("every Common Voice locale has a sourced display name linked to the language catalogue", () => {
+  const registryUrl = "https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry";
+  const ianaSource = "IANA Language Subtag Registry (File-Date 2026-06-14)";
+  const cldrSource = "Unicode CLDR 49 en";
+  const allLocales = corpusInventory.corpora.flatMap((corpus) => corpus.locales);
+  const uniqueTags = new Set();
+
+  for (const locale of allLocales) {
+    const tag = locale.canonical_tag.toLowerCase();
+    uniqueTags.add(tag);
+
+    assert.equal(
+      typeof locale.display_name,
+      "string",
+      `Missing sourced display name for ${tag}`
+    );
+    assert.ok(locale.display_name.trim().length > 0, `Empty display name for ${tag}`);
+
+    const language = catalogue.languages.find((entry) =>
+      entry.tag.toLowerCase() === tag
+    );
+    assert.ok(language, `Missing language catalogue entry for ${tag}`);
+    assert.equal(
+      language.display_name,
+      locale.display_name,
+      `Language/corpus display-name mismatch for ${tag}`
+    );
+
+    if (locale.display_name_source === ianaSource) {
+      assert.ok(language.evidence.includes(registryUrl), `Missing IANA source evidence for ${tag}`);
+    } else {
+      assert.equal(
+        locale.display_name_source,
+        cldrSource,
+        `Unexpected display-name source for ${tag}`
+      );
+    }
+  }
+
+  assert.equal(uniqueTags.size, 340);
+});
