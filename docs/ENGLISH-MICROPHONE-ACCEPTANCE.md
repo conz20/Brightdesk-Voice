@@ -24,6 +24,17 @@ The owner should never be pressured to hit an arbitrary universal WPM target. Cl
 
 Allow a short rest between attempts. If the owner asks to stop, stop immediately. Do not require repeated takes simply to force a target speed. Do not infer that a person's natural speaking speed is incorrect.
 
+### How speaking speed is measured
+
+The fixed phrase contains **14 reference words**. Calculate the pace from those 14 words and the time between the first spoken word's onset and the final spoken word's end:
+
+- **WPM = 14 × 60,000 ÷ utterance duration in milliseconds.**
+- Use reliable recogniser word/utterance timestamps or a verified voice-activity boundary for the start and end offsets.
+- Do not count words from the recognised transcript to calculate WPM. Dropped or inserted words must affect the recognition result, not the speaking-rate measurement.
+- Compare SLOW and FAST against this speaker's own NORMAL baseline. A change of at least 15% in the requested direction is distinct; a smaller change or a change in the opposite direction is inconclusive.
+- Show the requested label, measured WPM, normal baseline WPM, and percentage difference. Keep each attempt's result separate.
+- Retain only the content-free pace measurements needed for comparison. Do not retain the recording or transcript.
+
 For each attempt, compare the recognised words with the exact reference phrase. Report omissions, insertions, substitutions, start/end clipping, punctuation, and recognition latency separately for each labelled speed. Keep the three results separate; an overall average must not conceal a weak result at one speed.
 
 The same speaker may naturally speed up or slow down within a sentence. After the three controlled attempts, a separate optional mixed-pace check may assess natural pace changes within one utterance. Do not confuse this optional check with the three labelled pace comparisons.
