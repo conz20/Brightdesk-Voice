@@ -1,64 +1,118 @@
 # Brightdesk-Voice
 
-**Status:** private engineering research and prototype repository  
-**Release status:** not approved for customer use  
-**Customer product:** none — this is shared engineering infrastructure, not an eleventh Brightdesk product.
+**Role:** shared voice and dictation engine for the Brightdesk ecosystem  
+**Status:** active engineering; local dictation implementation in progress  
+**Release status:** not yet approved for customer release  
+**Product status:** shared infrastructure, not an eleventh Brightdesk product
 
-Brightdesk-Voice is the shared local-first speech-to-text dictation engine for the ten approved Brightdesk products: Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do, and Workspace. It is engineering infrastructure, not an eleventh product. Product adapters and customer-facing dictation are not yet implemented.
+Brightdesk-Voice is the shared speech foundation for the ten approved Brightdesk products. Its first customer-facing capability is **local speech-to-text dictation**: capture speech from a microphone, transcribe it on the device, and return text to the product the person is using.
 
-## Non-negotiable boundaries
+The owner has authorised the work needed to make dictation functional, including the required Rust crates, native libraries, runtime components, model-resource work, documentation, and updates to the main branch. The project must not be kept artificially dependency-free.
 
-- Local processing by default; offline operation must remain possible.
-- No cloud inference, third-party voice API, subscription, telemetry, analytics, or customer-audio upload.
-- No automatic model or binary downloads from third-party hosts at runtime.
-- No chat-platform integrations.
-- Integration is scoped to the ten approved products only; no eleventh product is to be created. Customer release still requires separate approval.
-- No pretrained weights, datasets, audio recordings, or binary artifacts in Git until provenance, licensing, size, security, and distribution have been approved.
-- Do not copy code from unlicensed or unverified reference projects.
-- Preserve Brightdesk's approved toolchain versions; do not downgrade them to satisfy a research dependency.
-- Keep source, documentation, and development history in GitHub. A developer workstation must not be a required source or storage location.
+## Brightdesk ecosystem
 
-## Foundation on main
+Brightdesk-Voice is shared engineering infrastructure. It is intended to provide one maintained dictation engine to:
 
-The initial engineering foundation has been merged into `main`.
+1. Pages
+2. Sheets
+3. Decks
+4. Notes
+5. Database
+6. Forms
+7. Lists
+8. Planner
+9. To Do
+10. Workspace
+
+These remain the only ten customer products. Voice is not a separate customer product or product tile. Each product will integrate the shared engine through a documented adapter and its own user interface.
+
+## Dictation goals
+
+- Microphone and input-device discovery on Windows, macOS, and Linux.
+- Explicit start, stop, cancel, permission-denied, and device-loss handling.
+- Bounded audio capture with safe callback behavior.
+- Audio format conversion and resampling where required by the recognizer.
+- Local speech recognition across a growing range of the world's spoken languages, including partial and final transcription results.
+- Language and locale selection, confidence-aware language detection, dialect variants, and code-switching where the selected model supports them.
+- Native-script output, right-to-left text, diacritics, and locale-specific punctuation and formatting.
+- A clear path for punctuation, language resources, and Brightdesk dictionary support.
+- An active coverage programme for lower-resource, indigenous, and regional languages; English must never be the only model or permanent priority.
+- Text returned to the active product without silently sending it elsewhere.
+- Offline recognition after the required runtime and approved language resources are installed.
+
+Platform support is a target, not a claim of completion. Each operating system remains unverified until its build, microphone permissions, capture, recognition, shutdown, and packaging checks have passed.
+
+## Privacy and operating boundaries
+
+- Speech recognition runs locally. No cloud inference or third-party speech API is part of the dictation path.
+- Microphone capture is user-initiated, visibly indicated, and stoppable at any time.
+- Audio is transient and held in bounded memory by default. No background recording or automatic audio persistence.
+- Audio, transcripts, voice samples, embeddings, and document content must not be uploaded to Brightdesk-AI or another remote service.
+- No telemetry, analytics, advertising, crash reporting, customer accounts, subscriptions, or paid runtime services.
+- Logs may contain necessary operational errors and timing/device metadata only; never captured audio or dictated text.
+- Model and language resources are separate from code dependencies. They require their own provenance, licence, integrity, size, and redistribution checks and must use the Brightdesk-controlled resource process.
+- Build-time package acquisition must be pinned, recorded, and reproducible. Runtime dictation must not fetch arbitrary executables, libraries, or models from third-party hosts.
+
+## Dependencies and native components
+
+Use the packages and platform libraries needed to deliver reliable dictation. Direct and transitive dependencies are permitted when they are pinned, documented, licence-checked, security-reviewed, and tested. Native SDKs and operating-system libraries may be included or provisioned when required.
+
+Current engineering evaluation:
+
+- **CPAL 0.18.2** — cross-platform audio device access and microphone capture.
+- **Sherpa-ONNX 2.0.1** — local speech-recognition runtime with a Rust API. The first English model candidate is the official OpenAI Whisper `tiny.en` checkpoint, exported to ONNX through the pinned Sherpa tooling for utterance-level offline recognition.
+
+These are the selected prototype integration direction, not a claim that the full application has been built or verified. The official Whisper `tiny.en` checkpoint is an English-only baseline, not the multilingual solution. Multilingual Whisper, Qwen3-ASR, and streaming multilingual model families are being evaluated for wider language coverage; each model and its weights need separate provenance, rights, quality, and offline-delivery checks. See [Multilingual language coverage](docs/LANGUAGE-COVERAGE.md).
+
+## Repository documentation
 
 - [Architecture](ARCHITECTURE.md)
 - [Threat model](docs/THREAT-MODEL.md)
 - [Dependency and licence policy](docs/DEPENDENCY-AND-LICENCE-POLICY.md)
 - [Model and dependency provenance register](docs/MODEL-AND-DEPENDENCY-PROVENANCE.md)
+- [Multilingual language coverage](docs/LANGUAGE-COVERAGE.md)
+- [Machine-readable language/model coverage](data/language-coverage.json)
+- [Coverage catalogue schema](schemas/language-coverage.schema.json)
 - [Roadmap](docs/ROADMAP.md)
 - [Benchmarking method](docs/BENCHMARKING.md)
-- [Architecture decision record](docs/DECISIONS/0001-provider-neutral-audio-pipeline.md)
+- [Audio buffer contract](docs/AUDIO-BUFFER-CONTRACT.md)
+- [CPAL 0.18.2 static candidate audit](docs/CPAL-0.18.2-CANDIDATE-AUDIT.md)
+- [Provider-neutral recognition contract](docs/RECOGNITION-CONTRACT.md)
+- [Architecture decision record — provider-neutral audio pipeline](docs/DECISIONS/0001-provider-neutral-audio-pipeline.md)
+- [Architecture decision record — multilingual language catalogue and model adapters](docs/DECISIONS/0002-multilingual-language-catalogue-and-model-adapters.md)
+- [Architecture decision record — do not adopt k4a-sys-temp](docs/DECISIONS/0003-do-not-adopt-k4a-sys-temp.md)
 - [Contribution guide](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
 - [Repository licence decision](docs/LICENCE-DECISION.md)
 
-## Current implementation branch
+## Dictation implementation tracking
 
-A dependency-free Rust workspace, bounded sample-buffer prototype, and provider-neutral local recognition contract are being developed on feature branches and reviewed through draft pull requests.
+The owner-approved implementation work is tracked in [issue #5 — shared local dictation runtime](https://github.com/conz20/Brightdesk-Voice/issues/5). This includes microphone capture, local ASR, model/resource rights, bounded streaming, and integration into the ten existing products.
 
-The buffer preallocates its storage, has a fixed capacity, uses non-blocking lock attempts, rejects overflowing writes atomically, and counts samples dropped because of overflow, contention, or a poisoned lock. Push/pop use up to two contiguous copies across ring wraparound. The 18 written unit tests cover FIFO order, wraparound, capacity limits including the exact configured maximum, exact-capacity writes, oversized-block rejection, atomic and wrapped overflow, empty writes and reads, partial reads, contention (including statistics access), poisoned locks, and deterministic reference-queue comparisons; they have not yet passed a Rust test run.
+## Current implementation and verification
 
-This is a pipeline primitive only. It does not enumerate audio devices, open a microphone, play audio, or use CPAL. CPAL 0.18.2 remains a candidate only. The [static manifest audit](docs/CPAL-0.18.2-CANDIDATE-AUDIT.md) records its target dependencies and native build requirements; the full dependency, licence, security, platform, and offline-build review remains open.
+The bounded audio-buffer prototype is on the [feature branch](https://github.com/conz20/Brightdesk-Voice/tree/feature/bounded-audio-buffer), with its work tracked in [draft PR #4](https://github.com/conz20/Brightdesk-Voice/pull/4). It is a preallocated fixed-capacity ring buffer for ordered `f32` samples, capped at 1,048,576 samples (4 MiB). Writes are all-or-nothing; callback-facing reads and writes use `Mutex::try_lock` and report contention rather than waiting. The implementation contains 18 written Rust tests covering capacity, FIFO ordering, wraparound, overflow, contention, poisoned locks, and reference-queue comparisons.
 
-## Provider-neutral recognition contract
+Those 18 tests have **not** been compiled or executed successfully. The mutex is not lock-free and its callback suitability has not been measured. The buffer stores samples only: it does not enumerate devices, capture a microphone, play audio, resample, or perform speech recognition. See the [buffer contract](docs/AUDIO-BUFFER-CONTRACT.md) and the [CPAL 0.18.2 static audit](docs/CPAL-0.18.2-CANDIDATE-AUDIT.md); CPAL remains a candidate only and is not in the Cargo workspace.
 
-The `brightdesk-voice-core` crate now includes a feature-gated `testing::NoopRecognizer` for pipeline tests. It counts accepted audio frames only, stores no samples and emits no text. Seven integration tests cover its session and cancellation lifecycle. CI enables the `test-support` feature while normal builds leave it disabled by default.
+The Rust foundation workflow uses only the approved private self-hosted macOS ARM64 runner. The latest exact-head check is pending and has not executed workflow steps, so no Rust formatting, test, or Clippy pass is claimed. Earlier GitHub-hosted runner failures are recorded in [issue #3](https://github.com/conz20/Brightdesk-Voice/issues/3).
 
-The `brightdesk-voice-core` crate defines the shared boundary for model identity/capabilities, BCP 47 language selection, confidence-aware detection, supported PCM formats, streaming/utterance/batch modes, partial/final transcript segments, cancellation, and typed errors. Audio chunks are borrowed and capped at 4 MiB based on the actual PCM sample representation. Explicit user language selection always takes precedence over automatic detection. An uncertain or unsupported detection requires user correction rather than silently choosing another language. The contract rejects remote-only models and preserves transcript Unicode text unchanged.
+## Provider-neutral local recognition contract
 
-This is interface code only. It does not open a microphone, capture audio, load model weights, or perform speech recognition. The crate has no third-party dependencies. See [Recognition contract](docs/RECOGNITION-CONTRACT.md).
+The `brightdesk-voice-core` crate defines the shared boundary between prepared PCM audio and a future on-device speech-recognition model. It records model capabilities, BCP 47 language tags, explicit language preference, confidence-aware detection, accepted PCM formats, partial/final Unicode transcript segments, cancellation, and typed errors. It rejects remote-only recognizers and imposes a 4 MiB maximum per borrowed PCM chunk.
 
-## Verification status
+The contract also includes a feature-gated `testing::NoopRecognizer`. It counts accepted chunks and frames without storing audio, loading weights, or emitting transcript text. This allows the pipeline boundary to be tested without a speech model. The design and limitations are recorded in [RECOGNITION-CONTRACT.md](docs/RECOGNITION-CONTRACT.md) and [ADR 0004](docs/DECISIONS/0004-provider-neutral-local-recognition-contract.md).
 
-The new Rust tests and lint checks are defined in GitHub Actions, but have not been executed successfully. The private self-hosted macOS ARM64 runner must be assigned before they can run. The runner issue is tracked in [issue #3](https://github.com/conz20/Brightdesk-Voice/issues/3). Do not treat the code as tested or cross-platform verified until the checks actually execute and pass.
+There are **31 written core unit tests and seven no-op integration tests (38 total)**. They have not yet been compiled or run successfully. The crate defines an interface only: it does not capture microphone audio, load model weights, or perform speech recognition.
 
-## Next engineering sequence
+## Engineering sequence
 
-1. Verify the bounded buffer code with the pinned Brightdesk Rust toolchain.
-2. Complete CPAL 0.18.2's dependency and licence review before adoption.
-3. Add input/output device enumeration, test-signal playback, and transient capture with explicit lifecycle handling.
-4. Measure behavior separately on Windows, macOS, and Linux.
-5. Integrate the same shared engine into the ten already-approved Brightdesk products through product-owned adapters and insertion targets.
+1. Verify the bounded audio buffer and provider-neutral recognition contract with the pinned Rust toolchain.
+2. Complete CPAL 0.18.2 dependency and licence review before adoption.
+3. Implement device enumeration and bounded microphone capture.
+4. Add an approved local recognition runtime and controlled model-resource layout.
+5. Complete multilingual quality evaluation, transcription lifecycle, punctuation, dictionaries, and offline language-resource support.
+6. Integrate the shared engine with the ten Brightdesk products.
+7. Verify privacy, performance, dependency notices, installers, and behavior on Windows, macOS, and Linux.
 
-No model weights have been approved for redistribution. Customer-facing dictation, installers, and release remain incomplete.
+No customer release or cross-platform support claim is made until its evidence is available.

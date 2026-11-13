@@ -57,8 +57,6 @@ Model code, model weights, training data, and language resources are separate li
 
 Multilingual support is a core requirement, not an optional later add-on. The goal is the widest practical coverage of the world's spoken languages, including regional varieties and languages that are commonly under-served by speech-recognition models. An English-only recognizer may be used as a benchmark, but must never be the only model in the engine.
 
-The initial provider-neutral Rust contract is defined in `crates/brightdesk-voice-core`. It separates model capabilities, PCM format checks, language selection, confidence-aware detection, transcript segments, and typed failure states from microphone/device I/O. It is an interface only: no model adapter, microphone stream, or inference runtime is implemented by that crate yet. See [the recognition contract](docs/RECOGNITION-CONTRACT.md).
-
 The recognizer contract must accept and return:
 - BCP 47 language and locale tags, including script and region where useful.
 - A user-selected language, an optional automatic-detection result, and detection confidence.
@@ -73,9 +71,19 @@ The text pipeline must preserve RTL order, combining marks, diacritics, tone mar
 
 Use multiple approved models or language packs behind one stable engine API. Select a model using explicit user preference, language/locale capability, measured quality, model rights, and device resources. Do not hard-code a single model or language list into product code.
 
-Maintain the detailed language inventory, coverage levels, and acceptance criteria in [Brightdesk-Voice issue #5](https://github.com/conz20/Brightdesk-Voice/issues/5) and the [multilingual language catalogue pull request](https://github.com/conz20/Brightdesk-Voice/pull/6). Each language/locale/mode/platform must be separately verified with representative speakers and lawful test data. "Model lists this language" is not sufficient evidence of support.
+Maintain the detailed language inventory, coverage levels, and acceptance criteria in [docs/LANGUAGE-COVERAGE.md](docs/LANGUAGE-COVERAGE.md). Each language/locale/mode/platform must be separately verified with representative speakers and lawful test data. "Model lists this language" is not sufficient evidence of support.
 
 Sign languages are full languages but cannot be recognised by a microphone-only speech pipeline. They require a separate camera-based visual-language project with its own consent, privacy, dataset-rights, and human-evaluation design; do not claim sign-language coverage as speech dictation.
+
+## Provider-neutral local recognition contract
+
+The `brightdesk-voice-core` crate defines the boundary between prepared PCM chunks and a local recognition provider. It separates model capabilities and session lifecycle from microphone/device code and product UI. Its public API validates requests against declared model capabilities before a session starts; the raw backend hook remains crate-private.
+
+The contract structurally parses regular BCP 47 tags without collapsing specific languages into macrolanguages. Explicit user language selection has priority over automatic detection; detection is accepted only when the selected model supports language identification and the confidence threshold is met. Otherwise the result requires user selection or correction.
+
+Audio chunks are borrowed, not retained, and are rejected when empty, malformed, misaligned to channel frames, non-finite, or larger than 4 MiB. Transcript segments retain Unicode text, partial/final state, and optional language/timing metadata without translation or forced normalization. Active sessions cancel on drop, finalisation errors trigger one cleanup call, and cancellation is idempotent.
+
+A feature-gated `testing::NoopRecognizer` exercises this interface without model weights, sample retention, or transcript output. There are 31 written core unit tests and seven no-op integration tests. These tests remain unverified until the pinned private Rust workflow executes. This crate is a contract, not a recognizer: it does not capture audio, load model weights, or perform inference. See [RECOGNITION-CONTRACT.md](docs/RECOGNITION-CONTRACT.md) and [ADR 0004](docs/DECISIONS/0004-provider-neutral-local-recognition-contract.md).
 
 ## Product integration
 

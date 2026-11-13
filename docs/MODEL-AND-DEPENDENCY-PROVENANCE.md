@@ -1,66 +1,78 @@
 # Model and dependency provenance register
 
-Entries marked candidate or pending are not approved for production, redistribution, or runtime use.
+This register separates code/runtime dependencies from speech models and datasets. A library licence does not establish rights to a model's weights or training data.
 
-## Audio I/O candidates
+## Runtime and audio dependencies
 
-| Item | Role | Source | Missing evidence | Decision |
+| Item | Role | Source / exact version | Licence evidence | Decision and outstanding work |
 |---|---|---|---|---|
-| CPAL 0.18.2 | Possible cross-platform device I/O adapter | Exact tag commit `e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7` | Full resolved dependency/licence/security review, offline build, native-library redistribution review, and per-platform hardware tests | Candidate only; static manifest audit recorded in [CPAL candidate audit](CPAL-0.18.2-CANDIDATE-AUDIT.md); not approved |
+| CPAL | Cross-platform audio capture and device access | https://github.com/RustAudio/cpal/tree/v0.18.2; release commit e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7 | Upstream release and tagged manifest; Apache-2.0 | Approved for engineering implementation. Resolve and lock every target-specific dependency; verify Windows, macOS, and Linux capture/device lifecycle; produce notices. |
+| Sherpa-ONNX Rust API | On-device streaming/offline ASR | https://github.com/k2-fsa/sherpa-onnx/tree/v2.0.1 | Cargo manifests declare Apache-2.0 for sherpa-onnx and sherpa-onnx-sys | Approved for engineering implementation. Lock all Rust dependencies; verify build scripts, platform archives, checksums, native linking, notices, and security findings. |
+| Sherpa-ONNX native runtime archives | Native ASR runtime libraries | Version-matched v2.0.1 assets from https://github.com/k2-fsa/sherpa-onnx/releases/tag/v2.0.1 | Release asset checksums and source licence must be retained with the selected archive | Build-time inputs only. Select the exact archive for each supported OS/architecture, verify its SHA-256 against the official release checksum list, and store a reproducible offline copy. |
+| Brightdesk bounded audio buffer | Bounded handoff between capture and worker threads | Internal Brightdesk-Voice feature branch feature/bounded-audio-buffer | Internal source; repository licence decision remains open | Under review. 18 tests are written but have not been compiled or run successfully. Do not call it verified or real-time safe. |
 
-### CPAL 0.18.2 evidence snapshot — 12 November 2026
+### CPAL 0.18.2 evidence
 
-- The exact tagged manifest states version 0.18.2, Apache-2.0, Rust 2021 edition, and MSRV 1.85.
-- The tagged changelog dates this release to 16 August 2026.
-- The tagged README lists Linux/ALSA, macOS/CoreAudio, and Windows/WASAPI as default backends. Linux builds require ALSA development files.
-- Do not enable the optional ASIO feature in the initial proof of concept; its documented build process can fetch a vendor SDK, which conflicts with the no-surprise-download rule.
-- Upstream's current development changelog identifies 0.19.0 as unreleased and documents API changes. Do not use an unpinned main-branch build or float versions.
-- This evidence snapshot does not replace the required audit of CPAL's complete dependency tree or Brightdesk platform support policy.
+- Upstream release page identifies 0.18.2 as the latest listed release, dated 16 August 2026.
+- The default native backends include WASAPI on Windows, CoreAudio on macOS, and ALSA on Linux.
+- Keep optional backends disabled until a documented requirement exists.
+- Linux builds require the relevant ALSA development files.
+- Upstream release notes: https://github.com/RustAudio/cpal/releases/tag/v0.18.2
+- Exact manifest: https://github.com/RustAudio/cpal/blob/v0.18.2/Cargo.toml
 
-References:
-- https://github.com/RustAudio/cpal/blob/v0.18.2/Cargo.toml
-- https://github.com/RustAudio/cpal/blob/v0.18.2/LICENSE
-- https://github.com/RustAudio/cpal/blob/v0.18.2/README.md
-- https://github.com/RustAudio/cpal/blob/v0.18.2/CHANGELOG.md
-- https://github.com/RustAudio/cpal/blob/master/CHANGELOG.md
-- https://github.com/RustAudio/cpal/blob/master/UPGRADING.md
+### Sherpa-ONNX 2.0.1 evidence
 
-## Voice-conversion research candidates
+- Upstream release v2.0.1 was published on 26 October 2026.
+- The Rust wrapper and sys crate declare Apache-2.0.
+- The Rust wrapper provides online/streaming and offline recognition APIs.
+- The default static build downloads an OS/architecture-matched native archive from the versioned upstream GitHub release. SHERPA_ONNX_LIB_DIR and SHERPA_ONNX_ARCHIVE_DIR are provided for pre-provisioned libraries/archives.
+- Build script: https://github.com/k2-fsa/sherpa-onnx/blob/v2.0.1/sherpa-onnx/rust/sherpa-onnx-sys/build.rs
+- Rust crate manifest: https://github.com/k2-fsa/sherpa-onnx/blob/v2.0.1/sherpa-onnx/rust/sherpa-onnx/Cargo.toml
+- Rust API examples: https://github.com/k2-fsa/sherpa-onnx/tree/v2.0.1/rust-api-examples
+- Release and checksum list: https://github.com/k2-fsa/sherpa-onnx/releases/tag/v2.0.1
 
-| Item | Role | Source | Missing evidence | Decision |
-|---|---|---|---|---|
-| MeanVC2 | Research benchmark for streaming latency and quality only | https://github.com/MeanVC/MeanVC2 | Exact code commit, code licence, weights, training-data terms, dependencies, model terms, hashes, compatibility, and offline packaging | Not approved |
+The complete resolved dependency set and every native release asset still need to be added to the repository's generated provenance evidence before customer release.
+
+## Speech model candidates
+
+| Candidate | Role | Licence / provenance evidence | Decision |
+|---|---|---|---|
+| Official OpenAI Whisper `tiny.en` checkpoint | Initial English offline-dictation baseline | The official OpenAI Whisper README explicitly states that code and model weights are released under MIT: https://github.com/openai/whisper. The official loader pins the `tiny.en` checkpoint URL containing SHA-256 `d3dd57d32accea0b295c96e26691aa14d8822fac7d9d27d5dc00b4ca2826dd03`: https://github.com/openai/whisper/blob/main/whisper/__init__.py | Approved as the initial prototype model source. Generate the ONNX files from this exact official checkpoint using the pinned Sherpa-ONNX v2.0.1 export script; record exporter inputs, Python build dependencies, output hashes, and MIT/Apache notices. Do not use an unverified mirror as the provenance root. This model is utterance-based, not token-streaming. Measure Australian-English accuracy and latency before selecting it for release. |
+
+| Candidate | Role | Licence / provenance evidence | Decision |
+|---|---|---|---|
+| sherpa-onnx streaming Zipformer English (2023-06-26 export) | Low-latency English streaming ASR prototype | The exported Hugging Face mirror declares Apache-2.0: https://huggingface.co/csukuangfj/sherpa-onnx-streaming-zipformer-en-2023-06-26. It identifies the upstream training checkpoint as https://huggingface.co/Zengwei/icefall-asr-librispeech-streaming-zipformer-2023-05-17. An open upstream issue reports that the original checkpoint repository has no declared licence and questions whether the exported mirror can establish redistribution rights: https://github.com/k2-fsa/icefall/issues/2102 | Do not bundle or redistribute pending confirmation of the model owner's rights and training-data terms. |
+| Meta MMS fine-tuned ASR ALL (MMS-1B) | Broad-coverage ASR research candidate. Model card says the checkpoint transcribes 1,107 languages and has adapters for 1,162 language training coverage. | https://huggingface.co/facebook/mms-1b-all | **Blocked pending legal review.** Model card declares CC-BY-NC-4.0. Do not bundle or redistribute until it is established that Brightdesk's intended use and distribution comply with the non-commercial restriction. One billion parameters also requires careful low-resource hardware evaluation. |
+| Other ASR models | Alternative streaming or offline recognizers | Each model has its own weights, source, training-data, and use terms | Evaluate separately; no blanket approval from the runtime/library licence. |
+
+## Multilingual model research candidates
+
+| Candidate | Documented language capability | Evidence | Current decision |
+|---|---|---|---|
+| Whisper multilingual checkpoints (for example, `tiny`, `base`, `small`) | Whisper's model card describes training data spanning 98 different languages. Performance differs by language and correlates with the amount of training data. | https://github.com/openai/whisper/blob/main/model-card.md and https://github.com/openai/whisper | Evaluate as a broad-coverage baseline. The English-only `tiny.en` checkpoint is not sufficient for multilingual product coverage. Exact model rights, source hashes, accuracy and offline delivery must be checked per checkpoint. |
+| Qwen3-ASR-0.6B | Qwen's official model card lists 30 languages plus 22 Chinese dialect/variety labels, with language identification and both streaming/offline inference. The official model card identifies a 1.88 GB weights file. | https://github.com/QwenLM/Qwen3-ASR and https://huggingface.co/Qwen/Qwen3-ASR-0.6B | Research candidate. The model card declares Apache-2.0. Verify the immutable model revision, SHA-256 for every weight/config/tokenizer file, full local runtime and dependency tree, training-data information, security, device resource requirements, and offline packaging. It is not yet integrated or platform-verified. |
+| Nemotron 3.5 ASR streaming 0.6B | Documentation describes one checkpoint covering 40 language-locales: 19 transcription-ready, 13 broad-coverage with higher error rates, and 8 adaptation-ready that require fine-tuning. | https://k2-fsa.github.io/sherpa/onnx/nemo/nemotron-streaming.html | Blocked pending full licence/provenance review. Do not treat adaptation-ready or broad-coverage locales as transcription-ready. Confirm model licence, training-data rights, exact source revision, memory/runtime needs, and distribution terms. |
+
+These model lists are examples of the available research landscape, not a limit on Brightdesk's language ambition and not guarantees of quality. Every model must be assessed separately. Maintain the language/locale inventory and test evidence in [LANGUAGE-COVERAGE.md](LANGUAGE-COVERAGE.md). The current machine-readable seed is [data/language-coverage.json](../data/language-coverage.json), validated against [schemas/language-coverage.schema.json](../schemas/language-coverage.schema.json). It is explicitly not an exhaustive world-language list.
 
 ## Excluded reference material
 
 The archived Storytold realtime-voice-conversion project may be consulted only for high-level lessons. Its repository does not establish source reuse rights. Do not copy or fork its code, assets, models, or documentation.
 
-## Required record for each candidate
+## Required record for each model or package
 
 1. Exact name, version, immutable commit or artifact identifier.
 2. Canonical source and retrieval date.
-3. SHA-256 hash for each source archive or binary.
+3. SHA-256 hash for each source archive, binary, or model file.
 4. Exact licence text, copyright notices, attribution, and redistribution obligations.
 5. Model-weight licence, training-data provenance, and use restrictions, where applicable.
-6. Full dependency tree and notices.
+6. Full resolved dependency tree and notices.
 7. Security review and known vulnerabilities.
 8. Platform, architecture, accelerator, and toolchain compatibility.
 9. Network behavior and reproducible offline build/execution evidence.
 10. Artifact size, storage implications, and approved delivery channel.
 11. Reviewer, decision date, conditions, and rejection rationale if applicable.
 
-A code licence does not automatically cover model weights or training datasets. A benchmark result is meaningful only with hardware, configuration, input conditions, and measurement method.
+A model-card label or runtime-library licence is not a substitute for the exact upstream rights evidence. A benchmark result is meaningful only with hardware, configuration, input conditions, and measurement method.
 
-
-### Manifest review update — 12 November 2026
-
-A static review of the exact CPAL 0.18.2 manifest has been recorded in [CPAL-0.18.2-CANDIDATE-AUDIT.md](CPAL-0.18.2-CANDIDATE-AUDIT.md).
-
-- The upstream tag resolves to commit `e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7`.
-- The default feature set is empty. Windows defaults to WASAPI, macOS to CoreAudio, and Linux to ALSA.
-- The direct target dependencies include Windows bindings 0.62, CoreAudio/Objective-C bindings, and Linux ALSA 0.11 plus libc 0.2; all targets use dasp_sample 0.11.
-- Linux requires ALSA development files at build time, even when optional JACK, PipeWire, or PulseAudio backends are selected.
-- Optional ASIO, JACK, PipeWire, PulseAudio, real-time scheduling, D-Bus, and WASM features remain excluded from the first native proof of concept.
-- Preliminary licence metadata has been checked for CPAL and several direct crates only. Full exact-version and transitive licence review is still incomplete.
-
-The manifest review is not an approval. No CPAL dependency has been added to Brightdesk. A Brightdesk-generated lockfile, source hashes, complete transitive notices, security advisory review, offline builds, and hardware verification on every claimed OS remain required.
+The language catalogue uses BCP 47/IANA identifiers and Unicode CLDR data for locale names, scripts and formatting. SIL's ISO 639-3 code tables are a discovery/reference source, but their terms prohibit a product from providing a means to redistribute the code set; do not add a full raw SIL code-table archive to this repository or a Brightdesk installer without an approved compliance plan. See https://iso639-3.sil.org/code_tables/download_tables and https://www.iana.org/assignments/language-subtag-registry/language-subtag-registry.

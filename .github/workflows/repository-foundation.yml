@@ -12,6 +12,8 @@ on:
       - "rust-toolchain.toml"
       - "crates/**"
       - "docs/**"
+      - "data/**"
+      - "schemas/**"
       - "scripts/**"
       - "tests/**"
       - ".github/workflows/repository-foundation.yml"
@@ -27,6 +29,8 @@ on:
       - "rust-toolchain.toml"
       - "crates/**"
       - "docs/**"
+      - "data/**"
+      - "schemas/**"
       - "scripts/**"
       - "tests/**"
       - ".github/workflows/repository-foundation.yml"
@@ -37,6 +41,7 @@ permissions:
 concurrency:
   group: voice-foundation-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
+  queue: max
 
 jobs:
   foundation:
@@ -88,6 +93,7 @@ jobs:
             crates/brightdesk-voice-core/tests/noop_recognizer.rs
             docs/RECOGNITION-CONTRACT.md
             docs/AUDIO-BUFFER-CONTRACT.md
+            docs/CPAL-0.18.2-CANDIDATE-AUDIT.md
             docs/THREAT-MODEL.md
             docs/DEPENDENCY-AND-LICENCE-POLICY.md
             docs/MODEL-AND-DEPENDENCY-PROVENANCE.md
@@ -95,6 +101,11 @@ jobs:
             docs/BENCHMARKING.md
             docs/LICENCE-DECISION.md
             docs/DECISIONS/0001-provider-neutral-audio-pipeline.md
+            docs/DECISIONS/0002-multilingual-language-catalogue-and-model-adapters.md
+            docs/DECISIONS/0003-do-not-adopt-k4a-sys-temp.md
+            docs/LANGUAGE-COVERAGE.md
+            data/language-coverage.json
+            schemas/language-coverage.schema.json
             docs/DECISIONS/0004-provider-neutral-local-recognition-contract.md
           )
           for file in "${required[@]}"; do

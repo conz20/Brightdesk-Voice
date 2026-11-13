@@ -1,46 +1,66 @@
 # Dependency and licence policy
 
-**Status:** no runtime dependency has been approved.
+**Status:** runtime dependencies and native components are permitted and expected where needed to deliver working local dictation. Brightdesk-Voice is not required to remain dependency-free.
 
 ## Admission rules
 
-Every direct and transitive dependency must be reviewed before adoption. Record the exact package, version and immutable source; maintainer/release activity; licence text; transitive licences; security advisories; platform footprint; network, telemetry, update and download behavior; audio persistence; and all notices or redistribution obligations.
+Every direct and transitive dependency must be pinned and recorded before it is relied on for a release. Record the exact package/version or immutable source, maintainer/release activity, licence text, transitive licences, security advisories, platform footprint, native build requirements, network/download behavior, and notices or redistribution obligations.
 
-A README badge or repository-level licence label is not enough. Review the exact pinned source and bundled assets.
+A package README badge or repository-level licence label is not enough. Review the exact resolved Cargo.lock and the actual native archives that are built or bundled.
+
+## Prototype dependency direction
+
+| Dependency | Role | Current prototype direction |
+|---|---|---|
+| CPAL 0.18.2 | Cross-platform microphone/device I/O | Approved for engineering implementation; exact resolved tree and platform verification required |
+| Sherpa-ONNX 2.0.1 | Local ASR runtime and Rust API | Approved for engineering implementation; native archive, full dependency, security, and packaging checks required |
+| Brightdesk bounded audio buffer | Bounded transfer between audio callback and worker | Internal implementation under review; tests have not yet executed |
+
+The Sherpa-ONNX Rust crate defaults to static linking and its build script downloads a version-matched native archive from the official, versioned Sherpa-ONNX GitHub release when no local library/archive directory is supplied. This is a build-time dependency acquisition, not runtime inference or audio upload. Before release, pin and verify the exact archive for each OS/architecture, record its SHA-256, and support a controlled offline build using pre-provisioned archives or libraries.
+
+CPAL's native backends and development requirements must be recorded per target OS. Do not enable optional backends such as ASIO, JACK, PipeWire, or PulseAudio unless a measured product requirement needs them and the relevant SDK/system-library obligations are documented.
 
 ## Runtime restrictions
 
 - No cloud inference or third-party voice APIs.
-- No runtime downloads of models, weights, plugins, or executables from third-party hosts.
-- No telemetry, analytics, crash reporting, or customer-audio upload.
-- No paid runtime services or subscriptions.
-- No dependency that requires downgrading an approved Brightdesk toolchain.
-- No unreviewed binary blobs or opaque model packages.
-- Do not enable build features that fetch vendor SDKs or other opaque external artifacts as a build side effect.
+- No network connection in the audio capture or recognition loop.
+- No telemetry, analytics, crash reporting, advertising, or customer-audio upload.
+- No paid runtime services, subscriptions, customer accounts, activation, or licence servers.
+- No automatic third-party model/executable/library downloads during ordinary dictation.
+- Build-time package acquisition is allowed when versions, sources, artifacts, integrity hashes, and licences are recorded and reproducible.
+- Model and language resources must be delivered through the Brightdesk-controlled resource process or an approved offline package.
+- No dependency may force an unapproved downgrade of Brightdesk's toolchain.
+- No unreviewed binary blobs, SDK downloads, or opaque build side effects.
 
 ## Models and datasets
 
-Source code, model configuration, pretrained weights, and training datasets are separate review items. A permissive code licence does not prove that weights or training data may be used or redistributed. Each artifact needs provenance, hash, source, rights basis, use restrictions, and an offline-delivery decision.
+Source code, model runtime libraries, model configuration, pretrained weights, and training datasets are distinct review items. A permissive runtime-library licence does not prove that model weights or training data can be used or redistributed.
+
+Every model needs:
+1. Exact model name, version, immutable source revision, and SHA-256 for every file.
+2. Model-weight licence and evidence of authority to grant that licence.
+3. Training-data provenance and applicable use restrictions.
+4. Redistribution, attribution, notice, and commercial-use terms.
+5. Supported languages, sample rate, model size, and hardware requirements.
+6. Security review and a documented offline-delivery decision.
+
+Do not bundle or offer a model resource until the rights and complete artefact set have been verified. A model card alone is not enough when the source checkpoint or training lineage has different or missing licence information.
 
 ## Candidate register
 
-No runtime dependency is approved.
-
-| Candidate | Evaluation role | Status |
-|---|---|---|
-| CPAL 0.18.2 | Possible cross-platform audio device I/O | Candidate only; static audit of exact tag commit `e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7` recorded in `docs/CPAL-0.18.2-CANDIDATE-AUDIT.md`; full resolved dependency/licence/security/platform/offline review remains open |
-| MeanVC2 | Research benchmark only | Research lead; code, weights, datasets, dependencies, terms, and offline packaging require separate review |
-
-The initial audio proof of concept tracks CPAL 0.18.2 as a candidate only. Do not use an unpinned upstream branch or silently upgrade to unreleased versions. Optional backends must remain disabled unless a documented platform requirement justifies them; the ASIO feature is excluded from the first proof of concept because its documented SDK setup can download external artifacts.
-
-Listing a candidate does not authorise copying, linking, downloading, or redistribution.
+See [MODEL-AND-DEPENDENCY-PROVENANCE.md](MODEL-AND-DEPENDENCY-PROVENANCE.md) for exact evidence and decisions. Current runtime choices for the prototype are CPAL 0.18.2 and Sherpa-ONNX 2.0.1. No speech model is approved for redistribution yet.
 
 ## Toolchain
 
-Recheck the live Brightdesk toolchain contract before creating manifests or build jobs. The known shared baseline is Node.js 24.22.2 and Rust 1.99.1. Do not add Node or Electron to the runtime without a demonstrated need. Electron is not required for this engine repository.
+Recheck the live Brightdesk toolchain contract before changing manifests or build jobs. The known shared baseline is Node.js 24.22.2 and Rust 1.99.1. The Voice workspace uses its pinned Rust toolchain and must not downgrade it to satisfy a research dependency. Electron is not required by this engine repository.
 
 ## Licence decision
 
-No open-source licence is selected. Do not add a licence file or publish releases under an assumed licence. The owner must approve repository licensing and contribution terms before public release or external redistribution.
+No open-source licence is selected for Brightdesk-Voice. Do not add a licence file or publish releases under an assumed licence. The owner must approve the repository's licence and contribution terms before public release or external redistribution.
 
-A dependency is admitted only after its evidence is recorded in the provenance register and the pull request identifies the exact approved version and conditions.
+Third-party dependencies may be used under their own licences, with complete source/attribution notices and compliance with their redistribution conditions.
+
+
+## Provider-neutral recognition contract
+
+The internal `brightdesk-voice-core` crate defines the provider-neutral local recognition API and has no third-party Rust dependency. It does not capture audio or load speech models. Its 31 core unit tests and seven feature-gated no-op integration tests are written but remain unverified until the pinned Rust workflow executes. The contract and its exact scope are documented in [RECOGNITION-CONTRACT.md](RECOGNITION-CONTRACT.md).
