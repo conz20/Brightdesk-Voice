@@ -48,7 +48,7 @@ capture.stop()?;
 # let _ = consumer;
 ```
 
-The stream is constructed paused. The caller must explicitly call `start()`. The existing capture lifecycle calls CPAL's `play()` and `pause()` through `CaptureStreamControl`. Stop, cancel, start-failure cleanup, and failed-session cleanup first close the capture state, wait for any sample callback that already claimed a lease to finish, and only then release the stream or let the worker drain the ring. This prevents a block that was already being published from racing the final drain.
+The stream is constructed paused. The caller must explicitly call `start()`. The existing capture lifecycle calls CPAL's `play()` and `pause()` through `CaptureStreamControl`. Stop, cancel, start-failure cleanup, and failed-session cleanup first close the capture state, wait for any ring-ingest lease already held by a sample callback to be released, and only then release the stream or let the worker drain the ring. This prevents a block that was already being published from racing the final drain.
 
 The `DictationSession` can use the same `CpalCaptureBackend` directly once a real local recognizer is supplied. The current no-op and scripted recognizers are test support and do not perform speech recognition.
 
