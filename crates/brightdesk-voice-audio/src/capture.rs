@@ -9,7 +9,7 @@ use crate::buffer::BufferConfigError;
 use crate::spsc::{SpscConsumer, SpscProducer, SpscSampleBuffer, SpscWriteError};
 use std::error::Error;
 use std::fmt;
-use std::sync::atomic::{AtomicU64, AtomicU8, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering};
 use std::sync::Arc;
 
 /// Input sample representation accepted by the first capture adapter.
@@ -181,6 +181,10 @@ pub trait CaptureStreamControl: Send {
 #[derive(Debug)]
 pub struct CaptureHealth {
     state: AtomicU8,
+    // Serializes error diagnostics with terminal lifecycle transitions. The
+    // CPAL sample callback never touches this gate; backend error callbacks
+    // perform only a short atomic critical section.
+    error_update_lock: AtomicBool,
     last_error: AtomicU8,
     failure_error: AtomicU8,
     dropped_samples: AtomicU64,
@@ -191,6 +195,7 @@ impl CaptureHealth {
     fn new() -> Self {
         Self {
             state: AtomicU8::new(CaptureState::Prepared as u8),
+            error_update_lock: AtomicBool::new(false),
             last_error: AtomicU8::new(0),
             failure_error: AtomicU8::new(0),
             dropped_samples: AtomicU64::new(0),
@@ -231,22 +236,36 @@ impl CaptureHealth {
         self.xrun_count.load(Ordering::Relaxed)
     }
 
+    fn lock_error_updates(&self) {
+        while self
+            .error_update_lock
+            .compare_exchange_weak(false, true, Ordering::Acquire, Ordering::Relaxed)
+            .is_err()
+        {
+            std::hint::spin_loop();
+        }
+    }
+
+    fn unlock_error_updates(&self) {
+        self.error_update_lock.store(false, Ordering::Release);
+    }
+
     /// Records a stream error without retaining platform text or audio content.
     ///
     /// DeviceChanged, RealtimeDenied, and Xrun are non-fatal notifications:
     /// capture remains active but becomes visibly degraded. Each Xrun is also
-    /// counted without retaining audio. Other errors fail the session. Terminal
-    /// states are never changed by a late callback.
+    /// counted without retaining audio. Terminal transitions share a short
+    /// atomic gate with this method, so a delayed error cannot race stop,
+    /// cancellation, or failure and alter diagnostics after shutdown.
     pub fn report_stream_error(&self, error: CaptureStreamError) {
-        // Ignore notifications delivered after the user or lifecycle has
-        // already closed this capture. In particular, a delayed CPAL callback
-        // must not leave a fresh warning or increment dropout counters after
-        // stop/cancel/failed shutdown.
+        self.lock_error_updates();
+
         let current = self.state();
         if matches!(
             current,
             CaptureState::Stopped | CaptureState::Cancelled | CaptureState::Failed
         ) {
+            self.unlock_error_updates();
             return;
         }
 
@@ -274,7 +293,7 @@ impl CaptureHealth {
             };
 
             if next == current {
-                return;
+                break;
             }
 
             // Reserve the first fatal reason before publishing Failed. Readers
@@ -293,9 +312,11 @@ impl CaptureHealth {
                 )
                 .is_ok()
             {
-                return;
+                break;
             }
         }
+
+        self.unlock_error_updates();
     }
 
     fn record_failure_error(&self, error: CaptureStreamError) {
@@ -329,6 +350,7 @@ impl CaptureHealth {
     }
 
     fn set_stopped_if_active(&self) {
+        self.lock_error_updates();
         loop {
             let current_code = self.state.load(Ordering::Acquire);
             let current = CaptureState::from_code(current_code);
@@ -336,7 +358,7 @@ impl CaptureHealth {
                 current,
                 CaptureState::Prepared | CaptureState::Running | CaptureState::RunningDegraded
             ) {
-                return;
+                break;
             }
             if self
                 .state
@@ -348,12 +370,14 @@ impl CaptureHealth {
                 )
                 .is_ok()
             {
-                return;
+                break;
             }
         }
+        self.unlock_error_updates();
     }
 
     fn set_failed_if_active(&self, error: CaptureStreamError) {
+        self.lock_error_updates();
         loop {
             let current_code = self.state.load(Ordering::Acquire);
             let current = CaptureState::from_code(current_code);
@@ -361,7 +385,7 @@ impl CaptureHealth {
                 current,
                 CaptureState::Prepared | CaptureState::Running | CaptureState::RunningDegraded
             ) {
-                return;
+                break;
             }
             // Publish the reason before the Failed state becomes visible.
             self.record_failure_error(error);
@@ -375,12 +399,14 @@ impl CaptureHealth {
                 )
                 .is_ok()
             {
-                return;
+                break;
             }
         }
+        self.unlock_error_updates();
     }
 
     fn set_cancelled_if_active(&self) {
+        self.lock_error_updates();
         loop {
             let current_code = self.state.load(Ordering::Acquire);
             let current = CaptureState::from_code(current_code);
@@ -388,7 +414,7 @@ impl CaptureHealth {
                 current,
                 CaptureState::Prepared | CaptureState::Running | CaptureState::RunningDegraded
             ) {
-                return;
+                break;
             }
             if self
                 .state
@@ -400,9 +426,10 @@ impl CaptureHealth {
                 )
                 .is_ok()
             {
-                return;
+                break;
             }
         }
+        self.unlock_error_updates();
     }
 }
 
@@ -791,6 +818,32 @@ mod tests {
             assert_eq!(health.last_error(), None);
             assert_eq!(health.xrun_count(), 0);
         }
+    }
+
+    #[test]
+    fn error_callback_serializes_with_a_concurrent_terminal_transition() {
+        let health = Arc::new(CaptureHealth::new());
+        health
+            .state
+            .store(CaptureState::Running as u8, Ordering::Release);
+
+        // Simulate a stop transition owning the short critical section while
+        // a delayed backend error callback arrives on another thread.
+        health.lock_error_updates();
+        let callback_health = Arc::clone(&health);
+        let callback = std::thread::spawn(move || {
+            callback_health.report_stream_error(CaptureStreamError::Xrun);
+        });
+
+        health
+            .state
+            .store(CaptureState::Stopped as u8, Ordering::Release);
+        health.unlock_error_updates();
+        callback.join().unwrap();
+
+        assert_eq!(health.state(), CaptureState::Stopped);
+        assert_eq!(health.last_error(), None);
+        assert_eq!(health.xrun_count(), 0);
     }
 
     #[test]
