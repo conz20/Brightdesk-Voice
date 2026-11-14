@@ -549,7 +549,31 @@ mod tests {
         }
     }
 
-    struct TestBackend;
+    #[derive(Clone)]
+    struct TestBackend {
+        producer: Arc<std::sync::Mutex<Option<SpscProducer>>>,
+    }
+
+    impl TestBackend {
+        fn new() -> Self {
+            Self {
+                producer: Arc::new(std::sync::Mutex::new(None)),
+            }
+        }
+
+        // This is a test-only callback driver. The production CPAL callback
+        // owns SpscProducer directly and does not acquire this test mutex.
+        fn emit_f32(
+            &self,
+            health: &CaptureHealth,
+            samples: &[f32],
+            channel_count: usize,
+        ) -> Result<(), CaptureIngestError> {
+            let mut producer = self.producer.lock().expect("test producer lock");
+            let producer = producer.as_mut().expect("capture producer installed");
+            ingest_interleaved_f32(producer, health, samples, channel_count)
+        }
+    }
 
     impl CaptureBackend for TestBackend {
         type Stream = TestStream;
@@ -557,35 +581,51 @@ mod tests {
         fn build_input_stream(
             &self,
             _config: CaptureConfig,
-            _producer: SpscProducer,
+            producer: SpscProducer,
             _health: Arc<CaptureHealth>,
         ) -> Result<Self::Stream, CaptureStreamError> {
+            *self.producer.lock().expect("test producer lock") = Some(producer);
             Ok(TestStream)
         }
     }
 
-    fn prepared_capture() -> CaptureSession<TestStream> {
-        let (capture, _consumer) = CaptureSession::open(
-            &TestBackend,
+    fn open_test_capture(
+        ring_capacity_samples: usize,
+    ) -> (CaptureSession<TestStream>, crate::spsc::SpscConsumer, TestBackend) {
+        let backend = TestBackend::new();
+        let (capture, consumer) = CaptureSession::open(
+            &backend,
             CaptureConfig {
                 sample_rate_hz: 48_000,
                 channel_count: 1,
                 sample_format: InputSampleFormat::F32,
             },
-            8,
+            ring_capacity_samples,
         )
         .unwrap();
-        capture
+        (capture, consumer, backend)
+    }
+
+    #[test]
+    fn callback_samples_reach_the_same_ring_consumed_by_the_worker() {
+        let (mut capture, mut consumer, backend) = open_test_capture(8);
+        capture.start().unwrap();
+
+        let result = backend.emit_f32(capture.health(), &[0.25, -0.5, 0.75], 1);
+        assert_eq!(result, Ok(()));
+
+        let mut output = [0.0; 3];
+        assert_eq!(consumer.try_pop(&mut output), 3);
+        assert_eq!(output, [0.25, -0.5, 0.75]);
     }
 
     #[test]
     fn ring_overflow_is_counted_without_failing_the_active_capture() {
-        let mut capture = prepared_capture();
+        let (mut capture, mut consumer, backend) = open_test_capture(1);
         capture.start().unwrap();
 
         let health = capture.health();
-        let (mut producer, _consumer) = SpscSampleBuffer::new(1).unwrap().split();
-        let result = ingest_interleaved_f32(&mut producer, health, &[0.25, 0.5], 1);
+        let result = backend.emit_f32(health, &[0.25, 0.5], 1);
 
         assert_eq!(
             result,
@@ -599,17 +639,18 @@ mod tests {
         assert_eq!(health.state(), CaptureState::Running);
         assert_eq!(health.dropped_samples(), 2);
         assert_eq!(health.last_error(), None);
+
+        let mut output = [0.0; 1];
+        assert_eq!(consumer.try_pop(&mut output), 0);
     }
 
     #[test]
     fn invalid_float_samples_fail_capture_without_exposing_sample_contents() {
-        let mut capture = prepared_capture();
+        let (mut capture, _consumer, backend) = open_test_capture(8);
         capture.start().unwrap();
 
         let health = capture.health();
-        let (mut producer, _consumer) = SpscSampleBuffer::new(8).unwrap().split();
-        let result = ingest_interleaved_f32(&mut producer, health, &[f32::NAN], 1);
-
+        let result = backend.emit_f32(health, &[f32::NAN], 1);
         assert_eq!(
             result,
             Err(CaptureIngestError::NonFiniteSample { index: 0 })
@@ -625,13 +666,12 @@ mod tests {
 
     #[test]
     fn callbacks_arriving_after_stop_do_not_turn_a_stopped_capture_into_a_failure() {
-        let mut capture = prepared_capture();
+        let (mut capture, _consumer, backend) = open_test_capture(8);
         capture.start().unwrap();
         capture.stop().unwrap();
 
         let health = capture.health();
-        let (mut producer, _consumer) = SpscSampleBuffer::new(8).unwrap().split();
-        let result = ingest_interleaved_f32(&mut producer, health, &[0.25], 1);
+        let result = backend.emit_f32(health, &[0.25], 1);
 
         assert_eq!(
             result,
