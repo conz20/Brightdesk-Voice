@@ -75,7 +75,7 @@ Microphone capture remains explicit and stoppable. This adapter does not create 
 - The exact dependency tree, target-specific native libraries, licence texts, security advisories, build scripts, and offline vendor/cache build must be reviewed before dependency admission is complete.
 - CPAL 0.18.2 selects CoreAudio on macOS, WASAPI on Windows, and ALSA on Linux. `default-features = false` disables optional CPAL features; it does not remove these target-specific backends. Linux builds require ALSA development files: `libasound2-dev` on Debian/Ubuntu or `alsa-lib-devel` on Fedora. The exact target dependency graph still needs to be resolved and locked by Cargo. See the [CPAL candidate audit](CPAL-0.18.2-CANDIDATE-AUDIT.md).
 - The repository's current foundation workflow runs only on the private macOS ARM64 self-hosted runner. Even a successful run there would not prove Windows or Linux compilation, and no real-device result can be inferred from a compile pass.
-- Four adapter unit tests are written for CPAL error mapping, discovery errors, unsupported device directions, and accepted sample formats. They have not been compiled or run.
+- Nine adapter unit tests are written for CPAL stream/discovery error mapping, unsupported device directions, accepted sample formats, F32 and I16 sample round-trips through the same `CaptureSession` producer/consumer ring, overflow, invalid PCM, and late callbacks after stop. They have not been compiled or run.
 - GitHub Actions remains blocked before runner assignment. A queued workflow without executed steps is not a test result.
 - No physical microphone permission, device enumeration, capture, unplug/reconnect, or shutdown test has run on Windows, macOS, or Linux.
 
