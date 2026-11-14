@@ -847,6 +847,25 @@ mod tests {
     }
 
     #[test]
+    fn callback_input_failure_does_not_wait_for_the_error_update_gate() {
+        let health = CaptureHealth::new();
+        health
+            .state
+            .store(CaptureState::Running as u8, Ordering::Release);
+        health.lock_error_updates();
+
+        health.report_callback_input_error();
+
+        assert_eq!(health.state(), CaptureState::Failed);
+        assert_eq!(
+            health.failure_error(),
+            Some(CaptureStreamError::InvalidInput)
+        );
+        assert_eq!(health.last_error(), Some(CaptureStreamError::InvalidInput));
+        health.unlock_error_updates();
+    }
+
+    #[test]
     fn xrun_counter_saturates_at_u64_maximum() {
         let health = CaptureHealth::new();
         health
