@@ -9,7 +9,7 @@ use crate::buffer::BufferConfigError;
 use crate::spsc::{SpscConsumer, SpscProducer, SpscSampleBuffer, SpscWriteError};
 use std::error::Error;
 use std::fmt;
-use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicU64, AtomicUsize, Ordering};
 use std::sync::Arc;
 
 /// Input sample representation accepted by the first capture adapter.
@@ -185,6 +185,9 @@ pub struct CaptureHealth {
     // including when a CPAL sample callback fails concurrently with a backend
     // error callback or a user-requested terminal transition.
     diagnostics: AtomicU32,
+    // Counts sample callbacks that have claimed permission to write into the
+    // ring. Shutdown closes the state first, then waits for this count to drain.
+    active_callbacks: AtomicUsize,
     dropped_samples: AtomicU64,
     xrun_count: AtomicU64,
 }
@@ -197,6 +200,7 @@ impl CaptureHealth {
                 None,
                 None,
             )),
+            active_callbacks: AtomicUsize::new(0),
             dropped_samples: AtomicU64::new(0),
             xrun_count: AtomicU64::new(0),
         }
@@ -254,13 +258,13 @@ impl CaptureHealth {
 
     /// Returns the latest lifecycle state.
     pub fn state(&self) -> CaptureState {
-        Self::state_from_snapshot(self.diagnostics.load(Ordering::Acquire))
+        Self::state_from_snapshot(self.diagnostics.load(Ordering::SeqCst))
     }
 
     /// Returns the last normalized backend or callback error, if one occurred.
     pub fn last_error(&self) -> Option<CaptureStreamError> {
         Self::error_from_snapshot(
-            self.diagnostics.load(Ordering::Acquire),
+            self.diagnostics.load(Ordering::SeqCst),
             Self::LAST_ERROR_SHIFT,
         )
     }
@@ -270,7 +274,7 @@ impl CaptureHealth {
     /// The failure reason and Failed state are published in the same atomic
     /// update, so readers never observe a failed session without its reason.
     pub fn failure_error(&self) -> Option<CaptureStreamError> {
-        let snapshot = self.diagnostics.load(Ordering::Acquire);
+        let snapshot = self.diagnostics.load(Ordering::SeqCst);
         if Self::state_from_snapshot(snapshot) != CaptureState::Failed {
             return None;
         }
@@ -295,7 +299,7 @@ impl CaptureHealth {
     /// exchange. This path is safe to call from the audio sample callback.
     pub(crate) fn report_callback_input_error(&self) {
         loop {
-            let snapshot = self.diagnostics.load(Ordering::Acquire);
+            let snapshot = self.diagnostics.load(Ordering::SeqCst);
             let state = Self::state_from_snapshot(snapshot);
             if !matches!(
                 state,
@@ -318,8 +322,8 @@ impl CaptureHealth {
                 .compare_exchange_weak(
                     snapshot,
                     updated,
-                    Ordering::AcqRel,
-                    Ordering::Acquire,
+                    Ordering::SeqCst,
+                    Ordering::SeqCst,
                 )
                 .is_ok()
             {
@@ -337,7 +341,7 @@ impl CaptureHealth {
     /// the error belonging to the winning state transition.
     pub fn report_stream_error(&self, error: CaptureStreamError) {
         loop {
-            let snapshot = self.diagnostics.load(Ordering::Acquire);
+            let snapshot = self.diagnostics.load(Ordering::SeqCst);
             let current = Self::state_from_snapshot(snapshot);
             if matches!(
                 current,
@@ -368,8 +372,8 @@ impl CaptureHealth {
                 .compare_exchange_weak(
                     snapshot,
                     updated,
-                    Ordering::AcqRel,
-                    Ordering::Acquire,
+                    Ordering::SeqCst,
+                    Ordering::SeqCst,
                 )
                 .is_ok()
             {
@@ -396,7 +400,7 @@ impl CaptureHealth {
 
     fn transition(&self, expected: CaptureState, next: CaptureState) -> Result<(), CaptureState> {
         loop {
-            let snapshot = self.diagnostics.load(Ordering::Acquire);
+            let snapshot = self.diagnostics.load(Ordering::SeqCst);
             let current = Self::state_from_snapshot(snapshot);
             if current != expected {
                 return Err(current);
@@ -407,8 +411,8 @@ impl CaptureHealth {
                 .compare_exchange_weak(
                     snapshot,
                     updated,
-                    Ordering::AcqRel,
-                    Ordering::Acquire,
+                    Ordering::SeqCst,
+                    Ordering::SeqCst,
                 )
                 .is_ok()
             {
@@ -423,7 +427,7 @@ impl CaptureHealth {
         failure_error: Option<CaptureStreamError>,
     ) {
         loop {
-            let snapshot = self.diagnostics.load(Ordering::Acquire);
+            let snapshot = self.diagnostics.load(Ordering::SeqCst);
             let current = Self::state_from_snapshot(snapshot);
             if !matches!(
                 current,
@@ -441,8 +445,8 @@ impl CaptureHealth {
                 .compare_exchange_weak(
                     snapshot,
                     updated,
-                    Ordering::AcqRel,
-                    Ordering::Acquire,
+                    Ordering::SeqCst,
+                    Ordering::SeqCst,
                 )
                 .is_ok()
             {
@@ -461,6 +465,43 @@ impl CaptureHealth {
 
     fn set_cancelled_if_active(&self) {
         self.transition_active_to(CaptureState::Cancelled, None);
+    }
+
+    /// Claims one in-flight sample callback only while capture is active.
+    ///
+    /// The increment and state check are sequentially consistent with the
+    /// terminal transition and shutdown wait. A callback that observes an
+    /// active state is therefore visible to the subsequent drain.
+    fn begin_callback(&self) -> Result<CaptureCallbackGuard<'_>, CaptureState> {
+        self.active_callbacks.fetch_add(1, Ordering::SeqCst);
+        let state = self.state();
+        if matches!(state, CaptureState::Running | CaptureState::RunningDegraded) {
+            Ok(CaptureCallbackGuard { health: self })
+        } else {
+            self.active_callbacks.fetch_sub(1, Ordering::SeqCst);
+            Err(state)
+        }
+    }
+
+    /// Waits for sample callbacks that entered before the terminal state.
+    ///
+    /// Call only from a control/worker thread, never from the audio callback.
+    fn wait_for_callbacks(&self) {
+        while self.active_callbacks.load(Ordering::SeqCst) != 0 {
+            std::thread::yield_now();
+        }
+    }
+}
+
+/// RAII lease held while one sample callback may publish data to the SPSC ring.
+struct CaptureCallbackGuard<'a> {
+    health: &'a CaptureHealth,
+}
+
+impl Drop for CaptureCallbackGuard<'_> {
+    fn drop(&mut self) {
+        let previous = self.health.active_callbacks.fetch_sub(1, Ordering::SeqCst);
+        debug_assert!(previous > 0, "capture callback lease underflow");
     }
 }
 
@@ -665,6 +706,7 @@ impl<S: CaptureStreamControl> CaptureSession<S> {
             // the failed start terminal even for normally non-fatal notices.
             self.health.report_stream_error(error);
             self.health.set_failed_if_active(error);
+            self.health.wait_for_callbacks();
             self.stream.take();
             let failure = self
                 .health
@@ -676,6 +718,7 @@ impl<S: CaptureStreamControl> CaptureSession<S> {
 
         let state = self.health.state();
         if state == CaptureState::Failed {
+            self.health.wait_for_callbacks();
             self.stream.take();
             return Err(CaptureControlError::Stream(
                 self.health
@@ -696,6 +739,7 @@ impl<S: CaptureStreamControl> CaptureSession<S> {
         match self.health.state() {
             CaptureState::Stopped | CaptureState::Cancelled => return Ok(()),
             CaptureState::Failed => {
+                self.health.wait_for_callbacks();
                 self.stream.take();
                 return Ok(());
             }
@@ -704,6 +748,7 @@ impl<S: CaptureStreamControl> CaptureSession<S> {
                 // A late error callback during stream destruction must not
                 // turn a user-requested stop into a failed session.
                 self.health.set_stopped_if_active();
+                self.health.wait_for_callbacks();
                 self.stream.take();
                 return Ok(());
             }
@@ -713,8 +758,9 @@ impl<S: CaptureStreamControl> CaptureSession<S> {
         if let Some(stream) = self.stream.as_ref() {
             if let Err(error) = stream.pause() {
                 self.health.report_stream_error(error);
-                self.stream.take();
                 self.health.set_stopped_if_active();
+                self.health.wait_for_callbacks();
+                self.stream.take();
                 // A callback may already have failed capture with a more
                 // important reason than this later pause error. Keep that
                 // original reason for the caller while last_error retains the
@@ -727,6 +773,7 @@ impl<S: CaptureStreamControl> CaptureSession<S> {
         // Close the state transition before dropping the stream: a backend
         // may still deliver a final callback while its handle is destroyed.
         self.health.set_stopped_if_active();
+        self.health.wait_for_callbacks();
         self.stream.take();
         Ok(())
     }
@@ -739,6 +786,7 @@ impl<S: CaptureStreamControl> CaptureSession<S> {
         // Mark cancellation first so late callbacks cannot replace the
         // terminal user-requested outcome with a backend failure.
         self.health.set_cancelled_if_active();
+        self.health.wait_for_callbacks();
         self.stream.take();
     }
 
@@ -761,10 +809,9 @@ pub fn ingest_interleaved_i16(
     samples: &[i16],
     channel_count: usize,
 ) -> Result<(), CaptureIngestError> {
-    let state = health.state();
-    if !matches!(state, CaptureState::Running | CaptureState::RunningDegraded) {
-        return Err(CaptureIngestError::NotRunning(state));
-    }
+    let _callback = health
+        .begin_callback()
+        .map_err(CaptureIngestError::NotRunning)?;
 
     match producer.try_push_interleaved_i16_mono(samples, channel_count) {
         Ok(()) => Ok(()),
@@ -789,10 +836,9 @@ pub fn ingest_interleaved_f32(
     samples: &[f32],
     channel_count: usize,
 ) -> Result<(), CaptureIngestError> {
-    let state = health.state();
-    if !matches!(state, CaptureState::Running | CaptureState::RunningDegraded) {
-        return Err(CaptureIngestError::NotRunning(state));
-    }
+    let _callback = health
+        .begin_callback()
+        .map_err(CaptureIngestError::NotRunning)?;
 
     match producer.try_push_interleaved_f32_mono(samples, channel_count) {
         Ok(()) => Ok(()),
@@ -822,6 +868,39 @@ mod tests {
             .transition(CaptureState::Prepared, CaptureState::Running)
             .unwrap();
         health
+    }
+
+    #[test]
+    fn shutdown_waits_for_in_flight_sample_callbacks_before_returning() {
+        use std::sync::mpsc::{channel, TryRecvError};
+
+        let health = Arc::new(running_health());
+        let callback = health.begin_callback().unwrap();
+        let (stopped_tx, stopped_rx) = channel();
+        let (finished_tx, finished_rx) = channel();
+
+        let stop_health = Arc::clone(&health);
+        let stopper = std::thread::spawn(move || {
+            stop_health.set_stopped_if_active();
+            stopped_tx.send(()).unwrap();
+            stop_health.wait_for_callbacks();
+            finished_tx.send(()).unwrap();
+        });
+
+        stopped_rx.recv().unwrap();
+        assert_eq!(health.state(), CaptureState::Stopped);
+        assert!(matches!(finished_rx.try_recv(), Err(TryRecvError::Empty)));
+        assert!(matches!(
+            health.begin_callback(),
+            Err(CaptureState::Stopped)
+        ));
+
+        drop(callback);
+        finished_rx
+            .recv_timeout(std::time::Duration::from_secs(1))
+            .unwrap();
+        stopper.join().unwrap();
+        assert_eq!(health.active_callbacks.load(Ordering::SeqCst), 0);
     }
 
     #[test]
