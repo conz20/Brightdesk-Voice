@@ -410,10 +410,18 @@ fn map_cpal_error(kind: ErrorKind) -> CaptureStreamError {
 
 #[cfg(test)]
 mod tests {
-    use super::{classify_capability_error, map_cpal_error, map_discovery_error, usable_sample_format};
-    use crate::capture::{CaptureStreamError, InputSampleFormat};
+    use super::{
+        classify_capability_error, handle_ingest_result, ingest_interleaved_f32,
+        map_cpal_error, map_discovery_error, usable_sample_format,
+    };
+    use crate::capture::{
+        CaptureBackend, CaptureConfig, CaptureHealth, CaptureIngestError, CaptureSession,
+        CaptureState, CaptureStreamControl, CaptureStreamError, InputSampleFormat,
+    };
     use crate::device::DeviceDiscoveryError;
+    use crate::spsc::{SpscProducer, SpscSampleBuffer};
     use cpal::{ErrorKind, SampleFormat};
+    use std::sync::Arc;
 
     #[test]
     fn maps_every_cpal_stream_error_to_a_content_free_brightdesk_error() {
