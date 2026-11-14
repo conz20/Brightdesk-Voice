@@ -467,7 +467,7 @@ impl CaptureHealth {
         self.transition_active_to(CaptureState::Cancelled, None);
     }
 
-    /// Claims one in-flight sample callback only while capture is active.
+    /// Claims a lease for one sample callback's bounded ring-ingest operation.
     ///
     /// The increment and state check are sequentially consistent with the
     /// terminal transition and shutdown wait. A callback that observes an
@@ -483,7 +483,8 @@ impl CaptureHealth {
         }
     }
 
-    /// Waits for sample callbacks that entered before the terminal state.
+    /// Waits for callbacks that entered before the terminal state to release their
+    /// ring-ingest leases.
     ///
     /// Call only from a control/worker thread, never from the audio callback.
     fn wait_for_callbacks(&self) {
@@ -493,7 +494,7 @@ impl CaptureHealth {
     }
 }
 
-/// RAII lease held while one sample callback may publish data to the SPSC ring.
+/// RAII lease held while one callback may publish a PCM block to the SPSC ring.
 struct CaptureCallbackGuard<'a> {
     health: &'a CaptureHealth,
 }
@@ -731,11 +732,11 @@ impl<S: CaptureStreamControl> CaptureSession<S> {
         Ok(())
     }
 
-    /// Stops capture, pauses the backend stream, waits for in-flight sample
-    /// callbacks, and releases its handle.
+    /// Stops capture, pauses the backend stream, waits for in-flight ring-ingest
+    /// operations, and releases its handle.
     ///
     /// Once this returns, no callback that entered before the stop transition
-    /// can still publish samples to the ring. Repeated stop calls are harmless.
+    /// can still be publishing samples to the ring. Repeated stop calls are harmless.
     /// Stopping a failed stream preserves the original failure state.
     pub fn stop(&mut self) -> Result<(), CaptureControlError> {
         match self.health.state() {
@@ -780,7 +781,7 @@ impl<S: CaptureStreamControl> CaptureSession<S> {
         Ok(())
     }
 
-    /// Cancels capture, waits for in-flight sample callbacks, and releases
+    /// Cancels capture, waits for in-flight ring-ingest operations, and releases
     /// the stream without waiting for the recognition worker.
     ///
     /// Repeated cancellation is harmless. A prior Failed or Stopped result is
