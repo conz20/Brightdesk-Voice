@@ -731,10 +731,12 @@ impl<S: CaptureStreamControl> CaptureSession<S> {
         Ok(())
     }
 
-    /// Stops capture, pauses the backend stream, and releases its handle.
+    /// Stops capture, pauses the backend stream, waits for in-flight sample
+    /// callbacks, and releases its handle.
     ///
-    /// Repeated stop calls are harmless. Stopping a failed stream releases its
-    /// handle while preserving the original failure state.
+    /// Once this returns, no callback that entered before the stop transition
+    /// can still publish samples to the ring. Repeated stop calls are harmless.
+    /// Stopping a failed stream preserves the original failure state.
     pub fn stop(&mut self) -> Result<(), CaptureControlError> {
         match self.health.state() {
             CaptureState::Stopped | CaptureState::Cancelled => return Ok(()),
@@ -778,7 +780,8 @@ impl<S: CaptureStreamControl> CaptureSession<S> {
         Ok(())
     }
 
-    /// Cancels capture and releases the stream without waiting for the worker.
+    /// Cancels capture, waits for in-flight sample callbacks, and releases
+    /// the stream without waiting for the recognition worker.
     ///
     /// Repeated cancellation is harmless. A prior Failed or Stopped result is
     /// preserved so the original outcome remains visible to the product.
