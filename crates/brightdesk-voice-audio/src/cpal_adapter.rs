@@ -676,7 +676,7 @@ mod tests {
 
     #[test]
     fn invalid_float_samples_fail_capture_without_exposing_sample_contents() {
-        let (mut capture, _consumer, backend) = open_test_capture(8);
+        let (mut capture, _consumer, backend) = open_test_capture(8, InputSampleFormat::F32);
         capture.start().unwrap();
 
         let health = capture.health();
@@ -696,7 +696,7 @@ mod tests {
 
     #[test]
     fn callbacks_arriving_after_stop_do_not_turn_a_stopped_capture_into_a_failure() {
-        let (mut capture, _consumer, backend) = open_test_capture(8);
+        let (mut capture, _consumer, backend) = open_test_capture(8, InputSampleFormat::F32);
         capture.start().unwrap();
         capture.stop().unwrap();
 
