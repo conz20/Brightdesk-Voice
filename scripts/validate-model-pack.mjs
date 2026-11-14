@@ -3,6 +3,7 @@ import { closeSync, constants, createReadStream, fstatSync, lstatSync, openSync,
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { validateDocumentAgainstSchema } from "./validate-language-coverage.mjs";
+import { unicodeDefaultCaseFold } from "./unicode-case-fold.mjs";
 
 const MAX_METADATA_BYTES = 1024 * 1024;
 const WINDOWS_INVALID_FILENAME_CHARACTERS = /[<>"|?*\u0000-\u001f]/;
@@ -40,10 +41,9 @@ export function isSafeArtifactPath(value) {
 }
 
 function canonicalArtifactPathKey(value) {
-  // JavaScript lowercasing does not unify Greek final sigma with ordinary
-  // sigma. Unicode default case folding does, which matters for APFS-style
-  // case-insensitive name identity.
-  return value.normalize("NFC").toLowerCase().replace(/\u03c2/g, "\u03c3").normalize("NFC");
+  // Use the repository's pinned Unicode default full-fold table rather than
+  // runtime lowercase rules. Keep the original path for actual file access.
+  return unicodeDefaultCaseFold(value);
 }
 
 function validateHttpsUrls(urls, path, errors) {
