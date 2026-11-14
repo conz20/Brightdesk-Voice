@@ -292,7 +292,7 @@ fn handle_ingest_result(
             // Full blocks have already been counted by the bounded ingest
             // helper. A late callback during shutdown is intentionally ignored.
         }
-        Err(_) => health.report_stream_error(CaptureStreamError::InvalidInput),
+        Err(_) => health.report_callback_input_error(),
     }
 }
 
