@@ -23,7 +23,7 @@ This roadmap records the owner-approved direction: Brightdesk-Voice will become 
 
 ### CPAL 0.18.2 adapter prototype — draft branch
 
-The separate `feature/cpal-0182-microphone-adapter` branch now contains an initial CPAL adapter implementation for the current default host, device discovery, explicit device selection, F32/I16 input capture, and the existing bounded SPSC callback hand-off. This is source progress only: it is not merged, compiled, or tested against physical microphones. The exact Cargo.lock dependency resolution still needs to be generated with Rust 1.99.1, and the complete native dependency/security/licence/offline review remains open. See [CPAL microphone adapter](CPAL-0.18.2-MICROPHONE-ADAPTER.md).
+The separate [draft PR #30](https://github.com/conz20/Brightdesk-Voice/pull/30) on branch `feature/cpal-0182-microphone-adapter` contains an initial CPAL adapter implementation for the current default host, device discovery, explicit device selection, F32/I16 input capture, and the existing bounded SPSC callback hand-off. This is source progress only: it is not merged, compiled, or tested against physical microphones. The exact Cargo.lock dependency resolution still needs to be generated with Rust 1.99.1, and the complete native dependency/security/licence/offline review remains open. See [CPAL microphone adapter](CPAL-0.18.2-MICROPHONE-ADAPTER.md).
 
 # Phase 2 — Local speech-to-text
 
