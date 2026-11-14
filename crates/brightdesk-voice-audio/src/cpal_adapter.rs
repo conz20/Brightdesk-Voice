@@ -529,4 +529,110 @@ mod tests {
             assert_eq!(usable_sample_format(unsupported), None);
         }
     }
+    struct TestStream;
+
+    impl CaptureStreamControl for TestStream {
+        fn play(&self) -> Result<(), CaptureStreamError> {
+            Ok(())
+        }
+
+        fn pause(&self) -> Result<(), CaptureStreamError> {
+            Ok(())
+        }
+    }
+
+    struct TestBackend;
+
+    impl CaptureBackend for TestBackend {
+        type Stream = TestStream;
+
+        fn build_input_stream(
+            &self,
+            _config: CaptureConfig,
+            _producer: SpscProducer,
+            _health: Arc<CaptureHealth>,
+        ) -> Result<Self::Stream, CaptureStreamError> {
+            Ok(TestStream)
+        }
+    }
+
+    fn prepared_capture() -> CaptureSession<TestStream> {
+        let (capture, _consumer) = CaptureSession::open(
+            &TestBackend,
+            CaptureConfig {
+                sample_rate_hz: 48_000,
+                channel_count: 1,
+                sample_format: InputSampleFormat::F32,
+            },
+            8,
+        )
+        .unwrap();
+        capture
+    }
+
+    #[test]
+    fn ring_overflow_is_counted_without_failing_the_active_capture() {
+        let mut capture = prepared_capture();
+        capture.start().unwrap();
+
+        let health = capture.health();
+        let (mut producer, _consumer) = SpscSampleBuffer::new(1).unwrap().split();
+        let result = ingest_interleaved_f32(&mut producer, health, &[0.25, 0.5], 1);
+
+        assert_eq!(
+            result,
+            Err(CaptureIngestError::Full {
+                requested: 2,
+                available: 1,
+            })
+        );
+        handle_ingest_result(result, health);
+
+        assert_eq!(health.state(), CaptureState::Running);
+        assert_eq!(health.dropped_samples(), 2);
+        assert_eq!(health.last_error(), None);
+    }
+
+    #[test]
+    fn invalid_float_samples_fail_capture_without_exposing_sample_contents() {
+        let mut capture = prepared_capture();
+        capture.start().unwrap();
+
+        let health = capture.health();
+        let (mut producer, _consumer) = SpscSampleBuffer::new(8).unwrap().split();
+        let result = ingest_interleaved_f32(&mut producer, health, &[f32::NAN], 1);
+
+        assert_eq!(
+            result,
+            Err(CaptureIngestError::NonFiniteSample { index: 0 })
+        );
+        handle_ingest_result(result, health);
+
+        assert_eq!(health.state(), CaptureState::Failed);
+        assert_eq!(
+            health.failure_error(),
+            Some(CaptureStreamError::InvalidInput)
+        );
+    }
+
+    #[test]
+    fn callbacks_arriving_after_stop_do_not_turn_a_stopped_capture_into_a_failure() {
+        let mut capture = prepared_capture();
+        capture.start().unwrap();
+        capture.stop().unwrap();
+
+        let health = capture.health();
+        let (mut producer, _consumer) = SpscSampleBuffer::new(8).unwrap().split();
+        let result = ingest_interleaved_f32(&mut producer, health, &[0.25], 1);
+
+        assert_eq!(
+            result,
+            Err(CaptureIngestError::NotRunning(CaptureState::Stopped))
+        );
+        handle_ingest_result(result, health);
+
+        assert_eq!(health.state(), CaptureState::Stopped);
+        assert_eq!(health.last_error(), None);
+    }
+
 }
