@@ -456,31 +456,57 @@ mod tests {
     }
 
     #[test]
-    fn maps_device_discovery_failures_without_discarding_permission_and_host_errors() {
-        assert_eq!(
-            map_discovery_error(ErrorKind::HostUnavailable),
-            DeviceDiscoveryError::HostUnavailable
-        );
-        assert_eq!(
-            map_discovery_error(ErrorKind::DeviceNotAvailable),
-            DeviceDiscoveryError::DeviceNotAvailable
-        );
-        assert_eq!(
-            map_discovery_error(ErrorKind::PermissionDenied),
-            DeviceDiscoveryError::PermissionDenied
-        );
-        assert_eq!(
-            map_discovery_error(ErrorKind::DeviceBusy),
-            DeviceDiscoveryError::DeviceBusy
-        );
-        assert_eq!(
-            map_discovery_error(ErrorKind::UnsupportedConfig),
-            DeviceDiscoveryError::UnsupportedConfiguration
-        );
-        assert_eq!(
-            map_discovery_error(ErrorKind::BackendError),
-            DeviceDiscoveryError::BackendFailure
-        );
+    fn maps_every_published_cpal_error_to_a_conservative_discovery_error() {
+        let cases = [
+            (ErrorKind::DeviceBusy, DeviceDiscoveryError::DeviceBusy),
+            (
+                ErrorKind::DeviceChanged,
+                DeviceDiscoveryError::DeviceNotAvailable,
+            ),
+            (
+                ErrorKind::DeviceNotAvailable,
+                DeviceDiscoveryError::DeviceNotAvailable,
+            ),
+            (
+                ErrorKind::HostUnavailable,
+                DeviceDiscoveryError::HostUnavailable,
+            ),
+            (
+                ErrorKind::InvalidInput,
+                DeviceDiscoveryError::UnsupportedConfiguration,
+            ),
+            (
+                ErrorKind::PermissionDenied,
+                DeviceDiscoveryError::PermissionDenied,
+            ),
+            (
+                ErrorKind::RealtimeDenied,
+                DeviceDiscoveryError::BackendFailure,
+            ),
+            (
+                ErrorKind::ResourceExhausted,
+                DeviceDiscoveryError::BackendFailure,
+            ),
+            (
+                ErrorKind::StreamInvalidated,
+                DeviceDiscoveryError::BackendFailure,
+            ),
+            (
+                ErrorKind::UnsupportedConfig,
+                DeviceDiscoveryError::UnsupportedConfiguration,
+            ),
+            (
+                ErrorKind::UnsupportedOperation,
+                DeviceDiscoveryError::BackendFailure,
+            ),
+            (ErrorKind::Xrun, DeviceDiscoveryError::BackendFailure),
+            (ErrorKind::BackendError, DeviceDiscoveryError::BackendFailure),
+            (ErrorKind::Other, DeviceDiscoveryError::BackendFailure),
+        ];
+
+        for (cpal_error, brightdesk_error) in cases {
+            assert_eq!(map_discovery_error(cpal_error), brightdesk_error);
+        }
     }
 
     #[test]
