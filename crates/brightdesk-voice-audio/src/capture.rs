@@ -918,6 +918,21 @@ mod tests {
     }
 
     #[test]
+    fn repeated_xruns_are_counted_after_capture_is_already_degraded() {
+        let health = CaptureHealth::new();
+        health
+            .state
+            .store(CaptureState::Running as u8, Ordering::Release);
+
+        health.report_stream_error(CaptureStreamError::Xrun);
+        health.report_stream_error(CaptureStreamError::Xrun);
+
+        assert_eq!(health.state(), CaptureState::RunningDegraded);
+        assert_eq!(health.xrun_count(), 2);
+        assert_eq!(health.last_error(), Some(CaptureStreamError::Xrun));
+    }
+
+    #[test]
     fn xrun_counter_saturates_at_u64_maximum() {
         let health = CaptureHealth::new();
         health
