@@ -119,6 +119,8 @@ jobs:
             scripts/import-glottolog-inventory.mjs
             scripts/publish-glottolog-snapshot.mjs
             scripts/validate-model-pack.mjs
+            scripts/unicode-case-fold.mjs
+            scripts/data/case-folding-15.1.0.txt
             scripts/verify-sherpa-native-archive.mjs
             tests/language-coverage-validator.test.mjs
             tests/global-language-inventory.test.mjs
