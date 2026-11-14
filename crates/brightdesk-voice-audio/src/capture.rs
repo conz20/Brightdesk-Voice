@@ -9,7 +9,7 @@ use crate::buffer::BufferConfigError;
 use crate::spsc::{SpscConsumer, SpscProducer, SpscSampleBuffer, SpscWriteError};
 use std::error::Error;
 use std::fmt;
-use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::sync::Arc;
 
 /// Input sample representation accepted by the first capture adapter.
@@ -180,13 +180,11 @@ pub trait CaptureStreamControl: Send {
 /// Shared, content-free state written by a backend stream-error callback.
 #[derive(Debug)]
 pub struct CaptureHealth {
-    state: AtomicU8,
-    // Serializes error diagnostics with terminal lifecycle transitions. The
-    // CPAL sample callback never touches this gate; backend error callbacks
-    // perform only a short atomic critical section.
-    error_update_lock: AtomicBool,
-    last_error: AtomicU8,
-    failure_error: AtomicU8,
+    // State, last error, and first failure reason share one atomic snapshot.
+    // This makes every diagnostic update linearizable without a spin lock,
+    // including when a CPAL sample callback fails concurrently with a backend
+    // error callback or a user-requested terminal transition.
+    diagnostics: AtomicU32,
     dropped_samples: AtomicU64,
     xrun_count: AtomicU64,
 }
@@ -194,45 +192,89 @@ pub struct CaptureHealth {
 impl CaptureHealth {
     fn new() -> Self {
         Self {
-            state: AtomicU8::new(CaptureState::Prepared as u8),
-            error_update_lock: AtomicBool::new(false),
-            last_error: AtomicU8::new(0),
-            failure_error: AtomicU8::new(0),
+            diagnostics: AtomicU32::new(Self::pack_diagnostics(
+                CaptureState::Prepared,
+                None,
+                None,
+            )),
             dropped_samples: AtomicU64::new(0),
             xrun_count: AtomicU64::new(0),
         }
     }
 
-    /// Returns the latest lifecycle state.
-    pub fn state(&self) -> CaptureState {
-        CaptureState::from_code(self.state.load(Ordering::Acquire))
+    const STATE_MASK: u32 = 0b111;
+    const ERROR_MASK: u32 = 0b1111;
+    const LAST_ERROR_SHIFT: u32 = 3;
+    const FAILURE_ERROR_SHIFT: u32 = 7;
+
+    fn pack_diagnostics(
+        state: CaptureState,
+        last_error: Option<CaptureStreamError>,
+        failure_error: Option<CaptureStreamError>,
+    ) -> u32 {
+        let last_error = last_error.map_or(0, |error| error as u32);
+        let failure_error = failure_error.map_or(0, |error| error as u32);
+        (state as u32)
+            | (last_error << Self::LAST_ERROR_SHIFT)
+            | (failure_error << Self::FAILURE_ERROR_SHIFT)
     }
 
-    /// Returns the last normalized backend error, if one has occurred.
+    fn state_from_snapshot(snapshot: u32) -> CaptureState {
+        CaptureState::from_code((snapshot & Self::STATE_MASK) as u8)
+    }
+
+    fn error_from_snapshot(snapshot: u32, shift: u32) -> Option<CaptureStreamError> {
+        let code = ((snapshot >> shift) & Self::ERROR_MASK) as u8;
+        CaptureStreamError::from_code(code)
+    }
+
+    fn with_state(snapshot: u32, state: CaptureState) -> u32 {
+        (snapshot & !Self::STATE_MASK) | state as u32
+    }
+
+    fn with_error(
+        snapshot: u32,
+        shift: u32,
+        error: CaptureStreamError,
+    ) -> u32 {
+        let mask = Self::ERROR_MASK << shift;
+        (snapshot & !mask) | ((error as u32) << shift)
+    }
+
+    fn with_first_failure_error(
+        snapshot: u32,
+        error: CaptureStreamError,
+    ) -> u32 {
+        if Self::error_from_snapshot(snapshot, Self::FAILURE_ERROR_SHIFT).is_some() {
+            snapshot
+        } else {
+            Self::with_error(snapshot, Self::FAILURE_ERROR_SHIFT, error)
+        }
+    }
+
+    /// Returns the latest lifecycle state.
+    pub fn state(&self) -> CaptureState {
+        Self::state_from_snapshot(self.diagnostics.load(Ordering::Acquire))
+    }
+
+    /// Returns the last normalized backend or callback error, if one occurred.
     pub fn last_error(&self) -> Option<CaptureStreamError> {
-        CaptureStreamError::from_code(self.last_error.load(Ordering::Acquire))
+        Self::error_from_snapshot(
+            self.diagnostics.load(Ordering::Acquire),
+            Self::LAST_ERROR_SHIFT,
+        )
     }
 
     /// Returns the first error that caused this capture session to fail.
     ///
-    /// This is separate from `last_error`, which continues to show the latest
-    /// backend notification. The failure reason is published before `Failed`.
+    /// The failure reason and Failed state are published in the same atomic
+    /// update, so readers never observe a failed session without its reason.
     pub fn failure_error(&self) -> Option<CaptureStreamError> {
-        if self.state() != CaptureState::Failed {
+        let snapshot = self.diagnostics.load(Ordering::Acquire);
+        if Self::state_from_snapshot(snapshot) != CaptureState::Failed {
             return None;
         }
-
-        // The winning transition to Failed publishes its reason immediately
-        // after the state compare-exchange. Wait for that publication rather
-        // than exposing a transient empty reason to another thread.
-        loop {
-            if let Some(error) =
-                CaptureStreamError::from_code(self.failure_error.load(Ordering::Acquire))
-            {
-                return Some(error);
-            }
-            std::hint::spin_loop();
-        }
+        Self::error_from_snapshot(snapshot, Self::FAILURE_ERROR_SHIFT)
     }
 
     /// Returns the number of mono samples rejected because the SPSC ring was full.
@@ -247,49 +289,40 @@ impl CaptureHealth {
         self.xrun_count.load(Ordering::Relaxed)
     }
 
-    fn lock_error_updates(&self) {
-        while self
-            .error_update_lock
-            .compare_exchange_weak(false, true, Ordering::Acquire, Ordering::Relaxed)
-            .is_err()
-        {
-            std::hint::spin_loop();
-        }
-    }
-
-    fn unlock_error_updates(&self) {
-        self.error_update_lock.store(false, Ordering::Release);
-    }
-
-    /// Marks malformed callback PCM as a fatal input error without taking the
-    /// backend-error gate. This path runs on the audio sample callback and
-    /// must remain lock-free.
+    /// Marks malformed callback PCM as a fatal input error.
+    ///
+    /// State and error diagnostics are changed with one lock-free compare-
+    /// exchange. This path is safe to call from the audio sample callback.
     pub(crate) fn report_callback_input_error(&self) {
         loop {
-            let current_code = self.state.load(Ordering::Acquire);
-            let current = CaptureState::from_code(current_code);
+            let snapshot = self.diagnostics.load(Ordering::Acquire);
+            let state = Self::state_from_snapshot(snapshot);
             if !matches!(
-                current,
+                state,
                 CaptureState::Prepared | CaptureState::Running | CaptureState::RunningDegraded
             ) {
                 return;
             }
 
+            let updated = Self::with_error(
+                Self::with_error(
+                    Self::with_state(snapshot, CaptureState::Failed),
+                    Self::LAST_ERROR_SHIFT,
+                    CaptureStreamError::InvalidInput,
+                ),
+                Self::FAILURE_ERROR_SHIFT,
+                CaptureStreamError::InvalidInput,
+            );
             if self
-                .state
+                .diagnostics
                 .compare_exchange_weak(
-                    current_code,
-                    CaptureState::Failed as u8,
+                    snapshot,
+                    updated,
                     Ordering::AcqRel,
                     Ordering::Acquire,
                 )
                 .is_ok()
             {
-                // Only the state-transition winner publishes the reason, so
-                // a racing backend error cannot reserve a different failure.
-                self.record_failure_error(CaptureStreamError::InvalidInput);
-                self.last_error
-                    .store(CaptureStreamError::InvalidInput as u8, Ordering::Release);
                 return;
             }
         }
@@ -299,24 +332,20 @@ impl CaptureHealth {
     ///
     /// DeviceChanged, RealtimeDenied, and Xrun are non-fatal notifications:
     /// capture remains active but becomes visibly degraded. Each Xrun is also
-    /// counted without retaining audio. Terminal transitions share a short
-    /// atomic gate with this method, so a delayed error cannot race stop,
-    /// cancellation, or failure and alter diagnostics after shutdown.
+    /// counted without retaining audio. State and diagnostics share one atomic
+    /// snapshot, so a racing callback or terminal transition cannot overwrite
+    /// the error belonging to the winning state transition.
     pub fn report_stream_error(&self, error: CaptureStreamError) {
-        self.lock_error_updates();
-
-        let current = self.state();
-        if matches!(
-            current,
-            CaptureState::Stopped | CaptureState::Cancelled | CaptureState::Failed
-        ) {
-            self.unlock_error_updates();
-            return;
-        }
-
         loop {
-            let current_code = self.state.load(Ordering::Acquire);
-            let current = CaptureState::from_code(current_code);
+            let snapshot = self.diagnostics.load(Ordering::Acquire);
+            let current = Self::state_from_snapshot(snapshot);
+            if matches!(
+                current,
+                CaptureState::Stopped | CaptureState::Cancelled | CaptureState::Failed
+            ) {
+                return;
+            }
+
             let next = match (current, error.is_non_fatal()) {
                 (CaptureState::Running, true) | (CaptureState::RunningDegraded, true) => {
                     CaptureState::RunningDegraded
@@ -328,31 +357,22 @@ impl CaptureHealth {
                 _ => current,
             };
 
-            if next == current {
-                if matches!(current, CaptureState::Prepared | CaptureState::RunningDegraded) {
-                    self.last_error.store(error as u8, Ordering::Release);
-                    if error == CaptureStreamError::Xrun {
-                        let _ = self.xrun_count.fetch_update(
-                            Ordering::Relaxed,
-                            Ordering::Relaxed,
-                            |current| Some(current.saturating_add(1)),
-                        );
-                    }
-                }
-                break;
+            let mut updated = Self::with_state(snapshot, next);
+            updated = Self::with_error(updated, Self::LAST_ERROR_SHIFT, error);
+            if next == CaptureState::Failed {
+                updated = Self::with_first_failure_error(updated, error);
             }
 
             if self
-                .state
+                .diagnostics
                 .compare_exchange_weak(
-                    current_code,
-                    next as u8,
+                    snapshot,
+                    updated,
                     Ordering::AcqRel,
                     Ordering::Acquire,
                 )
                 .is_ok()
             {
-                self.last_error.store(error as u8, Ordering::Release);
                 if error == CaptureStreamError::Xrun {
                     let _ = self.xrun_count.fetch_update(
                         Ordering::Relaxed,
@@ -360,25 +380,9 @@ impl CaptureHealth {
                         |current| Some(current.saturating_add(1)),
                     );
                 }
-                if next == CaptureState::Failed {
-                    // The thread that wins the state transition also owns its
-                    // failure reason; readers wait for this immediate publish.
-                    self.record_failure_error(error);
-                }
-                break;
+                return;
             }
         }
-
-        self.unlock_error_updates();
-    }
-
-    fn record_failure_error(&self, error: CaptureStreamError) {
-        let _ = self.failure_error.compare_exchange(
-            0,
-            error as u8,
-            Ordering::AcqRel,
-            Ordering::Acquire,
-        );
     }
 
     fn record_dropped_samples(&self, count: usize) {
@@ -391,97 +395,72 @@ impl CaptureHealth {
     }
 
     fn transition(&self, expected: CaptureState, next: CaptureState) -> Result<(), CaptureState> {
-        self.state
-            .compare_exchange(
-                expected as u8,
-                next as u8,
-                Ordering::AcqRel,
-                Ordering::Acquire,
-            )
-            .map(|_| ())
-            .map_err(CaptureState::from_code)
+        loop {
+            let snapshot = self.diagnostics.load(Ordering::Acquire);
+            let current = Self::state_from_snapshot(snapshot);
+            if current != expected {
+                return Err(current);
+            }
+            let updated = Self::with_state(snapshot, next);
+            if self
+                .diagnostics
+                .compare_exchange_weak(
+                    snapshot,
+                    updated,
+                    Ordering::AcqRel,
+                    Ordering::Acquire,
+                )
+                .is_ok()
+            {
+                return Ok(());
+            }
+        }
+    }
+
+    fn transition_active_to(
+        &self,
+        next: CaptureState,
+        failure_error: Option<CaptureStreamError>,
+    ) {
+        loop {
+            let snapshot = self.diagnostics.load(Ordering::Acquire);
+            let current = Self::state_from_snapshot(snapshot);
+            if !matches!(
+                current,
+                CaptureState::Prepared | CaptureState::Running | CaptureState::RunningDegraded
+            ) {
+                return;
+            }
+
+            let mut updated = Self::with_state(snapshot, next);
+            if let Some(error) = failure_error {
+                updated = Self::with_first_failure_error(updated, error);
+            }
+            if self
+                .diagnostics
+                .compare_exchange_weak(
+                    snapshot,
+                    updated,
+                    Ordering::AcqRel,
+                    Ordering::Acquire,
+                )
+                .is_ok()
+            {
+                return;
+            }
+        }
     }
 
     fn set_stopped_if_active(&self) {
-        self.lock_error_updates();
-        loop {
-            let current_code = self.state.load(Ordering::Acquire);
-            let current = CaptureState::from_code(current_code);
-            if !matches!(
-                current,
-                CaptureState::Prepared | CaptureState::Running | CaptureState::RunningDegraded
-            ) {
-                break;
-            }
-            if self
-                .state
-                .compare_exchange_weak(
-                    current_code,
-                    CaptureState::Stopped as u8,
-                    Ordering::AcqRel,
-                    Ordering::Acquire,
-                )
-                .is_ok()
-            {
-                break;
-            }
-        }
-        self.unlock_error_updates();
+        self.transition_active_to(CaptureState::Stopped, None);
     }
 
     fn set_failed_if_active(&self, error: CaptureStreamError) {
-        self.lock_error_updates();
-        loop {
-            let current_code = self.state.load(Ordering::Acquire);
-            let current = CaptureState::from_code(current_code);
-            if !matches!(
-                current,
-                CaptureState::Prepared | CaptureState::Running | CaptureState::RunningDegraded
-            ) {
-                break;
-            }
-            if self
-                .state
-                .compare_exchange_weak(
-                    current_code,
-                    CaptureState::Failed as u8,
-                    Ordering::AcqRel,
-                    Ordering::Acquire,
-                )
-                .is_ok()
-            {
-                self.record_failure_error(error);
-                break;
-            }
-        }
-        self.unlock_error_updates();
+        self.transition_active_to(CaptureState::Failed, Some(error));
     }
 
     fn set_cancelled_if_active(&self) {
-        self.lock_error_updates();
-        loop {
-            let current_code = self.state.load(Ordering::Acquire);
-            let current = CaptureState::from_code(current_code);
-            if !matches!(
-                current,
-                CaptureState::Prepared | CaptureState::Running | CaptureState::RunningDegraded
-            ) {
-                break;
-            }
-            if self
-                .state
-                .compare_exchange_weak(
-                    current_code,
-                    CaptureState::Cancelled as u8,
-                    Ordering::AcqRel,
-                    Ordering::Acquire,
-                )
-                .is_ok()
-            {
-                break;
-            }
-        }
-        self.unlock_error_updates();
+        self.transition_active_to(CaptureState::Cancelled, None);
     }
 }
 
@@ -835,13 +814,19 @@ pub fn ingest_interleaved_f32(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::Barrier;
+
+    fn running_health() -> CaptureHealth {
+        let health = CaptureHealth::new();
+        health
+            .transition(CaptureState::Prepared, CaptureState::Running)
+            .unwrap();
+        health
+    }
 
     #[test]
     fn later_xrun_does_not_hide_the_fatal_capture_failure_reason() {
-        let health = CaptureHealth::new();
-        health
-            .state
-            .store(CaptureState::Running as u8, Ordering::Release);
+        let health = running_health();
 
         health.report_stream_error(CaptureStreamError::PermissionDenied);
         health.report_stream_error(CaptureStreamError::Xrun);
@@ -861,50 +846,67 @@ mod tests {
             CaptureState::Failed,
         ] {
             let health = CaptureHealth::new();
-            health.state.store(terminal as u8, Ordering::Release);
+            match terminal {
+                CaptureState::Stopped => health.set_stopped_if_active(),
+                CaptureState::Cancelled => health.set_cancelled_if_active(),
+                CaptureState::Failed => {
+                    health.set_failed_if_active(CaptureStreamError::PermissionDenied)
+                }
+                _ => unreachable!(),
+            }
 
+            let previous_last_error = health.last_error();
+            let previous_failure_error = health.failure_error();
             health.report_stream_error(CaptureStreamError::Xrun);
             health.report_stream_error(CaptureStreamError::PermissionDenied);
 
             assert_eq!(health.state(), terminal);
-            assert_eq!(health.last_error(), None);
+            assert_eq!(health.last_error(), previous_last_error);
+            assert_eq!(health.failure_error(), previous_failure_error);
             assert_eq!(health.xrun_count(), 0);
         }
     }
 
     #[test]
-    fn error_callback_serializes_with_a_concurrent_terminal_transition() {
-        let health = Arc::new(CaptureHealth::new());
-        health
-            .state
-            .store(CaptureState::Running as u8, Ordering::Release);
+    fn concurrent_xrun_and_callback_failure_keep_the_failure_diagnostic_atomic() {
+        for _ in 0..128 {
+            let health = Arc::new(running_health());
+            let start = Arc::new(Barrier::new(3));
 
-        // Simulate a stop transition owning the short critical section while
-        // a delayed backend error callback arrives on another thread.
-        health.lock_error_updates();
-        let callback_health = Arc::clone(&health);
-        let callback = std::thread::spawn(move || {
-            callback_health.report_stream_error(CaptureStreamError::Xrun);
-        });
+            let xrun_health = Arc::clone(&health);
+            let xrun_start = Arc::clone(&start);
+            let xrun = std::thread::spawn(move || {
+                xrun_start.wait();
+                xrun_health.report_stream_error(CaptureStreamError::Xrun);
+            });
 
-        health
-            .state
-            .store(CaptureState::Stopped as u8, Ordering::Release);
-        health.unlock_error_updates();
-        callback.join().unwrap();
+            let callback_health = Arc::clone(&health);
+            let callback_start = Arc::clone(&start);
+            let callback = std::thread::spawn(move || {
+                callback_start.wait();
+                callback_health.report_callback_input_error();
+            });
 
-        assert_eq!(health.state(), CaptureState::Stopped);
-        assert_eq!(health.last_error(), None);
-        assert_eq!(health.xrun_count(), 0);
+            start.wait();
+            xrun.join().unwrap();
+            callback.join().unwrap();
+
+            assert_eq!(health.state(), CaptureState::Failed);
+            assert_eq!(
+                health.failure_error(),
+                Some(CaptureStreamError::InvalidInput)
+            );
+            assert_eq!(
+                health.last_error(),
+                Some(CaptureStreamError::InvalidInput)
+            );
+            assert!(health.xrun_count() <= 1);
+        }
     }
 
     #[test]
-    fn callback_input_failure_does_not_wait_for_the_error_update_gate() {
-        let health = CaptureHealth::new();
-        health
-            .state
-            .store(CaptureState::Running as u8, Ordering::Release);
-        health.lock_error_updates();
+    fn callback_input_failure_publishes_state_and_reason_together() {
+        let health = running_health();
 
         health.report_callback_input_error();
 
@@ -913,16 +915,15 @@ mod tests {
             health.failure_error(),
             Some(CaptureStreamError::InvalidInput)
         );
-        assert_eq!(health.last_error(), Some(CaptureStreamError::InvalidInput));
-        health.unlock_error_updates();
+        assert_eq!(
+            health.last_error(),
+            Some(CaptureStreamError::InvalidInput)
+        );
     }
 
     #[test]
     fn repeated_xruns_are_counted_after_capture_is_already_degraded() {
-        let health = CaptureHealth::new();
-        health
-            .state
-            .store(CaptureState::Running as u8, Ordering::Release);
+        let health = running_health();
 
         health.report_stream_error(CaptureStreamError::Xrun);
         health.report_stream_error(CaptureStreamError::Xrun);
@@ -934,10 +935,7 @@ mod tests {
 
     #[test]
     fn xrun_counter_saturates_at_u64_maximum() {
-        let health = CaptureHealth::new();
-        health
-            .state
-            .store(CaptureState::Running as u8, Ordering::Release);
+        let health = running_health();
         health.xrun_count.store(u64::MAX, Ordering::Relaxed);
 
         health.report_stream_error(CaptureStreamError::Xrun);
