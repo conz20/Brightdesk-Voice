@@ -143,6 +143,41 @@ test("rejects Greek final-sigma path aliases under Unicode case folding", () => 
   assert.ok(errors.some((error) => error.includes("duplicate artifact path")));
 });
 
+test("rejects full Unicode default case-fold aliases, including multi-character mappings", () => {
+  const input = copyExample();
+  const aliases = [
+    ["models/straße.onnx", "models/STRASSE.onnx"],
+    ["models/µ.onnx", "models/μ.onnx"],
+    ["models/ﬃ.onnx", "models/FFI.onnx"],
+    ["models/ԱՅԲ.onnx", "models/այբ.onnx"],
+    ["models/Ꭰ.onnx", "models/ꭰ.onnx"]
+  ];
+
+  input.artifacts = aliases.flatMap(([first, second]) => [
+    { path: first, role: "model", size_bytes: 1, sha256: "a".repeat(64) },
+    { path: second, role: "auxiliary", size_bytes: 1, sha256: "b".repeat(64) }
+  ]);
+  input.total_size_bytes = aliases.length * 2;
+
+  const errors = validateModelPackManifest(input, schema, languageCatalogue);
+  assert.equal(
+    errors.filter((error) => error.includes("duplicate artifact path")).length,
+    aliases.length
+  );
+});
+
+test("keeps default non-Turkic dotless-i distinct from ordinary i", () => {
+  const input = copyExample();
+  input.artifacts = [
+    { path: "models/ı.onnx", role: "model", size_bytes: 1, sha256: "a".repeat(64) },
+    { path: "models/i.onnx", role: "auxiliary", size_bytes: 1, sha256: "b".repeat(64) }
+  ];
+  input.total_size_bytes = 2;
+
+  const errors = validateModelPackManifest(input, schema, languageCatalogue);
+  assert.equal(errors.some((error) => error.includes("duplicate artifact path")), false);
+});
+
 test("rejects duplicate artifact paths even when case differs", () => {
   const input = copyExample();
   input.artifacts = [
