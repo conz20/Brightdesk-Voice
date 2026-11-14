@@ -86,7 +86,7 @@ An Xrun is a potential audio glitch, not a guarantee that every backend will con
 A stream-start failure is distinct from an asynchronous notification on a running stream. When `StreamTrait::play()` returns an error, `CaptureSession::start()` releases the stream and makes the attempted start terminal (`Failed`), even when that error category is normally non-fatal for an already-running callback. This avoids reporting a released stream as `RunningDegraded`. A fake-backend regression covers `RealtimeDenied` returned directly from `play()`.
 
 
-These mappings are provider-neutral capture policy only. The CPAL dependency, stream callback, and physical-device behavior have not yet been implemented or verified.
+The draft branch `feature/cpal-0182-microphone-adapter` now contains a CPAL 0.18.2 implementation of current-default-host device discovery, opaque ID selection, F32/I16 input stream construction, callback hand-off, and stream error mapping. This is not a completed dependency admission or platform verification: the `Cargo.lock` update has not yet been generated, the resolved transitive tree and full licence/security review remain open, and no physical device has been opened or tested. See [CPAL microphone adapter](CPAL-0.18.2-MICROPHONE-ADAPTER.md).
 
 ## Preliminary licence evidence
 
