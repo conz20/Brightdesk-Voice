@@ -412,7 +412,7 @@ fn map_cpal_error(kind: ErrorKind) -> CaptureStreamError {
 mod tests {
     use super::{
         classify_capability_error, handle_ingest_result, ingest_interleaved_f32,
-        map_cpal_error, map_discovery_error, usable_sample_format,
+        ingest_interleaved_i16, map_cpal_error, map_discovery_error, usable_sample_format,
     };
     use crate::capture::{
         CaptureBackend, CaptureConfig, CaptureHealth, CaptureIngestError, CaptureSession,
@@ -573,6 +573,17 @@ mod tests {
             let producer = producer.as_mut().expect("capture producer installed");
             ingest_interleaved_f32(producer, health, samples, channel_count)
         }
+
+        fn emit_i16(
+            &self,
+            health: &CaptureHealth,
+            samples: &[i16],
+            channel_count: usize,
+        ) -> Result<(), CaptureIngestError> {
+            let mut producer = self.producer.lock().expect("test producer lock");
+            let producer = producer.as_mut().expect("capture producer installed");
+            ingest_interleaved_i16(producer, health, samples, channel_count)
+        }
     }
 
     impl CaptureBackend for TestBackend {
@@ -591,6 +602,7 @@ mod tests {
 
     fn open_test_capture(
         ring_capacity_samples: usize,
+        sample_format: InputSampleFormat,
     ) -> (CaptureSession<TestStream>, crate::spsc::SpscConsumer, TestBackend) {
         let backend = TestBackend::new();
         let (capture, consumer) = CaptureSession::open(
@@ -598,7 +610,7 @@ mod tests {
             CaptureConfig {
                 sample_rate_hz: 48_000,
                 channel_count: 1,
-                sample_format: InputSampleFormat::F32,
+                sample_format,
             },
             ring_capacity_samples,
         )
@@ -608,7 +620,7 @@ mod tests {
 
     #[test]
     fn callback_samples_reach_the_same_ring_consumed_by_the_worker() {
-        let (mut capture, mut consumer, backend) = open_test_capture(8);
+        let (mut capture, mut consumer, backend) = open_test_capture(8, InputSampleFormat::F32);
         capture.start().unwrap();
 
         let result = backend.emit_f32(capture.health(), &[0.25, -0.5, 0.75], 1);
@@ -620,8 +632,26 @@ mod tests {
     }
 
     #[test]
+    fn i16_callback_samples_reach_the_worker_ring_as_normalized_f32() {
+        let (mut capture, mut consumer, backend) =
+            open_test_capture(8, InputSampleFormat::I16);
+        capture.start().unwrap();
+
+        let result = backend.emit_i16(
+            capture.health(),
+            &[i16::MIN, 0, i16::MAX],
+            1,
+        );
+        assert_eq!(result, Ok(()));
+
+        let mut output = [0.0; 3];
+        assert_eq!(consumer.try_pop(&mut output), 3);
+        assert_eq!(output, [-1.0, 0.0, 32_767.0 / 32_768.0]);
+    }
+
+    #[test]
     fn ring_overflow_is_counted_without_failing_the_active_capture() {
-        let (mut capture, mut consumer, backend) = open_test_capture(1);
+        let (mut capture, mut consumer, backend) = open_test_capture(1, InputSampleFormat::F32);
         capture.start().unwrap();
 
         let health = capture.health();
