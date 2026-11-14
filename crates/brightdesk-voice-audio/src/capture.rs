@@ -238,6 +238,18 @@ impl CaptureHealth {
     /// counted without retaining audio. Other errors fail the session. Terminal
     /// states are never changed by a late callback.
     pub fn report_stream_error(&self, error: CaptureStreamError) {
+        // Ignore notifications delivered after the user or lifecycle has
+        // already closed this capture. In particular, a delayed CPAL callback
+        // must not leave a fresh warning or increment dropout counters after
+        // stop/cancel/failed shutdown.
+        let current = self.state();
+        if matches!(
+            current,
+            CaptureState::Stopped | CaptureState::Cancelled | CaptureState::Failed
+        ) {
+            return;
+        }
+
         self.last_error.store(error as u8, Ordering::Release);
         if error == CaptureStreamError::Xrun {
             let _ = self.xrun_count.fetch_update(
