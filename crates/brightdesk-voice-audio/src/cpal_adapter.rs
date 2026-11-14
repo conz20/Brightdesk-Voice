@@ -1,9 +1,416 @@
+//! CPAL 0.18.2 adapter for local input-device discovery and microphone capture.
+//!
+//! The device snapshot is short-lived: re-enumerate after device removal or a
+//! host change, then resolve the user's explicit selection against that fresh
+//! snapshot. The capture callback only downmixes and hands off bounded PCM to
+//! the preallocated SPSC ring. It performs no allocation, blocking lock,
+//! logging, file/network I/O, or recognition inference.
+
+use crate::capture::{
+    ingest_interleaved_f32, ingest_interleaved_i16, CaptureBackend, CaptureConfig,
+    CaptureControlError, CaptureHealth, CaptureIngestError, CaptureStreamControl,
+    CaptureStreamError, InputSampleFormat,
+};
+use crate::device::{
+    select_input_capture_config, AudioDeviceCatalog, AudioDeviceId, AudioDeviceProbe,
+    DeviceDiscoveryError, DeviceSelection, DeviceSelectionError, InputConfigRange,
+    InputConfigSelectionError,
+};
+use crate::spsc::SpscProducer;
+use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
+use cpal::{ErrorKind, SampleFormat, StreamConfig};
+use std::error::Error;
+use std::fmt;
+use std::sync::Arc;
+
+/// Failure while enumerating or selecting a CPAL input device.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CpalDeviceError {
+    /// The operating-system audio host or device catalogue could not be read.
+    Discovery(DeviceDiscoveryError),
+    /// The selected device is not present in the current discovery snapshot.
+    Selection(DeviceSelectionError),
+    /// The selected device has no usable F32 or I16 input configuration.
+    InputConfiguration(InputConfigSelectionError),
+    /// The selected catalogue entry had no matching CPAL device handle.
+    DeviceHandleUnavailable,
+}
+
+impl fmt::Display for CpalDeviceError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Discovery(error) => write!(f, "audio device discovery failed: {error}"),
+            Self::Selection(error) => write!(f, "audio device selection failed: {error}"),
+            Self::InputConfiguration(error) => {
+                write!(f, "audio input configuration selection failed: {error}")
+            }
+            Self::DeviceHandleUnavailable => {
+                f.write_str("selected audio device handle is no longer available")
+            }
+        }
+    }
+}
+
+impl Error for CpalDeviceError {}
+
+/// One device from a single CPAL host-enumeration snapshot.
+struct EnumeratedDevice {
+    id: AudioDeviceId,
+    device: cpal::Device,
+    input_ranges: Vec<InputConfigRange>,
+    supports_output: bool,
+}
+
+/// A validated, short-lived snapshot of the operating system's default CPAL
+/// host and its audio devices.
+///
+/// The snapshot keeps CPAL device handles alongside the provider-neutral
+/// catalogue. Do not persist this object or its handles: create a new snapshot
+/// after device changes and keep only the opaque device ID in user settings.
+pub struct CpalDeviceSnapshot {
+    catalogue: AudioDeviceCatalog,
+    devices: Vec<EnumeratedDevice>,
+}
+
+impl CpalDeviceSnapshot {
+    /// Enumerates devices exposed by CPAL's current default host.
+    ///
+    /// Unsupported input/output directions are recorded as unavailable.
+    /// Permission, host, device-removal, and other probe failures invalidate
+    /// the snapshot rather than being mistaken for missing capabilities.
+    pub fn enumerate_default_host() -> Result<Self, CpalDeviceError> {
+        let host = cpal::default_host();
+        let devices = host
+            .devices()
+            .map_err(|error| CpalDeviceError::Discovery(map_discovery_error(error.kind())))?;
+
+        let mut enumerated = Vec::new();
+        let mut probes = Vec::new();
+
+        for device in devices {
+            let id = audio_device_id(&device)?;
+            let name = device.to_string();
+            let input_ranges = supported_input_ranges(&device)?;
+            let supports_output = supports_output(&device)?;
+
+            probes.push(AudioDeviceProbe::new(
+                id.clone(),
+                name,
+                Ok(!input_ranges.is_empty()),
+                Ok(supports_output),
+            ));
+            enumerated.push(EnumeratedDevice {
+                id,
+                device,
+                input_ranges,
+                supports_output,
+            });
+        }
+
+        // A system default that cannot be used by Brightdesk is deliberately
+        // not exposed as a selectable default. No silent fallback is made.
+        let default_input = match host.default_input_device() {
+            Some(device) => {
+                let id = audio_device_id(&device)?;
+                enumerated
+                    .iter()
+                    .any(|entry| entry.id == id && !entry.input_ranges.is_empty())
+                    .then_some(id)
+            }
+            None => None,
+        };
+
+        let default_output = match host.default_output_device() {
+            Some(device) => {
+                let id = audio_device_id(&device)?;
+                enumerated
+                    .iter()
+                    .any(|entry| entry.id == id && entry.supports_output)
+                    .then_some(id)
+            }
+            None => None,
+        };
+
+        let catalogue = AudioDeviceCatalog::from_probes(
+            probes,
+            default_input,
+            default_output,
+        )
+        .map_err(CpalDeviceError::Discovery)?;
+
+        Ok(Self {
+            catalogue,
+            devices: enumerated,
+        })
+    }
+
+    /// Returns the provider-neutral catalogue for this discovery snapshot.
+    pub fn catalogue(&self) -> &AudioDeviceCatalog {
+        &self.catalogue
+    }
+
+    /// Selects a supported capture configuration without opening the stream.
+    pub fn input_capture_config(
+        &self,
+        selection: &DeviceSelection,
+    ) -> Result<CaptureConfig, CpalDeviceError> {
+        let entry = self.selected_input(selection)?;
+        select_input_capture_config(&entry.input_ranges)
+            .map_err(CpalDeviceError::InputConfiguration)
+    }
+
+    /// Creates a backend for the exact selected microphone.
+    ///
+    /// Explicit selections never fall back to the system default. The returned
+    /// backend can be passed to `CaptureSession::open` or `DictationSession::open`.
+    pub fn capture_backend(
+        &self,
+        selection: &DeviceSelection,
+    ) -> Result<CpalCaptureBackend, CpalDeviceError> {
+        let entry = self.selected_input(selection)?;
+        Ok(CpalCaptureBackend {
+            device: entry.device.clone(),
+        })
+    }
+
+    fn selected_input(
+        &self,
+        selection: &DeviceSelection,
+    ) -> Result<&EnumeratedDevice, CpalDeviceError> {
+        let descriptor = self
+            .catalogue
+            .select_input_device(selection)
+            .map_err(CpalDeviceError::Selection)?;
+        self.devices
+            .iter()
+            .find(|entry| entry.id == *descriptor.id())
+            .ok_or(CpalDeviceError::DeviceHandleUnavailable)
+    }
+}
+
+/// CPAL-backed microphone stream builder for one explicitly selected device.
+#[derive(Clone)]
+pub struct CpalCaptureBackend {
+    device: cpal::Device,
+}
+
+impl CpalCaptureBackend {
+    /// Returns the operating-system name of the selected input device.
+    pub fn device_name(&self) -> String {
+        self.device.to_string()
+    }
+}
+
+impl CaptureBackend for CpalCaptureBackend {
+    type Stream = cpal::Stream;
+
+    /// Builds a paused CPAL input stream and transfers the unique SPSC producer
+    /// into its callback. The callback only converts/downmixes and performs
+    /// bounded atomic ring hand-off work.
+    fn build_input_stream(
+        &self,
+        config: CaptureConfig,
+        mut producer: SpscProducer,
+        health: Arc<CaptureHealth>,
+    ) -> Result<Self::Stream, CaptureStreamError> {
+        if config.sample_rate_hz == 0 || config.channel_count == 0 {
+            return Err(CaptureStreamError::InvalidInput);
+        }
+
+        let stream_config = StreamConfig {
+            channels: config.channel_count,
+            sample_rate: cpal::SampleRate(config.sample_rate_hz),
+            buffer_size: cpal::BufferSize::Default,
+        };
+        let channel_count = usize::from(config.channel_count);
+
+        match config.sample_format {
+            InputSampleFormat::F32 => {
+                let callback_health = Arc::clone(&health);
+                let error_health = Arc::clone(&health);
+                self.device
+                    .build_input_stream::<f32, _, _>(
+                        stream_config,
+                        move |samples, _callback_info| {
+                            let result = ingest_interleaved_f32(
+                                &mut producer,
+                                &callback_health,
+                                samples,
+                                channel_count,
+                            );
+                            handle_ingest_result(result, &callback_health);
+                        },
+                        move |error| {
+                            error_health.report_stream_error(map_cpal_error(error.kind()));
+                        },
+                        None,
+                    )
+                    .map_err(|error| map_cpal_error(error.kind()))
+            }
+            InputSampleFormat::I16 => {
+                let callback_health = Arc::clone(&health);
+                let error_health = Arc::clone(&health);
+                self.device
+                    .build_input_stream::<i16, _, _>(
+                        stream_config,
+                        move |samples, _callback_info| {
+                            let result = ingest_interleaved_i16(
+                                &mut producer,
+                                &callback_health,
+                                samples,
+                                channel_count,
+                            );
+                            handle_ingest_result(result, &callback_health);
+                        },
+                        move |error| {
+                            error_health.report_stream_error(map_cpal_error(error.kind()));
+                        },
+                        None,
+                    )
+                    .map_err(|error| map_cpal_error(error.kind()))
+            }
+        }
+    }
+}
+
+impl CaptureStreamControl for cpal::Stream {
+    fn play(&self) -> Result<(), CaptureStreamError> {
+        StreamTrait::play(self).map_err(|error| map_cpal_error(error.kind()))
+    }
+
+    fn pause(&self) -> Result<(), CaptureStreamError> {
+        StreamTrait::pause(self).map_err(|error| map_cpal_error(error.kind()))
+    }
+}
+
+fn handle_ingest_result(
+    result: Result<(), CaptureIngestError>,
+    health: &CaptureHealth,
+) {
+    match result {
+        Ok(()) | Err(CaptureIngestError::Full { .. }) | Err(CaptureIngestError::NotRunning(_)) => {
+            // Full blocks have already been counted by the bounded ingest
+            // helper. A late callback during shutdown is intentionally ignored.
+        }
+        Err(_) => health.report_stream_error(CaptureStreamError::InvalidInput),
+    }
+}
+
+fn audio_device_id(device: &cpal::Device) -> Result<AudioDeviceId, CpalDeviceError> {
+    let id = device
+        .id()
+        .map_err(|error| CpalDeviceError::Discovery(map_discovery_error(error.kind())))?;
+    AudioDeviceId::new(id.to_string()).map_err(|error| {
+        CpalDeviceError::Discovery(DeviceDiscoveryError::InvalidCatalog(error))
+    })
+}
+
+fn supported_input_ranges(
+    device: &cpal::Device,
+) -> Result<Vec<InputConfigRange>, CpalDeviceError> {
+    let configurations = match device.supported_input_configs() {
+        Ok(configurations) => configurations,
+        Err(error) => {
+            if classify_capability_error(error.kind()) == Ok(false) {
+                return Ok(Vec::new());
+            }
+            return Err(CpalDeviceError::Discovery(map_discovery_error(error.kind())));
+        }
+    };
+
+    let mut ranges = Vec::new();
+    for range in configurations {
+        let Some(sample_format) = usable_sample_format(range.sample_format()) else {
+            continue;
+        };
+        let input_range = InputConfigRange::new(
+            range.min_sample_rate().0,
+            range.max_sample_rate().0,
+            range.channels(),
+            sample_format,
+        )
+        .map_err(|_| {
+            CpalDeviceError::Discovery(DeviceDiscoveryError::UnsupportedConfiguration)
+        })?;
+        ranges.push(input_range);
+    }
+
+    Ok(ranges)
+}
+
+fn supports_output(device: &cpal::Device) -> Result<bool, CpalDeviceError> {
+    match device.supported_output_configs() {
+        Ok(mut configurations) => Ok(configurations.next().is_some()),
+        Err(error) => match classify_capability_error(error.kind()) {
+            Ok(supported) => Ok(supported),
+            Err(discovery_error) => Err(CpalDeviceError::Discovery(discovery_error)),
+        },
+    }
+}
+
+fn usable_sample_format(sample_format: SampleFormat) -> Option<InputSampleFormat> {
+    match sample_format {
+        SampleFormat::F32 => Some(InputSampleFormat::F32),
+        SampleFormat::I16 => Some(InputSampleFormat::I16),
+        _ => None,
+    }
+}
+
+fn classify_capability_error(kind: ErrorKind) -> Result<bool, DeviceDiscoveryError> {
+    match kind {
+        ErrorKind::UnsupportedOperation => Ok(false),
+        _ => Err(map_discovery_error(kind)),
+    }
+}
+
+fn map_discovery_error(kind: ErrorKind) -> DeviceDiscoveryError {
+    match kind {
+        ErrorKind::HostUnavailable => DeviceDiscoveryError::HostUnavailable,
+        ErrorKind::DeviceNotAvailable | ErrorKind::DeviceChanged => {
+            DeviceDiscoveryError::DeviceNotAvailable
+        }
+        ErrorKind::PermissionDenied => DeviceDiscoveryError::PermissionDenied,
+        ErrorKind::DeviceBusy => DeviceDiscoveryError::DeviceBusy,
+        ErrorKind::UnsupportedConfig | ErrorKind::InvalidInput => {
+            DeviceDiscoveryError::UnsupportedConfiguration
+        }
+        ErrorKind::UnsupportedOperation
+        | ErrorKind::RealtimeDenied
+        | ErrorKind::ResourceExhausted
+        | ErrorKind::StreamInvalidated
+        | ErrorKind::Xrun
+        | ErrorKind::BackendError
+        | ErrorKind::Other => DeviceDiscoveryError::BackendFailure,
+        _ => DeviceDiscoveryError::BackendFailure,
+    }
+}
+
+/// Maps CPAL's unified v0.18 error type into Brightdesk's stable, content-free
+/// capture error category. The wildcard is required because CPAL marks this
+/// enum non-exhaustive.
+fn map_cpal_error(kind: ErrorKind) -> CaptureStreamError {
+    match kind {
+        ErrorKind::DeviceBusy => CaptureStreamError::DeviceBusy,
+        ErrorKind::DeviceChanged => CaptureStreamError::DeviceChanged,
+        ErrorKind::DeviceNotAvailable => CaptureStreamError::DeviceNotAvailable,
+        ErrorKind::HostUnavailable => CaptureStreamError::HostUnavailable,
+        ErrorKind::InvalidInput => CaptureStreamError::InvalidInput,
+        ErrorKind::PermissionDenied => CaptureStreamError::PermissionDenied,
+        ErrorKind::RealtimeDenied => CaptureStreamError::RealtimeDenied,
+        ErrorKind::ResourceExhausted => CaptureStreamError::ResourceExhausted,
+        ErrorKind::StreamInvalidated => CaptureStreamError::StreamInvalidated,
+        ErrorKind::UnsupportedConfig => CaptureStreamError::UnsupportedConfiguration,
+        ErrorKind::UnsupportedOperation => CaptureStreamError::UnsupportedOperation,
+        ErrorKind::Xrun => CaptureStreamError::Xrun,
+        ErrorKind::BackendError => CaptureStreamError::BackendFailure,
+        ErrorKind::Other => CaptureStreamError::Other,
+        _ => CaptureStreamError::Other,
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{
-        classify_capability_error, map_cpal_error, map_discovery_error,
-        usable_sample_format,
-    };
+    use super::{classify_capability_error, map_cpal_error, map_discovery_error, usable_sample_format};
     use crate::capture::{CaptureStreamError, InputSampleFormat};
     use crate::device::DeviceDiscoveryError;
     use cpal::{ErrorKind, SampleFormat};
