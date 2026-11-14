@@ -48,7 +48,7 @@ capture.stop()?;
 # let _ = consumer;
 ```
 
-The stream is constructed paused. The caller must explicitly call `start()`. The existing capture lifecycle calls CPAL's `play()` and `pause()` through `CaptureStreamControl`, releases the stream on stop/cancel, and retains terminal error states.
+The stream is constructed paused. The caller must explicitly call `start()`. The existing capture lifecycle calls CPAL's `play()` and `pause()` through `CaptureStreamControl`. Stop, cancel, start-failure cleanup, and failed-session cleanup first close the capture state, wait for any sample callback that already claimed a lease to finish, and only then release the stream or let the worker drain the ring. This prevents a block that was already being published from racing the final drain.
 
 The `DictationSession` can use the same `CpalCaptureBackend` directly once a real local recognizer is supplied. The current no-op and scripted recognizers are test support and do not perform speech recognition.
 
@@ -61,7 +61,7 @@ The CPAL data callback only:
 - writes a complete block to the preallocated SPSC ring; and
 - updates content-free atomic counters/errors.
 
-The callback does not allocate a sample vector, acquire a blocking mutex, write files, access the network, log samples, run speech inference, persist audio, or store transcript text. If the ring is full, the complete callback block is rejected and the existing dropped-sample counter is updated. Invalid callback shape or non-finite `F32` samples fail the capture session with a content-free `InvalidInput` error. A late callback during shutdown is ignored.
+The callback claims a short-lived in-flight lease with atomic operations before checking the capture state and writing to the ring. It does not allocate a sample vector, acquire a blocking mutex, write files, access the network, log samples, run speech inference, persist audio, or store transcript text. If the ring is full, the complete callback block is rejected and the existing dropped-sample counter is updated. Invalid callback shape or non-finite `F32` samples fail the capture session with a content-free `InvalidInput` error. A callback that starts after the terminal state is rejected without publishing samples.
 
 The error callback maps CPAL 0.18.2 error kinds into Brightdesk's stable capture error categories. Permission denial, busy devices, device loss, invalidated streams, unsupported configurations, resource exhaustion, and dropouts remain distinct. Unknown future CPAL error kinds fail closed as `Other`. Capture state, the latest error, and the first failure reason are published together in one `AtomicU32` compare-exchange snapshot. Both malformed-sample handling and backend-error handling avoid a spin lock, so a racing non-fatal notification cannot overwrite a newer terminal callback failure.
 
