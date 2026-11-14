@@ -221,7 +221,18 @@ impl CaptureHealth {
         if self.state() != CaptureState::Failed {
             return None;
         }
-        CaptureStreamError::from_code(self.failure_error.load(Ordering::Acquire))
+
+        // The winning transition to Failed publishes its reason immediately
+        // after the state compare-exchange. Wait for that publication rather
+        // than exposing a transient empty reason to another thread.
+        loop {
+            if let Some(error) =
+                CaptureStreamError::from_code(self.failure_error.load(Ordering::Acquire))
+            {
+                return Some(error);
+            }
+            std::hint::spin_loop();
+        }
     }
 
     /// Returns the number of mono samples rejected because the SPSC ring was full.
@@ -264,9 +275,6 @@ impl CaptureHealth {
                 return;
             }
 
-            // Publish the failure reason before Failed. If stop/cancel wins
-            // the state CAS, failure_error remains hidden by its state check.
-            self.record_failure_error(CaptureStreamError::InvalidInput);
             if self
                 .state
                 .compare_exchange_weak(
@@ -277,6 +285,9 @@ impl CaptureHealth {
                 )
                 .is_ok()
             {
+                // Only the state-transition winner publishes the reason, so
+                // a racing backend error cannot reserve a different failure.
+                self.record_failure_error(CaptureStreamError::InvalidInput);
                 self.last_error
                     .store(CaptureStreamError::InvalidInput as u8, Ordering::Release);
                 return;
@@ -303,15 +314,6 @@ impl CaptureHealth {
             return;
         }
 
-        self.last_error.store(error as u8, Ordering::Release);
-        if error == CaptureStreamError::Xrun {
-            let _ = self.xrun_count.fetch_update(
-                Ordering::Relaxed,
-                Ordering::Relaxed,
-                |current| Some(current.saturating_add(1)),
-            );
-        }
-
         loop {
             let current_code = self.state.load(Ordering::Acquire);
             let current = CaptureState::from_code(current_code);
@@ -330,12 +332,6 @@ impl CaptureHealth {
                 break;
             }
 
-            // Reserve the first fatal reason before publishing Failed. Readers
-            // that observe Failed can therefore also observe its reason.
-            if next == CaptureState::Failed {
-                self.record_failure_error(error);
-            }
-
             if self
                 .state
                 .compare_exchange_weak(
@@ -346,6 +342,19 @@ impl CaptureHealth {
                 )
                 .is_ok()
             {
+                self.last_error.store(error as u8, Ordering::Release);
+                if error == CaptureStreamError::Xrun {
+                    let _ = self.xrun_count.fetch_update(
+                        Ordering::Relaxed,
+                        Ordering::Relaxed,
+                        |current| Some(current.saturating_add(1)),
+                    );
+                }
+                if next == CaptureState::Failed {
+                    // The thread that wins the state transition also owns its
+                    // failure reason; readers wait for this immediate publish.
+                    self.record_failure_error(error);
+                }
                 break;
             }
         }
@@ -421,8 +430,6 @@ impl CaptureHealth {
             ) {
                 break;
             }
-            // Publish the reason before the Failed state becomes visible.
-            self.record_failure_error(error);
             if self
                 .state
                 .compare_exchange_weak(
@@ -433,6 +440,7 @@ impl CaptureHealth {
                 )
                 .is_ok()
             {
+                self.record_failure_error(error);
                 break;
             }
         }
