@@ -329,6 +329,16 @@ impl CaptureHealth {
             };
 
             if next == current {
+                if matches!(current, CaptureState::Prepared | CaptureState::RunningDegraded) {
+                    self.last_error.store(error as u8, Ordering::Release);
+                    if error == CaptureStreamError::Xrun {
+                        let _ = self.xrun_count.fetch_update(
+                            Ordering::Relaxed,
+                            Ordering::Relaxed,
+                            |current| Some(current.saturating_add(1)),
+                        );
+                    }
+                }
                 break;
             }
 
