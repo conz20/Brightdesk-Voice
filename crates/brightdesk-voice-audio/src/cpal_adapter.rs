@@ -8,7 +8,7 @@
 
 use crate::capture::{
     ingest_interleaved_f32, ingest_interleaved_i16, CaptureBackend, CaptureConfig,
-    CaptureControlError, CaptureHealth, CaptureIngestError, CaptureStreamControl,
+    CaptureHealth, CaptureIngestError, CaptureStreamControl,
     CaptureStreamError, InputSampleFormat,
 };
 use crate::device::{
