@@ -250,6 +250,40 @@ impl CaptureHealth {
         self.error_update_lock.store(false, Ordering::Release);
     }
 
+    /// Marks malformed callback PCM as a fatal input error without taking the
+    /// backend-error gate. This path runs on the audio sample callback and
+    /// must remain lock-free.
+    pub(crate) fn report_callback_input_error(&self) {
+        loop {
+            let current_code = self.state.load(Ordering::Acquire);
+            let current = CaptureState::from_code(current_code);
+            if !matches!(
+                current,
+                CaptureState::Prepared | CaptureState::Running | CaptureState::RunningDegraded
+            ) {
+                return;
+            }
+
+            // Publish the failure reason before Failed. If stop/cancel wins
+            // the state CAS, failure_error remains hidden by its state check.
+            self.record_failure_error(CaptureStreamError::InvalidInput);
+            if self
+                .state
+                .compare_exchange_weak(
+                    current_code,
+                    CaptureState::Failed as u8,
+                    Ordering::AcqRel,
+                    Ordering::Acquire,
+                )
+                .is_ok()
+            {
+                self.last_error
+                    .store(CaptureStreamError::InvalidInput as u8, Ordering::Release);
+                return;
+            }
+        }
+    }
+
     /// Records a stream error without retaining platform text or audio content.
     ///
     /// DeviceChanged, RealtimeDenied, and Xrun are non-fatal notifications:
