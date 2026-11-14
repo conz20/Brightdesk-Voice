@@ -63,7 +63,7 @@ The CPAL data callback only:
 
 The callback does not allocate a sample vector, acquire a blocking mutex, write files, access the network, log samples, run speech inference, persist audio, or store transcript text. If the ring is full, the complete callback block is rejected and the existing dropped-sample counter is updated. Invalid callback shape or non-finite `F32` samples fail the capture session with a content-free `InvalidInput` error. A late callback during shutdown is ignored.
 
-The error callback maps CPAL 0.18.2 error kinds into Brightdesk's stable capture error categories. Permission denial, busy devices, device loss, invalidated streams, unsupported configurations, resource exhaustion, and dropouts remain distinct. Unknown future CPAL error kinds fail closed as `Other`.
+The error callback maps CPAL 0.18.2 error kinds into Brightdesk's stable capture error categories. Permission denial, busy devices, device loss, invalidated streams, unsupported configurations, resource exhaustion, and dropouts remain distinct. Unknown future CPAL error kinds fail closed as `Other`. Capture state, the latest error, and the first failure reason are published together in one `AtomicU32` compare-exchange snapshot. Both malformed-sample handling and backend-error handling avoid a spin lock, so a racing non-fatal notification cannot overwrite a newer terminal callback failure.
 
 Microphone capture remains explicit and stoppable. This adapter does not create a background microphone session or upload audio.
 
