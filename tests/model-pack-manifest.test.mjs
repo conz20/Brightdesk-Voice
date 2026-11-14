@@ -112,6 +112,17 @@ test("rejects Windows-trimmed and reserved device path segments", () => {
   assert.equal(isSafeArtifactPath("models/.cache/CONSOLE.txt"), true);
 });
 
+test("rejects NUL characters in artifact path segments", () => {
+  const rejected = [
+    "models/voice\\u0000.onnx",
+    "models/\\u0000/weights.onnx"
+  ];
+
+  for (const path of rejected) {
+    assert.equal(isSafeArtifactPath(path), false, "expected rejection for a NUL character in " + JSON.stringify(path));
+  }
+});
+
 test("rejects traversal paths in a manifest", () => {
   const input = copyExample();
   input.artifacts = [{ path: "weights/../../escape.onnx", role: "model", size_bytes: 1, sha256: "a".repeat(64) }];
