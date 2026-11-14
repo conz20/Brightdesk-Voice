@@ -2,9 +2,9 @@
 //!
 //! The device snapshot is short-lived: re-enumerate after device removal or a
 //! host change, then resolve the user's explicit selection against that fresh
-//! snapshot. The capture callback only downmixes and hands off bounded PCM to
-//! the preallocated SPSC ring. It performs no allocation, blocking lock,
-//! logging, file/network I/O, or recognition inference.
+//! snapshot. The capture callback claims a short-lived atomic lease, downmixes,
+//! and hands off bounded PCM to the preallocated SPSC ring. It performs no
+//! allocation, blocking lock, logging, file/network I/O, or recognition inference.
 
 use crate::capture::{
     ingest_interleaved_f32, ingest_interleaved_i16, CaptureBackend, CaptureConfig,
