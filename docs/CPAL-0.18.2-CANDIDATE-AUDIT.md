@@ -132,7 +132,7 @@ The approved version was checked again against the upstream release and manifest
 
 ### Brightdesk admission gate — draft PR #30
 
-The current microphone implementation is on `feature/cpal-0182-microphone-adapter` in [draft PR #30](https://github.com/conz20/Brightdesk-Voice/pull/30). That branch adds the exact `cpal = "=0.18.2"` dependency declaration, the `cpal_adapter.rs` implementation, its public module export, twelve adapter unit tests (including mono and stereo F32/I16 callback conversion through the real capture ring), the hardware acceptance guide, and corresponding workflow/notice updates. It enumerates the current default host, retains opaque device IDs, selects advertised F32/I16 configurations, builds a paused stream, and forwards samples to the existing bounded SPSC ring.
+The current microphone implementation is on `feature/cpal-0182-microphone-adapter` in [draft PR #30](https://github.com/conz20/Brightdesk-Voice/pull/30). That branch adds the exact `cpal = "=0.18.2"` dependency declaration, the `cpal_adapter.rs` implementation, its public module export, thirteen adapter unit tests (including mono and stereo F32/I16 callback conversion, plus malformed interleaved-frame rejection, through the real capture ring), the hardware acceptance guide, and corresponding workflow/notice updates. It enumerates the current default host, retains opaque device IDs, selects advertised F32/I16 configurations, builds a paused stream, and forwards samples to the existing bounded SPSC ring.
 
 This is source progress only. The adapter has not been compiled, its tests have not been run, and no physical microphone has been opened. PR #30 remains a draft and unmerged; `main` does not contain the CPAL dependency or adapter.
 
