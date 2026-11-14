@@ -763,6 +763,25 @@ mod tests {
     }
 
     #[test]
+    fn late_stream_errors_after_terminal_states_do_not_change_error_diagnostics() {
+        for terminal in [
+            CaptureState::Stopped,
+            CaptureState::Cancelled,
+            CaptureState::Failed,
+        ] {
+            let health = CaptureHealth::new();
+            health.state.store(terminal as u8, Ordering::Release);
+
+            health.report_stream_error(CaptureStreamError::Xrun);
+            health.report_stream_error(CaptureStreamError::PermissionDenied);
+
+            assert_eq!(health.state(), terminal);
+            assert_eq!(health.last_error(), None);
+            assert_eq!(health.xrun_count(), 0);
+        }
+    }
+
+    #[test]
     fn xrun_counter_saturates_at_u64_maximum() {
         let health = CaptureHealth::new();
         health
