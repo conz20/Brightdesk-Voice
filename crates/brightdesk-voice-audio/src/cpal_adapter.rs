@@ -418,8 +418,13 @@ mod tests {
         CaptureBackend, CaptureConfig, CaptureHealth, CaptureIngestError, CaptureSession,
         CaptureState, CaptureStreamControl, CaptureStreamError, InputSampleFormat,
     };
+    use crate::dictation::DictationSession;
     use crate::device::DeviceDiscoveryError;
     use crate::spsc::{SpscProducer, SpscSampleBuffer};
+    use brightdesk_voice_core::{
+        testing::NoopRecognizer, AudioFormat, Confidence, LanguageSelection, LanguageTag,
+        PcmSampleFormat, RecognitionMode, RecognitionRequest, RecognizerCapabilities,
+    };
     use cpal::{ErrorKind, SampleFormat};
     use std::sync::Arc;
 
@@ -692,6 +697,65 @@ mod tests {
             health.failure_error(),
             Some(CaptureStreamError::InvalidInput)
         );
+    }
+
+    #[test]
+    fn capture_audio_reaches_the_local_recognition_worker_contract() {
+        let recognizer = NoopRecognizer::new(
+            RecognizerCapabilities::new(
+                "brightdesk.cpal-callback-test",
+                "test-only",
+                vec![LanguageTag::parse("en-AU").unwrap()],
+                vec![RecognitionMode::Streaming],
+                vec![PcmSampleFormat::F32],
+                vec![16_000],
+                vec![1],
+                false,
+                false,
+                true,
+            )
+            .unwrap(),
+        );
+        let request = RecognitionRequest::new(
+            AudioFormat::new(16_000, 1, PcmSampleFormat::F32).unwrap(),
+            RecognitionMode::Streaming,
+            LanguageSelection::Selected(LanguageTag::parse("en-AU").unwrap()),
+            Confidence::ZERO,
+            false,
+        );
+
+        let backend = TestBackend::new();
+        let mut dictation = DictationSession::open(
+            &backend,
+            CaptureConfig {
+                sample_rate_hz: 48_000,
+                channel_count: 1,
+                sample_format: InputSampleFormat::F32,
+            },
+            1_024,
+            request,
+            &recognizer,
+            512,
+        )
+        .unwrap();
+
+        dictation.start().unwrap();
+        let samples = [0.125_f32; 480];
+        assert_eq!(
+            backend.emit_f32(dictation.capture_health(), &samples, 1),
+            Ok(())
+        );
+
+        let batch = dictation.process_next().unwrap();
+        assert_eq!(batch.input_samples(), samples.len());
+        assert!(recognizer.stats().chunks_received() > 0);
+        assert!(recognizer.stats().frames_received() > 0);
+
+        let finalization = dictation.finish().unwrap();
+        assert!(finalization.segments().is_empty());
+        assert_eq!(recognizer.stats().sessions_started(), 1);
+        assert_eq!(recognizer.stats().sessions_finished(), 1);
+        assert_eq!(recognizer.stats().sessions_cancelled(), 0);
     }
 
     #[test]
