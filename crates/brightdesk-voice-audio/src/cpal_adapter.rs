@@ -609,12 +609,20 @@ mod tests {
         ring_capacity_samples: usize,
         sample_format: InputSampleFormat,
     ) -> (CaptureSession<TestStream>, crate::spsc::SpscConsumer, TestBackend) {
+        open_test_capture_with_channels(ring_capacity_samples, sample_format, 1)
+    }
+
+    fn open_test_capture_with_channels(
+        ring_capacity_samples: usize,
+        sample_format: InputSampleFormat,
+        channel_count: u16,
+    ) -> (CaptureSession<TestStream>, crate::spsc::SpscConsumer, TestBackend) {
         let backend = TestBackend::new();
         let (capture, consumer) = CaptureSession::open(
             &backend,
             CaptureConfig {
                 sample_rate_hz: 48_000,
-                channel_count: 1,
+                channel_count,
                 sample_format,
             },
             ring_capacity_samples,
@@ -652,6 +660,42 @@ mod tests {
         let mut output = [0.0; 3];
         assert_eq!(consumer.try_pop(&mut output), 3);
         assert_eq!(output, [-1.0, 0.0, 32_767.0 / 32_768.0]);
+    }
+
+    #[test]
+    fn stereo_f32_callback_is_downmixed_to_mono_before_ring_publication() {
+        let (mut capture, mut consumer, backend) =
+            open_test_capture_with_channels(8, InputSampleFormat::F32, 2);
+        capture.start().unwrap();
+
+        assert_eq!(
+            backend.emit_f32(capture.health(), &[0.25, 0.75, -0.5, 0.5], 2),
+            Ok(())
+        );
+
+        let mut output = [0.0; 2];
+        assert_eq!(consumer.try_pop(&mut output), 2);
+        assert_eq!(output, [0.5, 0.0]);
+    }
+
+    #[test]
+    fn stereo_i16_callback_is_normalized_and_downmixed_to_mono() {
+        let (mut capture, mut consumer, backend) =
+            open_test_capture_with_channels(8, InputSampleFormat::I16, 2);
+        capture.start().unwrap();
+
+        assert_eq!(
+            backend.emit_i16(
+                capture.health(),
+                &[i16::MIN, i16::MAX, 0, 16_384],
+                2,
+            ),
+            Ok(())
+        );
+
+        let mut output = [0.0; 2];
+        assert_eq!(consumer.try_pop(&mut output), 2);
+        assert_eq!(output, [-1.0 / 65_536.0, 0.25]);
     }
 
     #[test]
