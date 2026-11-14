@@ -14,3 +14,4 @@ pub mod resample;
 pub mod spsc;
 pub mod speech_rate;
 pub mod worker;
+pub mod cpal_adapter;
