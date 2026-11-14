@@ -724,6 +724,32 @@ mod tests {
     }
 
     #[test]
+    fn incomplete_interleaved_frames_fail_capture_without_reaching_the_worker_ring() {
+        let (mut capture, mut consumer, backend) =
+            open_test_capture_with_channels(8, InputSampleFormat::F32, 2);
+        capture.start().unwrap();
+
+        let health = capture.health();
+        let result = backend.emit_f32(health, &[0.25, -0.5, 0.75], 2);
+        assert_eq!(
+            result,
+            Err(CaptureIngestError::IncompleteFrame {
+                sample_count: 3,
+                channel_count: 2,
+            })
+        );
+        handle_ingest_result(result, health);
+
+        let mut output = [0.0; 2];
+        assert_eq!(consumer.try_pop(&mut output), 0);
+        assert_eq!(health.state(), CaptureState::Failed);
+        assert_eq!(
+            health.failure_error(),
+            Some(CaptureStreamError::InvalidInput)
+        );
+    }
+
+    #[test]
     fn invalid_float_samples_fail_capture_without_exposing_sample_contents() {
         let (mut capture, _consumer, backend) = open_test_capture(8, InputSampleFormat::F32);
         capture.start().unwrap();
