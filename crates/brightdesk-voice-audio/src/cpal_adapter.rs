@@ -35,6 +35,8 @@ pub enum CpalDeviceError {
     InputConfiguration(InputConfigSelectionError),
     /// The selected catalogue entry had no matching CPAL device handle.
     DeviceHandleUnavailable,
+    /// The operating system's default input changed after this snapshot was created.
+    DefaultDeviceChanged,
 }
 
 impl fmt::Display for CpalDeviceError {
@@ -47,6 +49,9 @@ impl fmt::Display for CpalDeviceError {
             }
             Self::DeviceHandleUnavailable => {
                 f.write_str("selected audio device handle is no longer available")
+            }
+            Self::DefaultDeviceChanged => {
+                f.write_str("system default microphone changed; refresh the audio device snapshot")
             }
         }
     }
@@ -211,12 +216,18 @@ impl CpalDeviceSnapshot {
         selection: &DeviceSelection,
     ) -> Result<CpalCaptureBackend, CpalDeviceError> {
         let entry = self.selected_input(selection)?;
-        let device = select_capture_handle(
-            selection,
-            &entry.device,
-            self.default_input_handle.as_ref(),
-        )
-        .ok_or(CpalDeviceError::DeviceHandleUnavailable)?;
+        let device = match selection {
+            DeviceSelection::SystemDefault => {
+                let handle = self
+                    .default_input_handle
+                    .as_ref()
+                    .ok_or(CpalDeviceError::DeviceHandleUnavailable)?;
+                let current_id = audio_device_id(handle)?;
+                ensure_default_input_matches_snapshot(&entry.id, &current_id)?;
+                handle.clone()
+            }
+            DeviceSelection::Device(_) => entry.device.clone(),
+        };
         Ok(CpalCaptureBackend { device })
     }
 
@@ -340,6 +351,18 @@ fn handle_ingest_result(
             // helper. A late callback during shutdown is intentionally ignored.
         }
         Err(_) => health.report_callback_input_error(),
+    }
+}
+
+/// Refuses to apply a stale system-default configuration to a different live endpoint.
+fn ensure_default_input_matches_snapshot(
+    snapshot_id: &AudioDeviceId,
+    current_id: &AudioDeviceId,
+) -> Result<(), CpalDeviceError> {
+    if snapshot_id == current_id {
+        Ok(())
+    } else {
+        Err(CpalDeviceError::DefaultDeviceChanged)
     }
 }
 
@@ -516,7 +539,8 @@ fn map_cpal_error(kind: ErrorKind) -> CaptureStreamError {
 #[cfg(test)]
 mod tests {
     use super::{
-        append_unseen_defaults, classify_capability_error, handle_ingest_result,
+        append_unseen_defaults, classify_capability_error,
+        ensure_default_input_matches_snapshot, handle_ingest_result,
         ingest_interleaved_f32, ingest_interleaved_i16, map_cpal_error,
         select_capture_handle, should_probe_input, should_probe_output,
         map_discovery_error, usable_sample_format,
@@ -569,6 +593,22 @@ mod tests {
         assert_eq!(
             ids,
             vec!["listed-microphone", "separate-system-default"]
+        );
+    }
+
+    #[test]
+    fn system_default_configuration_is_rejected_after_default_endpoint_changes() {
+        let snapshot_id = AudioDeviceId::new("original-default").unwrap();
+        let unchanged_id = AudioDeviceId::new("original-default").unwrap();
+        let changed_id = AudioDeviceId::new("replacement-default").unwrap();
+
+        assert_eq!(
+            ensure_default_input_matches_snapshot(&snapshot_id, &unchanged_id),
+            Ok(())
+        );
+        assert_eq!(
+            ensure_default_input_matches_snapshot(&snapshot_id, &changed_id),
+            Err(super::CpalDeviceError::DefaultDeviceChanged)
         );
     }
 
