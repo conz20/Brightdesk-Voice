@@ -218,7 +218,12 @@ impl CpalDeviceSnapshot {
             current_default.as_ref(),
         )
         .ok_or(CpalDeviceError::DeviceHandleUnavailable)?;
-        Ok(CpalCaptureBackend { device })
+        let expected_default_input_id = matches!(selection, DeviceSelection::SystemDefault)
+            .then(|| entry.id.clone());
+        Ok(CpalCaptureBackend {
+            device,
+            expected_default_input_id,
+        })
     }
 
     fn selected_input(
@@ -249,6 +254,7 @@ impl CpalDeviceSnapshot {
 #[derive(Clone)]
 pub struct CpalCaptureBackend {
     device: cpal::Device,
+    expected_default_input_id: Option<AudioDeviceId>,
 }
 
 impl CpalCaptureBackend {
@@ -272,6 +278,20 @@ impl CaptureBackend for CpalCaptureBackend {
     ) -> Result<Self::Stream, CaptureStreamError> {
         if config.sample_rate_hz == 0 || config.channel_count == 0 {
             return Err(CaptureStreamError::InvalidInput);
+        }
+
+        // A WASAPI default handle can follow a system route change while the
+        // backend object is waiting to be opened. Recheck at the last point
+        // before CPAL builds the stream so an old endpoint's config is not
+        // silently applied to a replacement microphone.
+        if let Some(expected_id) = &self.expected_default_input_id {
+            let current_id = self
+                .device
+                .id()
+                .map_err(|error| map_cpal_error(error.kind()))?;
+            let current_id = AudioDeviceId::new(current_id.to_string())
+                .map_err(|_| CaptureStreamError::InvalidInput)?;
+            ensure_backend_default_unchanged(expected_id, &current_id)?;
         }
 
         let stream_config = StreamConfig {
@@ -362,6 +382,18 @@ fn ensure_default_input_matches_snapshot(
         Ok(())
     } else {
         Err(CpalDeviceError::DefaultDeviceChanged)
+    }
+}
+
+/// Rejects a system-default handle that changed after its configuration was chosen.
+fn ensure_backend_default_unchanged(
+    expected_id: &AudioDeviceId,
+    current_id: &AudioDeviceId,
+) -> Result<(), CaptureStreamError> {
+    if expected_id == current_id {
+        Ok(())
+    } else {
+        Err(CaptureStreamError::DeviceChanged)
     }
 }
 
@@ -554,7 +586,8 @@ fn map_cpal_error(kind: ErrorKind) -> CaptureStreamError {
 mod tests {
     use super::{
         append_unseen_defaults, classify_capability_error,
-        ensure_default_input_matches_snapshot, handle_ingest_result,
+        ensure_backend_default_unchanged, ensure_default_input_matches_snapshot,
+        handle_ingest_result,
         ingest_interleaved_f32, ingest_interleaved_i16, map_cpal_error,
         select_capture_handle, should_probe_input, should_probe_output,
         map_discovery_error, usable_sample_format,
