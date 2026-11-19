@@ -864,7 +864,71 @@ pub fn ingest_interleaved_f32(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::Barrier;
+    use crate::spsc::SpscProducer;
+    use std::sync::{
+        atomic::{AtomicBool, Ordering},
+        mpsc::{channel, TryRecvError},
+        Arc, Barrier, Mutex,
+    };
+    use std::time::{Duration, Instant};
+
+    struct CallbackDrainStream {
+        pause_called: Arc<AtomicBool>,
+        dropped: Arc<AtomicBool>,
+    }
+
+    impl CaptureStreamControl for CallbackDrainStream {
+        fn play(&self) -> Result<(), CaptureStreamError> {
+            Ok(())
+        }
+
+        fn pause(&self) -> Result<(), CaptureStreamError> {
+            self.pause_called.store(true, Ordering::SeqCst);
+            Ok(())
+        }
+    }
+
+    impl Drop for CallbackDrainStream {
+        fn drop(&mut self) {
+            self.dropped.store(true, Ordering::SeqCst);
+        }
+    }
+
+    struct CallbackDrainBackend {
+        health: Mutex<Option<Arc<CaptureHealth>>>,
+        _producer: Mutex<Option<SpscProducer>>,
+        pause_called: Arc<AtomicBool>,
+        stream_dropped: Arc<AtomicBool>,
+    }
+
+    impl CallbackDrainBackend {
+        fn new() -> Self {
+            Self {
+                health: Mutex::new(None),
+                _producer: Mutex::new(None),
+                pause_called: Arc::new(AtomicBool::new(false)),
+                stream_dropped: Arc::new(AtomicBool::new(false)),
+            }
+        }
+    }
+
+    impl CaptureBackend for CallbackDrainBackend {
+        type Stream = CallbackDrainStream;
+
+        fn build_input_stream(
+            &self,
+            _config: CaptureConfig,
+            producer: SpscProducer,
+            health: Arc<CaptureHealth>,
+        ) -> Result<Self::Stream, CaptureStreamError> {
+            *self.health.lock().unwrap() = Some(health);
+            *self._producer.lock().unwrap() = Some(producer);
+            Ok(CallbackDrainStream {
+                pause_called: Arc::clone(&self.pause_called),
+                dropped: Arc::clone(&self.stream_dropped),
+            })
+        }
+    }
 
     fn running_health() -> CaptureHealth {
         let health = CaptureHealth::new();
@@ -872,6 +936,84 @@ mod tests {
             .transition(CaptureState::Prepared, CaptureState::Running)
             .unwrap();
         health
+    }
+
+    #[test]
+    fn capture_stop_waits_for_callback_lease_before_releasing_stream() {
+        let backend = CallbackDrainBackend::new();
+        let config = CaptureConfig {
+            sample_rate_hz: 48_000,
+            channel_count: 1,
+            sample_format: InputSampleFormat::F32,
+        };
+        let (mut capture, _consumer) = CaptureSession::open(&backend, config, 8).unwrap();
+        capture.start().unwrap();
+
+        let health = backend.health.lock().unwrap().as_ref().unwrap().clone();
+        let callback_lease = health.begin_callback().unwrap();
+        let pause_called = Arc::clone(&backend.pause_called);
+        let stream_dropped = Arc::clone(&backend.stream_dropped);
+        let (finished_tx, finished_rx) = channel();
+
+        let stopper = std::thread::spawn(move || {
+            capture.stop().unwrap();
+            finished_tx.send(()).unwrap();
+        });
+
+        let deadline = Instant::now() + Duration::from_secs(1);
+        while health.state() != CaptureState::Stopped && Instant::now() < deadline {
+            std::thread::yield_now();
+        }
+
+        assert_eq!(health.state(), CaptureState::Stopped);
+        assert!(pause_called.load(Ordering::SeqCst));
+        assert!(!stream_dropped.load(Ordering::SeqCst));
+        assert!(matches!(finished_rx.try_recv(), Err(TryRecvError::Empty)));
+
+        drop(callback_lease);
+        finished_rx
+            .recv_timeout(Duration::from_secs(1))
+            .unwrap();
+        stopper.join().unwrap();
+        assert!(stream_dropped.load(Ordering::SeqCst));
+    }
+
+    #[test]
+    fn capture_cancel_waits_for_callback_lease_before_releasing_stream() {
+        let backend = CallbackDrainBackend::new();
+        let config = CaptureConfig {
+            sample_rate_hz: 48_000,
+            channel_count: 1,
+            sample_format: InputSampleFormat::F32,
+        };
+        let (mut capture, _consumer) = CaptureSession::open(&backend, config, 8).unwrap();
+        capture.start().unwrap();
+
+        let health = backend.health.lock().unwrap().as_ref().unwrap().clone();
+        let callback_lease = health.begin_callback().unwrap();
+        let stream_dropped = Arc::clone(&backend.stream_dropped);
+        let (finished_tx, finished_rx) = channel();
+
+        let stopper = std::thread::spawn(move || {
+            capture.cancel();
+            finished_tx.send(()).unwrap();
+        });
+
+        let deadline = Instant::now() + Duration::from_secs(1);
+        while health.state() != CaptureState::Cancelled && Instant::now() < deadline {
+            std::thread::yield_now();
+        }
+
+        assert_eq!(health.state(), CaptureState::Cancelled);
+        assert!(!stream_dropped.load(Ordering::SeqCst));
+        assert!(matches!(finished_rx.try_recv(), Err(TryRecvError::Empty)));
+
+        drop(callback_lease);
+        finished_rx
+            .recv_timeout(Duration::from_secs(1))
+            .unwrap();
+        stopper.join().unwrap();
+        assert!(stream_dropped.load(Ordering::SeqCst));
     }
 
     #[test]
