@@ -446,8 +446,9 @@ fn map_cpal_error(kind: ErrorKind) -> CaptureStreamError {
 #[cfg(test)]
 mod tests {
     use super::{
-        classify_capability_error, handle_ingest_result, ingest_interleaved_f32,
-        ingest_interleaved_i16, map_cpal_error, map_discovery_error, usable_sample_format,
+        append_unseen_defaults, classify_capability_error, handle_ingest_result,
+        ingest_interleaved_f32, ingest_interleaved_i16, map_cpal_error,
+        map_discovery_error, usable_sample_format,
     };
     use crate::capture::{
         CaptureBackend, CaptureConfig, CaptureHealth, CaptureIngestError, CaptureSession,
