@@ -611,6 +611,22 @@ mod tests {
     }
 
     #[test]
+    fn stream_build_rejects_default_endpoint_change_after_backend_creation() {
+        let snapshot_id = AudioDeviceId::new("original-default").unwrap();
+        let unchanged_id = AudioDeviceId::new("original-default").unwrap();
+        let replacement_id = AudioDeviceId::new("replacement-default").unwrap();
+
+        assert_eq!(
+            ensure_backend_default_unchanged(&snapshot_id, &unchanged_id),
+            Ok(())
+        );
+        assert_eq!(
+            ensure_backend_default_unchanged(&snapshot_id, &replacement_id),
+            Err(CaptureStreamError::DeviceChanged)
+        );
+    }
+
+    #[test]
     fn system_default_configuration_is_rejected_after_default_endpoint_changes() {
         let snapshot_id = AudioDeviceId::new("original-default").unwrap();
         let unchanged_id = AudioDeviceId::new("original-default").unwrap();
