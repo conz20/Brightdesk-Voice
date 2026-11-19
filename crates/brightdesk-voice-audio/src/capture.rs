@@ -1116,6 +1116,44 @@ mod tests {
     }
 
     #[test]
+    fn dropping_capture_session_waits_for_callback_lease_before_releasing_stream() {
+        let backend = CallbackDrainBackend::new();
+        let config = CaptureConfig {
+            sample_rate_hz: 48_000,
+            channel_count: 1,
+            sample_format: InputSampleFormat::F32,
+        };
+        let (mut capture, _consumer) = CaptureSession::open(&backend, config, 8).unwrap();
+        capture.start().unwrap();
+
+        let health = backend.health.lock().unwrap().as_ref().unwrap().clone();
+        let callback_lease = health.begin_callback().unwrap();
+        let stream_dropped = Arc::clone(&backend.stream_dropped);
+        let (finished_tx, finished_rx) = channel();
+
+        let dropper = std::thread::spawn(move || {
+            drop(capture);
+            finished_tx.send(()).unwrap();
+        });
+
+        let deadline = Instant::now() + Duration::from_secs(1);
+        while health.state() != CaptureState::Cancelled && Instant::now() < deadline {
+            std::thread::yield_now();
+        }
+
+        assert_eq!(health.state(), CaptureState::Cancelled);
+        assert!(!stream_dropped.load(Ordering::SeqCst));
+        assert!(matches!(finished_rx.try_recv(), Err(TryRecvError::Empty)));
+
+        drop(callback_lease);
+        finished_rx
+            .recv_timeout(Duration::from_secs(1))
+            .unwrap();
+        dropper.join().unwrap();
+        assert!(stream_dropped.load(Ordering::SeqCst));
+    }
+
+    #[test]
     fn shutdown_waits_for_in_flight_sample_callbacks_before_returning() {
         use std::sync::mpsc::{channel, TryRecvError};
 
