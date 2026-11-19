@@ -871,7 +871,6 @@ mod tests {
         Arc, Barrier, Mutex,
     };
     use std::time::{Duration, Instant};
-    use std::time::{Duration, Instant};
 
     struct CallbackDrainStream {
         pause_called: Arc<AtomicBool>,
