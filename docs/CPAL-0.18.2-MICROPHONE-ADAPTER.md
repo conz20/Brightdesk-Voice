@@ -12,18 +12,17 @@ The first adapter deliberately supports only CPAL `F32` and `I16` input sample f
 
 `CpalDeviceSnapshot::enumerate_default_host()`:
 
-1. Enumerates devices exposed by CPAL's current default host.
-2. Retrieves the host's default input/output handles separately and adds any handles missing from the enumeration iterator.
-3. Deduplicates the merged snapshot by opaque CPAL device ID so one default device is not listed twice.
-4. Reads CPAL's structured device description and direction metadata.
-5. Queries only the directions the description says the device supports; a known input-only device is not probed for output, and vice versa.
-6. Keeps only input ranges that Brightdesk can ingest directly (`F32` or `I16`).
-7. Creates the validated `AudioDeviceCatalog` snapshot with the resolved default input ID.
-8. For `DeviceSelection::SystemDefault`, resolves CPAL's default-input handle again before returning its configuration and again before creating the capture backend. A changed ID returns a refresh-required error; explicit `Device(id)` requests continue using the exact enumerated handle.
+1. Enumerates devices exposed by CPAL's current default host and separately retrieves the default input handle.
+2. Adds the default input handle if its opaque ID is missing from the enumeration iterator, then deduplicates by ID.
+3. Reads each candidate's structured device description and direction metadata.
+4. Probes input configurations only. Known output-only devices are skipped; playback capability is not queried or advertised by this microphone adapter.
+5. Keeps only input ranges that Brightdesk can ingest directly (`F32` or `I16`).
+6. Creates the validated `AudioDeviceCatalog` snapshot with the resolved default input ID.
+7. For `DeviceSelection::SystemDefault`, resolves CPAL's default-input handle again before returning its configuration and again before creating the capture backend. A changed ID returns a refresh-required error; explicit `Device(id)` requests continue using the exact enumerated handle.
 
 CPAL's default-input behaviour after a stream is opened depends on its platform backend. Windows WASAPI uses a dynamic default handle with a device-change monitor. macOS CoreAudio reads the current input device ID when the handle is created, and CPAL states that input streams do not automatically reroute. Linux ALSA uses its virtual `default` PCM alias, which redirects through the configured ALSA default when opened. Brightdesk does not promise identical automatic rerouting on all platforms; a new discovery snapshot is required after a route change when the backend reports or exposes one.
 
-Known direction metadata matters on Linux: CPAL's ALSA backend warns that probing an unsupported direction can leave file descriptors behind on some failing ALSA plugins. Unknown directions remain probeable so ALSA's virtual `default` device can still be checked.
+Known direction metadata matters on Linux: CPAL's ALSA backend warns that probing an unsupported direction can leave file descriptors behind on some failing ALSA plugins. This microphone adapter therefore never probes playback at all. Unknown input direction remains probeable so ALSA's virtual `default` device can still be checked for capture; this performs only the input-side probe and avoids a second, unnecessary output open.
 
 The CPAL device ID is retained as an opaque `AudioDeviceId`. Persist only that ID if a product needs to remember an explicit device selection; do not persist CPAL device handles. Re-enumerate after a device removal or host change.
 
