@@ -18,9 +18,10 @@ The first adapter deliberately supports only CPAL `F32` and `I16` input sample f
 4. Reads CPAL's structured device description and direction metadata.
 5. Queries only the directions the description says the device supports; a known input-only device is not probed for output, and vice versa.
 6. Keeps only input ranges that Brightdesk can ingest directly (`F32` or `I16`).
-7. Retains CPAL's special default-input handle separately while creating the validated `AudioDeviceCatalog` snapshot.
-8. Uses that live CPAL handle for `DeviceSelection::SystemDefault`; explicit `Device(id)` requests use the exact enumerated handle.
-9. Rechecks the live default-input ID when resolving its configuration and again before building capture. If the system default changed since discovery, returns a typed refresh-required error instead of showing or applying an old device's configuration to a different microphone.
+7. Creates the validated `AudioDeviceCatalog` snapshot with the resolved default input ID.
+8. For `DeviceSelection::SystemDefault`, resolves CPAL's default-input handle again before returning its configuration and again before creating the capture backend. A changed ID returns a refresh-required error; explicit `Device(id)` requests continue using the exact enumerated handle.
+
+CPAL's default-input behaviour after a stream is opened depends on its platform backend. Windows WASAPI uses a dynamic default handle with a device-change monitor. macOS CoreAudio reads the current input device ID when the handle is created, and CPAL states that input streams do not automatically reroute. Linux ALSA uses its virtual `default` PCM alias, which redirects through the configured ALSA default when opened. Brightdesk does not promise identical automatic rerouting on all platforms; a new discovery snapshot is required after a route change when the backend reports or exposes one.
 
 Known direction metadata matters on Linux: CPAL's ALSA backend warns that probing an unsupported direction can leave file descriptors behind on some failing ALSA plugins. Unknown directions remain probeable so ALSA's virtual `default` device can still be checked.
 
