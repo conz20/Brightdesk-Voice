@@ -265,15 +265,24 @@ impl CaptureBackend for CpalCaptureBackend {
         // backend object is waiting to be opened. Recheck at the last point
         // before CPAL builds the stream so an old endpoint's config is not
         // silently applied to a replacement microphone.
-        if let Some(expected_id) = &self.expected_default_input_id {
-            let current_id = self
-                .device
+        let device = if let Some(expected_id) = &self.expected_default_input_id {
+            // Query the host again rather than reading the stored handle's ID:
+            // CoreAudio default-input handles hold a snapshot ID, while WASAPI
+            // handles can be dynamic. A fresh host lookup catches a route change
+            // on both backend styles and returns the handle checked below.
+            let current_default = cpal::default_host()
+                .default_input_device()
+                .ok_or(CaptureStreamError::DeviceChanged)?;
+            let current_cpal_id = current_default
                 .id()
                 .map_err(|error| map_cpal_error(error.kind()))?;
-            let current_id = AudioDeviceId::new(current_id.to_string())
+            let current_id = AudioDeviceId::new(current_cpal_id.to_string())
                 .map_err(|_| CaptureStreamError::InvalidInput)?;
             ensure_backend_default_unchanged(expected_id, &current_id)?;
-        }
+            current_default
+        } else {
+            self.device.clone()
+        };
 
         let stream_config = StreamConfig {
             channels: config.channel_count,
@@ -286,7 +295,7 @@ impl CaptureBackend for CpalCaptureBackend {
             InputSampleFormat::F32 => {
                 let callback_health = Arc::clone(&health);
                 let error_health = Arc::clone(&health);
-                self.device
+                device
                     .build_input_stream::<f32, _, _>(
                         stream_config,
                         move |samples, _callback_info| {
