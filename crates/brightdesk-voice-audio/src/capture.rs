@@ -947,6 +947,55 @@ mod tests {
     }
 
     #[test]
+    fn packed_diagnostics_round_trip_every_capture_error_code() {
+        let errors = [
+            CaptureStreamError::HostUnavailable,
+            CaptureStreamError::DeviceNotAvailable,
+            CaptureStreamError::PermissionDenied,
+            CaptureStreamError::DeviceBusy,
+            CaptureStreamError::UnsupportedConfiguration,
+            CaptureStreamError::UnsupportedOperation,
+            CaptureStreamError::StreamInvalidated,
+            CaptureStreamError::ResourceExhausted,
+            CaptureStreamError::DeviceChanged,
+            CaptureStreamError::RealtimeDenied,
+            CaptureStreamError::BackendFailure,
+            CaptureStreamError::Other,
+            CaptureStreamError::Xrun,
+            CaptureStreamError::InvalidInput,
+        ];
+
+        for error in errors {
+            let snapshot = CaptureHealth::pack_diagnostics(
+                CaptureState::Failed,
+                Some(error),
+                Some(error),
+            );
+
+            assert_eq!(
+                CaptureHealth::state_from_snapshot(snapshot),
+                CaptureState::Failed
+            );
+            assert_eq!(
+                CaptureHealth::error_from_snapshot(snapshot, CaptureHealth::LAST_ERROR_SHIFT),
+                Some(error)
+            );
+            assert_eq!(
+                CaptureHealth::error_from_snapshot(
+                    snapshot,
+                    CaptureHealth::FAILURE_ERROR_SHIFT
+                ),
+                Some(error)
+            );
+        }
+
+        assert_eq!(
+            CaptureStreamError::from_code(CaptureHealth::ERROR_MASK as u8 + 1),
+            None
+        );
+    }
+
+    #[test]
     fn capture_stop_waits_for_callback_lease_before_releasing_stream() {
         let backend = CallbackDrainBackend::new();
         let config = CaptureConfig {
