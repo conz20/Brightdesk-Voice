@@ -88,6 +88,14 @@ A stream-start failure is distinct from an asynchronous notification on a runnin
 
 The draft branch `feature/cpal-0182-microphone-adapter` now contains a CPAL 0.18.2 implementation of current-default-host device discovery, opaque ID selection, F32/I16 input stream construction, callback hand-off, and stream error mapping. This is not a completed dependency admission or platform verification: the `Cargo.lock` update has not yet been generated, the resolved transitive tree and full licence/security review remain open, and no physical device has been opened or tested. See [CPAL microphone adapter](CPAL-0.18.2-MICROPHONE-ADAPTER.md).
 
+## Default-device handle and enumeration cross-check
+
+CPAL exposes `HostTrait::default_input_device()` and `default_output_device()` separately from `HostTrait::devices()`. The exact v0.18.2 ALSA implementation makes the distinction explicit: its default methods construct a virtual `Device` for PCM ID `default`, while `devices()` delegates to an enumerator that combines ALSA hints and physical-device names. The adapter must not assume that a host's separately returned default handle is also yielded by its enumeration iterator.
+
+The adapter now retrieves both default handles, includes any missing handle in the same short-lived device snapshot, and deduplicates by opaque `AudioDeviceId` before probing capabilities. The default is still exposed to Brightdesk only if that exact handle advertises a supported input/output direction; this does not silently select a different device.
+
+The exact source references are [CPAL v0.18.2 ALSA host implementation](https://github.com/RustAudio/cpal/blob/e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7/src/host/alsa/mod.rs) and [ALSA device enumerator](https://github.com/RustAudio/cpal/blob/e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7/src/host/alsa/enumerate.rs). This is a source-derived robustness fix; only target-platform enumeration tests can prove each OS backend's actual runtime behavior.
+
 ## Preliminary licence evidence
 
 The CPAL package itself declares Apache-2.0 and ships the Apache 2.0 licence text at its tagged source. Public package metadata for several direct dependencies reports permissive licences:
