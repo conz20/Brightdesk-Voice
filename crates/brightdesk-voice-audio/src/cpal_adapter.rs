@@ -64,7 +64,6 @@ struct EnumeratedDevice {
     id: AudioDeviceId,
     device: cpal::Device,
     input_ranges: Vec<InputConfigRange>,
-    supports_output: bool,
 }
 
 /// A validated, short-lived snapshot of the operating system's default CPAL
@@ -81,18 +80,14 @@ pub struct CpalDeviceSnapshot {
 impl CpalDeviceSnapshot {
     /// Enumerates devices exposed by CPAL's current default host.
     ///
-    /// Unsupported input/output directions are recorded as unavailable.
+    /// Only input-capable devices are exposed; playback-only capabilities are
+    /// deliberately not probed by this microphone adapter.
     /// Permission, host, device-removal, and other probe failures invalidate
     /// the snapshot rather than being mistaken for missing capabilities.
     pub fn enumerate_default_host() -> Result<Self, CpalDeviceError> {
         let host = cpal::default_host();
         let default_input_device = host.default_input_device();
-        let default_output_device = host.default_output_device();
         let default_input_id = default_input_device
-            .as_ref()
-            .map(audio_device_id)
-            .transpose()?;
-        let default_output_id = default_output_device
             .as_ref()
             .map(audio_device_id)
             .transpose()?;
@@ -103,9 +98,7 @@ impl CpalDeviceSnapshot {
             .collect::<Vec<_>>();
         append_unseen_defaults(
             &mut devices,
-            [default_input_device.clone(), default_output_device]
-                .into_iter()
-                .flatten(),
+            default_input_device.into_iter(),
             audio_device_id,
         )?;
 
@@ -122,33 +115,28 @@ impl CpalDeviceSnapshot {
             let name = description.name().to_owned();
             let direction = description.direction();
 
-            // CPAL's ALSA backend overrides DeviceTrait::supports_input/output
-            // with direction metadata specifically to avoid opening devices
-            // just to discover an unsupported direction. Use the description
-            // metadata here for the same reason. Unknown directions are still
-            // probed, including ALSA's separately returned "default" handle.
+            // CPAL's ALSA backend documents failed opens for unsupported
+            // directions as potentially leaking file descriptors. This is a
+            // microphone-only adapter, so never probe playback. Known output-
+            // only devices are skipped; Unknown is probed for input because
+            // ALSA's virtual "default" handle cannot expose direction until
+            // the requested capture direction is opened.
             let input_ranges = if should_probe_input(direction) {
                 supported_input_ranges(&device)?
             } else {
                 Vec::new()
-            };
-            let output_supported = if should_probe_output(direction) {
-                supports_output(&device)?
-            } else {
-                false
             };
 
             probes.push(AudioDeviceProbe::new(
                 id.clone(),
                 name,
                 Ok(!input_ranges.is_empty()),
-                Ok(output_supported),
+                Ok(false),
             ));
             enumerated.push(EnumeratedDevice {
                 id,
                 device,
                 input_ranges,
-                supports_output,
             });
         }
 
@@ -162,17 +150,10 @@ impl CpalDeviceSnapshot {
                 .any(|entry| entry.id == *id && !entry.input_ranges.is_empty())
         });
 
-        let default_output = default_output_id.filter(|id| {
-            enumerated
-                .iter()
-                .any(|entry| entry.id == *id && entry.supports_output)
-        });
-
-        let default_input_is_supported = default_input.is_some();
         let catalogue = AudioDeviceCatalog::from_probes(
             probes,
             default_input,
-            default_output,
+            None,
         )
         .map_err(CpalDeviceError::Discovery)?;
 
@@ -409,16 +390,6 @@ fn should_probe_input(direction: DeviceDirection) -> bool {
     }
 }
 
-/// Returns whether output capability probing is appropriate for the description.
-/// Known input-only devices are never opened as playback devices.
-fn should_probe_output(direction: DeviceDirection) -> bool {
-    match direction {
-        DeviceDirection::Output | DeviceDirection::Duplex | DeviceDirection::Unknown => true,
-        DeviceDirection::Input => false,
-        _ => true,
-    }
-}
-
 /// Resolves the backend's current default input and rejects a stale catalogue
 /// snapshot. This is needed because CPAL backends do not all represent default
 /// input handles the same way: WASAPI is dynamic; CoreAudio snapshots an ID.
@@ -512,16 +483,6 @@ fn supported_input_ranges(
     Ok(ranges)
 }
 
-fn supports_output(device: &cpal::Device) -> Result<bool, CpalDeviceError> {
-    match device.supported_output_configs() {
-        Ok(mut configurations) => Ok(configurations.next().is_some()),
-        Err(error) => match classify_capability_error(error.kind()) {
-            Ok(supported) => Ok(supported),
-            Err(discovery_error) => Err(CpalDeviceError::Discovery(discovery_error)),
-        },
-    }
-}
-
 fn usable_sample_format(sample_format: SampleFormat) -> Option<InputSampleFormat> {
     match sample_format {
         SampleFormat::F32 => Some(InputSampleFormat::F32),
@@ -589,7 +550,7 @@ mod tests {
         ensure_backend_default_unchanged, ensure_default_input_matches_snapshot,
         handle_ingest_result,
         ingest_interleaved_f32, ingest_interleaved_i16, map_cpal_error,
-        select_capture_handle, should_probe_input, should_probe_output,
+        select_capture_handle, should_probe_input,
         map_discovery_error, usable_sample_format,
     };
     use crate::capture::{
@@ -676,16 +637,11 @@ mod tests {
     }
 
     #[test]
-    fn capability_probes_skip_known_unsupported_device_directions() {
+    fn microphone_discovery_skips_known_output_only_devices_and_never_probes_playback() {
         assert!(should_probe_input(DeviceDirection::Input));
         assert!(should_probe_input(DeviceDirection::Duplex));
         assert!(should_probe_input(DeviceDirection::Unknown));
         assert!(!should_probe_input(DeviceDirection::Output));
-
-        assert!(should_probe_output(DeviceDirection::Output));
-        assert!(should_probe_output(DeviceDirection::Duplex));
-        assert!(should_probe_output(DeviceDirection::Unknown));
-        assert!(!should_probe_output(DeviceDirection::Input));
     }
 
     #[test]
@@ -719,7 +675,7 @@ mod tests {
                     AudioDeviceId::new("same-endpoint-id").unwrap()
                 ),
                 &enumerated,
-                Some(&dynamic_default),
+                Some(&fresh_default),
             ),
             Some(enumerated.clone())
         );
