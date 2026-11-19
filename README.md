@@ -3,7 +3,7 @@
 **Role:** shared local voice and dictation infrastructure for Brightdesk  
 **Status:** active engineering; implementation and verification in progress  
 **Release:** not approved for customer use  
-**Updated:** 14 November 2026
+**Updated:** 20 November 2026
 
 Brightdesk-Voice is the shared speech foundation for the ten approved Brightdesk products. Its intended customer capability is **on-device speech-to-text dictation**: a person starts microphone capture, speech is recognised locally, and the resulting text is returned to the product they are using.
 
@@ -146,7 +146,7 @@ cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 
 The private GitHub Actions workflow runs on the approved self-hosted macOS ARM64 runner, uses read-only repository permissions and pinned actions, and checks the Node.js validators/tests plus Rust formatting, tests and Clippy.
 
-**Verification status as of 13 November 2026:** the latest main-branch run, [workflow run 43424477877](https://github.com/conz20/Brightdesk-Voice/actions/runs/43424477877), is queued. Its job has not started, and GitHub has not reported successful formatting, compilation, tests or Clippy. The committed tests are written, but a successful exact-head CI run is still required. No physical-microphone, real-model inference, language-accuracy or cross-platform acceptance result is claimed.
+**Verification status as of 20 November 2026:** current `main` is `ee738b79772d9b8ecdcdd67f0671af2e30de71d1`; its exact-head foundation run [43425315756](https://github.com/conz20/Brightdesk-Voice/actions/runs/43425315756) was cancelled before any steps ran. Draft PR #30 is at `05b1e080f22acd0891363927df1d93ecf75744d0`; its exact-head workflow [44476995945](https://github.com/conz20/Brightdesk-Voice/actions/runs/44476995945) is pending with zero job records. No Rust formatting, compilation, tests or Clippy have run for this CPAL revision. Its manifest pins CPAL 0.18.2, but the committed `Cargo.lock` still contains only the two workspace crates and has no CPAL entry; regenerate it with the pinned Rust 1.99.1 Cargo toolchain before any `--locked` build can pass. No physical-microphone, real-model inference, transcript accuracy or Windows/Linux acceptance result is claimed.
 
 ## Repository guide
 
