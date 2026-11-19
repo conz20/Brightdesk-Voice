@@ -76,10 +76,6 @@ struct EnumeratedDevice {
 pub struct CpalDeviceSnapshot {
     catalogue: AudioDeviceCatalog,
     devices: Vec<EnumeratedDevice>,
-    // Preserve CPAL's special default handle. Some backends (notably WASAPI)
-    // make this handle follow system-default changes, unlike an enumerated
-    // handle for the same endpoint ID.
-    default_input_handle: Option<cpal::Device>,
 }
 
 impl CpalDeviceSnapshot {
@@ -92,7 +88,6 @@ impl CpalDeviceSnapshot {
         let host = cpal::default_host();
         let default_input_device = host.default_input_device();
         let default_output_device = host.default_output_device();
-        let default_input_handle = default_input_device.clone();
         let default_input_id = default_input_device
             .as_ref()
             .map(audio_device_id)
@@ -184,11 +179,6 @@ impl CpalDeviceSnapshot {
         Ok(Self {
             catalogue,
             devices: enumerated,
-            default_input_handle: if default_input_is_supported {
-                default_input_handle
-            } else {
-                None
-            },
         })
     }
 
@@ -216,18 +206,18 @@ impl CpalDeviceSnapshot {
         selection: &DeviceSelection,
     ) -> Result<CpalCaptureBackend, CpalDeviceError> {
         let entry = self.selected_input(selection)?;
-        let device = match selection {
+        let current_default = match selection {
             DeviceSelection::SystemDefault => {
-                let handle = self
-                    .default_input_handle
-                    .as_ref()
-                    .ok_or(CpalDeviceError::DeviceHandleUnavailable)?;
-                let current_id = audio_device_id(handle)?;
-                ensure_default_input_matches_snapshot(&entry.id, &current_id)?;
-                handle.clone()
+                Some(resolve_current_default_input(&entry.id)?)
             }
-            DeviceSelection::Device(_) => entry.device.clone(),
+            DeviceSelection::Device(_) => None,
         };
+        let device = select_capture_handle(
+            selection,
+            &entry.device,
+            current_default.as_ref(),
+        )
+        .ok_or(CpalDeviceError::DeviceHandleUnavailable)?;
         Ok(CpalCaptureBackend { device })
     }
 
@@ -241,12 +231,11 @@ impl CpalDeviceSnapshot {
             .map_err(CpalDeviceError::Selection)?;
 
         if matches!(selection, DeviceSelection::SystemDefault) {
-            let handle = self
-                .default_input_handle
-                .as_ref()
-                .ok_or(CpalDeviceError::DeviceHandleUnavailable)?;
-            let current_id = audio_device_id(handle)?;
-            ensure_default_input_matches_snapshot(descriptor.id(), &current_id)?;
+            // Resolve a fresh handle instead of trusting a snapshot-time handle:
+            // CoreAudio returns a device ID captured at lookup time, while WASAPI
+            // provides a special dynamic-default handle. This makes the stale
+            // snapshot check work correctly across both backend styles.
+            let _current_default = resolve_current_default_input(descriptor.id())?;
         }
 
         self.devices
@@ -398,8 +387,22 @@ fn should_probe_output(direction: DeviceDirection) -> bool {
     }
 }
 
-/// Chooses CPAL's live default-input handle for a system-default request,
-/// while explicit device IDs always use the exact enumerated handle.
+/// Resolves the backend's current default input and rejects a stale catalogue
+/// snapshot. This is needed because CPAL backends do not all represent default
+/// input handles the same way: WASAPI is dynamic; CoreAudio snapshots an ID.
+fn resolve_current_default_input(
+    snapshot_id: &AudioDeviceId,
+) -> Result<cpal::Device, CpalDeviceError> {
+    let device = cpal::default_host()
+        .default_input_device()
+        .ok_or(CpalDeviceError::DefaultDeviceChanged)?;
+    let current_id = audio_device_id(&device)?;
+    ensure_default_input_matches_snapshot(snapshot_id, &current_id)?;
+    Ok(device)
+}
+
+/// Chooses the freshly resolved CPAL default-input handle for a system-default
+/// request, while explicit device IDs always use the exact enumerated handle.
 fn select_capture_handle<T: Clone>(
     selection: &DeviceSelection,
     enumerated_device: &T,
