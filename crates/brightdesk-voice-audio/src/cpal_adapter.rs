@@ -18,7 +18,7 @@ use crate::device::{
 };
 use crate::spsc::SpscProducer;
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
-use cpal::{ErrorKind, SampleFormat, StreamConfig};
+use cpal::{DeviceDirection, ErrorKind, SampleFormat, StreamConfig};
 use std::collections::HashSet;
 use std::error::Error;
 use std::fmt;
@@ -114,15 +114,35 @@ impl CpalDeviceSnapshot {
 
         for device in devices {
             let id = audio_device_id(&device)?;
-            let name = device.to_string();
-            let input_ranges = supported_input_ranges(&device)?;
-            let supports_output = supports_output(&device)?;
+            let description = device
+                .description()
+                .map_err(|error| {
+                    CpalDeviceError::Discovery(map_discovery_error(error.kind()))
+                })?;
+            let name = description.name().to_owned();
+            let direction = description.direction();
+
+            // CPAL's ALSA backend overrides DeviceTrait::supports_input/output
+            // with direction metadata specifically to avoid opening devices
+            // just to discover an unsupported direction. Use the description
+            // metadata here for the same reason. Unknown directions are still
+            // probed, including ALSA's separately returned "default" handle.
+            let input_ranges = if should_probe_input(direction) {
+                supported_input_ranges(&device)?
+            } else {
+                Vec::new()
+            };
+            let output_supported = if should_probe_output(direction) {
+                supports_output(&device)?
+            } else {
+                false
+            };
 
             probes.push(AudioDeviceProbe::new(
                 id.clone(),
                 name,
                 Ok(!input_ranges.is_empty()),
-                Ok(supports_output),
+                Ok(output_supported),
             ));
             enumerated.push(EnumeratedDevice {
                 id,
@@ -323,6 +343,28 @@ fn handle_ingest_result(
     }
 }
 
+/// Returns whether input capability probing is appropriate for the description.
+/// Known output-only devices are never opened as capture devices. Unknown remains
+/// probeable because some backends (including ALSA's default PCM) cannot describe
+/// direction without opening the requested stream direction.
+fn should_probe_input(direction: DeviceDirection) -> bool {
+    match direction {
+        DeviceDirection::Input | DeviceDirection::Duplex | DeviceDirection::Unknown => true,
+        DeviceDirection::Output => false,
+        _ => true,
+    }
+}
+
+/// Returns whether output capability probing is appropriate for the description.
+/// Known input-only devices are never opened as playback devices.
+fn should_probe_output(direction: DeviceDirection) -> bool {
+    match direction {
+        DeviceDirection::Output | DeviceDirection::Duplex | DeviceDirection::Unknown => true,
+        DeviceDirection::Input => false,
+        _ => true,
+    }
+}
+
 /// Chooses CPAL's live default-input handle for a system-default request,
 /// while explicit device IDs always use the exact enumerated handle.
 fn select_capture_handle<T: Clone>(
@@ -476,7 +518,7 @@ mod tests {
     use super::{
         append_unseen_defaults, classify_capability_error, handle_ingest_result,
         ingest_interleaved_f32, ingest_interleaved_i16, map_cpal_error,
-        select_capture_handle,
+        select_capture_handle, should_probe_input, should_probe_output,
         map_discovery_error, usable_sample_format,
     };
     use crate::capture::{
@@ -490,7 +532,7 @@ mod tests {
         testing::NoopRecognizer, AudioFormat, Confidence, LanguageSelection, LanguageTag,
         PcmSampleFormat, RecognitionMode, RecognitionRequest, RecognizerCapabilities,
     };
-    use cpal::{ErrorKind, SampleFormat};
+    use cpal::{DeviceDirection, ErrorKind, SampleFormat};
     use std::sync::Arc;
 
     #[test]
@@ -528,6 +570,19 @@ mod tests {
             ids,
             vec!["listed-microphone", "separate-system-default"]
         );
+    }
+
+    #[test]
+    fn capability_probes_skip_known_unsupported_device_directions() {
+        assert!(should_probe_input(DeviceDirection::Input));
+        assert!(should_probe_input(DeviceDirection::Duplex));
+        assert!(should_probe_input(DeviceDirection::Unknown));
+        assert!(!should_probe_input(DeviceDirection::Output));
+
+        assert!(should_probe_output(DeviceDirection::Output));
+        assert!(should_probe_output(DeviceDirection::Duplex));
+        assert!(should_probe_output(DeviceDirection::Unknown));
+        assert!(!should_probe_output(DeviceDirection::Input));
     }
 
     #[test]
