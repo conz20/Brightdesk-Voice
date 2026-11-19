@@ -497,7 +497,7 @@ mod tests {
             .collect();
         assert_eq!(
             ids,
-            ["listed-microphone", "separate-system-default"]
+            vec!["listed-microphone", "separate-system-default"]
         );
     }
 
