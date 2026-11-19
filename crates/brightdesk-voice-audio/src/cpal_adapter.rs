@@ -402,7 +402,8 @@ fn resolve_current_default_input(
 }
 
 /// Chooses the freshly resolved CPAL default-input handle for a system-default
-/// request, while explicit device IDs always use the exact enumerated handle.
+/// request. Its rerouting behavior remains CPAL-backend-specific; explicit
+/// device IDs always use the exact enumerated handle.
 fn select_capture_handle<T: Clone>(
     selection: &DeviceSelection,
     enumerated_device: &T,
@@ -639,7 +640,7 @@ mod tests {
     }
 
     #[test]
-    fn system_default_uses_dynamic_default_handle_but_explicit_selection_stays_exact() {
+    fn system_default_uses_fresh_backend_handle_but_explicit_selection_stays_exact() {
         #[derive(Clone, Debug, PartialEq, Eq)]
         struct FakeDevice {
             id: &'static str,
@@ -650,18 +651,18 @@ mod tests {
             id: "same-endpoint-id",
             handle_kind: "enumerated-specific",
         };
-        let dynamic_default = FakeDevice {
+        let fresh_default = FakeDevice {
             id: "same-endpoint-id",
-            handle_kind: "dynamic-system-default",
+            handle_kind: "fresh-system-default",
         };
 
         assert_eq!(
             select_capture_handle(
                 &DeviceSelection::SystemDefault,
                 &enumerated,
-                Some(&dynamic_default),
+                Some(&fresh_default),
             ),
-            Some(dynamic_default.clone())
+            Some(fresh_default.clone())
         );
         assert_eq!(
             select_capture_handle(
