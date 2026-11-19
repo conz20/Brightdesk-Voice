@@ -239,6 +239,16 @@ impl CpalDeviceSnapshot {
             .catalogue
             .select_input_device(selection)
             .map_err(CpalDeviceError::Selection)?;
+
+        if matches!(selection, DeviceSelection::SystemDefault) {
+            let handle = self
+                .default_input_handle
+                .as_ref()
+                .ok_or(CpalDeviceError::DeviceHandleUnavailable)?;
+            let current_id = audio_device_id(handle)?;
+            ensure_default_input_matches_snapshot(descriptor.id(), &current_id)?;
+        }
+
         self.devices
             .iter()
             .find(|entry| entry.id == *descriptor.id())
