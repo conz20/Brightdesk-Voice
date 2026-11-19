@@ -71,6 +71,10 @@ struct EnumeratedDevice {
 pub struct CpalDeviceSnapshot {
     catalogue: AudioDeviceCatalog,
     devices: Vec<EnumeratedDevice>,
+    // Preserve CPAL's special default handle. Some backends (notably WASAPI)
+    // make this handle follow system-default changes, unlike an enumerated
+    // handle for the same endpoint ID.
+    default_input_handle: Option<cpal::Device>,
 }
 
 impl CpalDeviceSnapshot {
@@ -83,6 +87,7 @@ impl CpalDeviceSnapshot {
         let host = cpal::default_host();
         let default_input_device = host.default_input_device();
         let default_output_device = host.default_output_device();
+        let default_input_handle = default_input_device.clone();
         let default_input_id = default_input_device
             .as_ref()
             .map(audio_device_id)
@@ -98,7 +103,7 @@ impl CpalDeviceSnapshot {
             .collect::<Vec<_>>();
         append_unseen_defaults(
             &mut devices,
-            [default_input_device, default_output_device]
+            [default_input_device.clone(), default_output_device]
                 .into_iter()
                 .flatten(),
             audio_device_id,
@@ -143,6 +148,7 @@ impl CpalDeviceSnapshot {
                 .any(|entry| entry.id == *id && entry.supports_output)
         });
 
+        let default_input_is_supported = default_input.is_some();
         let catalogue = AudioDeviceCatalog::from_probes(
             probes,
             default_input,
@@ -153,6 +159,11 @@ impl CpalDeviceSnapshot {
         Ok(Self {
             catalogue,
             devices: enumerated,
+            default_input_handle: if default_input_is_supported {
+                default_input_handle
+            } else {
+                None
+            },
         })
     }
 
@@ -180,9 +191,13 @@ impl CpalDeviceSnapshot {
         selection: &DeviceSelection,
     ) -> Result<CpalCaptureBackend, CpalDeviceError> {
         let entry = self.selected_input(selection)?;
-        Ok(CpalCaptureBackend {
-            device: entry.device.clone(),
-        })
+        let device = select_capture_handle(
+            selection,
+            &entry.device,
+            self.default_input_handle.as_ref(),
+        )
+        .ok_or(CpalDeviceError::DeviceHandleUnavailable)?;
+        Ok(CpalCaptureBackend { device })
     }
 
     fn selected_input(
@@ -305,6 +320,19 @@ fn handle_ingest_result(
             // helper. A late callback during shutdown is intentionally ignored.
         }
         Err(_) => health.report_callback_input_error(),
+    }
+}
+
+/// Chooses CPAL's live default-input handle for a system-default request,
+/// while explicit device IDs always use the exact enumerated handle.
+fn select_capture_handle<T: Clone>(
+    selection: &DeviceSelection,
+    enumerated_device: &T,
+    default_input_handle: Option<&T>,
+) -> Option<T> {
+    match selection {
+        DeviceSelection::SystemDefault => default_input_handle.cloned(),
+        DeviceSelection::Device(_) => Some(enumerated_device.clone()),
     }
 }
 
@@ -448,6 +476,7 @@ mod tests {
     use super::{
         append_unseen_defaults, classify_capability_error, handle_ingest_result,
         ingest_interleaved_f32, ingest_interleaved_i16, map_cpal_error,
+        select_capture_handle,
         map_discovery_error, usable_sample_format,
     };
     use crate::capture::{
@@ -455,7 +484,7 @@ mod tests {
         CaptureState, CaptureStreamControl, CaptureStreamError, InputSampleFormat,
     };
     use crate::dictation::DictationSession;
-    use crate::device::{AudioDeviceId, DeviceDiscoveryError};
+    use crate::device::{AudioDeviceId, DeviceDiscoveryError, DeviceSelection};
     use crate::spsc::{SpscProducer, SpscSampleBuffer};
     use brightdesk_voice_core::{
         testing::NoopRecognizer, AudioFormat, Confidence, LanguageSelection, LanguageTag,
@@ -498,6 +527,51 @@ mod tests {
         assert_eq!(
             ids,
             vec!["listed-microphone", "separate-system-default"]
+        );
+    }
+
+    #[test]
+    fn system_default_uses_dynamic_default_handle_but_explicit_selection_stays_exact() {
+        #[derive(Clone, Debug, PartialEq, Eq)]
+        struct FakeDevice {
+            id: &'static str,
+            handle_kind: &'static str,
+        }
+
+        let enumerated = FakeDevice {
+            id: "same-endpoint-id",
+            handle_kind: "enumerated-specific",
+        };
+        let dynamic_default = FakeDevice {
+            id: "same-endpoint-id",
+            handle_kind: "dynamic-system-default",
+        };
+
+        assert_eq!(
+            select_capture_handle(
+                &DeviceSelection::SystemDefault,
+                &enumerated,
+                Some(&dynamic_default),
+            ),
+            Some(dynamic_default.clone())
+        );
+        assert_eq!(
+            select_capture_handle(
+                &DeviceSelection::Device(
+                    AudioDeviceId::new("same-endpoint-id").unwrap()
+                ),
+                &enumerated,
+                Some(&dynamic_default),
+            ),
+            Some(enumerated.clone())
+        );
+        assert_eq!(
+            select_capture_handle::<FakeDevice>(
+                &DeviceSelection::SystemDefault,
+                &enumerated,
+                None,
+            ),
+            None
         );
     }
 
