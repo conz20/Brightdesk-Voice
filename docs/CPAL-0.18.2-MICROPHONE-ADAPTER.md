@@ -13,10 +13,11 @@ The first adapter deliberately supports only CPAL `F32` and `I16` input sample f
 `CpalDeviceSnapshot::enumerate_default_host()`:
 
 1. Enumerates devices exposed by CPAL's current default host.
-2. Reads the CPAL device ID and display name.
-3. Inspects supported input and output configurations.
-4. Keeps only input ranges that Brightdesk can ingest directly (`F32` or `I16`).
-5. Creates the existing validated `AudioDeviceCatalog` snapshot.
+2. Retrieves the host's default input/output handles separately and adds any handles missing from the enumeration iterator.
+3. Deduplicates the merged snapshot by opaque CPAL device ID so one default device is not listed twice.
+4. Reads each device's display name and inspects supported input/output configurations.
+5. Keeps only input ranges that Brightdesk can ingest directly (`F32` or `I16`).
+6. Creates the existing validated `AudioDeviceCatalog` snapshot.
 
 The CPAL device ID is retained as an opaque `AudioDeviceId`. Persist only that ID if a product needs to remember an explicit device selection; do not persist CPAL device handles. Re-enumerate after a device removal or host change.
 
@@ -75,7 +76,7 @@ Microphone capture remains explicit and stoppable. This adapter does not create 
 - The exact dependency tree, target-specific native libraries, licence texts, security advisories, build scripts, and offline vendor/cache build must be reviewed before dependency admission is complete.
 - CPAL 0.18.2 selects CoreAudio on macOS, WASAPI on Windows, and ALSA on Linux. `default-features = false` disables optional CPAL features; it does not remove these target-specific backends. Linux builds require ALSA development files: `libasound2-dev` on Debian/Ubuntu or `alsa-lib-devel` on Fedora. The exact target dependency graph still needs to be resolved and locked by Cargo. See the [CPAL candidate audit](CPAL-0.18.2-CANDIDATE-AUDIT.md).
 - The repository's current foundation workflow runs only on the private macOS ARM64 self-hosted runner. Even a successful run there would not prove Windows or Linux compilation, and no real-device result can be inferred from a compile pass.
-- Thirteen adapter unit tests are written for CPAL stream/discovery error mapping, unsupported device directions, accepted sample formats, mono and stereo F32/I16 callback conversion through the same `CaptureSession` producer/consumer ring, incomplete interleaved-frame rejection, overflow, invalid PCM, late callbacks after stop, and an end-to-end simulated capture-to-recognition-worker handoff using the explicitly test-only no-op recognizer. The tests have not been compiled or run; the no-op recognizer does not perform speech recognition.
+- Fourteen adapter unit tests are written for CPAL stream/discovery error mapping, default-device handle merging/deduplication, unsupported device directions, accepted sample formats, mono and stereo F32/I16 callback conversion through the same `CaptureSession` producer/consumer ring, incomplete interleaved-frame rejection, overflow, invalid PCM, late callbacks after stop, and an end-to-end simulated capture-to-recognition-worker handoff using the explicitly test-only no-op recognizer. The tests have not been compiled or run; the no-op recognizer does not perform speech recognition.
 - The capture lifecycle module contains twelve tests total, including ten PR #30 regression cases. They cover atomic error publication and round-trip storage for all fourteen capture-error codes, callback-lease draining through explicit stop/cancel and implicit `Drop` cleanup, and pause-failure shutdown. These tests are written, not compiled or run.
 - GitHub Actions remains blocked before runner assignment. A queued workflow without executed steps is not a test result.
 - No physical microphone permission, device enumeration, capture, unplug/reconnect, or shutdown test has run on Windows, macOS, or Linux.
