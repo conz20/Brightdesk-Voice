@@ -19,6 +19,7 @@ use crate::device::{
 use crate::spsc::SpscProducer;
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{ErrorKind, SampleFormat, StreamConfig};
+use std::collections::HashSet;
 use std::error::Error;
 use std::fmt;
 use std::sync::Arc;
@@ -80,9 +81,28 @@ impl CpalDeviceSnapshot {
     /// the snapshot rather than being mistaken for missing capabilities.
     pub fn enumerate_default_host() -> Result<Self, CpalDeviceError> {
         let host = cpal::default_host();
-        let devices = host
+        let default_input_device = host.default_input_device();
+        let default_output_device = host.default_output_device();
+        let default_input_id = default_input_device
+            .as_ref()
+            .map(audio_device_id)
+            .transpose()?;
+        let default_output_id = default_output_device
+            .as_ref()
+            .map(audio_device_id)
+            .transpose()?;
+
+        let mut devices = host
             .devices()
-            .map_err(|error| CpalDeviceError::Discovery(map_discovery_error(error.kind())))?;
+            .map_err(|error| CpalDeviceError::Discovery(map_discovery_error(error.kind())))?
+            .collect::<Vec<_>>();
+        append_unseen_defaults(
+            &mut devices,
+            [default_input_device, default_output_device]
+                .into_iter()
+                .flatten(),
+            audio_device_id,
+        )?;
 
         let mut enumerated = Vec::new();
         let mut probes = Vec::new();
@@ -107,29 +127,21 @@ impl CpalDeviceSnapshot {
             });
         }
 
-        // A system default that cannot be used by Brightdesk is deliberately
-        // not exposed as a selectable default. No silent fallback is made.
-        let default_input = match host.default_input_device() {
-            Some(device) => {
-                let id = audio_device_id(&device)?;
-                enumerated
-                    .iter()
-                    .any(|entry| entry.id == id && !entry.input_ranges.is_empty())
-                    .then_some(id)
-            }
-            None => None,
-        };
+        // A default can be returned separately from host.devices(). The
+        // missing default handles were added to this snapshot above, and are
+        // exposed only when their freshly probed direction is usable. No
+        // silent fallback to a different device is made.
+        let default_input = default_input_id.filter(|id| {
+            enumerated
+                .iter()
+                .any(|entry| entry.id == *id && !entry.input_ranges.is_empty())
+        });
 
-        let default_output = match host.default_output_device() {
-            Some(device) => {
-                let id = audio_device_id(&device)?;
-                enumerated
-                    .iter()
-                    .any(|entry| entry.id == id && entry.supports_output)
-                    .then_some(id)
-            }
-            None => None,
-        };
+        let default_output = default_output_id.filter(|id| {
+            enumerated
+                .iter()
+                .any(|entry| entry.id == *id && entry.supports_output)
+        });
 
         let catalogue = AudioDeviceCatalog::from_probes(
             probes,
@@ -296,6 +308,29 @@ fn handle_ingest_result(
     }
 }
 
+/// Adds backend default handles that were not included in the enumeration
+/// iterator. CPAL does not guarantee that a default handle is also present in
+/// that iterator; IDs keep the merged snapshot free of duplicate descriptors.
+fn append_unseen_defaults<T>(
+    devices: &mut Vec<T>,
+    defaults: impl IntoIterator<Item = T>,
+    device_id: impl Fn(&T) -> Result<AudioDeviceId, CpalDeviceError>,
+) -> Result<(), CpalDeviceError> {
+    let mut known_ids = HashSet::with_capacity(devices.len() + 2);
+    for device in devices.iter() {
+        known_ids.insert(device_id(device)?);
+    }
+
+    for default in defaults {
+        let id = device_id(&default)?;
+        if known_ids.insert(id) {
+            devices.push(default);
+        }
+    }
+
+    Ok(())
+}
+
 fn audio_device_id(device: &cpal::Device) -> Result<AudioDeviceId, CpalDeviceError> {
     let id = device
         .id()
@@ -419,7 +454,7 @@ mod tests {
         CaptureState, CaptureStreamControl, CaptureStreamError, InputSampleFormat,
     };
     use crate::dictation::DictationSession;
-    use crate::device::DeviceDiscoveryError;
+    use crate::device::{AudioDeviceId, DeviceDiscoveryError};
     use crate::spsc::{SpscProducer, SpscSampleBuffer};
     use brightdesk_voice_core::{
         testing::NoopRecognizer, AudioFormat, Confidence, LanguageSelection, LanguageTag,
@@ -427,6 +462,43 @@ mod tests {
     };
     use cpal::{ErrorKind, SampleFormat};
     use std::sync::Arc;
+
+    #[test]
+    fn separately_returned_default_devices_are_included_without_duplicates() {
+        #[derive(Clone)]
+        struct FakeDevice {
+            id: AudioDeviceId,
+        }
+
+        let mut devices = vec![FakeDevice {
+            id: AudioDeviceId::new("listed-microphone").unwrap(),
+        }];
+        let defaults = vec![
+            FakeDevice {
+                id: AudioDeviceId::new("listed-microphone").unwrap(),
+            },
+            FakeDevice {
+                id: AudioDeviceId::new("separate-system-default").unwrap(),
+            },
+            FakeDevice {
+                id: AudioDeviceId::new("separate-system-default").unwrap(),
+            },
+        ];
+
+        append_unseen_defaults(&mut devices, defaults, |device| {
+            Ok(device.id.clone())
+        })
+        .unwrap();
+
+        let ids: Vec<_> = devices
+            .iter()
+            .map(|device| device.id.as_str())
+            .collect();
+        assert_eq!(
+            ids,
+            ["listed-microphone", "separate-system-default"]
+        );
+    }
 
     #[test]
     fn maps_every_cpal_stream_error_to_a_content_free_brightdesk_error() {
