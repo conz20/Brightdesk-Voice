@@ -20,7 +20,7 @@ The first adapter deliberately supports only CPAL `F32` and `I16` input sample f
 6. Keeps only input ranges that Brightdesk can ingest directly (`F32` or `I16`).
 7. Retains CPAL's special default-input handle separately while creating the validated `AudioDeviceCatalog` snapshot.
 8. Uses that live CPAL handle for `DeviceSelection::SystemDefault`; explicit `Device(id)` requests use the exact enumerated handle.
-9. Rechecks the live default-input ID before building capture. If the system default changed since discovery, returns a typed refresh-required error instead of pairing a new device with an old device's configuration.
+9. Rechecks the live default-input ID when resolving its configuration and again before building capture. If the system default changed since discovery, returns a typed refresh-required error instead of showing or applying an old device's configuration to a different microphone.
 
 Known direction metadata matters on Linux: CPAL's ALSA backend warns that probing an unsupported direction can leave file descriptors behind on some failing ALSA plugins. Unknown directions remain probeable so ALSA's virtual `default` device can still be checked.
 
