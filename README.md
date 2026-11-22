@@ -3,7 +3,7 @@
 **Role:** shared local voice and dictation infrastructure for Brightdesk  
 **Status:** active engineering; implementation and verification in progress  
 **Release:** not approved for customer use  
-**Updated:** 13 November 2026
+**Updated:** 23 November 2026
 
 Brightdesk-Voice is the shared speech foundation for the ten approved Brightdesk products. Its intended customer capability is **on-device speech-to-text dictation**: a person starts microphone capture, speech is recognised locally, and the resulting text is returned to the product they are using.
 
@@ -45,7 +45,7 @@ The recognition worker connects queued PCM to the provider-neutral recognizer se
 
 The following work remains outstanding:
 
-- A real CPAL microphone/device adapter and physical microphone capture.
+- A real CPAL microphone/device adapter and physical microphone capture. The CPAL 0.18.2 adapter is proposed only on [draft PR #30](https://github.com/conz20/Brightdesk-Voice/pull/30); it is not part of `main`.
 - A production local speech-recognition adapter and approved model weights.
 - Real microphone-permission, device enumeration, capture and shutdown tests on Windows, macOS and Linux.
 - Measured recognition quality, latency, CPU/memory use and language-by-language acceptance results.
@@ -146,7 +146,7 @@ cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 
 The private GitHub Actions workflow runs on the approved self-hosted macOS ARM64 runner, uses read-only repository permissions and pinned actions, and checks the Node.js validators/tests plus Rust formatting, tests and Clippy.
 
-**Verification status as of 13 November 2026:** the latest main-branch run, [workflow run 43424477877](https://github.com/conz20/Brightdesk-Voice/actions/runs/43424477877), is queued. Its job has not started, and GitHub has not reported successful formatting, compilation, tests or Clippy. The committed tests are written, but a successful exact-head CI run is still required. No physical-microphone, real-model inference, language-accuracy or cross-platform acceptance result is claimed.
+**Verification status as of 23 November 2026:** current `main` is `ee738b79772d9b8ecdcdd67f0671af2e30de71d1`. No current-main workflow run was returned by the live Actions inventory. Bounded-buffer PR #4 is merged, but its associated workflow was cancelled; that merge is not a passing-test claim. Draft microphone-adapter PR #30 is at exact head `8ec7b91047ff2b3daf795c00a0ebb32f19d7b979`; its latest workflow [run 44823820643](https://github.com/conz20/Brightdesk-Voice/actions/runs/44823820643) is pending with no completed job result. Do not treat pending runs as passes. The committed tests are written, but a successful exact-head CI run is still required. No physical-microphone, real-model inference, language-accuracy or cross-platform acceptance result is claimed.
 
 ## Repository guide
 
