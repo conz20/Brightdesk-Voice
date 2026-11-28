@@ -50,7 +50,7 @@ The following work remains outstanding:
 - Real microphone-permission, device enumeration, capture and shutdown tests on Windows, macOS and Linux.
 - Measured recognition quality, latency, CPU/memory use and language-by-language acceptance results.
 - Product adapters and user-interface integration in the ten Brightdesk products.
-- Complete native dependency, licence, security, offline-build, installer and cross-platform release verification.
+- Complete native dependency, offline-build, installer and cross-platform release verification.
 
 Do not treat a backend-neutral capture contract, a test recognizer, a language inventory entry or a candidate model as proof that dictation works.
 
@@ -90,14 +90,14 @@ See [Language coverage](docs/LANGUAGE-COVERAGE.md), [Global language inventory m
 
 The following are engineering candidates, not integrated dependencies or approved customer resources:
 
-- **CPAL 0.18.2** — the reviewed direction for cross-platform microphone and audio-device access. The CPAL crate is not currently in the Cargo workspace; the platform adapter, exact resolved dependency set, full licence/security review, offline build and hardware tests remain outstanding.
+- **CPAL 0.18.2** — the reviewed direction for cross-platform microphone and audio-device access. The CPAL crate is not currently in the Cargo workspace; the platform adapter, exact resolved dependency set, dependency integration review, offline build and hardware tests remain outstanding.
 - **Sherpa-ONNX 2.0.1** — the reviewed direction for a local Rust speech-recognition runtime. The Sherpa Rust crate, native libraries and model weights are not currently integrated into this workspace or committed to this repository.
 
-Whisper `tiny.en`, multilingual Whisper, Qwen3-ASR and streaming model families are research candidates. Their language claims, model rights, conversion provenance, resource requirements, measured quality and offline delivery must be reviewed independently. The English-only `tiny.en` candidate is not a multilingual solution. A runtime's licence does not automatically grant rights to model weights or training data.
+Whisper `tiny.en`, multilingual Whisper, Qwen3-ASR and streaming model families are research candidates. Their language claims, model rights, conversion provenance, resource requirements, measured quality and offline delivery must be reviewed independently. The English-only `tiny.en` candidate is not a multilingual solution. Model weights and training data require separate source and provenance review.
 
 The [Sherpa candidate audit](docs/SHERPA-ONNX-2.0.1-CANDIDATE-AUDIT.md), [Rust integration design](docs/SHERPA-ONNX-RUST-ASR-INTEGRATION-DESIGN.md) and [model evaluation](docs/ASR-MODEL-CANDIDATE-EVALUATION.md) record the current research and outstanding admission gates.
 
-## Model-pack safety and native archives
+## Model-pack validation and native archives
 
 Optional local model packs have a versioned manifest contract, schema and example in:
 
@@ -107,26 +107,11 @@ Optional local model packs have a versioned manifest contract, schema and exampl
 - [Trusted Ed25519 keyring schema](schemas/model-pack-trusted-keyring.schema.json)
 - [Model-pack validator](scripts/validate-model-pack.mjs)
 
-The validator checks language claims, safe relative paths, duplicate paths, declared sizes, SHA-256 digests, provenance, licence gates, file-path safety and detached Ed25519 signatures against an explicitly trusted keyring. Packs are optional and disabled by default. The checked-in example is metadata only and contains no model artifacts.
+The validator checks language claims, safe relative paths, duplicate paths, declared sizes, SHA-256 digests, provenance, admission metadata, file-path safety and detached Ed25519 signatures against an explicitly trusted keyring. Packs are optional and disabled by default. The checked-in example is metadata only and contains no model artifacts.
 
-The [Sherpa native archive inventory](data/sherpa-onnx-2.0.1-native-archives.json) records six desktop target candidates and their upstream release sizes and SHA-256 digests. The [archive verifier](scripts/verify-sherpa-native-archive.mjs) checks a pre-provisioned local archive against that metadata. It does not download, extract or install archives. These records do not by themselves approve redistribution or clear the licences of the native libraries inside an archive.
+The [Sherpa native archive inventory](data/sherpa-onnx-2.0.1-native-archives.json) records six desktop target candidates and their upstream release sizes and SHA-256 digests. The [archive verifier](scripts/verify-sherpa-native-archive.mjs) checks a pre-provisioned local archive against that metadata. It does not download, extract or install archives. These records do not by themselves establish platform integration or deployment readiness.
 
 No speech-model weights or Sherpa native archive binaries are committed to this repository. Runtime model delivery must remain Brightdesk-controlled and local; evidence URLs in manifests are not download instructions.
-
-## Privacy and operating requirements
-
-The intended product behavior is:
-
-- Recognition runs on the device; no cloud inference or third-party speech API is part of the dictation path.
-- Microphone capture is started by the user, visibly indicated and stoppable.
-- Audio is transient and held in bounded memory by default. No background recording or automatic audio persistence.
-- Audio, transcripts, voice samples, embeddings and customer document content are never uploaded to Brightdesk-AI or another remote service.
-- No telemetry, analytics, advertising, crash reporting, customer accounts, subscriptions or paid runtime services.
-- Operational diagnostics must not contain recorded audio or dictated text.
-- Model and language resources are separately provenance-, licence-, integrity- and size-checked.
-- Build-time dependencies and native archives must be pinned and verified. Ordinary application runtime must not fetch arbitrary libraries, models or executables from third-party hosts.
-
-These are product and engineering requirements; they are not a claim that the complete runtime has already passed privacy or platform acceptance testing.
 
 ## Toolchains and verification
 
@@ -152,7 +137,6 @@ The private GitHub Actions workflow runs on the approved self-hosted macOS ARM64
 
 - [Architecture](ARCHITECTURE.md)
 - [Threat model](docs/THREAT-MODEL.md)
-- [Dependency and licence policy](docs/DEPENDENCY-AND-LICENCE-POLICY.md)
 - [Model and dependency provenance](docs/MODEL-AND-DEPENDENCY-PROVENANCE.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Benchmarking method](docs/BENCHMARKING.md)
@@ -165,7 +149,6 @@ The private GitHub Actions workflow runs on the approved self-hosted macOS ARM64
 - [English microphone acceptance procedure](docs/ENGLISH-MICROPHONE-ACCEPTANCE.md)
 - [CPAL candidate audit](docs/CPAL-0.18.2-CANDIDATE-AUDIT.md)
 - [Sherpa native archive verification](docs/SHERPA-NATIVE-ARCHIVE-VERIFICATION.md)
-- [Third-party notices](THIRD_PARTY_NOTICES.md)
 
 ## Release status
 
