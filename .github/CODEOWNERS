@@ -1,4 +1,4 @@
-# Bright Desk owner-review routing.
-# This GitHub handle is used only to request owner review.
-# CODEOWNERS does not enforce protection unless a branch rule requires review.
+# Brightdesk owner-review routing.
+# This file requests owner review; it does not enforce protection itself.
+# Enforce code-owner approval only through a matching repository branch rule.
 * @conz20
