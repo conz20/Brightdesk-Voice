@@ -30,7 +30,7 @@ The intended product behavior is:
 - Audio, transcripts, voice samples, embeddings and customer document content are never uploaded to Brightdesk-AI or another remote service.
 - No telemetry, analytics, advertising, crash reporting, customer accounts, subscriptions or paid runtime services.
 - Operational diagnostics must not contain recorded audio or dictated text.
-- Model and language resources are separately provenance-, licence-, integrity- and size-checked.
+- Model and language resources undergo provenance, file-integrity and size checks before use.
 - Build-time dependencies and native archives must be pinned and verified. Ordinary application runtime must not fetch arbitrary libraries, models or executables from third-party hosts.
 
 These are product and engineering requirements; they are not a claim that the complete runtime has already passed privacy or platform acceptance testing.
