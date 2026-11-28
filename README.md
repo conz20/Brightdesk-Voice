@@ -144,7 +144,7 @@ cargo test --workspace --all-features --locked
 cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 ```
 
-The private GitHub Actions workflow runs on the approved self-hosted macOS ARM64 runner, uses read-only repository permissions and pinned actions, and checks the Node.js validators/tests plus Rust formatting, tests and Clippy.
+The GitHub Actions workflow runs on GitHub-hosted macOS, uses read-only repository permissions and pinned actions, and checks the Node.js validators/tests plus Rust formatting, tests and Clippy. It does not use a personal device or self-hosted runner.
 
 **Verification status as of 13 November 2026:** the latest main-branch run, [workflow run 43424477877](https://github.com/conz20/Brightdesk-Voice/actions/runs/43424477877), is queued. Its job has not started, and GitHub has not reported successful formatting, compilation, tests or Clippy. The committed tests are written, but a successful exact-head CI run is still required. No physical-microphone, real-model inference, language-accuracy or cross-platform acceptance result is claimed.
 
@@ -172,3 +172,8 @@ The private GitHub Actions workflow runs on the approved self-hosted macOS ARM64
 Brightdesk-Voice is active engineering infrastructure. The backend-neutral audio and recognition foundations, language research data and model-resource validation tooling are in the repository. A real microphone adapter, production local recognizer, product integrations, successful CI, platform acceptance and customer packaging are not yet complete.
 
 Do not describe dictation as working or customer-ready until those checks and integrations have passed.
+
+
+## GitHub-only CI
+
+Voice catalogue, model-pack and Rust validation run on GitHub-hosted macOS. No personal computer or self-hosted runner is required. Do not enable paid runner overages; report unavailable included capacity as a blocker.
