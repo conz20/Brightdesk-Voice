@@ -17,3 +17,20 @@ Do not include customer recordings, microphone captures, transcripts, embeddings
 
 ## Security-sensitive changes
 Audio persistence, network access, model artifacts, voice identity, consent, signing, and distribution require explicit review before merge.
+
+
+## Voice privacy and operating requirements
+
+
+The intended product behavior is:
+
+- Recognition runs on the device; no cloud inference or third-party speech API is part of the dictation path.
+- Microphone capture is started by the user, visibly indicated and stoppable.
+- Audio is transient and held in bounded memory by default. No background recording or automatic audio persistence.
+- Audio, transcripts, voice samples, embeddings and customer document content are never uploaded to Brightdesk-AI or another remote service.
+- No telemetry, analytics, advertising, crash reporting, customer accounts, subscriptions or paid runtime services.
+- Operational diagnostics must not contain recorded audio or dictated text.
+- Model and language resources are separately provenance-, licence-, integrity- and size-checked.
+- Build-time dependencies and native archives must be pinned and verified. Ordinary application runtime must not fetch arbitrary libraries, models or executables from third-party hosts.
+
+These are product and engineering requirements; they are not a claim that the complete runtime has already passed privacy or platform acceptance testing.
