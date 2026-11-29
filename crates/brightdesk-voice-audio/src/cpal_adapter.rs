@@ -265,7 +265,7 @@ impl CaptureBackend for CpalCaptureBackend {
         // backend object is waiting to be opened. Recheck at the last point
         // before CPAL builds the stream so an old endpoint's config is not
         // silently applied to a replacement microphone.
-        let device = if let Some(expected_id) = &self.expected_default_input_id {
+        let current_default = if self.expected_default_input_id.is_some() {
             // Query the host again rather than reading the stored handle's ID:
             // CoreAudio default-input handles hold a snapshot ID, while WASAPI
             // handles can be dynamic. A fresh host lookup catches a route change
@@ -278,11 +278,15 @@ impl CaptureBackend for CpalCaptureBackend {
                 .map_err(|error| map_cpal_error(error.kind()))?;
             let current_id = AudioDeviceId::new(current_cpal_id.to_string())
                 .map_err(|_| CaptureStreamError::InvalidInput)?;
-            ensure_backend_default_unchanged(expected_id, &current_id)?;
-            current_default
+            Some((current_default, current_id))
         } else {
-            self.device.clone()
+            None
         };
+        let device = resolve_stream_capture_device(
+            &self.device,
+            self.expected_default_input_id.as_ref(),
+            current_default.as_ref().map(|(device, id)| (id, device)),
+        )?;
 
         let stream_config = StreamConfig {
             channels: config.channel_count,
@@ -317,7 +321,7 @@ impl CaptureBackend for CpalCaptureBackend {
             InputSampleFormat::I16 => {
                 let callback_health = Arc::clone(&health);
                 let error_health = Arc::clone(&health);
-                self.device
+                device
                     .build_input_stream::<i16, _, _>(
                         stream_config,
                         move |samples, _callback_info| {
@@ -384,6 +388,26 @@ fn ensure_backend_default_unchanged(
         Ok(())
     } else {
         Err(CaptureStreamError::DeviceChanged)
+    }
+}
+
+
+/// Selects the exact device handle used for the final stream build. System-default
+/// capture must use the same freshly validated handle for every sample format;
+/// explicit device IDs retain their original enumerated handle.
+fn resolve_stream_capture_device<T: Clone>(
+    stored_device: &T,
+    expected_default_id: Option<&AudioDeviceId>,
+    current_default: Option<(&AudioDeviceId, &T)>,
+) -> Result<T, CaptureStreamError> {
+    match expected_default_id {
+        None => Ok(stored_device.clone()),
+        Some(expected_id) => {
+            let (current_id, current_device) =
+                current_default.ok_or(CaptureStreamError::DeviceChanged)?;
+            ensure_backend_default_unchanged(expected_id, current_id)?;
+            Ok(current_device.clone())
+        }
     }
 }
 
@@ -557,6 +581,7 @@ mod tests {
     use super::{
         append_unseen_defaults, classify_capability_error,
         ensure_backend_default_unchanged, ensure_default_input_matches_snapshot,
+        resolve_stream_capture_device,
         handle_ingest_result,
         ingest_interleaved_f32, ingest_interleaved_i16, map_cpal_error,
         select_capture_handle, should_probe_input,
@@ -642,6 +667,56 @@ mod tests {
         assert_eq!(
             ensure_default_input_matches_snapshot(&snapshot_id, &changed_id),
             Err(super::CpalDeviceError::DefaultDeviceChanged)
+        );
+    }
+
+    #[test]
+    fn both_sample_formats_use_the_freshly_validated_default_handle() {
+        #[derive(Clone, Debug, PartialEq, Eq)]
+        struct FakeDevice(&'static str);
+
+        let stored = FakeDevice("snapshot-handle");
+        let expected_id = AudioDeviceId::new("default-device").unwrap();
+        let current_id = AudioDeviceId::new("default-device").unwrap();
+        let fresh = FakeDevice("fresh-default-handle");
+
+        let resolved = resolve_stream_capture_device(
+            &stored,
+            Some(&expected_id),
+            Some((&current_id, &fresh)),
+        )
+        .unwrap();
+
+        // build_input_stream selects this one resolved handle before branching
+        // between F32 and I16, so both format paths receive the same fresh handle.
+        assert_eq!(resolved, fresh);
+    }
+
+    #[test]
+    fn stream_capture_rejects_changed_or_missing_default_and_preserves_explicit_handle() {
+        #[derive(Clone, Debug, PartialEq, Eq)]
+        struct FakeDevice(&'static str);
+
+        let stored = FakeDevice("snapshot-handle");
+        let expected_id = AudioDeviceId::new("original-default").unwrap();
+        let changed_id = AudioDeviceId::new("replacement-default").unwrap();
+        let replacement = FakeDevice("replacement-handle");
+
+        assert_eq!(
+            resolve_stream_capture_device(
+                &stored,
+                Some(&expected_id),
+                Some((&changed_id, &replacement)),
+            ),
+            Err(CaptureStreamError::DeviceChanged)
+        );
+        assert_eq!(
+            resolve_stream_capture_device::<FakeDevice>(&stored, Some(&expected_id), None),
+            Err(CaptureStreamError::DeviceChanged)
+        );
+        assert_eq!(
+            resolve_stream_capture_device(&stored, None, Some((&changed_id, &replacement))),
+            Ok(stored.clone())
         );
     }
 
