@@ -18,6 +18,29 @@ function copyCatalogue() {
   return structuredClone(catalogue);
 }
 
+
+test("every integer field in the published schema is bounded to JavaScript safe integers", () => {
+  const visit = (node, location = "$") => {
+    if (!node || typeof node !== "object") return;
+    const type = node.type;
+    if (type === "integer" || (Array.isArray(type) && type.includes("integer"))) {
+      assert.equal(
+        node.maximum,
+        Number.MAX_SAFE_INTEGER,
+        location + " must declare the JavaScript safe-integer maximum"
+      );
+    }
+    if (Array.isArray(node)) {
+      node.forEach((value, index) => visit(value, location + "[" + index + "]"));
+    } else {
+      for (const [key, value] of Object.entries(node)) {
+        visit(value, location + "." + key);
+      }
+    }
+  };
+  visit(schema);
+});
+
 test("accepts the current multilingual starter catalogue", () => {
   assert.deepEqual(validateCatalogue(catalogue, schema), []);
 });
