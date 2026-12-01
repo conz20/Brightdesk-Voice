@@ -7,16 +7,16 @@ const workflow = fs.readFileSync(
   'utf8'
 );
 
-test('Voice catalogue CI uses only the approved private macOS runner', () => {
-  assert.match(workflow, /runs-on:\s*\[self-hosted,\s*macOS,\s*ARM64\]/);
-  assert.doesNotMatch(workflow, /ubuntu-latest|windows-latest|macos-latest/);
+test('Voice catalogue CI runs on a GitHub-hosted macOS runner', () => {
+  assert.match(workflow, /runs-on:\s*macos-latest/);
+  assert.doesNotMatch(workflow, /runs-on:\s*\[.*self-hosted/);
 });
 
 test('Voice catalogue CI retains read-only permissions and pinned actions', () => {
   assert.match(workflow, /permissions:\s*\n\s+contents:\s*read/);
   assert.match(workflow, /actions\/checkout@[a-f0-9]{40}/);
   assert.match(workflow, /actions\/setup-node@[a-f0-9]{40}/);
-  assert.match(workflow, /node-version:\s*24\.22\.2/);
+  assert.match(workflow, /node-version:\s*26\.14\.0/);
   assert.doesNotMatch(workflow, /contents:\s*write|npm publish|gh release create|git push/);
 });
 

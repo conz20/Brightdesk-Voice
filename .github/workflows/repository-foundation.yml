@@ -48,7 +48,7 @@ concurrency:
 jobs:
   foundation:
     name: Documentation, catalogue, model-pack and Rust checks
-    runs-on: [self-hosted, macOS, ARM64]
+    runs-on: macos-latest
     timeout-minutes: 20
     steps:
       - name: Check out repository at a pinned action revision
@@ -56,10 +56,10 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Install the exact Brightdesk Node.js toolchain
+      - name: Install the Brightdesk Node.js LTS toolchain
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          node-version: 24.22.2
+          node-version: 26.14.0
           check-latest: false
 
       - name: Validate BCP 47 language coverage and discovery inventories
@@ -71,13 +71,13 @@ jobs:
       - name: Run Node.js regression tests
         run: npm test
 
-      - name: Enforce private-runner and workflow policy
+      - name: Enforce GitHub-hosted runner and workflow policy
         run: bash scripts/check-workflow-policy.sh
 
       - name: Install the pinned Brightdesk Rust toolchain
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
         with:
-          toolchain: 1.99.1
+          toolchain: 1.100.1
           components: rustfmt, clippy
 
       - name: Check Rust formatting without modifying source files
