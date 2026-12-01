@@ -522,7 +522,7 @@ test("rejects model-pack CLI options without values", () => {
   );
 });
 
-test("rejects a symlinked pack root for both artifact and signature verification", () => {
+test("rejects a symlinked pack root for both artifact and signature verification", async () => {
   const { publicKey, privateKey } = generateKeyPairSync("ed25519");
   const directory = mkdtempSync(join(tmpdir(), "brightdesk-symlinked-pack-root-"));
   const realPackRoot = join(directory, "real-pack");
