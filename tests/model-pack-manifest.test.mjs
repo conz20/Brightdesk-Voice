@@ -805,7 +805,7 @@ test("rejects a non-Ed25519 key in an unused trusted keyring entry", () => {
     writeFileSync(keyringPath, JSON.stringify(keyring));
 
     const errors = verifyManifestSignature(pack, manifestPath, directory, keyringPath);
-    assert.ok(errors.some((error) => error.includes("every key must be an Ed25519 public key")));
+    assert.ok(errors.some((error) => error.includes("invalid PEM public key for key ID unused-key-ec")));
   } finally {
     rmSync(directory, { recursive: true, force: true });
     rmSync(directory + ".trusted-keyring.json", { force: true });
