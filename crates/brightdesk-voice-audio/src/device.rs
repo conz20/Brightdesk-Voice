@@ -4,11 +4,10 @@
 //! IDs are opaque backend identifiers; callers must re-enumerate after device
 //! removal or host changes rather than assuming an ID remains available.
 
+use crate::capture::{CaptureConfig, InputSampleFormat};
 use std::collections::HashSet;
 use std::error::Error;
 use std::fmt;
-use crate::capture::{CaptureConfig, InputSampleFormat};
-
 
 /// One input sample-format/rate range reported by a platform audio backend.
 ///
@@ -338,7 +337,7 @@ impl fmt::Display for DeviceDiscoveryError {
             Self::DeviceNotAvailable => f.write_str("audio device is no longer available"),
             Self::PermissionDenied => {
                 f.write_str("permission to inspect the audio device was denied")
-            },
+            }
             Self::DeviceBusy => f.write_str("audio device is busy"),
             Self::UnsupportedConfiguration => {
                 f.write_str("the audio backend could not determine a supported configuration")
@@ -416,13 +415,9 @@ impl AudioDeviceCatalog {
                 continue;
             }
 
-            let descriptor = AudioDeviceDescriptor::new(
-                probe.id,
-                probe.name,
-                supports_input,
-                supports_output,
-            )
-            .map_err(DeviceDiscoveryError::InvalidCatalog)?;
+            let descriptor =
+                AudioDeviceDescriptor::new(probe.id, probe.name, supports_input, supports_output)
+                    .map_err(DeviceDiscoveryError::InvalidCatalog)?;
 
             devices.push(descriptor);
         }

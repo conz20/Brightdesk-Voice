@@ -260,11 +260,7 @@ impl SpscProducer {
         self.inner.stats()
     }
 
-    fn try_push_with<F>(
-        &mut self,
-        input_len: usize,
-        mut sample_at: F,
-    ) -> Result<(), SpscWriteError>
+    fn try_push_with<F>(&mut self, input_len: usize, mut sample_at: F) -> Result<(), SpscWriteError>
     where
         F: FnMut(usize) -> f32,
     {
@@ -314,9 +310,7 @@ impl SpscConsumer {
 
         let read = self.inner.read_index.load(Ordering::Relaxed);
         let write = self.inner.write_index.load(Ordering::Acquire);
-        let available = write
-            .wrapping_sub(read)
-            .min(self.inner.capacity);
+        let available = write.wrapping_sub(read).min(self.inner.capacity);
         let count = output.len().min(available);
 
         let mut slot = self.read_slot;
@@ -363,11 +357,11 @@ fn advance_slot(slot: usize, count: usize, capacity: usize) -> usize {
 impl SpscInner {
     fn record_dropped_samples(&self, count: usize) {
         let count = u64::try_from(count).unwrap_or(u64::MAX);
-        let _ = self.dropped_samples.fetch_update(
-            Ordering::Relaxed,
-            Ordering::Relaxed,
-            |current| Some(current.saturating_add(count)),
-        );
+        let _ =
+            self.dropped_samples
+                .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+                    Some(current.saturating_add(count))
+                });
     }
 
     fn stats(&self) -> SpscBufferStats {
@@ -380,7 +374,6 @@ impl SpscInner {
         }
     }
 }
-
 
 #[cfg(test)]
 mod tests {
@@ -398,8 +391,14 @@ mod tests {
         assert_eq!(warmup, [10.0, 20.0]);
 
         let near_wrap = usize::MAX - 1;
-        producer.inner.write_index.store(near_wrap, Ordering::Relaxed);
-        consumer.inner.read_index.store(near_wrap, Ordering::Relaxed);
+        producer
+            .inner
+            .write_index
+            .store(near_wrap, Ordering::Relaxed);
+        consumer
+            .inner
+            .read_index
+            .store(near_wrap, Ordering::Relaxed);
 
         producer.try_push(&[1.0, 2.0, 3.0]).unwrap();
         let mut output = [0.0; 3];
@@ -458,5 +457,4 @@ mod tests {
             .iter()
             .all(|sample| sample.load(Ordering::Relaxed) == 0));
     }
-
 }

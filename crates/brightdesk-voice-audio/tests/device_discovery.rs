@@ -1,6 +1,5 @@
 use brightdesk_voice_audio::device::{
-    AudioDeviceCatalog, AudioDeviceId, AudioDeviceProbe, DeviceCatalogError,
-    DeviceDiscoveryError,
+    AudioDeviceCatalog, AudioDeviceId, AudioDeviceProbe, DeviceCatalogError, DeviceDiscoveryError,
 };
 
 fn probe(
@@ -9,12 +8,7 @@ fn probe(
     input: Result<bool, DeviceDiscoveryError>,
     output: Result<bool, DeviceDiscoveryError>,
 ) -> AudioDeviceProbe {
-    AudioDeviceProbe::new(
-        AudioDeviceId::new(id).unwrap(),
-        name,
-        input,
-        output,
-    )
+    AudioDeviceProbe::new(AudioDeviceId::new(id).unwrap(), name, input, output)
 }
 
 #[test]

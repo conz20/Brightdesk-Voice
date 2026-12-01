@@ -1,6 +1,6 @@
 use brightdesk_voice_audio::device::{
-    AudioDeviceCatalog, AudioDeviceDescriptor, AudioDeviceId, DeviceCatalogError,
-    DeviceSelection, DeviceSelectionError,
+    AudioDeviceCatalog, AudioDeviceDescriptor, AudioDeviceId, DeviceCatalogError, DeviceSelection,
+    DeviceSelectionError,
 };
 
 fn device(
@@ -180,7 +180,12 @@ fn missing_system_default_is_reported_without_guessing_a_device() {
 #[test]
 fn catalog_preserves_the_original_display_name() {
     let catalog = AudioDeviceCatalog::new(
-        vec![device("mic-1", "  USB Microphone (Front Panel)  ", true, false)],
+        vec![device(
+            "mic-1",
+            "  USB Microphone (Front Panel)  ",
+            true,
+            false,
+        )],
         Some(AudioDeviceId::new("mic-1").unwrap()),
         None,
     )
@@ -203,12 +208,7 @@ fn device_id_must_not_be_empty_or_whitespace() {
 #[test]
 fn descriptor_requires_a_name_and_at_least_one_direction() {
     assert_eq!(
-        AudioDeviceDescriptor::new(
-            AudioDeviceId::new("device-1").unwrap(),
-            "   ",
-            true,
-            false,
-        ),
+        AudioDeviceDescriptor::new(AudioDeviceId::new("device-1").unwrap(), "   ", true, false,),
         Err(DeviceCatalogError::InvalidDeviceName)
     );
 
@@ -222,7 +222,6 @@ fn descriptor_requires_a_name_and_at_least_one_direction() {
         Err(DeviceCatalogError::NoSupportedDirection)
     );
 }
-
 
 #[test]
 fn system_default_selects_the_current_default_output_device() {

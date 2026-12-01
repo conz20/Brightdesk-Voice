@@ -9,12 +9,8 @@ use crate::capture::{
     CaptureBackend, CaptureConfig, CaptureControlError, CaptureHealth, CaptureOpenError,
     CaptureSession, CaptureState, CaptureStreamControl, CaptureStreamError,
 };
-use crate::worker::{
-    RecognitionWorker, RecognitionWorkerBatch, RecognitionWorkerError,
-};
-use brightdesk_voice_core::{
-    LocalRecognizer, RecognitionRequest, TranscriptSegment,
-};
+use crate::worker::{RecognitionWorker, RecognitionWorkerBatch, RecognitionWorkerError};
+use brightdesk_voice_core::{LocalRecognizer, RecognitionRequest, TranscriptSegment};
 use std::error::Error;
 use std::fmt;
 
@@ -38,7 +34,10 @@ impl fmt::Display for DictationSessionError {
             Self::CaptureControl(error) => write!(f, "dictation capture control failed: {error}"),
             Self::Worker(error) => write!(f, "dictation recognition worker failed: {error}"),
             Self::NotCapturing(state) => {
-                write!(f, "dictation audio cannot be processed while capture is {state:?}")
+                write!(
+                    f,
+                    "dictation audio cannot be processed while capture is {state:?}"
+                )
             }
         }
     }
@@ -126,8 +125,7 @@ impl<S: CaptureStreamControl> DictationSession<S> {
         B: CaptureBackend<Stream = S>,
         R: LocalRecognizer + ?Sized,
     {
-        let (capture, consumer) =
-            CaptureSession::open(backend, config, ring_capacity_samples)?;
+        let (capture, consumer) = CaptureSession::open(backend, config, ring_capacity_samples)?;
         let worker = RecognitionWorker::new(
             consumer,
             config.sample_rate_hz,
@@ -165,9 +163,7 @@ impl<S: CaptureStreamControl> DictationSession<S> {
     }
 
     /// Processes one bounded audio block while capture is active.
-    pub fn process_next(
-        &mut self,
-    ) -> Result<RecognitionWorkerBatch, DictationSessionError> {
+    pub fn process_next(&mut self) -> Result<RecognitionWorkerBatch, DictationSessionError> {
         let state = self.capture.health().state();
         if state == CaptureState::Failed {
             // A fatal device/backend error means the capture owner must release
