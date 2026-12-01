@@ -7,7 +7,7 @@ const workflow = fs.readFileSync(
   'utf8'
 );
 
-test('Voice catalogue CI runs on a GitHub-hosted macOS runner', () => {
+test('Voice catalogue CI runs on a GitHub-hosted Ubuntu runner', () => {
   assert.match(workflow, /runs-on:\s*macos-latest/);
   assert.doesNotMatch(workflow, /runs-on:\s*\[.*self-hosted/);
 });

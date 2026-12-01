@@ -4,7 +4,7 @@ set -euo pipefail
 workflow=".github/workflows/repository-foundation.yml"
 test -s "$workflow"
 
-grep -Fxq '    runs-on: macos-latest' "$workflow"
+grep -Fxq '    runs-on: ubuntu-latest' "$workflow"
 grep -Eq '^  contents: read$' "$workflow"
 grep -Fxq '  cancel-in-progress: false' "$workflow"
 grep -Fxq '  queue: max' "$workflow"
