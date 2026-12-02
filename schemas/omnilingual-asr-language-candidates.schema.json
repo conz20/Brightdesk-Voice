@@ -288,14 +288,23 @@
             "properties": {
               "glottocode": {
                 "type": "string",
-                "pattern": "^[a-z]{4}[0-9]{4}$"
+                "pattern": "^[a-z0-9]{4}[1-9][0-9]{3}$"
               },
               "name": {
                 "type": "string",
                 "minLength": 1
               },
               "endangerment_status": {
-                "type": "string"
+                "type": "string",
+                "enum": [
+                  "not_endangered",
+                  "threatened",
+                  "shifting",
+                  "moribund",
+                  "nearly_extinct",
+                  "extinct",
+                  "not-classified"
+                ]
               },
               "macroareas": {
                 "type": "array",
@@ -311,7 +320,10 @@
                 }
               },
               "is_isolate": {
-                "type": "boolean"
+                "type": [
+                  "boolean",
+                  "null"
+                ]
               }
             }
           },
