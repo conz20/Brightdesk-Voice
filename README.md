@@ -36,7 +36,7 @@ The repository contains two Rust workspace crates and an initial Electron locale
 - `brightdesk-voice-audio` — bounded audio storage, PCM conversion/downmixing, a preallocated single-producer/single-consumer (SPSC) hand-off ring, streaming resampling, backend-neutral device and capture contracts, recognition-worker plumbing, coordinated dictation-session lifecycle, and speaking-rate measurement for the guided English acceptance procedure.
 - `brightdesk-voice-core` — the provider-neutral local-recognition contract, including language tags, model capability checks, request and PCM validation, partial/final transcript segments, session completion and cancellation, and typed errors.
 - `brightdesk-voice-core::language_preferences` — ordered system-language validation and conservative language/locale matching.
-- `brightdesk-voice-core::model_pack_selection` — metadata-only selection of one already-approved pack by language match, recognition mode, platform and device resource budget; it does not install or download resources.
+- `brightdesk-voice-core::model_pack_selection` — metadata-only selection of one uniquely matching, already-approved pack version by reviewed BCP 47 language, recognition mode, platform, storage and RAM budget. It refuses ambiguous model choices and does not install or download resources.
 
 The audio pipeline is structured so that microphone callbacks perform bounded hand-off work while resampling and recognition work happen outside the callback. The SPSC ring is a preallocated atomic hand-off primitive. The separate `BoundedSampleBuffer` uses a non-blocking mutex; it is not lock-free and has not been approved as a real-time callback implementation.
 
