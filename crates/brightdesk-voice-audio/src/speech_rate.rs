@@ -107,8 +107,7 @@ impl SpeechRate {
             .filter(|duration| *duration > 0)
             .ok_or(SpeechRateError::InvalidTiming)?;
 
-        let words_per_minute =
-            f64::from(reference_word_count) * 60_000.0 / duration_ms as f64;
+        let words_per_minute = f64::from(reference_word_count) * 60_000.0 / duration_ms as f64;
 
         Ok(Self {
             reference_word_count,
@@ -161,11 +160,7 @@ impl SpeechRate {
             latest_end_ms = latest_end_ms.max(end_ms);
         }
 
-        Self::from_utterance_timing(
-            reference_word_count,
-            earliest_start_ms,
-            latest_end_ms,
-        )
+        Self::from_utterance_timing(reference_word_count, earliest_start_ms, latest_end_ms)
     }
 
     /// Marks this normal-speed attempt as the speaker-specific baseline.
@@ -196,8 +191,7 @@ impl SpeechRate {
             return Err(SpeechRateError::ReferenceWordCountMismatch);
         }
 
-        let deviation_percent = ((self.words_per_minute
-            - normal_baseline.words_per_minute)
+        let deviation_percent = ((self.words_per_minute - normal_baseline.words_per_minute)
             / normal_baseline.words_per_minute)
             * 100.0;
         // Compare integer durations to make the 15% boundary deterministic.
@@ -210,12 +204,10 @@ impl SpeechRate {
         let target_met = match requested_label {
             PaceLabel::Normal => false,
             PaceLabel::Slow => {
-                attempt_duration * (scale - threshold_percent)
-                    >= baseline_duration * scale
+                attempt_duration * (scale - threshold_percent) >= baseline_duration * scale
             }
             PaceLabel::Fast => {
-                baseline_duration * scale
-                    >= attempt_duration * (scale + threshold_percent)
+                baseline_duration * scale >= attempt_duration * (scale + threshold_percent)
             }
         };
 

@@ -95,7 +95,10 @@ impl LanguageTag {
         // Optional script.
         if index < parts.len() && parts[index].len() == 4 && is_ascii_alpha(parts[index]) {
             let mut script = parts[index].to_ascii_lowercase();
-            script.get_mut(0..1).expect("ASCII script").make_ascii_uppercase();
+            script
+                .get_mut(0..1)
+                .expect("ASCII script")
+                .make_ascii_uppercase();
             out.push(script);
             index += 1;
         }
@@ -236,17 +239,27 @@ impl AudioFormat {
         if sample_rate_hz == 0 || channel_count == 0 {
             return Err(RecognitionError::InvalidAudioFormat);
         }
-        Ok(Self { sample_rate_hz, channel_count, sample_format })
+        Ok(Self {
+            sample_rate_hz,
+            channel_count,
+            sample_format,
+        })
     }
 
     /// Returns the sample rate in hertz.
-    pub fn sample_rate_hz(&self) -> u32 { self.sample_rate_hz }
+    pub fn sample_rate_hz(&self) -> u32 {
+        self.sample_rate_hz
+    }
 
     /// Returns the number of interleaved channels.
-    pub fn channel_count(&self) -> u16 { self.channel_count }
+    pub fn channel_count(&self) -> u16 {
+        self.channel_count
+    }
 
     /// Returns the PCM sample representation.
-    pub fn sample_format(&self) -> PcmSampleFormat { self.sample_format }
+    pub fn sample_format(&self) -> PcmSampleFormat {
+        self.sample_format
+    }
 }
 
 /// Borrowed interleaved PCM samples.
@@ -260,13 +273,22 @@ pub enum PcmSamples<'a> {
 
 impl PcmSamples<'_> {
     fn format(&self) -> PcmSampleFormat {
-        match self { Self::F32(_) => PcmSampleFormat::F32, Self::I16(_) => PcmSampleFormat::I16 }
+        match self {
+            Self::F32(_) => PcmSampleFormat::F32,
+            Self::I16(_) => PcmSampleFormat::I16,
+        }
     }
     fn len(&self) -> usize {
-        match self { Self::F32(v) => v.len(), Self::I16(v) => v.len() }
+        match self {
+            Self::F32(v) => v.len(),
+            Self::I16(v) => v.len(),
+        }
     }
     fn finite(&self) -> bool {
-        match self { Self::F32(v) => v.iter().all(|sample| sample.is_finite()), Self::I16(_) => true }
+        match self {
+            Self::F32(v) => v.iter().all(|sample| sample.is_finite()),
+            Self::I16(_) => true,
+        }
     }
     fn byte_len(&self) -> Option<usize> {
         let bytes_per_sample = match self {
@@ -288,14 +310,13 @@ pub struct AudioChunk<'a> {
 
 impl<'a> AudioChunk<'a> {
     /// Validates a non-empty, correctly aligned PCM block.
-    pub fn new(
-        format: AudioFormat,
-        samples: PcmSamples<'a>,
-    ) -> Result<Self, RecognitionError> {
+    pub fn new(format: AudioFormat, samples: PcmSamples<'a>) -> Result<Self, RecognitionError> {
         if samples.format() != format.sample_format {
             return Err(RecognitionError::SampleFormatMismatch);
         }
-        let payload_bytes = samples.byte_len().ok_or(RecognitionError::AudioChunkTooLarge)?;
+        let payload_bytes = samples
+            .byte_len()
+            .ok_or(RecognitionError::AudioChunkTooLarge)?;
         if payload_bytes > MAX_AUDIO_CHUNK_BYTES {
             return Err(RecognitionError::AudioChunkTooLarge);
         }
@@ -312,10 +333,14 @@ impl<'a> AudioChunk<'a> {
     }
 
     /// Returns the audio format.
-    pub fn format(&self) -> AudioFormat { self.format }
+    pub fn format(&self) -> AudioFormat {
+        self.format
+    }
 
     /// Returns the borrowed sample slice.
-    pub fn samples(&self) -> PcmSamples<'a> { self.samples }
+    pub fn samples(&self) -> PcmSamples<'a> {
+        self.samples
+    }
 
     /// Returns the number of complete interleaved frames.
     pub fn frame_count(&self) -> usize {
@@ -335,12 +360,16 @@ impl Confidence {
 
     /// Creates a confidence value in the inclusive range 0-10,000.
     pub fn from_basis_points(value: u16) -> Result<Self, RecognitionError> {
-        if value > 10_000 { return Err(RecognitionError::InvalidConfidence); }
+        if value > 10_000 {
+            return Err(RecognitionError::InvalidConfidence);
+        }
         Ok(Self(value))
     }
 
     /// Returns confidence in basis points.
-    pub fn basis_points(self) -> u16 { self.0 }
+    pub fn basis_points(self) -> u16 {
+        self.0
+    }
 }
 
 /// User-selected or automatically detected language preference.
@@ -365,9 +394,13 @@ impl LanguageDetection {
         Self { tag, confidence }
     }
     /// Returns the detected language tag.
-    pub fn tag(&self) -> &LanguageTag { &self.tag }
+    pub fn tag(&self) -> &LanguageTag {
+        &self.tag
+    }
     /// Returns the detection confidence.
-    pub fn confidence(&self) -> Confidence { self.confidence }
+    pub fn confidence(&self) -> Confidence {
+        self.confidence
+    }
 }
 
 /// Result of applying language preference and detection confidence.
@@ -451,36 +484,67 @@ impl RecognizerCapabilities {
     }
 
     /// Returns the stable model identifier.
-    pub fn model_id(&self) -> &str { &self.model_id }
+    pub fn model_id(&self) -> &str {
+        &self.model_id
+    }
     /// Returns the model version or immutable upstream revision.
-    pub fn model_version(&self) -> &str { &self.model_version }
+    pub fn model_version(&self) -> &str {
+        &self.model_version
+    }
     /// Returns language identifiers declared by the model.
-    pub fn supported_languages(&self) -> &[LanguageTag] { &self.supported_languages }
+    pub fn supported_languages(&self) -> &[LanguageTag] {
+        &self.supported_languages
+    }
     /// Returns recognition modes declared by the model.
-    pub fn modes(&self) -> &[RecognitionMode] { &self.modes }
+    pub fn modes(&self) -> &[RecognitionMode] {
+        &self.modes
+    }
     /// Returns supported PCM sample representations.
-    pub fn sample_formats(&self) -> &[PcmSampleFormat] { &self.sample_formats }
+    pub fn sample_formats(&self) -> &[PcmSampleFormat] {
+        &self.sample_formats
+    }
     /// Returns supported sample rates in hertz.
-    pub fn sample_rates_hz(&self) -> &[u32] { &self.sample_rates_hz }
+    pub fn sample_rates_hz(&self) -> &[u32] {
+        &self.sample_rates_hz
+    }
     /// Returns supported channel counts.
-    pub fn channel_counts(&self) -> &[u16] { &self.channel_counts }
+    pub fn channel_counts(&self) -> &[u16] {
+        &self.channel_counts
+    }
     /// Returns whether language identification is available.
-    pub fn supports_language_detection(&self) -> bool { self.supports_language_detection }
+    pub fn supports_language_detection(&self) -> bool {
+        self.supports_language_detection
+    }
     /// Returns whether code-switching is declared.
-    pub fn supports_code_switching(&self) -> bool { self.supports_code_switching }
+    pub fn supports_code_switching(&self) -> bool {
+        self.supports_code_switching
+    }
     /// Returns true because remote-only capability records are rejected.
-    pub fn offline_execution(&self) -> bool { true }
+    pub fn offline_execution(&self) -> bool {
+        true
+    }
 
     /// Validates mode, format, language, and code-switching before session start.
     pub fn validate_request(&self, request: &RecognitionRequest) -> Result<(), RecognitionError> {
-        if !self.modes.contains(&request.mode) { return Err(RecognitionError::UnsupportedMode); }
-        if !self.sample_rates_hz.contains(&request.audio_format.sample_rate_hz) {
+        if !self.modes.contains(&request.mode) {
+            return Err(RecognitionError::UnsupportedMode);
+        }
+        if !self
+            .sample_rates_hz
+            .contains(&request.audio_format.sample_rate_hz)
+        {
             return Err(RecognitionError::UnsupportedSampleRate);
         }
-        if !self.channel_counts.contains(&request.audio_format.channel_count) {
+        if !self
+            .channel_counts
+            .contains(&request.audio_format.channel_count)
+        {
             return Err(RecognitionError::UnsupportedChannelCount);
         }
-        if !self.sample_formats.contains(&request.audio_format.sample_format) {
+        if !self
+            .sample_formats
+            .contains(&request.audio_format.sample_format)
+        {
             return Err(RecognitionError::UnsupportedSampleFormat);
         }
         match &request.language {
@@ -564,18 +628,34 @@ impl RecognitionRequest {
         minimum_detection_confidence: Confidence,
         allow_code_switching: bool,
     ) -> Self {
-        Self { audio_format, mode, language, minimum_detection_confidence, allow_code_switching }
+        Self {
+            audio_format,
+            mode,
+            language,
+            minimum_detection_confidence,
+            allow_code_switching,
+        }
     }
     /// Returns the requested audio format.
-    pub fn audio_format(&self) -> AudioFormat { self.audio_format }
+    pub fn audio_format(&self) -> AudioFormat {
+        self.audio_format
+    }
     /// Returns the requested inference mode.
-    pub fn mode(&self) -> RecognitionMode { self.mode }
+    pub fn mode(&self) -> RecognitionMode {
+        self.mode
+    }
     /// Returns the user's language preference.
-    pub fn language(&self) -> &LanguageSelection { &self.language }
+    pub fn language(&self) -> &LanguageSelection {
+        &self.language
+    }
     /// Returns the minimum accepted detection confidence.
-    pub fn minimum_detection_confidence(&self) -> Confidence { self.minimum_detection_confidence }
+    pub fn minimum_detection_confidence(&self) -> Confidence {
+        self.minimum_detection_confidence
+    }
     /// Returns whether code-switching was requested.
-    pub fn allow_code_switching(&self) -> bool { self.allow_code_switching }
+    pub fn allow_code_switching(&self) -> bool {
+        self.allow_code_switching
+    }
 }
 
 /// Whether a transcript segment is provisional or final.
@@ -619,22 +699,43 @@ impl TranscriptSegment {
         end_offset_ms: Option<u64>,
     ) -> Result<Self, RecognitionError> {
         if let (Some(start), Some(end)) = (start_offset_ms, end_offset_ms) {
-            if end < start { return Err(RecognitionError::InvalidSegmentTiming); }
+            if end < start {
+                return Err(RecognitionError::InvalidSegmentTiming);
+            }
         }
-        Ok(Self { sequence_number, text: text.into(), language, finality, start_offset_ms, end_offset_ms })
+        Ok(Self {
+            sequence_number,
+            text: text.into(),
+            language,
+            finality,
+            start_offset_ms,
+            end_offset_ms,
+        })
     }
     /// Returns the segment sequence number.
-    pub fn sequence_number(&self) -> u64 { self.sequence_number }
+    pub fn sequence_number(&self) -> u64 {
+        self.sequence_number
+    }
     /// Returns transcript text unchanged.
-    pub fn text(&self) -> &str { &self.text }
+    pub fn text(&self) -> &str {
+        &self.text
+    }
     /// Returns language metadata, when supplied.
-    pub fn language(&self) -> Option<&LanguageTag> { self.language.as_ref() }
+    pub fn language(&self) -> Option<&LanguageTag> {
+        self.language.as_ref()
+    }
     /// Returns partial or final status.
-    pub fn finality(&self) -> SegmentFinality { self.finality }
+    pub fn finality(&self) -> SegmentFinality {
+        self.finality
+    }
     /// Returns the optional start offset in milliseconds.
-    pub fn start_offset_ms(&self) -> Option<u64> { self.start_offset_ms }
+    pub fn start_offset_ms(&self) -> Option<u64> {
+        self.start_offset_ms
+    }
     /// Returns the optional end offset in milliseconds.
-    pub fn end_offset_ms(&self) -> Option<u64> { self.end_offset_ms }
+    pub fn end_offset_ms(&self) -> Option<u64> {
+        self.end_offset_ms
+    }
 }
 
 /// Typed, content-free recognition errors. No variant contains audio or text.
@@ -694,7 +795,9 @@ impl fmt::Display for RecognitionError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
             Self::InvalidCapabilities => "recognizer capabilities are invalid",
-            Self::RemoteRecognitionForbidden => "Brightdesk recognition must run locally and offline",
+            Self::RemoteRecognitionForbidden => {
+                "Brightdesk recognition must run locally and offline"
+            }
             Self::UnsupportedLanguage => "model does not declare the requested language",
             Self::LanguageDetectionUnavailable => "model does not support language identification",
             Self::UnsupportedMode => "model does not support the requested recognition mode",
@@ -707,7 +810,9 @@ impl fmt::Display for RecognitionError {
             Self::AudioChunkTooLarge => "audio chunk exceeds the 4 MiB payload limit",
             Self::AudioFrameAlignment => "interleaved samples do not form complete frames",
             Self::SampleFormatMismatch => "audio samples do not match the declared sample format",
-            Self::AudioFormatMismatch => "audio chunk format differs from the validated session format",
+            Self::AudioFormatMismatch => {
+                "audio chunk format differs from the validated session format"
+            }
             Self::NonFiniteSample => "floating-point audio contains a non-finite sample",
             Self::InvalidConfidence => "confidence must be between 0 and 10,000 basis points",
             Self::InvalidSegmentTiming => "transcript segment end precedes its start",
@@ -730,7 +835,10 @@ impl std::error::Error for RecognitionError {}
 /// and release transient audio state on finish or cancel. The validated wrapper\n/// calls `cancel` automatically when an active session is dropped.
 pub trait LocalRecognitionSession: Send {
     /// Sends one borrowed PCM block to the local recognizer.
-    fn push_audio(&mut self, chunk: AudioChunk<'_>) -> Result<Vec<TranscriptSegment>, RecognitionError>;
+    fn push_audio(
+        &mut self,
+        chunk: AudioChunk<'_>,
+    ) -> Result<Vec<TranscriptSegment>, RecognitionError>;
     /// Completes the session and returns remaining final segments.
     fn finish(&mut self) -> Result<Vec<TranscriptSegment>, RecognitionError>;
     /// Cancels the session and discards transient audio; repeated calls are safe.
@@ -755,10 +863,15 @@ struct ValidatedRecognitionSession {
 }
 
 impl LocalRecognitionSession for ValidatedRecognitionSession {
-    fn push_audio(&mut self, chunk: AudioChunk<'_>) -> Result<Vec<TranscriptSegment>, RecognitionError> {
+    fn push_audio(
+        &mut self,
+        chunk: AudioChunk<'_>,
+    ) -> Result<Vec<TranscriptSegment>, RecognitionError> {
         match self.state {
             SessionState::Active => {}
-            SessionState::Finishing | SessionState::Finished => return Err(RecognitionError::SessionClosed),
+            SessionState::Finishing | SessionState::Finished => {
+                return Err(RecognitionError::SessionClosed)
+            }
             SessionState::Cancelled => return Err(RecognitionError::Cancelled),
         }
         if chunk.format() != self.expected_format {
@@ -770,7 +883,9 @@ impl LocalRecognitionSession for ValidatedRecognitionSession {
     fn finish(&mut self) -> Result<Vec<TranscriptSegment>, RecognitionError> {
         match self.state {
             SessionState::Active => {}
-            SessionState::Finishing | SessionState::Finished => return Err(RecognitionError::SessionClosed),
+            SessionState::Finishing | SessionState::Finished => {
+                return Err(RecognitionError::SessionClosed)
+            }
             SessionState::Cancelled => return Err(RecognitionError::Cancelled),
         }
         // Keep the wrapper non-reusable while the provider finalises. If it
@@ -798,7 +913,6 @@ impl LocalRecognitionSession for ValidatedRecognitionSession {
     }
 }
 
-
 impl Drop for ValidatedRecognitionSession {
     fn drop(&mut self) {
         if matches!(self.state, SessionState::Active | SessionState::Finishing) {
@@ -815,8 +929,7 @@ impl Drop for ValidatedRecognitionSession {
 // session factory or accidentally skip request validation.
 mod recognizer_backend {
     use super::{
-        LocalRecognitionSession, RecognitionError, RecognitionRequest,
-        RecognizerCapabilities,
+        LocalRecognitionSession, RecognitionError, RecognitionRequest, RecognizerCapabilities,
     };
 
     pub trait RecognizerBackend: Send + Sync {
@@ -860,7 +973,6 @@ pub trait LocalRecognizer: recognizer_backend::RecognizerBackend {
 #[allow(private_bounds)]
 impl<T: recognizer_backend::RecognizerBackend + ?Sized> LocalRecognizer for T {}
 
-
 /// Test-only support for exercising the recognizer pipeline without model weights.
 ///
 /// Enable the crate's `test-support` feature to expose this module. The no-op
@@ -870,8 +982,8 @@ impl<T: recognizer_backend::RecognizerBackend + ?Sized> LocalRecognizer for T {}
 #[cfg(feature = "test-support")]
 pub mod testing {
     use super::{
-        LocalRecognitionSession, RecognitionError, RecognitionRequest,
-        RecognizerCapabilities, AudioChunk, TranscriptSegment,
+        AudioChunk, LocalRecognitionSession, RecognitionError, RecognitionRequest,
+        RecognizerCapabilities, TranscriptSegment,
     };
     use std::sync::atomic::{AtomicU64, Ordering};
     use std::sync::Arc;
@@ -965,21 +1077,29 @@ pub mod testing {
             &mut self,
             chunk: AudioChunk<'_>,
         ) -> Result<Vec<TranscriptSegment>, RecognitionError> {
-            self.counters.chunks_received.fetch_add(1, Ordering::Relaxed);
+            self.counters
+                .chunks_received
+                .fetch_add(1, Ordering::Relaxed);
             let frames = u64::try_from(chunk.frame_count()).unwrap_or(u64::MAX);
-            self.counters.frames_received.fetch_add(frames, Ordering::Relaxed);
+            self.counters
+                .frames_received
+                .fetch_add(frames, Ordering::Relaxed);
 
             // Do not inspect, clone, store, or retain the borrowed sample slice.
             Ok(Vec::new())
         }
 
         fn finish(&mut self) -> Result<Vec<TranscriptSegment>, RecognitionError> {
-            self.counters.sessions_finished.fetch_add(1, Ordering::Relaxed);
+            self.counters
+                .sessions_finished
+                .fetch_add(1, Ordering::Relaxed);
             Ok(Vec::new())
         }
 
         fn cancel(&mut self) {
-            self.counters.sessions_cancelled.fetch_add(1, Ordering::Relaxed);
+            self.counters
+                .sessions_cancelled
+                .fetch_add(1, Ordering::Relaxed);
         }
     }
 
@@ -992,7 +1112,9 @@ pub mod testing {
             &self,
             _request: RecognitionRequest,
         ) -> Result<Box<dyn LocalRecognitionSession>, RecognitionError> {
-            self.counters.sessions_started.fetch_add(1, Ordering::Relaxed);
+            self.counters
+                .sessions_started
+                .fetch_add(1, Ordering::Relaxed);
             Ok(Box::new(NoopSession {
                 counters: Arc::clone(&self.counters),
             }))
@@ -1064,7 +1186,6 @@ pub mod testing {
             }))
         }
     }
-
 }
 
 #[cfg(test)]
@@ -1158,10 +1279,8 @@ mod tests {
     #[test]
     fn user_selected_language_is_never_overridden_by_model_detection() {
         let selected = tag("fr");
-        let detected = LanguageDetection::new(
-            tag("en"),
-            Confidence::from_basis_points(9_900).unwrap(),
-        );
+        let detected =
+            LanguageDetection::new(tag("en"), Confidence::from_basis_points(9_900).unwrap());
 
         let resolution = capabilities().resolve_language(
             &LanguageSelection::Selected(selected.clone()),
@@ -1174,10 +1293,8 @@ mod tests {
 
     #[test]
     fn automatic_detection_below_threshold_requires_user_selection() {
-        let detected = LanguageDetection::new(
-            tag("en"),
-            Confidence::from_basis_points(6_000).unwrap(),
-        );
+        let detected =
+            LanguageDetection::new(tag("en"), Confidence::from_basis_points(6_000).unwrap());
 
         let resolution = capabilities().resolve_language(
             &LanguageSelection::Automatic,
@@ -1190,10 +1307,8 @@ mod tests {
 
     #[test]
     fn automatic_detection_accepts_only_supported_languages_above_threshold() {
-        let detected = LanguageDetection::new(
-            tag("kmr"),
-            Confidence::from_basis_points(9_100).unwrap(),
-        );
+        let detected =
+            LanguageDetection::new(tag("kmr"), Confidence::from_basis_points(9_100).unwrap());
 
         let resolution = capabilities().resolve_language(
             &LanguageSelection::Automatic,
@@ -1361,7 +1476,8 @@ mod tests {
             SegmentFinality::Partial,
             Some(120),
             Some(450),
-        ).unwrap();
+        )
+        .unwrap();
 
         assert_eq!(segment.sequence_number(), 7);
         assert_eq!(segment.text(), text);
@@ -1478,10 +1594,8 @@ mod tests {
 
     #[test]
     fn automatic_detection_does_not_accept_a_language_outside_model_capabilities() {
-        let detected = LanguageDetection::new(
-            tag("ar"),
-            Confidence::from_basis_points(9_900).unwrap(),
-        );
+        let detected =
+            LanguageDetection::new(tag("ar"), Confidence::from_basis_points(9_900).unwrap());
         assert_eq!(
             capabilities().resolve_language(
                 &LanguageSelection::Automatic,
@@ -1501,10 +1615,8 @@ mod tests {
             Confidence::from_basis_points(9_000).unwrap(),
             false,
         );
-        let detected = LanguageDetection::new(
-            tag("en"),
-            Confidence::from_basis_points(8_500).unwrap(),
-        );
+        let detected =
+            LanguageDetection::new(tag("en"), Confidence::from_basis_points(8_500).unwrap());
 
         assert_eq!(
             capabilities().resolve_request_language(&request, Some(&detected)),
@@ -1569,7 +1681,8 @@ mod tests {
         }
 
         fn cancel(&mut self) {
-            self.cancel_calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            self.cancel_calls
+                .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         }
     }
 
@@ -1588,7 +1701,8 @@ mod tests {
             &self,
             _request: RecognitionRequest,
         ) -> Result<Box<dyn LocalRecognitionSession>, RecognitionError> {
-            self.factory_calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            self.factory_calls
+                .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
             Ok(Box::new(CountingSession {
                 cancel_calls: self.cancel_calls.clone(),
             }))
@@ -1612,7 +1726,8 @@ mod tests {
         }
 
         fn cancel(&mut self) {
-            self.cancel_calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            self.cancel_calls
+                .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         }
     }
 
@@ -1652,18 +1767,16 @@ mod tests {
             .unwrap();
 
         let changed_format = AudioFormat::new(48_000, 1, PcmSampleFormat::F32).unwrap();
-        let changed_chunk = AudioChunk::new(
-            changed_format,
-            PcmSamples::F32(&[0.1, 0.2]),
-        )
-        .unwrap();
+        let changed_chunk = AudioChunk::new(changed_format, PcmSamples::F32(&[0.1, 0.2])).unwrap();
 
         assert_eq!(
             session.push_audio(changed_chunk),
             Err(RecognitionError::AudioFormatMismatch)
         );
         assert_eq!(
-            recognizer.factory_calls.load(std::sync::atomic::Ordering::SeqCst),
+            recognizer
+                .factory_calls
+                .load(std::sync::atomic::Ordering::SeqCst),
             1
         );
     }
@@ -1701,7 +1814,9 @@ mod tests {
         assert_eq!(session.push_audio(chunk), Err(RecognitionError::Cancelled));
         assert_eq!(session.finish(), Err(RecognitionError::Cancelled));
         assert_eq!(
-            recognizer.cancel_calls.load(std::sync::atomic::Ordering::SeqCst),
+            recognizer
+                .cancel_calls
+                .load(std::sync::atomic::Ordering::SeqCst),
             1
         );
     }
@@ -1737,7 +1852,6 @@ mod tests {
         );
     }
 
-
     #[test]
     fn dropping_an_active_validated_session_cancels_the_provider_once() {
         let recognizer = counting_recognizer();
@@ -1748,7 +1862,9 @@ mod tests {
         drop(session);
 
         assert_eq!(
-            recognizer.cancel_calls.load(std::sync::atomic::Ordering::SeqCst),
+            recognizer
+                .cancel_calls
+                .load(std::sync::atomic::Ordering::SeqCst),
             1
         );
     }
@@ -1764,11 +1880,12 @@ mod tests {
         drop(session);
 
         assert_eq!(
-            recognizer.cancel_calls.load(std::sync::atomic::Ordering::SeqCst),
+            recognizer
+                .cancel_calls
+                .load(std::sync::atomic::Ordering::SeqCst),
             0
         );
     }
-
 
     #[test]
     fn validated_session_cancels_provider_when_finish_fails() {
@@ -1784,10 +1901,6 @@ mod tests {
         assert_eq!(session.finish(), Err(RecognitionError::ModelLoadFailed));
         drop(session);
 
-        assert_eq!(
-            cancel_calls.load(std::sync::atomic::Ordering::SeqCst),
-            1
-        );
+        assert_eq!(cancel_calls.load(std::sync::atomic::Ordering::SeqCst), 1);
     }
-
 }

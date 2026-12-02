@@ -8,9 +8,9 @@
 
 pub mod buffer;
 pub mod capture;
-pub mod dictation;
 pub mod device;
+pub mod dictation;
 pub mod resample;
-pub mod spsc;
 pub mod speech_rate;
+pub mod spsc;
 pub mod worker;

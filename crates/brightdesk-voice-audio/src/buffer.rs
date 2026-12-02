@@ -337,8 +337,7 @@ impl BoundedSampleBuffer {
 
         let second_segment_len = count - first_segment_len;
         if second_segment_len > 0 {
-            output[first_segment_len..count]
-                .copy_from_slice(&state.samples[..second_segment_len]);
+            output[first_segment_len..count].copy_from_slice(&state.samples[..second_segment_len]);
         }
 
         state.read_index = (read_index + count) % self.capacity;
@@ -368,11 +367,7 @@ impl BoundedSampleBuffer {
         })
     }
 
-    fn try_push_with<F>(
-        &self,
-        input_len: usize,
-        write_samples: F,
-    ) -> Result<(), BufferWriteError>
+    fn try_push_with<F>(&self, input_len: usize, write_samples: F) -> Result<(), BufferWriteError>
     where
         F: FnOnce(&mut [f32], &mut [f32]),
     {
@@ -528,7 +523,9 @@ mod tests {
                 for actual in output.iter().take(expected_count) {
                     assert_eq!(*actual, expected.pop_front().unwrap());
                 }
-                assert!(output[expected_count..].iter().all(|sample| *sample == -1.0));
+                assert!(output[expected_count..]
+                    .iter()
+                    .all(|sample| *sample == -1.0));
 
                 assert_eq!(
                     buffer.try_stats().unwrap(),
@@ -769,7 +766,10 @@ mod tests {
         assert_eq!(buffer.dropped_samples(), 2);
 
         let mut output = [0.0; 2];
-        assert_eq!(buffer.try_pop(&mut output), Err(BufferAccessError::Poisoned));
+        assert_eq!(
+            buffer.try_pop(&mut output),
+            Err(BufferAccessError::Poisoned)
+        );
         assert_eq!(buffer.try_stats(), Err(BufferAccessError::Poisoned));
     }
 
@@ -796,10 +796,7 @@ mod tests {
 
         let mut output = [0.0; 3];
         assert_eq!(buffer.try_pop(&mut output).unwrap(), 3);
-        assert_eq!(
-            output,
-            [-1.0, 0.0, f32::from(i16::MAX) / 32_768.0]
-        );
+        assert_eq!(output, [-1.0, 0.0, f32::from(i16::MAX) / 32_768.0]);
     }
 
     #[test]
@@ -815,15 +812,7 @@ mod tests {
 
         let mut remaining = [0.0; 4];
         assert_eq!(buffer.try_pop(&mut remaining).unwrap(), 4);
-        assert_eq!(
-            remaining,
-            [
-                0.75,
-                -1.0,
-                0.0,
-                f32::from(i16::MAX) / 32_768.0
-            ]
-        );
+        assert_eq!(remaining, [0.75, -1.0, 0.0, f32::from(i16::MAX) / 32_768.0]);
     }
 
     #[test]
@@ -856,7 +845,6 @@ mod tests {
         assert_eq!(result, Err(BufferWriteError::Contended));
         assert_eq!(buffer.dropped_samples(), 2);
     }
-
 
     #[test]
     fn interleaved_i16_stereo_is_downmixed_to_mono_in_frame_order() {
@@ -995,5 +983,4 @@ mod tests {
         assert_eq!(result, Err(BufferWriteError::Contended));
         assert_eq!(buffer.dropped_samples(), 2);
     }
-
 }

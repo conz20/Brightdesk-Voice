@@ -39,7 +39,10 @@ impl fmt::Display for ResampleError {
             Self::NonFiniteInput { index } => {
                 write!(f, "input sample at index {index} is not finite")
             }
-            Self::OutputBufferTooSmall { required, available } => write!(
+            Self::OutputBufferTooSmall {
+                required,
+                available,
+            } => write!(
                 f,
                 "resampler needs {required} output samples, but only {available} are available"
             ),
@@ -109,7 +112,6 @@ impl BiquadLowPass {
     }
 }
 
-
 /// Streaming, allocation-free linear resampler for mono f32 PCM.
 ///
 /// Downsampling also applies an eighth-order Butterworth low-pass filter before
@@ -143,11 +145,7 @@ impl LinearResampler {
         let anti_alias_filter = if output_rate_hz < input_rate_hz {
             let cutoff_hz = f64::from(output_rate_hz) * 0.45;
             Some(std::array::from_fn(|index| {
-                BiquadLowPass::new(
-                    input_rate_hz,
-                    cutoff_hz,
-                    BUTTERWORTH_8_Q[index],
-                )
+                BiquadLowPass::new(input_rate_hz, cutoff_hz, BUTTERWORTH_8_Q[index])
             }))
         } else {
             None
@@ -223,11 +221,7 @@ impl LinearResampler {
     /// validates all input and output capacity, then updates phase and history.
     /// If it returns an error, the resampler state and output slice are
     /// unchanged.
-    pub fn process(
-        &mut self,
-        input: &[f32],
-        output: &mut [f32],
-    ) -> Result<usize, ResampleError> {
+    pub fn process(&mut self, input: &[f32], output: &mut [f32]) -> Result<usize, ResampleError> {
         if self.finished {
             return Err(ResampleError::StreamFinished);
         }
@@ -264,8 +258,9 @@ impl LinearResampler {
                     }
                     stages
                         .iter_mut()
-                        .fold(f64::from(input_sample), |sample, stage| stage.process(sample))
-                        as f32
+                        .fold(f64::from(input_sample), |sample, stage| {
+                            stage.process(sample)
+                        }) as f32
                 }
                 None => input_sample,
             };

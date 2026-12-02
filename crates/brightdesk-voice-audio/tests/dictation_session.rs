@@ -1,16 +1,15 @@
 use brightdesk_voice_audio::{
     capture::{
-        ingest_interleaved_f32, CaptureBackend, CaptureConfig, CaptureControlError,
-        CaptureHealth, CaptureState, CaptureStreamControl, CaptureStreamError,
-        InputSampleFormat,
+        ingest_interleaved_f32, CaptureBackend, CaptureConfig, CaptureControlError, CaptureHealth,
+        CaptureState, CaptureStreamControl, CaptureStreamError, InputSampleFormat,
     },
     dictation::{DictationSession, DictationSessionError},
     spsc::SpscProducer,
 };
 use brightdesk_voice_core::{
     testing::ScriptedRecognizer, AudioFormat, Confidence, LanguageSelection, LanguageTag,
-    PcmSampleFormat, RecognitionMode, RecognitionRequest, RecognizerCapabilities,
-    SegmentFinality, TranscriptSegment,
+    PcmSampleFormat, RecognitionMode, RecognitionRequest, RecognizerCapabilities, SegmentFinality,
+    TranscriptSegment,
 };
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex};
@@ -61,13 +60,7 @@ impl FakeBackend {
     fn send(&self, samples: &[f32]) {
         let health = self.state.health.lock().unwrap().as_ref().unwrap().clone();
         let mut producer = self.state.producer.lock().unwrap();
-        ingest_interleaved_f32(
-            producer.as_mut().unwrap(),
-            &health,
-            samples,
-            1,
-        )
-        .unwrap();
+        ingest_interleaved_f32(producer.as_mut().unwrap(), &health, samples, 1).unwrap();
     }
 }
 
@@ -142,15 +135,8 @@ fn recognizer() -> ScriptedRecognizer {
 #[test]
 fn opens_paused_starts_capture_processes_and_finishes_in_safe_order() {
     let backend = FakeBackend::default();
-    let mut session = DictationSession::open(
-        &backend,
-        config(),
-        64,
-        request(),
-        &recognizer(),
-        16,
-    )
-    .unwrap();
+    let mut session =
+        DictationSession::open(&backend, config(), 64, request(), &recognizer(), 16).unwrap();
 
     assert_eq!(session.capture_state(), CaptureState::Prepared);
     assert!(!backend.state.playing.load(Ordering::Acquire));
@@ -177,15 +163,8 @@ fn opens_paused_starts_capture_processes_and_finishes_in_safe_order() {
 #[test]
 fn refuses_to_process_audio_before_capture_starts() {
     let backend = FakeBackend::default();
-    let mut session = DictationSession::open(
-        &backend,
-        config(),
-        64,
-        request(),
-        &recognizer(),
-        16,
-    )
-    .unwrap();
+    let mut session =
+        DictationSession::open(&backend, config(), 64, request(), &recognizer(), 16).unwrap();
 
     assert!(matches!(
         session.process_next(),
@@ -197,15 +176,8 @@ fn refuses_to_process_audio_before_capture_starts() {
 #[test]
 fn cancellation_stops_capture_before_clearing_queued_audio() {
     let backend = FakeBackend::default();
-    let mut session = DictationSession::open(
-        &backend,
-        config(),
-        64,
-        request(),
-        &recognizer(),
-        16,
-    )
-    .unwrap();
+    let mut session =
+        DictationSession::open(&backend, config(), 64, request(), &recognizer(), 16).unwrap();
     session.start().unwrap();
     backend.send(&[0.5; 12]);
 
@@ -233,15 +205,8 @@ fn failed_capture_start_cancels_the_prepared_recognizer_session() {
         .play_error
         .store(CaptureStreamError::DeviceBusy as u8, Ordering::Release);
 
-    let mut session = DictationSession::open(
-        &backend,
-        config(),
-        64,
-        request(),
-        &recognizer(),
-        16,
-    )
-    .unwrap();
+    let mut session =
+        DictationSession::open(&backend, config(), 64, request(), &recognizer(), 16).unwrap();
 
     assert!(matches!(
         session.start(),
@@ -269,14 +234,7 @@ fn rejects_unsupported_recognition_request_before_capture_can_start() {
     );
 
     assert!(matches!(
-        DictationSession::open(
-            &backend,
-            config(),
-            64,
-            unsupported,
-            &recognizer(),
-            16,
-        ),
+        DictationSession::open(&backend, config(), 64, unsupported, &recognizer(), 16,),
         Err(DictationSessionError::Worker(
             brightdesk_voice_audio::worker::RecognitionWorkerError::Recognition(
                 brightdesk_voice_core::RecognitionError::UnsupportedSampleRate
@@ -289,15 +247,8 @@ fn rejects_unsupported_recognition_request_before_capture_can_start() {
 #[test]
 fn fatal_capture_error_releases_stream_and_clears_pending_audio() {
     let backend = FakeBackend::default();
-    let mut session = DictationSession::open(
-        &backend,
-        config(),
-        64,
-        request(),
-        &recognizer(),
-        16,
-    )
-    .unwrap();
+    let mut session =
+        DictationSession::open(&backend, config(), 64, request(), &recognizer(), 16).unwrap();
     session.start().unwrap();
     backend.send(&[0.5; 12]);
     session
@@ -320,15 +271,8 @@ fn returns_transcript_even_when_capture_pause_reports_an_error() {
         .state
         .pause_error
         .store(CaptureStreamError::DeviceChanged as u8, Ordering::Release);
-    let mut session = DictationSession::open(
-        &backend,
-        config(),
-        64,
-        request(),
-        &recognizer(),
-        16,
-    )
-    .unwrap();
+    let mut session =
+        DictationSession::open(&backend, config(), 64, request(), &recognizer(), 16).unwrap();
     session.start().unwrap();
     backend.send(&[0.5; 12]);
 
@@ -336,29 +280,23 @@ fn returns_transcript_even_when_capture_pause_reports_an_error() {
 
     assert_eq!(
         finalized.capture_stop_error(),
-        Some(CaptureControlError::Stream(CaptureStreamError::DeviceChanged))
+        Some(CaptureControlError::Stream(
+            CaptureStreamError::DeviceChanged
+        ))
     );
     assert_eq!(finalized.segments()[0].text(), "hello");
     assert!(!backend.state.playing.load(Ordering::Acquire));
 }
 
-
 #[test]
 fn finalization_reports_fatal_pause_failure_and_preserves_transcript() {
     let backend = FakeBackend::default();
-    backend
-        .state
-        .pause_error
-        .store(CaptureStreamError::PermissionDenied as u8, Ordering::Release);
-    let mut session = DictationSession::open(
-        &backend,
-        config(),
-        64,
-        request(),
-        &recognizer(),
-        16,
-    )
-    .unwrap();
+    backend.state.pause_error.store(
+        CaptureStreamError::PermissionDenied as u8,
+        Ordering::Release,
+    );
+    let mut session =
+        DictationSession::open(&backend, config(), 64, request(), &recognizer(), 16).unwrap();
     session.start().unwrap();
     backend.send(&[0.25; 12]);
 
@@ -366,7 +304,9 @@ fn finalization_reports_fatal_pause_failure_and_preserves_transcript() {
 
     assert_eq!(
         finalized.capture_stop_error(),
-        Some(CaptureControlError::Stream(CaptureStreamError::PermissionDenied))
+        Some(CaptureControlError::Stream(
+            CaptureStreamError::PermissionDenied
+        ))
     );
     assert_eq!(
         finalized.capture_failure_error(),
@@ -375,7 +315,11 @@ fn finalization_reports_fatal_pause_failure_and_preserves_transcript() {
     assert_eq!(session.capture_state(), CaptureState::Failed);
     assert!(!backend.state.playing.load(Ordering::Acquire));
     assert_eq!(
-        finalized.segments().iter().map(|segment| segment.text()).collect::<Vec<_>>(),
+        finalized
+            .segments()
+            .iter()
+            .map(|segment| segment.text())
+            .collect::<Vec<_>>(),
         vec!["hello", "hello there"]
     );
 }
@@ -383,15 +327,8 @@ fn finalization_reports_fatal_pause_failure_and_preserves_transcript() {
 #[test]
 fn duplicate_start_does_not_cancel_an_active_dictation_session() {
     let backend = FakeBackend::default();
-    let mut session = DictationSession::open(
-        &backend,
-        config(),
-        64,
-        request(),
-        &recognizer(),
-        16,
-    )
-    .unwrap();
+    let mut session =
+        DictationSession::open(&backend, config(), 64, request(), &recognizer(), 16).unwrap();
     session.start().unwrap();
 
     assert!(matches!(
@@ -412,15 +349,8 @@ fn duplicate_start_does_not_cancel_an_active_dictation_session() {
 fn finish_before_capture_starts_is_rejected_without_closing_the_session() {
     let backend = FakeBackend::default();
     let recognizer = recognizer();
-    let mut session = DictationSession::open(
-        &backend,
-        config(),
-        64,
-        request(),
-        &recognizer,
-        16,
-    )
-    .unwrap();
+    let mut session =
+        DictationSession::open(&backend, config(), 64, request(), &recognizer, 16).unwrap();
 
     assert!(matches!(
         session.finish(),
@@ -445,19 +375,11 @@ fn finish_before_capture_starts_is_rejected_without_closing_the_session() {
     assert!(!backend.state.playing.load(Ordering::Acquire));
 }
 
-
 #[test]
 fn finish_after_fatal_capture_error_drains_already_captured_audio() {
     let backend = FakeBackend::default();
-    let mut session = DictationSession::open(
-        &backend,
-        config(),
-        64,
-        request(),
-        &recognizer(),
-        16,
-    )
-    .unwrap();
+    let mut session =
+        DictationSession::open(&backend, config(), 64, request(), &recognizer(), 16).unwrap();
     session.start().unwrap();
     backend.send(&[0.25; 12]);
     session

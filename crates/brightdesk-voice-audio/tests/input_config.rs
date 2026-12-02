@@ -3,12 +3,7 @@ use brightdesk_voice_audio::{
     device::{select_input_capture_config, InputConfigRange, InputConfigSelectionError},
 };
 
-fn range(
-    minimum: u32,
-    maximum: u32,
-    channels: u16,
-    format: InputSampleFormat,
-) -> InputConfigRange {
+fn range(minimum: u32, maximum: u32, channels: u16, format: InputSampleFormat) -> InputConfigRange {
     InputConfigRange::new(minimum, maximum, channels, format).unwrap()
 }
 
