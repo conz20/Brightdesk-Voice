@@ -24,7 +24,9 @@
       "release_date": "2026-11-10",
       "license": "CC-BY-4.0",
       "citation": "Hammarström, Harald & Forkel, Robert & Haspelmath, Martin & Bank, Sebastian. 2026. Glottolog 5.4. Leipzig: Max Planck Institute for Evolutionary Anthropology."
-    }
+    },
+    "license_review_status": "requires-reconciliation",
+    "license_review_note": "The upstream README and repository LICENSE state Apache-2.0, but the pinned lang_ids.py source header contains a BSD-style notice. The repository-level licence statement does not resolve the file-level notice or grant redistribution approval."
   },
   "counts": {
     "upstream_model_language_ids": 1672,
