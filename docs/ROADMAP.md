@@ -100,6 +100,7 @@ The owner has authorised integration into the existing ten products. No separate
 - The shared audio pipeline and the related multilingual/model-resource research are now present on `main`. Earlier pull-request references in this roadmap describe the development history, not work waiting to be copied.
 - The Rust workspace has written tests for the buffer, core recognition contract, capture/device lifecycle, worker, dictation session, and speaking-rate measurement. They have **not** yet been confirmed by a successful exact-head formatting, compile, test, and Clippy run.
 - The private self-hosted macOS ARM64 runner must complete the combined Rust and Node.js checks. Previous runs were blocked before runner assignment; see [runner investigation #3](https://github.com/conz20/Brightdesk-Voice/issues/3). No successful CI result is claimed here.
+- The initial Electron preferred-language adapter, Rust locale matcher, pinned Omnilingual language/script catalogue, importer, schema, validator and regression tests are on the open draft branch for PR #37. They are not yet merged, CI-verified, or integrated into the ten products. The shared pack downloader/installer and resource-aware model selection are not implemented.
 - The language registry and Glottolog inventories are discovery/evaluation resources, not measured recognition support. The inventories do not establish accuracy, and sign-language records are not microphone dictation.
 - No real CPAL microphone adapter or production recognizer is yet confirmed in the application. The existing worker tests use test recognizers; no physical microphone or speech-model inference pass is claimed.
 - No model pack or Sherpa native archive has been approved for customer redistribution. Complete native dependency/licence/security review, offline builds, model provenance and rights checks, language-quality evaluation, and platform acceptance remain required.
@@ -115,8 +116,11 @@ Brightdesk-Voice is an active engineering component. Dictation is the approved p
 - [ ] Expand the BCP 47 research catalogue beyond its current 363 entries using authoritative identifiers, locale data and community-reviewed language names; do not invent tags or claim support from inventory presence alone.
 - [ ] Evaluate Omnilingual ASR (1,600+ upstream language claims), starting with practical 300M CTC checkpoints; verify exact model/runtime/weight rights, ONNX provenance, hashes, resource needs and platform behavior.
 - [ ] Compare broad multilingual, streaming, language-specific and regional models; support multiple approved packs rather than forcing one model to cover every language.
-- [ ] Implement Windows, macOS and Linux preferred-locale detection using native platform adapters.
-- [ ] Implement confidence-aware locale-to-model matching, visible first-install language selection, default preselection, user override and unsupported-locale fallback.
+- [x] Add an Electron main-process adapter using `app.getPreferredSystemLanguages()` for Windows, macOS and Linux, with the ordered list passed into the Rust language-preference resolver; real platform acceptance remains pending.
+- [x] Add exact language matching, safe same-language/same-script fallback, and explicit user-choice results for ambiguous regional or script matches, including extlang identity protection.
+- [ ] Validate preferred-language detection on supported Windows, macOS and Linux builds using real packaged Electron applications.
+- [ ] Implement visible first-install language selection, default preselection, persistent user override and unsupported-locale fallback.
+- [ ] Add device/resource-aware model-pack selection; only choose packs approved for local delivery and compatible with the operating system and hardware.
 - [ ] Install the selected approved language pack through Brightdesk-controlled resource delivery and reuse one shared pack store across all ten products.
 - [ ] Add offline, low-storage, interrupted-download, signature/hash failure, rollback, privacy and cross-platform installer acceptance tests.
 - [ ] Publish language support only after language-by-language evidence and human review; keep sign-language work separate from microphone ASR.
