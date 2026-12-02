@@ -38,7 +38,8 @@
         "source_language_list_url",
         "licence_evidence_url",
         "licence_summary",
-        "licence_review_status"
+        "licence_review_status",
+        "model_family"
       ],
       "additionalProperties": false,
       "properties": {
@@ -77,6 +78,10 @@
         "licence_review_status": {
           "type": "string",
           "const": "requires-reconciliation"
+        },
+        "model_family": {
+          "type": "string",
+          "const": "wav2vec2_llama"
         }
       }
     },
