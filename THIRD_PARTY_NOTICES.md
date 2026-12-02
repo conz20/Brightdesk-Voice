@@ -49,3 +49,8 @@ Meta Platforms, Inc. and affiliates. *Omnilingual ASR: Open-Source Multilingual 
 - Did not infer or assign BCP 47 tags, claim Brightdesk recognition support, include model weights, or enable first-install auto-selection.
 
 The 7B model metrics are upstream research data, not guarantees for other model sizes or Brightdesk recognition quality. Source-language identifiers are not canonical BCP 47 tags. The adapted inventory is not a customer-facing support list. No audio, speech recordings, model weights or customer content are included.
+
+
+**Open source-file notice review**
+
+The pinned `lang_ids.py` file carries a BSD-style notice in its own header, whereas the repository-level README and LICENSE state Apache-2.0. The repository-level statement is recorded as upstream project metadata only; it does not resolve the scope of the file-level notice. Brightdesk has marked this source review as `requires-reconciliation`. Do not infer redistribution permission for that file or for any model weights from the repository-level label alone. Obtain authoritative clarification and review each model/runtime artifact separately before redistribution.
