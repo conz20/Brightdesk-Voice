@@ -135,10 +135,12 @@ jobs:
             docs/SHERPA-NATIVE-ARCHIVE-VERIFICATION.md
             docs/SHERPA-ONNX-2.0.1-CANDIDATE-AUDIT.md
             docs/SHERPA-ONNX-RUST-ASR-INTEGRATION-DESIGN.md
+            docs/CPAL-0.18.2-MICROPHONE-ADAPTER.md
             crates/brightdesk-voice-audio/Cargo.toml
             crates/brightdesk-voice-audio/src/lib.rs
             crates/brightdesk-voice-audio/src/buffer.rs
             crates/brightdesk-voice-audio/src/capture.rs
+            crates/brightdesk-voice-audio/src/cpal_adapter.rs
             crates/brightdesk-voice-audio/src/dictation.rs
             crates/brightdesk-voice-audio/src/device.rs
             crates/brightdesk-voice-audio/src/resample.rs

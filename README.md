@@ -3,7 +3,7 @@
 **Role:** shared local voice and dictation infrastructure for Brightdesk  
 **Status:** active engineering; implementation and verification in progress  
 **Release:** not approved for customer use  
-**Updated:** 2 December 2026
+**Updated:** 3 December 2026
 
 Brightdesk-Voice is the shared speech foundation for the ten approved Brightdesk products. Its intended customer capability is **on-device speech-to-text dictation**: a person starts microphone capture, speech is recognised locally, and the resulting text is returned to the product they are using.
 
@@ -35,7 +35,7 @@ The repository contains two Rust workspace crates:
 
 The audio pipeline is structured so that microphone callbacks perform bounded hand-off work while resampling and recognition work happen outside the callback. The SPSC ring is a preallocated atomic hand-off primitive. The separate `BoundedSampleBuffer` uses a non-blocking mutex; it is not lock-free and has not been approved as a real-time callback implementation.
 
-The backend-neutral capture layer defines device discovery, supported input-configuration selection, explicit start/stop/cancel behavior, callback-state checks, error handling and capture-health diagnostics. Fake-backend tests exercise lifecycle and failure cases without opening real hardware.
+The backend-neutral capture layer defines device discovery, supported input-configuration selection, explicit start/stop/cancel behavior, callback-state checks, error handling and capture-health diagnostics. Fake-backend tests exercise lifecycle and failure cases without opening real hardware. An initial CPAL 0.18.2 adapter is being developed separately in [draft PR #30](https://github.com/conz20/Brightdesk-Voice/pull/30): it enumerates devices from the current default host, preserves opaque device IDs, selects only advertised F32/I16 input configurations, and builds paused streams whose callbacks hand off to the bounded SPSC ring. This draft source has not yet been compiled or run against physical microphones; Cargo.lock regeneration and native dependency review remain open.
 
 The recognition worker connects queued PCM to the provider-neutral recognizer session and handles resampling, bounded scratch storage, finish and cancellation. The coordinated dictation session owns the capture and worker lifecycles together.
 
@@ -45,7 +45,7 @@ The recognition worker connects queued PCM to the provider-neutral recognizer se
 
 The following work remains outstanding:
 
-- A real CPAL microphone/device adapter and physical microphone capture.
+- Physical microphone capture and operating-system hardware verification. The initial CPAL 0.18.2 adapter source is on a separate draft branch but is not yet compiled or physically tested; its Cargo.lock update remains outstanding.
 - A production local speech-recognition adapter and approved model weights.
 - Real microphone-permission, device enumeration, capture and shutdown tests on Windows, macOS and Linux.
 - Measured recognition quality, latency, CPU/memory use and language-by-language acceptance results.
@@ -132,8 +132,8 @@ These are product and engineering requirements; they are not a claim that the co
 
 The repository pins:
 
-- Rust toolchain: **1.99.1** (workspace minimum Rust version: 1.88).
-- Node.js: **24.22.2**.
+- Rust toolchain: **1.100.1** (workspace minimum Rust version: 1.88).
+- Node.js: **26.14.0 LTS**.
 
 Run the checks with those exact toolchains:
 
@@ -146,7 +146,7 @@ cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 
 The private GitHub Actions workflow runs on the approved self-hosted macOS ARM64 runner, uses read-only repository permissions and pinned actions, and checks the Node.js validators/tests plus Rust formatting, tests and Clippy.
 
-**Verification status — reviewed 2 December 2026:** the latest recorded main-branch workflow [run 43425315756](https://github.com/conz20/Brightdesk-Voice/actions/runs/43425315756) and preceding run [43424477877](https://github.com/conz20/Brightdesk-Voice/actions/runs/43424477877) were both cancelled before any workflow steps ran. No logs or executed steps were available. These cancellations are not successful verification, but they are not evidence of a source-code test failure either. The current `main` source contains **201 written Rust tests** (163 audio-crate tests and 38 core-contract tests); they have not yet been compiled or executed successfully. Formatting, compilation, tests and Clippy still require a successful exact-head run on the approved private runner. The CPAL microphone adapter, physical microphone stream, real-model inference, language accuracy and cross-platform hardware acceptance are not verified. Draft [PR #30](https://github.com/conz20/Brightdesk-Voice/pull/30) proposes a CPAL capture adapter and is not part of `main`.
+**Verification status — reviewed 3 December 2026:** CPAL draft PR #30 head `7314ff954ac8082a70f328fdc4a7dab494ee03f3` has workflow run [46253595882](https://github.com/conz20/Brightdesk-Voice/actions/runs/46253595882) pending; GitHub currently returns no job records or executed steps. No exact-head formatting, compilation, Cargo test or Clippy result is available. Its tests are written but not executed. The PR adds a CPAL 0.18.2 microphone adapter, but the committed `Cargo.lock` still has no CPAL dependency; regenerate it using the pinned Rust 1.100.1 Cargo toolchain before any `--locked` build can pass. No physical microphone, real model inference, transcript accuracy, or Windows/Linux hardware acceptance result is claimed.
 
 ## Repository guide
 
