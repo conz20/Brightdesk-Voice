@@ -120,7 +120,8 @@ Brightdesk-Voice is an active engineering component. Dictation is the approved p
 - [x] Add exact language matching, safe same-language/same-script fallback, and explicit user-choice results for ambiguous regional or script matches, including extlang identity protection.
 - [ ] Validate preferred-language detection on supported Windows, macOS and Linux builds using real packaged Electron applications.
 - [ ] Implement visible first-install language selection, default preselection, persistent user override and unsupported-locale fallback.
-- [ ] Add device/resource-aware model-pack selection; only choose packs approved for local delivery and compatible with the operating system and hardware.
+- [x] Add a metadata-only Rust selector that only preselects a uniquely matching, approved local pack after checking platform, recognition mode, RAM and storage; ambiguous packs require user choice.
+- [ ] Load the verified signed language-pack manifest and actual device profile into the selector; keep unapproved or unsigned resources ineligible.
 - [ ] Install the selected approved language pack through Brightdesk-controlled resource delivery and reuse one shared pack store across all ten products.
 - [ ] Add offline, low-storage, interrupted-download, signature/hash failure, rollback, privacy and cross-platform installer acceptance tests.
 - [ ] Publish language support only after language-by-language evidence and human review; keep sign-language work separate from microphone ASR.
