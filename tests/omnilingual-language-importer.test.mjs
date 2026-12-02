@@ -10,14 +10,13 @@ import {
 const fixtureSource = `supported_langs = [
     "aae_Latn",
     "aae_Cyrl",
-    "eng_Latn",
+    "zzz_Latn",
 ]
 `;
 
 const inventory = {
   languages: [
     { modality: "spoken", iso639_3: "aae", glottocode: "arbe1236", name: "Arbëreshë Albanian" },
-    { modality: "spoken", iso639_3: "eng", glottocode: "stan1293", name: "English" },
     { modality: "sign", iso639_3: "ase", glottocode: "amer1248", name: "American Sign Language" }
   ]
 };
@@ -26,14 +25,14 @@ test("extracts distinct language-script pairs and preserves multiple scripts", (
   assert.deepEqual(extractLanguageScriptIds(fixtureSource), [
     "aae_Latn",
     "aae_Cyrl",
-    "eng_Latn"
+    "zzz_Latn"
   ]);
 });
 
 test("rejects duplicate model language identifiers", () => {
   assert.throws(() => extractLanguageScriptIds(`supported_langs = [
-    "eng_Latn",
-    "eng_Latn",
+    "zzz_Latn",
+    "zzz_Latn",
   ]`), /duplicate/);
 });
 
@@ -69,7 +68,8 @@ test("builds metadata without promoting source codes or sign languages to BCP 47
   assert.equal(catalogue.counts.unmatched_glottolog_names, 1);
   assert.equal(catalogue.entries[0].glottolog_name, "Arbëreshë Albanian");
   assert.equal(catalogue.entries[1].glottolog_name, "Arbëreshë Albanian");
-  assert.equal(catalogue.entries[2].glottolog_name, "English");
+  assert.equal(catalogue.entries[2].glottolog_name, null);
+  assert.equal(catalogue.entries[2].name_review_status, "unmatched");
   assert.ok(catalogue.entries.every((entry) => entry.bcp47_tag === null));
   assert.ok(catalogue.entries.every((entry) =>
     entry.brightdesk_recognition_status === "upstream-claimed-not-evaluated"
