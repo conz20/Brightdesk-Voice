@@ -38,7 +38,9 @@
         "license",
         "language_id_source",
         "metric_source",
-        "enrichment_source"
+        "enrichment_source",
+        "license_review_status",
+        "license_review_note"
       ],
       "additionalProperties": false,
       "properties": {
@@ -125,6 +127,16 @@
               "type": "string"
             }
           }
+        },
+        "license_review_status": {
+          "type": "string",
+          "const": "requires-reconciliation",
+          "description": "Repository-level licence claim is provisional because the pinned language-ID source has a conflicting file-level notice."
+        },
+        "license_review_note": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Explains the unresolved upstream licence notice conflict; must not imply redistribution approval."
         }
       }
     },
