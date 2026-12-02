@@ -137,14 +137,25 @@ pub fn select_language_pack(
     let mut seen_pack_versions = HashSet::new();
     for pack in packs {
         let pack_key = format!("{}@{}", pack.pack_id, pack.pack_version);
+        let unique_languages: HashSet<&LanguageTag> =
+            pack.approved_languages.iter().collect();
+        let unique_platforms: HashSet<&DesktopPlatform> =
+            pack.supported_platforms.iter().collect();
+        let unique_modes: HashSet<&RecognitionMode> =
+            pack.supported_modes.iter().collect();
+
         if pack.pack_id.trim().is_empty()
             || pack.pack_id.trim() != pack.pack_id.as_str()
             || pack.pack_version.trim().is_empty()
             || pack.pack_version.trim() != pack.pack_version.as_str()
             || pack.approved_languages.is_empty()
+            || unique_languages.len() != pack.approved_languages.len()
             || pack.supported_modes.is_empty()
+            || unique_modes.len() != pack.supported_modes.len()
             || pack.supported_platforms.is_empty()
+            || unique_platforms.len() != pack.supported_platforms.len()
             || pack.minimum_ram_bytes == Some(0)
+            || (!pack.installed && pack.download_size_bytes == 0)
             || !seen_pack_versions.insert(pack_key)
         {
             return ModelPackSelection::InvalidCatalogue;
