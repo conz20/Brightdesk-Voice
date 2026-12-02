@@ -152,6 +152,7 @@ The private GitHub Actions workflow runs on the approved self-hosted macOS ARM64
 
 - [Architecture](ARCHITECTURE.md)
 - [Cross-platform dictation design and acceptance](docs/CROSS-PLATFORM-DICTATION-DESIGN.md)
+- [Shared product-facing dictation API](docs/DICTATION-PRODUCT-API.md)
 - [Sherpa-ONNX 2.0.3 candidate audit](docs/SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md)
 - [Threat model](docs/THREAT-MODEL.md)
 - [Dependency and licence policy](docs/DEPENDENCY-AND-LICENCE-POLICY.md)
