@@ -128,7 +128,7 @@
         "type": "object",
         "required": [
           "model_language_id",
-          "upstream_language_subtag",
+          "upstream_language_code",
           "script_code",
           "glottolog_glottocode",
           "glottolog_name",
@@ -143,7 +143,7 @@
             "type": "string",
             "pattern": "^[a-z]{3}_[A-Z][a-z]{3}$"
           },
-          "upstream_language_subtag": {
+          "upstream_language_code": {
             "type": "string",
             "pattern": "^[a-z]{3}$"
           },
