@@ -5,6 +5,9 @@ import { readFileSync } from 'node:fs';
 const inventory = JSON.parse(
   readFileSync(new URL('../data/omnilingual-asr-language-candidates.json', import.meta.url), 'utf8')
 );
+const schema = JSON.parse(
+  readFileSync(new URL('../schemas/omnilingual-asr-language-candidates.schema.json', import.meta.url), 'utf8')
+);
 
 test('records the pinned upstream language/script inventory and expected counts', () => {
   assert.equal(inventory.source.commit, '81f51e224ce9e74b02cc2a3eaf21b2d91d743455');
@@ -41,6 +44,52 @@ test('requires provenance for every Glottolog language name', () => {
       assert.ok(entry.glottolog_language.glottocode);
       assert.ok(entry.glottolog_language.name);
       assert.equal(entry.glottolog_match_status, 'exact-unique-iso-639-3-match');
+    }
+  }
+});
+
+
+test('provides a strict schema with a pinned source definition and nullable Glottolog isolate field', () => {
+  assert.equal(schema.$schema, 'https://json-schema.org/draft/2020-12/schema');
+  assert.equal(schema.additionalProperties, false);
+  assert.equal(schema.properties.source.additionalProperties, false);
+  assert.equal(schema.properties.mapping_policy.properties.bcp47_tags_assigned.const, false);
+  assert.equal(schema.properties.mapping_policy.properties.automatic_installation_allowed.const, false);
+
+  const entry = schema.properties.entries.items;
+  assert.equal(entry.additionalProperties, false);
+  assert.deepEqual(entry.properties.bcp47_tag.type, 'null');
+  assert.deepEqual(entry.properties.glottolog_language.properties.is_isolate.type, ['boolean', 'null']);
+  assert.equal(entry.properties.eligible_for_first_install_auto_selection.const, false);
+});
+
+test('reproduces all inventory summary counts from the entry rows', () => {
+  assert.equal(new Set(inventory.entries.map((entry) => entry.source_language_code)).size,
+    inventory.counts.distinct_source_language_codes);
+  assert.equal(new Set(inventory.entries.map((entry) =>
+    entry.source_language_code + '_' + entry.source_script_code
+  )).size, inventory.counts.distinct_source_language_script_pairs);
+  assert.equal(inventory.entries.filter((entry) => entry.source_variant_suffix !== null).length,
+    inventory.counts.identifiers_with_model_variant_suffix);
+  assert.equal(inventory.entries.filter((entry) =>
+    entry.glottolog_match_status === 'exact-unique-iso-639-3-match'
+  ).length, inventory.counts.exact_unique_glottolog_matches);
+  assert.equal(inventory.entries.filter((entry) =>
+    entry.glottolog_match_status === 'no-exact-glottolog-match'
+  ).length, inventory.counts.no_exact_glottolog_match);
+  assert.equal(inventory.entries.filter((entry) => entry.omnilingual_7b_llm_results === null).length,
+    inventory.counts.entries_without_7b_llm_metric_row);
+});
+
+test('does not attach signed-language Glottolog records to microphone ASR candidates', () => {
+  for (const entry of inventory.entries) {
+    if (entry.glottolog_language) {
+      assert.ok(entry.glottolog_language.glottocode);
+      assert.ok(entry.glottolog_language.name);
+      assert.equal(entry.glottolog_match_status, 'exact-unique-iso-639-3-match');
+    }
+    if (entry.glottolog_match_status !== 'exact-unique-iso-639-3-match') {
+      assert.equal(entry.glottolog_language, null);
     }
   }
 });
