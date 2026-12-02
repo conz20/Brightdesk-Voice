@@ -169,6 +169,36 @@ fn language_families_are_not_collapsed_to_macrolanguages() {
 }
 
 #[test]
+fn extlang_identity_is_not_collapsed_to_its_primary_language() {
+    let preferences = LanguagePreferences::from_ordered_tags(
+        LanguagePreferenceSource::Electron,
+        ["zh-cmn-Hans-CN"],
+    );
+
+    assert_eq!(
+        preferences.match_supported_languages(&[tag("zh-Hans")]),
+        LanguageMatch::NoCompatibleModel
+    );
+}
+
+#[test]
+fn extlang_is_compared_as_part_of_a_specific_language_identity() {
+    let preferences = LanguagePreferences::from_ordered_tags(
+        LanguagePreferenceSource::Electron,
+        ["zh-cmn-Hans-CN"],
+    );
+
+    assert_eq!(
+        preferences.match_supported_languages(&[tag("zh-cmn-Hans")]),
+        LanguageMatch::GenericLanguageFallback {
+            requested: tag("zh-cmn-Hans-CN"),
+            supported: tag("zh-cmn-Hans"),
+            preference_index: 0,
+        }
+    );
+}
+
+#[test]
 fn generic_locale_with_multiple_regional_models_requires_user_choice() {
     let preferences = LanguagePreferences::from_ordered_tags(
         LanguagePreferenceSource::MacOs,
