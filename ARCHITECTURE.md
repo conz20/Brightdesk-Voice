@@ -30,7 +30,7 @@ The implementation is allowed to use the dependencies and native components need
 Current prototype direction:
 
 - **CPAL 0.18.2** for cross-platform device enumeration and audio capture. Its default native backends cover WASAPI on Windows, CoreAudio on macOS, and ALSA on Linux. Optional backends must be enabled only for a demonstrated requirement.
-- **Sherpa-ONNX 2.0.1** for on-device ASR through its Rust API. Its API includes online/streaming and offline recognizers. The Rust crate's default build downloads a version-matched native library archive from the project's versioned GitHub release unless an approved local library/archive directory is supplied.
+- **Sherpa-ONNX 2.0.3 candidate** for on-device ASR through its Rust API. Its source, API, native archive metadata and build-script download behavior are reviewed in [the v2.0.3 candidate audit](docs/SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md). It is not yet admitted: the wrapper defaults to static linking, and its build script can download native archives unless the build is explicitly provisioned and network-isolated.
 - **Brightdesk-owned bounded buffers** for communication between audio callbacks and worker threads. Do not copy an unbounded-channel pattern from a demonstration into production capture code.
 
 The prototype dependency choices still require an exact lockfile, complete transitive dependency review, native artifact hashes, legal notices, security checks, reproducible builds, and platform verification. The current CI runner problem means a manifest or code change must not be described as compiled or tested until a real check completes.
@@ -90,6 +90,8 @@ A feature-gated `testing::NoopRecognizer` exercises this interface without model
 
 ## Product integration
 
+The shared renderer-facing command/event contract and text-target safety rules are specified in [the version-1 product dictation API](docs/DICTATION-PRODUCT-API.md). This is a design contract only; the TypeScript definitions, trusted Electron host/preload bridge, native binding, and product adapters remain to be implemented.
+
 Each of the ten products will use the same shared engine contract. Product-specific UI controls:
 - Whether dictation is available in the current field or editor.
 - User-initiated start and stop.
@@ -121,4 +123,4 @@ Windows, macOS, and Linux are required targets. Support is not claimed until the
 
 ## Open engineering work
 
-Exact Cargo lockfile and native artifact checksums; streaming model and model-rights selection; resampling strategy; buffer/latency budgets; VAD/endpointing; product adapter API; hardware benchmarks; model-resource packaging; installer/legal notices; and separate Windows, macOS, and Linux acceptance evidence.
+Exact Cargo lockfile and native artifact checksums; streaming model and model-rights selection; resampling strategy; buffer/latency budgets; VAD/endpointing; implementation of the version-1 product bridge and first product adapter; hardware benchmarks; model-resource packaging; installer/legal notices; and separate Windows, macOS, and Linux acceptance evidence.

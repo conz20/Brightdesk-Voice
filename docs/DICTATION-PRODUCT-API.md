@@ -1,0 +1,297 @@
+# Shared product-facing dictation API
+
+**Review date:** 3 December 2026  
+**Status:** proposed version-1 integration contract; no Electron bridge, native binding, or product adapter is implemented by this document.  
+**Scope:** the ten existing Brightdesk desktop products.
+
+## 1. Decision
+
+Use one versioned, typed command-and-event contract between each Brightdesk product and the shared Brightdesk-Voice engine.
+
+The product owns the dictation button, visible state, accessibility announcements, active editor target, and insertion behavior. Brightdesk-Voice owns microphone capture, bounded audio handling, local recognition, and session lifecycle. The engine returns transcript events; it never reads or edits a product document.
+
+The same contract applies to Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do, and Workspace. Voice remains internal infrastructure, not a separate customer application or an eleventh product.
+
+## 2. Trust and process boundaries
+
+The proposed Electron desktop path is:
+
+```text
+Product editor and dictation controls (renderer)
+       │ typed commands and transcript events
+       ▼
+Narrow preload API (contextBridge)
+       │ allow-listed, validated IPC
+       ▼
+Trusted product host / main process
+       │ internal native binding
+       ▼
+Brightdesk-Voice control plane (Rust)
+       ├── CPAL capture callback
+       ├── bounded SPSC audio ring
+       └── recognition worker → approved local recognizer
+```
+
+Rules:
+
+- Only the trusted host/native layer may enumerate or open microphone devices. A renderer must not open a second microphone stream with browser media APIs.
+- The renderer receives text and content-free state/error events only. Raw PCM, recognizer objects, native pointers, filesystem paths, model paths, and backend-specific errors never cross the product bridge.
+- Expose dedicated methods through the preload bridge. Do not expose raw `ipcRenderer`, arbitrary channel names, or the native binding to renderer code.
+- The main process validates the sender, the expected local application origin, the message schema, and the session owner before acting on a command. Events are sent only to the renderer that created that session.
+- The exact Rust-to-Node native transport remains an implementation choice. Keep it behind this contract; do not make product code depend on CPAL or Sherpa types.
+- Native capture and inference run away from the Electron main event loop. IPC handlers must remain responsive while a microphone is open or a model is decoding.
+
+This topology follows Electron's documented context-isolation and narrow-API guidance. The bridge is not a general-purpose IPC tunnel.
+
+## 3. Version-1 command contract
+
+The following TypeScript is the proposed renderer-facing shape. It is a contract example, not committed application code.
+
+```ts
+export type DictationDeviceChoice =
+  | { kind: "system-default" }
+  | { kind: "explicit"; deviceId: string };
+
+export interface DictationInputDevice {
+  /** Opaque identifier for the current device-enumeration snapshot. */
+  deviceId: string;
+  /** Human-readable local device name. */
+  label: string;
+  isSystemDefault: boolean;
+}
+
+export interface DictationStartRequest {
+  /** Explicit BCP 47 tag selected from the locally approved language list. */
+  languageTag: string;
+  device: DictationDeviceChoice;
+}
+
+export interface DictationStartAccepted {
+  /** Created by the trusted host; never supplied by the renderer. */
+  sessionId: string;
+}
+
+export interface BrightdeskDictationBridgeV1 {
+  listInputDevices(): Promise<readonly DictationInputDevice[]>;
+  start(request: DictationStartRequest): Promise<DictationStartAccepted>;
+  stop(sessionId: string): Promise<void>;
+  cancel(sessionId: string): Promise<void>;
+  onEvent(listener: (event: DictationEvent) => void): () => void;
+}
+```
+
+Contract requirements:
+
+1. Subscribe to events before calling `start`. The host creates the session ID when it accepts a valid request. The start promise means the request was accepted; it does **not** mean that the microphone has opened. A `started` event is emitted only after permission and capture startup succeed.
+2. A preflight failure rejects the start promise with a stable, content-free error code. A failure after session acceptance is delivered as a `failed` terminal event.
+3. The host permits one active or starting dictation session per product process. A second start returns `session-already-active`; it must not interrupt, replace, or share the first session.
+4. `stop` finalises the current utterance, stops capture, drains bounded queued audio, and waits for the terminal `stopped` event. It is not equivalent to cancellation.
+5. `cancel` closes capture first, cancels recognition, clears provisional text and unconsumed audio, and waits for the terminal `cancelled` event.
+6. Stop and cancel are idempotent. The first terminal transition wins. A repeated or late command must not reopen a stream or emit a second terminal event.
+7. The product must not provide document content, a selection, a target identifier, or dictated text as part of the engine request. The editor target remains product-owned.
+
+Device identifiers are opaque and may change after a device is removed, reconnected, or the application restarts. Persist the preference for **System default** where possible. If a user explicitly selected a device and it disappears, report the problem and ask the user to select again; never silently fall back to another microphone.
+
+## 4. Version-1 event contract
+
+All events contain `version: 1`, `sessionId`, and a monotonically increasing, session-wide `eventSequence`.
+
+```ts
+export type DictationEvent =
+  | {
+      version: 1;
+      sessionId: string;
+      eventSequence: number;
+      type: "started";
+      recognitionMode: "streaming" | "utterance";
+    }
+  | {
+      version: 1;
+      sessionId: string;
+      eventSequence: number;
+      type: "partial";
+      segmentId: string;
+      revision: number;
+      text: string;
+      languageTag?: string;
+      startMs?: number;
+      endMs?: number;
+    }
+  | {
+      version: 1;
+      sessionId: string;
+      eventSequence: number;
+      type: "final";
+      segmentId: string;
+      revision: number;
+      text: string;
+      languageTag?: string;
+      startMs?: number;
+      endMs?: number;
+    }
+  | {
+      version: 1;
+      sessionId: string;
+      eventSequence: number;
+      type: "degraded";
+      code: "audio-xrun" | "audio-overflow" | "input-discontinuity";
+    }
+  | {
+      version: 1;
+      sessionId: string;
+      eventSequence: number;
+      type: "stopped" | "cancelled";
+    }
+  | {
+      version: 1;
+      sessionId: string;
+      eventSequence: number;
+      type: "failed";
+      code: DictationErrorCode;
+    };
+
+export type DictationErrorCode =
+  | "permission-denied"
+  | "no-input-device"
+  | "device-busy"
+  | "device-disappeared"
+  | "unsupported-device-format"
+  | "unsupported-language"
+  | "model-unavailable"
+  | "model-invalid"
+  | "resource-limit"
+  | "session-already-active"
+  | "invalid-session"
+  | "capture-failed"
+  | "recognition-failed"
+  | "shutdown-failed";
+```
+
+Event invariants:
+
+- `eventSequence` strictly increases within a session. Ignore duplicates and stale events; never reorder an event stream by wall-clock receipt time.
+- `segmentId` identifies one logical transcript segment and stays stable across its partial revisions and final event. `revision` increases for each replacement. The adapter must preserve this identity even when a provider's native result type exposes only a segment sequence.
+- A partial replaces the previous provisional text for that segment. It is never appended as a second copy.
+- A final event supersedes the provisional version of the same segment. No later update for that segment is valid.
+- A final-only model emits no partial events. Do not invent interim words or call repeated offline decoding native streaming.
+- Timing offsets, when present, are relative to the session audio timeline, not inference time or wall-clock time. Omit unavailable timings.
+- `languageTag` is included only when supported by the admitted model/runtime pair and validated against its reviewed capabilities. Do not guess a tag or silently change the user's explicit language selection.
+- Exactly one terminal event is emitted. All final events produced by a normal stop precede `stopped`. Previously finalised segments remain valid if a later segment fails.
+- A `failed` or `cancelled` terminal event invalidates the active provisional segment. It must not commit provisional words.
+
+Only verified, content-free diagnostic state may accompany these events. No audio samples, phonemes, embeddings, raw recognizer output objects, or diagnostic text containing dictated words may be sent.
+
+## 5. Product insertion contract
+
+The product adapter owns a short-lived insertion lease for the editor location that was active when the user explicitly started dictation. It must not hand the document or its text to the engine.
+
+Before starting:
+
+1. Confirm that the current surface is editable and the user has a valid insertion target.
+2. Confirm that the target is not read-only, deleted, closed, or in the middle of an incompatible input-method-editor (IME) composition.
+3. Record a product-native stable insertion anchor and, where appropriate, the selected range. Do not rely on a stale browser DOM range or simulated keystrokes.
+4. Keep the active target identity fixed for the lifetime of the session. The dictation controls may receive keyboard focus without changing the target.
+
+Once capture has started, the invoking product window must remain visible and in the foreground. If the user minimises, hides, closes, or switches away from that product window, cancel the session and require a new explicit Start action. The expected operating-system permission dialog during the pending start sequence is not treated as a user switch-away. Do not auto-resume capture when the window becomes active again.
+
+For transcript events:
+
+- A product may show partial text in a separate preview, or insert it provisionally only when its editor can track an engine-owned range safely.
+- When a newer partial arrives, replace the exact provisional range for that `segmentId`; do not append.
+- On final, replace the provisional range exactly once and mark that segment committed.
+- If the user edits the provisional range, the adapter must stop treating that text as engine-owned. It must not overwrite the user's changes when a later partial/final arrives. The safe fallback is to show the final text as a non-committing suggestion for the user to insert.
+- If the editor target is deleted, becomes read-only, the document/window closes, or focus moves to a different editable target, cancel the session or require a new explicit start. Never redirect the transcript to whichever field happens to have focus later.
+- Do not insert text into a different product, window, document, database record, cell, form field, task, or note.
+- If a surface cannot safely support provisional replacement, use final-only insertion for that surface.
+
+Cancellation removes only uncommitted provisional text and transient audio. Final segments already committed to the document remain; cancellation is not a destructive undo of user work. The normal product save/undo behavior remains authoritative. Brightdesk-Voice itself keeps no transcript history or audio recording.
+
+## 6. Product surface mapping
+
+| Product | Initial eligible surface | Product-owned target rule |
+|---|---|---|
+| Pages | Editable document text | Track the active text range in the current document |
+| Sheets | Selected cell or formula input while editing | Bind to the active cell/formula editor; never redirect to another cell |
+| Decks | Text box or speaker notes | Track the active slide and text object |
+| Notes | Note title or body while editable | Track the active note and insertion position |
+| Database | Focused text field in the active record/form | Track record and field identity; do not change records |
+| Forms | Focused response or form-authoring text field | Track the active form and field identity |
+| Lists | Item title or editable item details | Track the active list item and field |
+| Planner | Task title, description, or notes | Track the task and field |
+| To Do | Task title or notes | Track the task and field |
+| Workspace | Focused text-entry surface | Track the active workspace object and field |
+
+A surface is eligible only when its adapter can demonstrate reliable target tracking, replacement, cancellation, undo, and Unicode insertion. The table does not require every listed field to be supported in the first prototype.
+
+## 7. Permission and platform behavior
+
+Permission handling is owned by the trusted host and the native capture layer. A prompt or permission check is triggered only by the user's Start action.
+
+- **Windows:** respect the system microphone privacy controls, including the desktop-app access setting. Do not promise a separate per-app toggle for every desktop build. Map permission denial distinctly from a missing or busy device when the host can establish the difference.
+- **macOS:** package `NSMicrophoneUsageDescription` and use the platform permission request at point of use. If the app is sandboxed, include and verify the appropriate microphone entitlement in the signed target that opens the device.
+- **Linux:** do not assume one universal microphone permission dialog. Validate the chosen ALSA host path and the actual distribution/package sandbox. Do not grant broad host sockets or portal access as a shortcut.
+- **All platforms:** preserve OS privacy indicators; the application's own visible active state supplements rather than replaces them. Do not prompt repeatedly after denial or try another device to bypass a denial.
+
+The renderer does not request permission by opening its own browser media stream. On macOS, Electron's `systemPreferences.askForMediaAccess("microphone")` and `getMediaAccessStatus("microphone")` are host-side tools; their behavior and packaged `Info.plist` requirements must be tested with the shipped Electron version. Windows and Linux need their own platform-specific handling.
+
+## 8. User experience and accessibility requirements
+
+- Each product provides visible **Start**, **Stop**, and **Cancel** controls where dictation is available.
+- Starting, active capture, finalising, degraded capture, permission denied, unsupported language, no device, stopped, cancelled, and failed states are visible and announced to assistive technology.
+- The active state is conveyed by text and an icon/status, never colour or animation alone. The Stop and Cancel controls remain keyboard-operable during capture.
+- Do not rely on a sound cue to communicate microphone state. Respect reduced-motion and text-scaling settings.
+- Keep focus predictable. Do not steal focus to another application or type into whichever window becomes active.
+- Do not offer a disabled or misleading dictation button where no approved model supports the selected language.
+
+## 9. Privacy, retention, and diagnostics
+
+- Audio capture starts only after an explicit Start command and ends on Stop, Cancel, fatal failure, or application shutdown.
+- Audio remains transient and bounded in memory. No recording, transcript cache, dictation history, voice profile, or background upload is created by the engine.
+- No audio, transcript, document content, embeddings, or voice samples are sent to Brightdesk-AI, a third-party service, or any network endpoint.
+- The product saves dictated text only as part of the user's ordinary product document/record/task using that product's existing save behavior. This is not a separate engine transcript store.
+- Diagnostics may include platform/backend labels, durations, counts, and stable error codes only where they do not identify dictated content. Never log raw audio, transcript text, phonemes, or embeddings.
+- Model acquisition is outside this bridge. Any optional language resource must use the existing Brightdesk-controlled, explicit, signed and hash-verified resource-delivery process.
+
+## 10. Required bridge and product tests
+
+Before the first product adapter is accepted, test:
+
+- Renderer cannot call arbitrary IPC channels, access CPAL/Sherpa directly, or obtain raw audio.
+- Main process rejects a wrong-origin sender, wrong product/session owner, malformed payload, stale device ID, and unknown session ID.
+- Starting with no eligible editor target is blocked before microphone capture.
+- A second start does not replace an active session.
+- A partial revision replaces the same segment; final commits once; duplicate or out-of-order events are ignored.
+- User edits to provisional text are never overwritten by a later recognizer update.
+- Cancel clears provisional text and buffered audio; earlier final segments remain.
+- Stop drains and finalises in order before the terminal event.
+- Device loss, permission denial, app shutdown, window close, window minimise/hide/switch-away, and model failure leave no active stream or stuck UI indicator; returning to the window never auto-resumes capture.
+- Undo/redo, selection replacement, IME composition, rich-text formatting, spreadsheet formula edit, right-to-left text, combining marks, emoji, and multi-paragraph insertion behave correctly for the selected surface.
+- Logs, crash context, and diagnostics contain no audio or dictated text.
+
+The first vertical slice should use one low-risk text-entry surface selected after its product repository and editor implementation are inspected. Do not pick an app solely from its product name. Prove the command bridge, microphone-to-real-model path, target safety, and offline operation before reusing the contract in the other nine products.
+
+## 11. Implementation sequence
+
+1. Add shared TypeScript command/event definitions and schema validation for version 1.
+2. Implement the trusted host/preload bridge with sender validation, session ownership, and event subscription cleanup.
+3. Connect the host to the existing provider-neutral Rust `DictationSession` contract through an internal native binding. Keep the choice of Node-API versus another supported host binding in a separate implementation review.
+4. Complete CPAL and ASR dependency admission, then make the start/stop/cancel path work with a real microphone and one approved local model.
+5. Select one representative product text surface and prove stable target leases, partial/final replacement, user edits, cancellation, accessibility, and offline operation.
+6. Extract shared product-adapter utilities only after the first product passes. Integrate the remaining products one at a time, retaining their product-specific insertion behavior.
+7. Complete platform and packaged-app acceptance for every product build that embeds the shared engine.
+
+## 12. Sources and related Brightdesk decisions
+
+- [Cross-platform dictation design](CROSS-PLATFORM-DICTATION-DESIGN.md)
+- [Provider-neutral recognition contract](RECOGNITION-CONTRACT.md)
+- [Dictation session lifecycle](DICTATION-SESSION.md)
+- [CPAL 0.18.2 candidate audit](CPAL-0.18.2-CANDIDATE-AUDIT.md)
+- [Sherpa-ONNX 2.0.3 candidate audit](SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md)
+- [Electron contextBridge](https://www.electronjs.org/docs/latest/api/context-bridge)
+- [Electron IPC](https://www.electronjs.org/docs/latest/tutorial/ipc)
+- [Electron security recommendations](https://www.electronjs.org/docs/latest/tutorial/security)
+- [Electron systemPreferences microphone permissions](https://www.electronjs.org/docs/latest/api/system-preferences)
+- [Apple microphone usage description](https://developer.apple.com/documentation/BundleResources/Information-Property-List/NSMicrophoneUsageDescription)
+- [Windows microphone privacy settings](https://support.microsoft.com/en-us/windows/privacy/turn-on-app-permissions-for-your-microphone-in-windows)
+
+This contract completes the product-facing **design** task only. It does not implement Electron IPC, a Rust Node binding, a recognizer, a product adapter, or cross-platform hardware support, and it does not authorise a merge or release.

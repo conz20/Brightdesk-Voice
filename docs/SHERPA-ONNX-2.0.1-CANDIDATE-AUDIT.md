@@ -1,7 +1,7 @@
-# Sherpa-ONNX 2.0.1 runtime and native-library audit
+# Historical Sherpa-ONNX 2.0.1 runtime and native-library audit
 
 **Review date:** 13 November 2026  
-**Status:** owner-approved engineering direction; native packaging and dependency admission remain evidence-gated. This audit does not add the crate or native binaries to Brightdesk.
+**Status:** historical v2.0.1 record only. The current candidate review is [Sherpa-ONNX 2.0.3](SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md). This file does not authorise 2.0.1 integration or native redistribution.
 
 ## Exact source identity
 
@@ -93,7 +93,7 @@ Before packaging, extract each selected archive in a controlled review workspace
 
 ## Decision
 
-**Keep Sherpa-ONNX 2.0.1 as the approved engineering direction, but do not add it to a Brightdesk Cargo manifest or customer installer until the gates above are complete.** Its Rust API and platform assets make it a practical candidate. Its build-time download fallback is specifically incompatible with Brightdesk's controlled offline build requirement unless the build is explicitly provisioned and network-isolated.
+Sherpa-ONNX 2.0.1 is no longer the current upstream candidate. This file is retained as a version-specific historical audit. Use the [2.0.3 candidate audit](SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md) for current source and release-asset evidence. The 2.0.3 candidate is also not admitted to a Brightdesk Cargo manifest or customer installer until its remaining gates are complete.
 
 ## Rust adapter integration design
 

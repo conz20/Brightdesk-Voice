@@ -1,10 +1,10 @@
-# Sherpa-ONNX 2.0.1 native archive verification
+# Historical Sherpa-ONNX 2.0.1 native archive verification
 
-**Status:** build-preparation tooling only. No Sherpa dependency, native archive, model weight, or customer installer is added by this change.
+**Status:** historical build-preparation guide for v2.0.1 shared archives only. The [v2.0.3 candidate audit](SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md) records the current release metadata. The existing verifier and JSON manifest do not validate v2.0.3.
 
 ## Purpose
 
-The pinned Sherpa-ONNX 2.0.1 Rust build script can obtain its matching native-library archive from the internet when no pre-provisioned archive directory is supplied. Brightdesk must not allow that fallback during a build.
+The v2.0.1 Rust build script can obtain its matching native-library archive from the internet when no pre-provisioned archive directory is supplied. This guide and its verifier only cover v2.0.1 shared archives. Do not use them to verify v2.0.3, and do not allow any upstream download fallback during a Brightdesk build.
 
 This repository now records the exact shared-library archive expected for six desktop Rust targets and provides a local verifier. The verifier:
 
