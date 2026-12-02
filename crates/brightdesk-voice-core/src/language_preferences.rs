@@ -11,7 +11,10 @@ use crate::LanguageTag;
 /// Origin of a preferred-language entry.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum LanguagePreferenceSource {
-    /// Ordered user-preferred UI languages supplied by Windows.
+    /// Ordered preferred-system-language list supplied by Electron's main process.
+    /// Electron delegates to native Windows, macOS, and Linux locale APIs.
+    Electron,
+    /// Ordered user-preferred UI languages supplied directly by Windows.
     Windows,
     /// Ordered preferred languages supplied by macOS Foundation.
     MacOs,
