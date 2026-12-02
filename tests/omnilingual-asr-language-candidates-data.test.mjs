@@ -127,3 +127,13 @@ test('validates every candidate entry against the complete strict JSON Schema', 
 
   assert.deepEqual(validateDocumentAgainstSchema(inventory, resolvedSchema), []);
 });
+
+
+test('preserves upstream CER percentages above 100 without schema clipping', () => {
+  const cer = schema.properties.entries.items.properties.omnilingual_7b_llm_results.properties.character_error_rate_percent;
+  assert.equal(Object.hasOwn(cer, 'maximum'), false);
+  const values = inventory.entries
+    .map((entry) => entry.omnilingual_7b_llm_results?.character_error_rate_percent)
+    .filter((value) => typeof value === 'number');
+  assert.ok(values.some((value) => value > 100));
+});
