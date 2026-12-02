@@ -1,7 +1,7 @@
 # Omnilingual ASR language-candidate inventory
 
 **Status:** research inventory only; not an approved recognizer, model pack or customer-facing support list.  
-**Reviewed:** 2 December 2026.
+**Reviewed:** 3 December 2026.
 
 ## Why this model family matters
 
@@ -29,7 +29,7 @@ These counts measure source identifiers and research records. They are not 1,672
 
 ## Quality results are model-specific
 
-The included training-hours and CER values are from the upstream **7B LLM-ASR** table. They do not describe the smaller 300M CTC model, a streaming recognizer, or Brightdesk's eventual integrated system. Missing and extra rows are retained; they are not guessed or silently reconciled.
+The included training-hours and CER values are from the upstream **7B LLM-ASR** table. They do not describe the smaller 300M CTC model, a streaming recognizer, or Brightdesk's eventual integrated system. Missing and extra rows are retained; they are not guessed or silently reconciled. Character error rate is not constrained to 100 percent: insertions can make the number of errors exceed the reference-character count. The inventory preserves the source percentages rather than clipping or normalising them.
 
 Meta's current README states that its 7B LLM-ASR has CER below 10 for 78% of the 1,600+ language set. That is an upstream headline, not a universal promise of quality. The individual rows show significant variation and must be interpreted by language and test conditions.
 
