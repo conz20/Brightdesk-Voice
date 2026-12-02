@@ -151,6 +151,7 @@ The private GitHub Actions workflow runs on the approved self-hosted macOS ARM64
 ## Repository guide
 
 - [Architecture](ARCHITECTURE.md)
+- [Cross-platform dictation design and acceptance](docs/CROSS-PLATFORM-DICTATION-DESIGN.md)
 - [Threat model](docs/THREAT-MODEL.md)
 - [Dependency and licence policy](docs/DEPENDENCY-AND-LICENCE-POLICY.md)
 - [Model and dependency provenance](docs/MODEL-AND-DEPENDENCY-PROVENANCE.md)
