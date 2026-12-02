@@ -198,3 +198,12 @@ Primary research references:
 - Omnilingual ASR 1,600+ language model card and specifications: https://huggingface.co/csukuangfj2/sherpa-onnx-omnilingual-asr-1600-languages-300M-ctc-v2-2026-02-05
 
 The catalogue expansion work must continue independently of model admission. Extend the BCP 47 registry using authoritative language identifiers and community-reviewed names, and link each entry to a model claim only when exact evidence exists. Keep spoken languages, scripts, dialects, locales and sign languages correctly separated. Do not inflate the supported-language count by counting aliases, scripts, dialect labels or unverified inventory records as separate verified languages.
+
+
+## Omnilingual ASR language/script claim catalogue
+
+The separate [Omnilingual ASR language/script claims](../data/omnilingual-asr-language-claims.json) file records the identifiers in the pinned upstream language list at commit `145a12a668aace6c1d0d290128c1225571fc1955`. Its current snapshot contains **1,668 distinct language/script combinations**, representing **1,648 upstream language codes** and **32 script codes**. There are 1,626 source-name matches against the existing Glottolog 5.4 spoken-language discovery projection; 42 identifiers remain unmatched there.
+
+These are upstream model identifiers, not 1,668 separate languages and not 1,668 verified Brightdesk dictation languages. The identifiers remain in their upstream `language_Script` form, separate from the canonical BCP 47 registry. The `bcp47_tag` field stays null until an authoritative, per-identifier mapping is researched and checked. Matched Glottolog names are marked for community review; unmatched names remain explicitly unmatched. No sign-language claims are added to microphone ASR.
+
+The supplementary catalogue is validated by `scripts/validate-omnilingual-language-claims.mjs`, its JSON Schema, and `tests/omnilingual-language-claims.test.mjs`. Run `npm run validate:omnilingual`; it is also part of `npm run check`. The validator pins the upstream source commit and Git blob SHA, checks all derived counts, prevents duplicate IDs, and fails if entries are presented as BCP 47 mappings or verified Brightdesk support. The upstream source file header refers to a BSD-style licence while the repository README and root licence state Apache-2.0; this discrepancy remains open and the catalogue is not approval to redistribute model code or weights.
