@@ -20,6 +20,7 @@ test("accepts the pinned Omnilingual ASR research inventory", () => {
 });
 
 test("contains the full pinned set of distinct upstream language-script identifiers", () => {
+  assert.equal(catalogue.source.model_family, "wav2vec2_llama");
   assert.equal(catalogue.entries.length, 1668);
   assert.equal(new Set(catalogue.entries.map((entry) => entry.model_language_id)).size, 1668);
   assert.equal(new Set(catalogue.entries.map((entry) => entry.upstream_language_subtag)).size, 1648);
