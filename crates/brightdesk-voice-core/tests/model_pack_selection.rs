@@ -12,6 +12,7 @@ fn preferences(values: &[&str]) -> LanguagePreferences {
     LanguagePreferences::from_ordered_tags(LanguagePreferenceSource::Electron, values)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn candidate(
     pack_id: &str,
     languages: &[&str],
@@ -24,9 +25,10 @@ fn candidate(
 ) -> ModelPackCandidate {
     ModelPackCandidate {
         pack_id: pack_id.to_owned(),
+        pack_version: "1.0.0".to_owned(),
         approval,
         installed,
-        supported_languages: languages.iter().map(|value| tag(value)).collect(),
+        approved_languages: languages.iter().map(|value| tag(value)).collect(),
         supported_platforms: platforms.to_vec(),
         supported_modes: modes.to_vec(),
         download_size_bytes,
@@ -59,6 +61,7 @@ fn selects_the_only_approved_exact_pack_when_platform_and_resources_fit() {
         result,
         ModelPackSelection::Selected {
             pack_id: "en-au-streaming".to_owned(),
+            pack_version: "1.0.0".to_owned(),
             requested_language: tag("en-AU"),
             matched_language: tag("en-AU"),
             already_installed: false,
