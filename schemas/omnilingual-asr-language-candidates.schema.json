@@ -362,8 +362,7 @@
                   "number",
                   "null"
                 ],
-                "minimum": 0,
-                "maximum": 100
+                "minimum": 0
               }
             }
           },
