@@ -1,0 +1,168 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/conz20/Brightdesk-Voice/blob/main/schemas/omnilingual-asr-language-candidates.schema.json",
+  "title": "Brightdesk Omnilingual ASR source language candidate inventory",
+  "description": "Pinned upstream language/script identifiers with optional Glottolog enrichment and upstream 7B LLM metrics. Not canonical BCP 47 tags or Brightdesk verified support.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "last_reviewed",
+    "inventory_scope",
+    "source",
+    "counts",
+    "mapping_policy",
+    "limitations",
+    "entries"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "last_reviewed": {
+      "type": "string",
+      "format": "date"
+    },
+    "inventory_scope": {
+      "type": "string"
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "project",
+        "repository",
+        "commit",
+        "commit_date",
+        "license",
+        "language_id_source",
+        "metric_source",
+        "enrichment_source"
+      ],
+      "additionalProperties": true
+    },
+    "counts": {
+      "type": "object",
+      "required": [
+        "upstream_model_language_ids",
+        "distinct_source_language_codes",
+        "distinct_source_language_script_pairs",
+        "identifiers_with_model_variant_suffix",
+        "exact_unique_glottolog_matches",
+        "no_exact_glottolog_match",
+        "ambiguous_glottolog_matches",
+        "entries_without_7b_llm_metric_row",
+        "total_7b_llm_metric_rows",
+        "seven_b_llm_metric_rows_not_in_language_id_list"
+      ],
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "mapping_policy": {
+      "type": "object",
+      "required": [
+        "source_identifier_format",
+        "bcp47_tags_assigned",
+        "reason",
+        "automatic_installation_allowed",
+        "recognition_status"
+      ],
+      "properties": {
+        "source_identifier_format": {
+          "type": "string"
+        },
+        "bcp47_tags_assigned": {
+          "const": false
+        },
+        "reason": {
+          "type": "string"
+        },
+        "automatic_installation_allowed": {
+          "const": false
+        },
+        "recognition_status": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "model_language_id",
+          "source_language_code",
+          "source_script_code",
+          "source_variant_suffix",
+          "glottolog_match_status",
+          "glottolog_language",
+          "omnilingual_7b_llm_results",
+          "bcp47_tag",
+          "bcp47_mapping_status",
+          "brightdesk_recognition_status",
+          "eligible_for_first_install_auto_selection"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "model_language_id": {
+            "type": "string",
+            "pattern": "^[a-z]{3}_[A-Za-z]{4}(?:_[a-z0-9]{1,8})?$"
+          },
+          "source_language_code": {
+            "type": "string",
+            "pattern": "^[a-z]{3}$"
+          },
+          "source_script_code": {
+            "type": "string",
+            "pattern": "^[A-Za-z]{4}$"
+          },
+          "source_variant_suffix": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "glottolog_match_status": {
+            "enum": [
+              "exact-unique-iso-639-3-match",
+              "no-exact-glottolog-match",
+              "ambiguous-iso-639-3-match"
+            ]
+          },
+          "glottolog_language": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "omnilingual_7b_llm_results": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "bcp47_tag": {
+            "type": "null"
+          },
+          "bcp47_mapping_status": {
+            "const": "not-yet-mapped"
+          },
+          "brightdesk_recognition_status": {
+            "const": "upstream-claim-not-brightdesk-verified"
+          },
+          "eligible_for_first_install_auto_selection": {
+            "const": false
+          }
+        }
+      }
+    }
+  }
+}
