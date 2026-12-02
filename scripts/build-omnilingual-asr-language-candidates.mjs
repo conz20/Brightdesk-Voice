@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 export const OMNILINGUAL_SOURCE = Object.freeze({
   repository: 'https://github.com/facebookresearch/omnilingual-asr',
@@ -246,7 +247,7 @@ function main() {
 }
 
 const scriptPath = process.argv[1] ? resolve(process.argv[1]) : '';
-if (scriptPath && import.meta.url === new URL('file://' + scriptPath).href) {
+if (scriptPath && import.meta.url === pathToFileURL(scriptPath).href) {
   try {
     main();
   } catch (error) {
