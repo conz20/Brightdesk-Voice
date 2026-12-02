@@ -134,3 +134,13 @@ test('does not treat the repository-level Apache licence as resolving a source-f
   assert.equal(result.source.license_review_status, 'requires-reconciliation');
   assert.match(result.source.license_review_note, /BSD-style/i);
 });
+
+
+test('emits the current review date and schema-compatible snake-case source hashes', () => {
+  const result = buildOmnilingualLanguageCandidates(idsSource, metricsCsv, globalInventory);
+  assert.equal(result.last_reviewed, '2026-12-03');
+  assert.equal(result.source.language_id_source.git_blob_sha, gitBlobSha1(idsSource));
+  assert.equal(result.source.metric_source.git_blob_sha, gitBlobSha1(metricsCsv));
+  assert.equal(Object.hasOwn(result.source.language_id_source, 'gitBlobSha'), false);
+  assert.equal(Object.hasOwn(result.source.metric_source, 'gitBlobSha'), false);
+});
