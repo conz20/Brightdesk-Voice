@@ -1,7 +1,7 @@
-# Sherpa-ONNX 2.0.1 Rust ASR integration design
+# Historical Sherpa-ONNX 2.0.1 Rust ASR integration design
 
 **Review date:** 13 November 2026  
-**Status:** implementation design only. This file does not add the Sherpa crate, native libraries, model weights, or runtime download behavior to Brightdesk.
+**Status:** historical implementation sketch for v2.0.1 only. It is not the current 2.0.3 integration specification. See [the v2.0.3 candidate audit](SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md) before implementing a runtime adapter. This file does not add the Sherpa crate, native libraries, model weights, or runtime download behavior to Brightdesk.
 
 ## Purpose
 

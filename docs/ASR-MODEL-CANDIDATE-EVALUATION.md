@@ -4,6 +4,8 @@
 **Purpose:** choose a small number of lawful, practical models for prototype testing while keeping the engine open to the world's spoken languages.  
 **Status:** research findings only. No model weights or model pack are approved for Brightdesk distribution by this document.
 
+**Runtime version note (3 December 2026):** the version-specific API notes below refer to Sherpa-ONNX 2.0.1 and are retained as historical research. Sherpa-ONNX 2.0.3 is the current runtime candidate; see [its source and native-archive audit](SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md). No model candidate is approved by this version update.
+
 ## Decision direction
 
 Use one Brightdesk-owned, provider-neutral interface with multiple local model packs. No single candidate currently satisfies the global language requirement, and a model's published language count is not evidence of usable accuracy for every language, dialect, accent, or locale.
@@ -66,9 +68,9 @@ These digests identify the hosted archive bytes. They do not prove the training-
 - Keep Meta MMS out of Brightdesk model packs while the public checkpoint is marked CC-BY-NC-4.0.
 - Do not include it in an installer, resource catalogue marked installable, or redistribution workflow on the basis of its broad language count.
 
-## Sherpa-ONNX 2.0.1 Rust API clarification
+## Historical Sherpa-ONNX 2.0.1 Rust API clarification
 
-The pinned Rust API has distinct native online and offline recognizer types. The Qwen3 path in v2.0.1 uses `OfflineQwen3ASRModelConfig` inside `OfflineRecognizerConfig`. The example named `qwen3_asr_simulate_streaming_microphone.rs` combines VAD with repeated offline Qwen decoding of speech prefixes/segments. That can provide experimental interim text, but it is not native online streaming through `OnlineRecognizer`.
+This section records exact v2.0.1 source observations and is not a v2.0.3 API compatibility guarantee. The pinned Rust API has distinct native online and offline recognizer types. The Qwen3 path in v2.0.1 uses `OfflineQwen3ASRModelConfig` inside `OfflineRecognizerConfig`. The example named `qwen3_asr_simulate_streaming_microphone.rs` combines VAD with repeated offline Qwen decoding of speech prefixes/segments. That can provide experimental interim text, but it is not native online streaming through `OnlineRecognizer`.
 
 Use the terminology consistently:
 
@@ -76,7 +78,7 @@ Use the terminology consistently:
 - **Utterance/offline:** model is configured in `OfflineRecognizerConfig` and decodes a bounded completed utterance.
 - **VAD-assisted simulated streaming:** application repeatedly runs an offline recognizer on a prefix or VAD-delimited segment. This costs repeated inference and must be benchmarked separately; do not count it as native streaming capability.
 
-For the Brightdesk adapter implementation details, see [Sherpa-ONNX Rust ASR integration design](SHERPA-ONNX-RUST-ASR-INTEGRATION-DESIGN.md).
+For the historical v2.0.1 adapter sketch, see [Sherpa-ONNX Rust ASR integration design](SHERPA-ONNX-RUST-ASR-INTEGRATION-DESIGN.md).
 
 Pinned v2.0.1 source evidence:
 - `OfflineQwen3ASRModelConfig` and the offline Qwen example: https://raw.githubusercontent.com/k2-fsa/sherpa-onnx/v2.0.1/rust-api-examples/examples/qwen3_asr.rs
