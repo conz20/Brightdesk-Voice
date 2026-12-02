@@ -13,6 +13,20 @@ This is a convenience default, not an assumption about a person's identity or sp
 
 The supplementary Omnilingual ASR inventory is not used directly for locale matching. Its 1,672 upstream model identifiers have no canonical BCP 47 tags and are explicitly marked as not-yet-mapped and not verified Brightdesk recognition support. The selector may consider only reviewed BCP 47 language claims attached to an already-approved, signed local model-pack manifest.
 
+## Recognition-quality gate for automatic selection
+
+A signed manifest and an independently reviewed redistribution licence are necessary, but they do not prove recognition quality. Never build `ModelPackCandidate.approved_languages` from `manifest.language_claims` alone.
+
+The local resource-catalogue adapter must intersect all three sources before populating `approved_languages`:
+1. the manifest must be schema-valid, marked `approved-for-local-delivery`, signed by an active Brightdesk-trusted Ed25519 key, and all artifact files must pass size and SHA-256 verification;
+2. the manifest must claim the same canonical BCP 47 tag; and
+3. the Brightdesk language-coverage catalogue must link that exact model ID to that exact language with `recognition_status: verified`, supported recognition mode and platform evidence.
+
+Only a language marked `verified` may be placed in `approved_languages` for automatic first-install selection. A `usable-with-limitations` language may be offered only through an explicit user choice that displays its limitations. `experimental`, `model-claims-coverage`, `not-yet-tested`, and `not-yet-available` entries must never be auto-selected or described as supported. Manifest metadata itself cannot assert `verified`.
+
+The current checked-in catalogue snapshot (reviewed 13 November 2026) has 363 language entries: 262 `not-yet-tested`, 101 `model-claims-coverage`, and **zero** `verified` or `usable-with-limitations` entries. Its six model profiles are one prototype baseline, three research candidates, and two rights-blocked candidates; every profile has platform verification `not-assessed`. Therefore, **no model is currently eligible for automatic first-install selection**. The first-install experience must offer a clear choose/skip/add-later path rather than automatically selecting an unverified recognizer.
+
+
 1. Read only the operating system's declared preferred UI-language list and locale preferences. Do not inspect documents, browser history, contacts, keyboard contents, microphone audio or other personal content.
 2. Resolve the preferred locale to a canonical BCP 47 tag using the current IANA Language Subtag Registry and Unicode CLDR data. Preserve script and region distinctions such as `zh-Hans`, `zh-Hant`, `pt-BR`, `pt-PT`, and `en-AU`.
 3. Match that locale against the Brightdesk-controlled language catalogue and approved model-pack manifest. Prefer an exact language-script-region match; then a compatible script/region variant; then a broader language model only when its documented capabilities cover the request.
