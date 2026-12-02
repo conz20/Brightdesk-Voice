@@ -90,6 +90,8 @@ A feature-gated `testing::NoopRecognizer` exercises this interface without model
 
 ## Product integration
 
+The shared renderer-facing command/event contract and text-target safety rules are specified in [the version-1 product dictation API](docs/DICTATION-PRODUCT-API.md). This is a design contract only; the TypeScript definitions, trusted Electron host/preload bridge, native binding, and product adapters remain to be implemented.
+
 Each of the ten products will use the same shared engine contract. Product-specific UI controls:
 - Whether dictation is available in the current field or editor.
 - User-initiated start and stop.
@@ -121,4 +123,4 @@ Windows, macOS, and Linux are required targets. Support is not claimed until the
 
 ## Open engineering work
 
-Exact Cargo lockfile and native artifact checksums; streaming model and model-rights selection; resampling strategy; buffer/latency budgets; VAD/endpointing; product adapter API; hardware benchmarks; model-resource packaging; installer/legal notices; and separate Windows, macOS, and Linux acceptance evidence.
+Exact Cargo lockfile and native artifact checksums; streaming model and model-rights selection; resampling strategy; buffer/latency budgets; VAD/endpointing; implementation of the version-1 product bridge and first product adapter; hardware benchmarks; model-resource packaging; installer/legal notices; and separate Windows, macOS, and Linux acceptance evidence.
