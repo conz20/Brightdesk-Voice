@@ -157,7 +157,7 @@ The locale library used for formatting can return a broader language alias for a
 
 ## Automated validation
 
-The registry is validated by `scripts/validate-language-coverage.mjs` with the committed JSON Schema. Regression tests live in `tests/language-coverage-validator.test.mjs`. Run them with Node.js 24.22.2 using `npm run validate:languages` and `npm test`.
+The registry is validated by `scripts/validate-language-coverage.mjs` with the committed JSON Schema. Regression tests live in `tests/language-coverage-validator.test.mjs`. Run them with Node.js 26.14.0 LTS using `npm run validate:languages` and `npm test`.
 
 The validator rejects duplicate language tags, dangling model references, unsupported model-coverage claims, model count mismatches, non-commercial/restricted models marked as approved, and any `verified` language entry that lacks at least two human-speaker reviewers, a lawful evaluation corpus, measured metrics and thresholds, platform results, and an independently reviewed model licence with platform verification. This is a safety gate against overstating language support, not a replacement for a language-quality evaluation.
 
@@ -174,3 +174,13 @@ The validator rejects duplicate language tags, dangling model references, unsupp
 - [ ] The coverage registry contains measured quality and limitations for each supported locale.
 - [ ] Lower-resource, indigenous, and regional languages have an active gap and evaluation process.
 - [ ] Sign-language support is described separately and is never falsely counted as microphone dictation.
+
+
+## Omnilingual ASR research inventory
+
+The separate [Omnilingual ASR candidate inventory](OMNILINGUAL-ASR-CANDIDATE-INVENTORY.md) records 1,672 upstream language/script identifiers and model-specific 7B LLM results. It does not assign canonical BCP 47 tags and does not imply Brightdesk recognition support. Keep this inventory separate from the 363-entry language coverage catalogue until a complete IANA/CLDR mapping and Brightdesk evaluation pass are complete.
+
+
+## First-install locale selection
+
+The [first-install language detection design](FIRST-INSTALL-LANGUAGE-DETECTION.md) uses the operating system's ordered preferred-language settings as a convenience default, not as proof of spoken language. The Electron adapter and Rust resolver are in the draft implementation branch; the selector accepts only a reviewed BCP 47 locale and an already-approved model pack. The Omnilingual source inventory is not a direct selector input: its upstream identifiers have no assigned BCP 47 tags and are not verified Brightdesk recognition support.

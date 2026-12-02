@@ -57,9 +57,9 @@ jobs:
           fetch-depth: 1
 
       - name: Install the exact Brightdesk Node.js toolchain
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24.22.2
+          node-version: 26.14.0
           check-latest: false
 
       - name: Validate BCP 47 language coverage and discovery inventories
@@ -77,7 +77,7 @@ jobs:
       - name: Install the pinned Brightdesk Rust toolchain
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
         with:
-          toolchain: 1.99.1
+          toolchain: 1.100.1
           components: rustfmt, clippy
 
       - name: Check Rust formatting without modifying source files
@@ -106,6 +106,7 @@ jobs:
             data/language-coverage.json
             data/speech-corpus-inventory.json
             data/global-language-inventory.json
+            data/omnilingual-asr-language-candidates.json
             data/glottolog-languoid-inventory.json
             data/model-pack.example.json
             data/sherpa-onnx-2.0.1-native-archives.json
@@ -114,11 +115,13 @@ jobs:
             schemas/glottolog-languoid-inventory.schema.json
             schemas/model-pack-manifest.schema.json
             schemas/model-pack-trusted-keyring.schema.json
+            schemas/omnilingual-asr-language-candidates.schema.json
             scripts/validate-language-coverage.mjs
             scripts/build-global-language-inventory.mjs
             scripts/import-glottolog-inventory.mjs
             scripts/publish-glottolog-snapshot.mjs
             scripts/validate-model-pack.mjs
+            scripts/build-omnilingual-asr-language-candidates.mjs
             scripts/verify-sherpa-native-archive.mjs
             tests/language-coverage-validator.test.mjs
             tests/global-language-inventory.test.mjs
@@ -126,9 +129,12 @@ jobs:
             tests/glottolog-inventory.test.mjs
             tests/glottolog-snapshot-publisher.test.mjs
             tests/model-pack-manifest.test.mjs
+            tests/omnilingual-asr-language-candidates-generator.test.mjs
+            tests/omnilingual-asr-language-candidates-data.test.mjs
             tests/sherpa-native-archive.test.mjs
             tests/workflow-policy.test.mjs
             docs/LANGUAGE-COVERAGE.md
+            docs/OMNILINGUAL-ASR-CANDIDATE-INVENTORY.md
             docs/GLOBAL-LANGUAGE-INVENTORY.md
             docs/MODEL-PACK-MANIFEST.md
             docs/ASR-MODEL-CANDIDATE-EVALUATION.md
@@ -146,7 +152,14 @@ jobs:
             crates/brightdesk-voice-audio/src/worker.rs
             crates/brightdesk-voice-core/Cargo.toml
             crates/brightdesk-voice-core/src/lib.rs
+            crates/brightdesk-voice-core/src/language_preferences.rs
+            crates/brightdesk-voice-core/src/model_pack_selection.rs
             crates/brightdesk-voice-core/tests/noop_recognizer.rs
+            crates/brightdesk-voice-core/tests/language_preferences.rs
+            crates/brightdesk-voice-core/tests/model_pack_selection.rs
+            adapters/electron/system-language-preferences.mjs
+            docs/FIRST-INSTALL-LANGUAGE-DETECTION.md
+            tests/electron-system-language-preferences.test.mjs
             docs/RECOGNITION-CONTRACT.md
             docs/AUDIO-BUFFER-CONTRACT.md
             docs/AUDIO-DEVICE-DISCOVERY.md

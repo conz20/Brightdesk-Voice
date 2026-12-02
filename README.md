@@ -3,7 +3,7 @@
 **Role:** shared local voice and dictation infrastructure for Brightdesk  
 **Status:** active engineering; implementation and verification in progress  
 **Release:** not approved for customer use  
-**Updated:** 2 December 2026
+**Updated:** 3 December 2026
 
 Brightdesk-Voice is the shared speech foundation for the ten approved Brightdesk products. Its intended customer capability is **on-device speech-to-text dictation**: a person starts microphone capture, speech is recognised locally, and the resulting text is returned to the product they are using.
 
@@ -28,7 +28,11 @@ Each product will provide its own dictation controls, microphone-active indicati
 
 ## Current implementation
 
-The repository contains two Rust workspace crates:
+The repository contains two Rust workspace crates and an initial Electron preferred-language bridge:
+
+- `adapters/electron/system-language-preferences.mjs` reads Electron's ordered preferred-system-language list in the main process after `app.whenReady()`; it does not inspect user content or use the network.
+- `brightdesk-voice-core::language_preferences` validates the ordered BCP 47 preferences and conservatively matches exact or compatible local-language variants without collapsing distinct languages.
+- `brightdesk-voice-core::model_pack_selection` selects only a uniquely matching, already-approved local pack by reviewed BCP 47 language, recognition mode, platform, storage and RAM budget. It is metadata-only and does not download or install resources.
 
 - `brightdesk-voice-audio` — bounded audio storage, PCM conversion/downmixing, a preallocated single-producer/single-consumer (SPSC) hand-off ring, streaming resampling, backend-neutral device and capture contracts, recognition-worker plumbing, coordinated dictation-session lifecycle, and speaking-rate measurement for the guided English acceptance procedure.
 - `brightdesk-voice-core` — the provider-neutral local-recognition contract, including language tags, model capability checks, request and PCM validation, partial/final transcript segments, session completion and cancellation, and typed errors.
@@ -84,7 +88,7 @@ Sign languages are a separate modality and are not microphone dictation. Missing
 
 The catalogue, schemas, attribution, source-refresh scripts and validation tests are maintained in the repository. Inventory refreshes are explicit repository-maintenance tasks. Customer software must not download corpus media or fetch language catalogues from third parties at runtime.
 
-See [Language coverage](docs/LANGUAGE-COVERAGE.md), [Global language inventory methodology](docs/GLOBAL-LANGUAGE-INVENTORY.md), and [Third-party notices](THIRD_PARTY_NOTICES.md).
+See [Language coverage](docs/LANGUAGE-COVERAGE.md), [Global language inventory methodology](docs/GLOBAL-LANGUAGE-INVENTORY.md), and [Third-party notices](THIRD_PARTY_NOTICES.md). The [first-install language detection design](docs/FIRST-INSTALL-LANGUAGE-DETECTION.md) describes the OS-preference bridge and resource-selection requirements. The separate [Omnilingual ASR candidate inventory](docs/OMNILINGUAL-ASR-CANDIDATE-INVENTORY.md) is research metadata only, not a BCP 47 locale list or verified support list.
 
 ## Runtime and model candidates
 
@@ -132,8 +136,8 @@ These are product and engineering requirements; they are not a claim that the co
 
 The repository pins:
 
-- Rust toolchain: **1.99.1** (workspace minimum Rust version: 1.88).
-- Node.js: **24.22.2**.
+- Rust toolchain: **1.100.1** (workspace minimum Rust version: 1.88).
+- Node.js: **26.14.0 LTS**.
 
 Run the checks with those exact toolchains:
 
@@ -146,11 +150,12 @@ cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 
 The private GitHub Actions workflow runs on the approved self-hosted macOS ARM64 runner, uses read-only repository permissions and pinned actions, and checks the Node.js validators/tests plus Rust formatting, tests and Clippy.
 
-**Verification status — reviewed 2 December 2026:** the latest recorded main-branch workflow [run 43425315756](https://github.com/conz20/Brightdesk-Voice/actions/runs/43425315756) and preceding run [43424477877](https://github.com/conz20/Brightdesk-Voice/actions/runs/43424477877) were both cancelled before any workflow steps ran. No logs or executed steps were available. These cancellations are not successful verification, but they are not evidence of a source-code test failure either. The current `main` source contains **201 written Rust tests** (163 audio-crate tests and 38 core-contract tests); they have not yet been compiled or executed successfully. Formatting, compilation, tests and Clippy still require a successful exact-head run on the approved private runner. The CPAL microphone adapter, physical microphone stream, real-model inference, language accuracy and cross-platform hardware acceptance are not verified. Draft [PR #30](https://github.com/conz20/Brightdesk-Voice/pull/30) proposes a CPAL capture adapter and is not part of `main`.
+**Verification status — reviewed 3 December 2026:** the exact-head foundation checks for the separate first-install branch (PR #37, run [46823359975](https://github.com/conz20/Brightdesk-Voice/actions/runs/46823359975)) and candidate-inventory branch (PR #38, run [46903070295](https://github.com/conz20/Brightdesk-Voice/actions/runs/46903070295)) remain pending with no job records or executed steps. They do not establish a passing or failing test result. The current `main` source contains **201 written Rust tests** (163 audio-crate tests and 38 core-contract tests); these have not yet been compiled or executed successfully. The first-install locale adapter and selector, 1,672-entry upstream candidate inventory, real CPAL capture, production local inference, product integrations and Windows/macOS/Linux acceptance all remain unverified.
 
 ## Repository guide
 
 - [Architecture](ARCHITECTURE.md)
+- [Omnilingual ASR candidate inventory](docs/OMNILINGUAL-ASR-CANDIDATE-INVENTORY.md)
 - [Threat model](docs/THREAT-MODEL.md)
 - [Dependency and licence policy](docs/DEPENDENCY-AND-LICENCE-POLICY.md)
 - [Model and dependency provenance](docs/MODEL-AND-DEPENDENCY-PROVENANCE.md)
