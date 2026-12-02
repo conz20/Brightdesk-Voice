@@ -1,6 +1,6 @@
 # Dictation session lifecycle
 
-**Status:** coordinated capture/recognition owner implemented in draft PR #11. It uses the backend-neutral capture boundary and recognition worker; it does not yet open a physical microphone or load a real speech model.
+**Status:** coordinated capture/recognition owner implemented on `main`. It uses the backend-neutral capture boundary and recognition worker; it does not yet open a physical microphone or load a real speech model.
 
 ## Purpose
 
@@ -34,9 +34,9 @@ If pausing capture reports an error, `CaptureSession` still releases its stream.
 
 ## Verification status
 
-Nine fake-backend integration tests cover paused open, explicit start, process-before-start rejection, ordered finish, cancellation and ring clearing, failed stream start, unsupported recognizer formats, fatal device errors, transcript retention on pause errors, duplicate-start safety, and finalizing queued audio after a fatal capture error.
+Eleven fake-backend integration tests cover paused open, explicit start, process-before-start rejection, ordered finish, cancellation and ring clearing, failed stream start, unsupported recognizer formats, fatal device errors, transcript retention on pause errors, duplicate-start safety, and finalizing queued audio after a fatal capture error, including the later lifecycle regressions.
 
-The audio crate currently has 143 written tests and the separate core contract has 38, for 181 written Rust tests across the workspace. They have not yet been compiled or executed successfully. The latest exact-head workflow [43401153987](https://github.com/conz20/Brightdesk-Voice/actions/runs/43401153987) has a queued job with no assigned runner and no executed steps. The owner confirmed there are zero runners registered to Brightdesk-Voice. No Rust workflow step or test outcome is available. No microphone, offline model, or customer-ready dictation result is claimed.
+The current `main` branch contains 163 written audio-crate tests and 38 core-contract tests, for **201 written Rust tests across the workspace**. These tests have not been compiled or executed successfully. Latest main workflow [43425315756](https://github.com/conz20/Brightdesk-Voice/actions/runs/43425315756) is pending with no job record yet. The preceding main run [43424477877](https://github.com/conz20/Brightdesk-Voice/actions/runs/43424477877) has a queued `self-hosted, macOS, ARM64` job (`131882399548`) with `runner_id: 0`, an empty runner name, and no executed steps. The owner previously confirmed there are zero runners registered to Brightdesk-Voice. No Rust workflow step or test outcome is available. No physical microphone, offline-model inference, or customer-ready dictation result is claimed.
 
 ## Remaining work
 
