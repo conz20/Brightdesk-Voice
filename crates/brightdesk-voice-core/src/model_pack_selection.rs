@@ -38,9 +38,11 @@ pub enum ModelPackApproval {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ModelPackCandidate {
     pub pack_id: String,
+    pub pack_version: String,
     pub approval: ModelPackApproval,
     pub installed: bool,
-    pub supported_languages: Vec<LanguageTag>,
+    /// Only reviewed BCP 47 locales may appear here; raw model IDs are not eligible.
+    pub approved_languages: Vec<LanguageTag>,
     pub supported_platforms: Vec<DesktopPlatform>,
     pub supported_modes: Vec<RecognitionMode>,
     pub download_size_bytes: u64,
@@ -61,6 +63,7 @@ pub struct DeviceResources {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ModelPackAlternative {
     pub pack_id: String,
+    pub pack_version: String,
     pub requested_language: LanguageTag,
     pub matching_languages: Vec<LanguageTag>,
     pub already_installed: bool,
@@ -73,6 +76,7 @@ pub enum ModelPackSelection {
     /// One approved and compatible pack is safe to preselect.
     Selected {
         pack_id: String,
+        pack_version: String,
         requested_language: LanguageTag,
         matched_language: LanguageTag,
         already_installed: bool,
@@ -130,15 +134,18 @@ pub fn select_language_pack(
         return ModelPackSelection::NoMatchingLanguage;
     }
 
-    let mut seen_pack_ids = HashSet::new();
+    let mut seen_pack_versions = HashSet::new();
     for pack in packs {
+        let pack_key = format!("{}@{}", pack.pack_id, pack.pack_version);
         if pack.pack_id.trim().is_empty()
             || pack.pack_id.trim() != pack.pack_id.as_str()
-            || pack.supported_languages.is_empty()
+            || pack.pack_version.trim().is_empty()
+            || pack.pack_version.trim() != pack.pack_version.as_str()
+            || pack.approved_languages.is_empty()
             || pack.supported_modes.is_empty()
             || pack.supported_platforms.is_empty()
             || pack.minimum_ram_bytes == Some(0)
-            || !seen_pack_ids.insert(pack.pack_id.as_str())
+            || !seen_pack_versions.insert(pack_key)
         {
             return ModelPackSelection::InvalidCatalogue;
         }
@@ -151,7 +158,7 @@ pub fn select_language_pack(
     let mut viable = Vec::new();
 
     for pack in packs {
-        let language_match = preferences.match_supported_languages(&pack.supported_languages);
+        let language_match = preferences.match_supported_languages(&pack.approved_languages);
         let (kind, requested_language, matching_languages, matched_language) =
             match language_match {
                 LanguageMatch::Exact { requested, supported, .. } => {
@@ -199,6 +206,7 @@ pub fn select_language_pack(
             kind,
             alternative: ModelPackAlternative {
                 pack_id: pack.pack_id.clone(),
+                pack_version: pack.pack_version.clone(),
                 requested_language,
                 matching_languages,
                 already_installed: pack.installed,
@@ -234,6 +242,7 @@ pub fn select_language_pack(
             let entry = matches.remove(0);
             return ModelPackSelection::Selected {
                 pack_id: entry.alternative.pack_id,
+                pack_version: entry.alternative.pack_version,
                 requested_language: entry.alternative.requested_language,
                 matched_language: entry
                     .matched_language
