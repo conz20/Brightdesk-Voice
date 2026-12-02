@@ -132,8 +132,8 @@ These are product and engineering requirements; they are not a claim that the co
 
 The repository pins:
 
-- Rust toolchain: **1.99.1** (workspace minimum Rust version: 1.88).
-- Node.js: **24.22.2**.
+- Rust toolchain: **1.100.1** (workspace minimum Rust version: 1.88).
+- Node.js: **26.14.0 LTS**.
 
 Run the checks with those exact toolchains:
 

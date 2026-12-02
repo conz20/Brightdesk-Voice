@@ -77,6 +77,52 @@ test("rejects unsafe artifact paths", () => {
   }
 });
 
+test("rejects Windows-trimmed and reserved device path segments", () => {
+  const rejected = [
+    "models/trailing./weights.onnx",
+    "models/trailing /weights.onnx",
+    " models/recognizer.onnx",
+    "models/CON",
+    "models/CON.txt",
+    "models/CONIN$",
+    "models/conin$.txt",
+    "models/CONOUT$",
+    "models/conout$.log",
+    "models/nUl.tar.gz",
+    "models/PRN",
+    "models/AUX.onnx",
+    "models/COM1",
+    "models/com9.onnx",
+    "models/LPT1",
+    "models/lpt9.onnx",
+    "models/COM¹.txt",
+    "models/LPT³",
+    "models/voice?.onnx",
+    "models/voice*.onnx",
+    "models/voice|audio.onnx",
+    'models/voice".onnx',
+    "models/voice<draft>.onnx",
+    "models/voice\u0001.onnx"
+  ];
+
+  for (const path of rejected) {
+    assert.equal(isSafeArtifactPath(path), false, "expected rejection for " + path);
+  }
+
+  assert.equal(isSafeArtifactPath("models/.cache/CONSOLE.txt"), true);
+});
+
+test("rejects NUL characters in artifact path segments", () => {
+  const rejected = [
+    "models/voice\\u0000.onnx",
+    "models/\\u0000/weights.onnx"
+  ];
+
+  for (const path of rejected) {
+    assert.equal(isSafeArtifactPath(path), false, "expected rejection for a NUL character in " + JSON.stringify(path));
+  }
+});
+
 test("rejects traversal paths in a manifest", () => {
   const input = copyExample();
   input.artifacts = [{ path: "weights/../../escape.onnx", role: "model", size_bytes: 1, sha256: "a".repeat(64) }];
@@ -85,11 +131,69 @@ test("rejects traversal paths in a manifest", () => {
   assert.ok(errors.some((error) => error.includes("safe relative POSIX path")));
 });
 
+test("rejects Greek final-sigma path aliases under Unicode case folding", () => {
+  const input = copyExample();
+  input.artifacts = [
+    { path: "models/ΟΣ.onnx", role: "model", size_bytes: 1, sha256: "a".repeat(64) },
+    { path: "models/οσ.onnx", role: "auxiliary", size_bytes: 1, sha256: "b".repeat(64) }
+  ];
+  input.total_size_bytes = 2;
+
+  const errors = validateModelPackManifest(input, schema, languageCatalogue);
+  assert.ok(errors.some((error) => error.includes("duplicate artifact path")));
+});
+
+test("rejects full Unicode default case-fold aliases, including multi-character mappings", () => {
+  const input = copyExample();
+  const aliases = [
+    ["models/straße.onnx", "models/STRASSE.onnx"],
+    ["models/µ.onnx", "models/μ.onnx"],
+    ["models/ﬃ.onnx", "models/FFI.onnx"],
+    ["models/ԱՅԲ.onnx", "models/այբ.onnx"],
+    ["models/Ꭰ.onnx", "models/ꭰ.onnx"]
+  ];
+
+  input.artifacts = aliases.flatMap(([first, second]) => [
+    { path: first, role: "model", size_bytes: 1, sha256: "a".repeat(64) },
+    { path: second, role: "auxiliary", size_bytes: 1, sha256: "b".repeat(64) }
+  ]);
+  input.total_size_bytes = aliases.length * 2;
+
+  const errors = validateModelPackManifest(input, schema, languageCatalogue);
+  assert.equal(
+    errors.filter((error) => error.includes("duplicate artifact path")).length,
+    aliases.length
+  );
+});
+
+test("keeps default non-Turkic dotless-i distinct from ordinary i", () => {
+  const input = copyExample();
+  input.artifacts = [
+    { path: "models/ı.onnx", role: "model", size_bytes: 1, sha256: "a".repeat(64) },
+    { path: "models/i.onnx", role: "auxiliary", size_bytes: 1, sha256: "b".repeat(64) }
+  ];
+  input.total_size_bytes = 2;
+
+  const errors = validateModelPackManifest(input, schema, languageCatalogue);
+  assert.equal(errors.some((error) => error.includes("duplicate artifact path")), false);
+});
+
 test("rejects duplicate artifact paths even when case differs", () => {
   const input = copyExample();
   input.artifacts = [
     { path: "models/model.onnx", role: "model", size_bytes: 1, sha256: "a".repeat(64) },
     { path: "MODELS/MODEL.ONNX", role: "auxiliary", size_bytes: 1, sha256: "b".repeat(64) }
+  ];
+  input.total_size_bytes = 2;
+  const errors = validateModelPackManifest(input, schema, languageCatalogue);
+  assert.ok(errors.some((error) => error.includes("duplicate artifact path")));
+});
+
+test("rejects artifact paths that collide after Unicode normalization", () => {
+  const input = copyExample();
+  input.artifacts = [
+    { path: "models/café.onnx", role: "model", size_bytes: 1, sha256: "a".repeat(64) },
+    { path: "models/café.onnx", role: "auxiliary", size_bytes: 1, sha256: "b".repeat(64) }
   ];
   input.total_size_bytes = 2;
   const errors = validateModelPackManifest(input, schema, languageCatalogue);
@@ -120,6 +224,38 @@ test("rejects a signature path that overlaps a model artifact", () => {
   input.authenticity.signature_path = "signatures/manifest.ed25519";
   const errors = validateModelPackManifest(input, schema, languageCatalogue);
   assert.ok(errors.some((error) => error.includes("must not overlap an artifact path")));
+});
+
+test("rejects a signature path that overlaps an artifact after Unicode normalization", () => {
+  const input = copyExample();
+  input.artifacts = [{
+    path: "signatures/café.ed25519",
+    role: "auxiliary",
+    size_bytes: 64,
+    sha256: "a".repeat(64)
+  }];
+  input.total_size_bytes = 64;
+  input.authenticity.signature_path = "signatures/café.ed25519";
+  const errors = validateModelPackManifest(input, schema, languageCatalogue);
+  assert.ok(errors.some((error) => error.includes("must not overlap an artifact path")));
+});
+
+test("rejects artifact sizes above JavaScript's safe integer limit", () => {
+  const { pack } = makeApprovedPack();
+  const unsafeSize = Number.MAX_SAFE_INTEGER + 1;
+  pack.artifacts[0].size_bytes = unsafeSize;
+  pack.total_size_bytes = unsafeSize;
+
+  const errors = validateModelPackManifest(pack, schema, languageCatalogue);
+  assert.ok(errors.some((error) => error.includes("size_bytes must be a positive safe integer")));
+});
+
+test("rejects aggregate model-pack sizes above JavaScript's safe integer limit", () => {
+  const { pack } = makeApprovedPack();
+  pack.total_size_bytes = Number.MAX_SAFE_INTEGER + 1;
+
+  const errors = validateModelPackManifest(pack, schema, languageCatalogue);
+  assert.ok(errors.some((error) => error.includes("total_size_bytes must be a non-negative safe integer")));
 });
 
 test("rejects artifact inventories whose declared total does not match their files", () => {
@@ -657,6 +793,25 @@ test("rejects duplicate artifact paths when the file verifier is called directly
     mkdirSync(join(directory, "models"));
     writeFileSync(join(directory, "models/recognizer.onnx"), bytes);
     pack.artifacts.push({ ...pack.artifacts[0] });
+
+    const errors = await verifyArtifactFiles(pack, directory);
+    assert.ok(errors.some((error) => error.includes("duplicate artifact path")));
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("rejects duplicate artifact paths after Unicode normalization in direct file verification", async () => {
+  const { pack, bytes } = makeApprovedPack();
+  const directory = mkdtempSync(join(tmpdir(), "brightdesk-direct-unicode-duplicate-artifact-"));
+  try {
+    mkdirSync(join(directory, "models"));
+    pack.artifacts[0].path = "models/café.onnx";
+    writeFileSync(join(directory, pack.artifacts[0].path), bytes);
+    pack.artifacts.push({
+      ...pack.artifacts[0],
+      path: "models/café.onnx"
+    });
 
     const errors = await verifyArtifactFiles(pack, directory);
     assert.ok(errors.some((error) => error.includes("duplicate artifact path")));
