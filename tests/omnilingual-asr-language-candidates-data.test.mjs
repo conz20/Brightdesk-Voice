@@ -93,3 +93,10 @@ test('does not attach signed-language Glottolog records to microphone ASR candid
     }
   }
 });
+
+
+test('keeps the upstream per-file licence notice discrepancy explicitly unresolved', () => {
+  assert.equal(inventory.source.license_review_status, 'requires-reconciliation');
+  assert.match(inventory.source.license_review_note, /BSD-style/i);
+  assert.match(inventory.source.license_review_note, /repository-level/i);
+});
