@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { validateDocumentAgainstSchema } from '../scripts/validate-language-coverage.mjs';
 
 const inventory = JSON.parse(
   readFileSync(new URL('../data/omnilingual-asr-language-candidates.json', import.meta.url), 'utf8')
@@ -116,4 +117,13 @@ test('preserves all upstream variant-suffixed language IDs in the data and stric
       entry.source_language_code + '_' + entry.source_script_code + '_' + entry.source_variant_suffix
     );
   }
+});
+
+
+test('validates every candidate entry against the complete strict JSON Schema', () => {
+  const resolvedSchema = structuredClone(schema);
+  resolvedSchema.properties.source.properties.language_id_source =
+    resolvedSchema.$defs.upstreamSource;
+
+  assert.deepEqual(validateDocumentAgainstSchema(inventory, resolvedSchema), []);
 });
