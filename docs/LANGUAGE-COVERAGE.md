@@ -202,7 +202,9 @@ The catalogue expansion work must continue independently of model admission. Ext
 
 ## Omnilingual ASR language/script claim catalogue
 
-The separate [Omnilingual ASR language/script claims](../data/omnilingual-asr-language-claims.json) file records the identifiers in the pinned upstream language list at commit `145a12a668aace6c1d0d290128c1225571fc1955`. Its current snapshot contains **1,668 distinct language/script combinations**, representing **1,648 upstream language codes** and **32 script codes**. There are 1,626 source-name matches against the existing Glottolog 5.4 spoken-language discovery projection; 42 identifiers remain unmatched there.
+The separate [Omnilingual ASR language/script claims](../data/omnilingual-asr-language-claims.json) file records the identifiers for the specific upstream `wav2vec2_llama` model family from its pinned language list at commit `145a12a668aace6c1d0d290128c1225571fc1955`. Its current snapshot contains **1,668 distinct language/script combinations**, representing **1,648 upstream language codes** and **32 script codes**. There are 1,626 source-name matches against the existing Glottolog 5.4 spoken-language discovery projection; 42 identifiers remain unmatched there.
+
+The list is model-family-specific. Do not assume the same 1,668 identifiers apply to the separate CTC 300M checkpoint, another Omnilingual architecture, or a converted ONNX pack; each exact artifact must provide its own matching language metadata and evaluation evidence.
 
 These are upstream model identifiers, not 1,668 separate languages and not 1,668 verified Brightdesk dictation languages. The identifiers remain in their upstream `language_Script` form, separate from the canonical BCP 47 registry. The `bcp47_tag` field stays null until an authoritative, per-identifier mapping is researched and checked. Matched Glottolog names are marked for community review; unmatched names remain explicitly unmatched. No sign-language claims are added to microphone ASR.
 
