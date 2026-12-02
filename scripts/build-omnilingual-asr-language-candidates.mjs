@@ -153,7 +153,7 @@ export function buildOmnilingualLanguageCandidates(pythonSource, metricsCsv, glo
 
   return {
     schema_version: '1.0.0',
-    last_reviewed: '2026-12-02',
+    last_reviewed: '2026-12-03',
     inventory_scope: 'Upstream Omnilingual ASR language/script model identifiers; not canonical BCP 47 tags, not a count of distinct human languages, and not Brightdesk verified recognition support.',
     source: {
       project: 'Meta Omnilingual ASR',
@@ -163,9 +163,13 @@ export function buildOmnilingualLanguageCandidates(pythonSource, metricsCsv, glo
       license: OMNILINGUAL_SOURCE.license,
       license_review_status: 'requires-reconciliation',
       license_review_note: 'The upstream README and repository LICENSE state Apache-2.0, but the pinned lang_ids.py source header contains a BSD-style notice. The repository-level licence statement does not resolve the file-level notice or grant redistribution approval.',
-      language_id_source: OMNILINGUAL_SOURCE.languageIds,
+      language_id_source: {
+        path: OMNILINGUAL_SOURCE.languageIds.path,
+        git_blob_sha: OMNILINGUAL_SOURCE.languageIds.gitBlobSha
+      },
       metric_source: {
-        ...OMNILINGUAL_SOURCE.metrics,
+        path: OMNILINGUAL_SOURCE.metrics.path,
+        git_blob_sha: OMNILINGUAL_SOURCE.metrics.gitBlobSha,
         evaluated_model: 'Omnilingual 7B LLM ASR',
         metric: 'character error rate (CER), percent',
         training_hours_definition: 'Upstream-reported training audio hours for the language/model evaluation row'
