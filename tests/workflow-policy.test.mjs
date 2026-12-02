@@ -28,8 +28,8 @@ test('Node.js and Rust pins match the latest approved stable baselines', () => {
   assert.match(workflow, /node-version:\s*26\.14\.0/);
   assert.match(rustToolchain, /^channel = "1\.100\.1"$/m);
   assert.match(workflow, /toolchain:\s*1\.100\.1/);
-  assert.match(policyScript, /node-version: 26\\\.14\\\.0/);
-  assert.match(policyScript, /toolchain: 1\\\.100\\\.1/);
+  assert.ok(policyScript.includes('node-version: 26\\.14\\.0'));
+  assert.ok(policyScript.includes('toolchain: 1\\.100\\.1'));
 });
 
 test('Voice catalogue CI retains read-only permissions and pinned actions', () => {
