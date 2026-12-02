@@ -51,16 +51,16 @@ function validateSemantics(catalogue, errors) {
       }
     }
 
-    if (typeof entry.upstream_language_subtag === "string") {
-      languageCodes.add(entry.upstream_language_subtag);
+    if (typeof entry.upstream_language_code === "string") {
+      languageCodes.add(entry.upstream_language_code);
     }
     if (typeof entry.script_code === "string") {
       scriptCodes.add(entry.script_code);
     }
 
-    if (typeof entry.upstream_language_subtag === "string" &&
+    if (typeof entry.upstream_language_code === "string" &&
         typeof entry.script_code === "string" &&
-        id !== `${entry.upstream_language_subtag}_${entry.script_code}`) {
+        id !== `${entry.upstream_language_code}_${entry.script_code}`) {
       errors.push(`entries[${index}]: model_language_id does not match its language and script fields`);
     }
 
