@@ -28,7 +28,9 @@ export function isSafeArtifactPath(value) {
   if (/^[a-zA-Z]:/.test(value) || value.includes(":")) return false;
   const segments = value.split("/");
   return segments.every((segment) => {
-    const deviceBasename = segment.split(".", 1)[0];
+    // Windows trims ASCII spaces at the end of the basename before interpreting a device name.
+    // Reject aliases such as `CON .txt` consistently on every platform.
+    const deviceBasename = segment.split(".", 1)[0].replace(/ +$/g, "");
     return segment.length > 0 &&
       segment !== "." &&
       segment !== ".." &&
