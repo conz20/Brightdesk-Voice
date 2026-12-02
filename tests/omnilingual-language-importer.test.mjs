@@ -84,3 +84,25 @@ test("rejects source bytes that fail the pinned Git blob hash", () => {
     expectedEntryCount: 3
   }), /Git blob SHA-1 mismatch/);
 });
+
+
+test("preserves source-specific model variant suffixes", () => {
+  const source = `supported_langs = [
+    "ell_Grek_cypr1249",
+    "lld_Latn_gherd",
+  ]`;
+  assert.deepEqual(extractLanguageScriptIds(source), [
+    "ell_Grek_cypr1249",
+    "lld_Latn_gherd"
+  ]);
+  const bytes = Buffer.from(source, "utf8");
+  const catalogue = buildOmnilingualClaimsCatalogue({
+    sourceBytes: bytes,
+    glottologInventory: inventory,
+    expectedSourceBlobSha1: gitBlobSha1(bytes),
+    expectedEntryCount: 2
+  });
+  assert.equal(catalogue.entries[0].source_variant_suffix, "cypr1249");
+  assert.equal(catalogue.entries[1].source_variant_suffix, "gherd");
+  assert.equal(catalogue.counts.identifiers_with_variant_suffix, 2);
+});
