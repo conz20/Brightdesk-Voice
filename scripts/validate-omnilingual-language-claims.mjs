@@ -41,6 +41,7 @@ function validateSemantics(catalogue, errors) {
   const scriptCodes = new Set();
   let nameMatches = 0;
   let unmatchedNames = 0;
+  let variantSuffixes = 0;
 
   entries.forEach((entry, index) => {
     if (!entry || typeof entry !== "object" || Array.isArray(entry)) return;
@@ -62,9 +63,14 @@ function validateSemantics(catalogue, errors) {
     }
 
     if (typeof entry.upstream_language_code === "string" &&
-        typeof entry.script_code === "string" &&
-        id !== `${entry.upstream_language_code}_${entry.script_code}`) {
-      errors.push(`entries[${index}]: model_language_id does not match its language and script fields`);
+        typeof entry.script_code === "string" && typeof id === "string") {
+      const idParts = id.split("_");
+      const suffix = idParts.slice(2).join("_") || null;
+      if (idParts.length < 2 || idParts[0] !== entry.upstream_language_code ||
+          idParts[1] !== entry.script_code || suffix !== entry.source_variant_suffix) {
+        errors.push(`entries[${index}]: model_language_id does not match its language, script and variant fields`);
+      }
+      if (suffix !== null) variantSuffixes += 1;
     }
 
     if (entry.bcp47_tag !== null) {
@@ -104,6 +110,7 @@ function validateSemantics(catalogue, errors) {
       language_script_entries: entries.length,
       distinct_language_codes: languageCodes.size,
       distinct_script_codes: scriptCodes.size,
+      identifiers_with_variant_suffix: variantSuffixes,
       glottolog_name_matches: nameMatches,
       unmatched_glottolog_names: unmatchedNames
     };
