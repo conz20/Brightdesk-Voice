@@ -135,6 +135,7 @@ export function buildOmnilingualClaimsCatalogue({
       release: "0.2.0",
       commit: UPSTREAM_COMMIT,
       path: UPSTREAM_PATH,
+      model_family: "wav2vec2_llama",
       git_blob_sha1: actualBlobSha1,
       source_language_list_url:
         `https://github.com/facebookresearch/omnilingual-asr/blob/${UPSTREAM_COMMIT}/${UPSTREAM_PATH}`,
