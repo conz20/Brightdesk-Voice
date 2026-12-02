@@ -75,6 +75,21 @@ fn linux_locale_parser_handles_codesets_and_known_script_modifiers() {
 }
 
 #[test]
+fn electron_adapter_preferences_preserve_native_operating_system_order() {
+    let preferences = LanguagePreferences::from_ordered_tags(
+        LanguagePreferenceSource::Electron,
+        ["fr-CA", "en-US", "zh-Hans-CN"],
+    );
+
+    assert_eq!(preferences.entries()[0].tag().as_str(), "fr-CA");
+    assert_eq!(preferences.entries()[1].tag().as_str(), "en-US");
+    assert_eq!(
+        preferences.entries()[0].source(),
+        LanguagePreferenceSource::Electron
+    );
+}
+
+#[test]
 fn exact_match_is_selected_before_any_region_fallback() {
     let preferences = LanguagePreferences::from_ordered_tags(
         LanguagePreferenceSource::Windows,
