@@ -71,7 +71,7 @@
           "type": "object",
           "required": [
             "path",
-            "gitBlobSha",
+            "git_blob_sha",
             "evaluated_model",
             "metric",
             "training_hours_definition"
@@ -81,10 +81,6 @@
             "path": {
               "type": "string"
             },
-            "gitBlobSha": {
-              "type": "string",
-              "pattern": "^[a-f0-9]{40}$"
-            },
             "evaluated_model": {
               "type": "string"
             },
@@ -93,6 +89,10 @@
             },
             "training_hours_definition": {
               "type": "string"
+            },
+            "git_blob_sha": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{40}$"
             }
           }
         },
@@ -391,14 +391,14 @@
       "type": "object",
       "required": [
         "path",
-        "gitBlobSha"
+        "git_blob_sha"
       ],
       "additionalProperties": false,
       "properties": {
         "path": {
           "type": "string"
         },
-        "gitBlobSha": {
+        "git_blob_sha": {
           "type": "string",
           "pattern": "^[a-f0-9]{40}$"
         }
