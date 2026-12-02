@@ -104,7 +104,7 @@ export function buildOmnilingualClaimsCatalogue({
     const match = byIsoCode.get(languageCode);
     return {
       model_language_id: id,
-      upstream_language_subtag: languageCode,
+      upstream_language_code: languageCode,
       script_code: scriptCode,
       glottolog_glottocode: match?.glottocode ?? null,
       glottolog_name: match?.name ?? null,
@@ -119,7 +119,7 @@ export function buildOmnilingualClaimsCatalogue({
     };
   });
 
-  const languageCodes = new Set(entries.map((entry) => entry.upstream_language_subtag));
+  const languageCodes = new Set(entries.map((entry) => entry.upstream_language_code));
   const scriptCodes = new Set(entries.map((entry) => entry.script_code));
   const glottologNameMatches = entries.filter((entry) =>
     entry.glottolog_name !== null
