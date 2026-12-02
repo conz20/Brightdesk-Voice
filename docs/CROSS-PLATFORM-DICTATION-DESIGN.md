@@ -128,7 +128,7 @@ A research inventory, tokenizer language code, upstream model claim or corpus lo
 
 ## 5. Transcript and product-facing contract
 
-The engine returns ordered events for one session. The exact API remains to be implemented and reviewed, but its observable contract is:
+The engine returns ordered events for one session. The detailed renderer-facing command/event shape, Electron trust boundary, segment replacement rules, and product insertion lease are specified in [the version-1 product dictation API](DICTATION-PRODUCT-API.md). The exact native binding and host transport remain implementation choices, but product code must depend only on that shared contract.
 
 - `PermissionRequired` / `PermissionDenied` / `DeviceUnavailable` and other typed startup outcomes.
 - `Started` only after the capture session has actually started.
@@ -233,7 +233,7 @@ Run the checks with the exact repository-pinned Node.js and Rust versions. CI ev
 4. **Build a local end-to-end proof:** one supported desktop platform, one approved English model, explicit microphone permission, real capture, worker, local inference, partial/final transcript, and safe cleanup. No network inference or audio persistence.
 5. **Complete model and language admission:** evaluate quality and rights before enabling additional languages or streaming modes. Keep unsupported languages visible as unsupported, not falsely marked available.
 6. **Repeat hardware acceptance:** Windows, macOS and Linux, then every packaged architecture. Keep failures and limitations visible.
-7. **Build and test the product bridge:** define the shared product-facing API, then integrate the ten product adapters into their eligible text-entry surfaces. Preserve each product's UI and insertion behavior.
+7. **Build and test the product bridge:** implement the version-1 API documented in [DICTATION-PRODUCT-API.md](DICTATION-PRODUCT-API.md), prove one safe reference adapter, then integrate the ten product adapters into their eligible text-entry surfaces. Preserve each product's UI and insertion behavior.
 8. **Package and release-gate:** bundle only approved native libraries and model resources, verify signed manifests/notices/hashes, prove offline operation, and test install/update/uninstall. No customer-ready or platform-support claim before its evidence exists.
 
 ### Current evidence boundary
@@ -254,6 +254,7 @@ This document consolidates the design and acceptance expectations. It does not c
 - [Historical Sherpa-ONNX Rust integration design (2.0.1)](SHERPA-ONNX-RUST-ASR-INTEGRATION-DESIGN.md)
 - [Model candidate evaluation](ASR-MODEL-CANDIDATE-EVALUATION.md)
 - [Dictation-session lifecycle](DICTATION-SESSION.md)
+- [Version-1 product dictation API](DICTATION-PRODUCT-API.md)
 - [English microphone acceptance](ENGLISH-MICROPHONE-ACCEPTANCE.md)
 - [Threat model](THREAT-MODEL.md)
 - [Dependency and licence policy](DEPENDENCY-AND-LICENCE-POLICY.md)
