@@ -30,7 +30,7 @@ The implementation is allowed to use the dependencies and native components need
 Current prototype direction:
 
 - **CPAL 0.18.2** for cross-platform device enumeration and audio capture. Its default native backends cover WASAPI on Windows, CoreAudio on macOS, and ALSA on Linux. Optional backends must be enabled only for a demonstrated requirement.
-- **Sherpa-ONNX 2.0.1** for on-device ASR through its Rust API. Its API includes online/streaming and offline recognizers. The Rust crate's default build downloads a version-matched native library archive from the project's versioned GitHub release unless an approved local library/archive directory is supplied.
+- **Sherpa-ONNX 2.0.3 candidate** for on-device ASR through its Rust API. Its source, API, native archive metadata and build-script download behavior are reviewed in [the v2.0.3 candidate audit](docs/SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md). It is not yet admitted: the wrapper defaults to static linking, and its build script can download native archives unless the build is explicitly provisioned and network-isolated.
 - **Brightdesk-owned bounded buffers** for communication between audio callbacks and worker threads. Do not copy an unbounded-channel pattern from a demonstration into production capture code.
 
 The prototype dependency choices still require an exact lockfile, complete transitive dependency review, native artifact hashes, legal notices, security checks, reproducible builds, and platform verification. The current CI runner problem means a manifest or code change must not be described as compiled or tested until a real check completes.

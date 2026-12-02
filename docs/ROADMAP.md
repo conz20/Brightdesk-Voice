@@ -8,7 +8,7 @@ This roadmap records the owner-approved direction: Brightdesk-Voice will become 
 - [x] Scope, privacy boundaries, architecture, and provenance rules recorded.
 - [x] Initial engineering foundation merged into main.
 - [x] Owner authorised the dependencies, native components, documentation changes, and main-branch updates required for dictation.
-- [ ] Restore working GitHub-hosted runner allocation and complete a passing CI run.
+- [ ] Restore the approved no-cost private self-hosted macOS ARM64 runner allocation and complete a passing exact-head CI run. Do not substitute paid hosted runners, make this private repository public, or rely on a developer's laptop.
 
 ## Phase 1 — Audio device I/O
 
@@ -23,7 +23,8 @@ This roadmap records the owner-approved direction: Brightdesk-Voice will become 
 
 ## Phase 2 — Local speech-to-text
 
-- [ ] Add pinned Sherpa-ONNX 2.0.1 Rust integration and record all Rust and native runtime dependencies.
+- [x] Record the v2.0.3 Rust source/API, build-script network behavior, and official native release-asset metadata; dependency admission remains outstanding.
+- [ ] Admit and pin an approved Sherpa-ONNX Rust wrapper/sys pair (v2.0.3 is the current candidate; see [the audit](SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md)) and record all resolved Rust and native runtime dependencies.
 - [ ] Verify the native build archives for each supported OS/architecture, including their hashes and legal notices.
 - [ ] Define a versioned ASR interface independent of capture and product UI.
 - [ ] Prototype utterance-level English dictation using the official MIT-licensed Whisper `tiny.en` checkpoint and Sherpa-ONNX OfflineRecognizer; measure end-of-phrase latency and Australian-English accuracy.
