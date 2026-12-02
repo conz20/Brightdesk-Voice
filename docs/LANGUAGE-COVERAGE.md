@@ -174,3 +174,27 @@ The validator rejects duplicate language tags, dangling model references, unsupp
 - [ ] The coverage registry contains measured quality and limitations for each supported locale.
 - [ ] Lower-resource, indigenous, and regional languages have an active gap and evaluation process.
 - [ ] Sign-language support is described separately and is never falsely counted as microphone dictation.
+
+
+## Expanded multilingual model research — December 2026
+
+The next broad-coverage evaluation target is **Omnilingual ASR**. Its published model card reports support for more than 1,600 languages and declares Apache-2.0 for the model suite. The Sherpa-ONNX model catalogue includes an ONNX Omnilingual ASR 300M CTC v2 candidate. This is a major opportunity to expand beyond the current 363-entry BCP 47 catalogue, but it is a research candidate, not approved Brightdesk support.
+
+Evaluation must begin with the 300M CTC family and smaller practical variants where available. The published FP32 300M CTC checkpoint is approximately 1.3 GiB; larger CTC and LLM variants range from several GiB to tens of GiB and are not appropriate as an automatic first-install default without device and storage checks. The published reference pipeline currently documents audio inputs shorter than 40 seconds for its CTC and LLM suites. Do not assume it provides low-latency streaming dictation. Evaluate it first for phrase/utterance recognition and investigate a separate streaming recognizer for languages where one exists.
+
+Required admission checks:
+- Confirm the exact upstream checkpoint, ONNX conversion provenance, tokenizer, runtime compatibility and reproducible hashes.
+- Review the code, model weights, tokenizer, training-data and corpus terms independently; record required notices and attribution.
+- Measure CPU-only inference, RAM, storage, latency and recognition quality on Windows, macOS and Linux.
+- Test every claimed language separately with representative, lawful evaluation material and native/fluent speaker review where possible.
+- Record language/script identifiers and map them to BCP 47 only through verified mappings. Do not assume one model language code proves all regional variants.
+- Keep all 1,600+ upstream claims as upstream claims until Brightdesk evaluation establishes a coverage level.
+- Reject a model for automatic installation if its size, resource needs, platform support, rights or quality fail the admission gates.
+
+This candidate must be compared with Whisper, Qwen3-ASR, Sherpa streaming models and language-specific models. A mixed model collection is expected: one broad multilingual model will not provide the best accuracy or live-streaming behavior for every language.
+
+Primary research references:
+- Sherpa-ONNX pretrained model catalogue: https://k2-fsa.github.io/sherpa/onnx/pretrained_models/index.html
+- Omnilingual ASR 1,600+ language model card and specifications: https://huggingface.co/csukuangfj2/sherpa-onnx-omnilingual-asr-1600-languages-300M-ctc-v2-2026-02-05
+
+The catalogue expansion work must continue independently of model admission. Extend the BCP 47 registry using authoritative language identifiers and community-reviewed names, and link each entry to a model claim only when exact evidence exists. Keep spoken languages, scripts, dialects, locales and sign languages correctly separated. Do not inflate the supported-language count by counting aliases, scripts, dialect labels or unverified inventory records as separate verified languages.
