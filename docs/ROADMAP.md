@@ -120,3 +120,12 @@ Brightdesk-Voice is an active engineering component. Dictation is the approved p
 - [ ] Install the selected approved language pack through Brightdesk-controlled resource delivery and reuse one shared pack store across all ten products.
 - [ ] Add offline, low-storage, interrupted-download, signature/hash failure, rollback, privacy and cross-platform installer acceptance tests.
 - [ ] Publish language support only after language-by-language evidence and human review; keep sign-language work separate from microphone ASR.
+
+
+### Additional multilingual catalogue and validation work
+
+- [ ] Review all 1,668 pinned Omnilingual language/script combinations, including 42 names not matched in the current Glottolog spoken-language projection.
+- [ ] Research authoritative BCP 47 mappings per model identifier; preserve source IDs and scripts until a mapping is proven. Never bulk-convert three-letter identifiers by guess.
+- [ ] Reconcile the upstream source-file BSD-style header with the repository's Apache-2.0 licence statements before deciding whether any model code or weights can be redistributed.
+- [x] Add a pinned, supplementary language/script claims inventory with source commit and blob hash.
+- [x] Add a JSON Schema, semantic validator and regression tests that prevent the inventory being presented as BCP 47 or verified Brightdesk support.
