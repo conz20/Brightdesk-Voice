@@ -174,3 +174,8 @@ The validator rejects duplicate language tags, dangling model references, unsupp
 - [ ] The coverage registry contains measured quality and limitations for each supported locale.
 - [ ] Lower-resource, indigenous, and regional languages have an active gap and evaluation process.
 - [ ] Sign-language support is described separately and is never falsely counted as microphone dictation.
+
+
+## Omnilingual ASR research inventory
+
+The separate [Omnilingual ASR candidate inventory](OMNILINGUAL-ASR-CANDIDATE-INVENTORY.md) records 1,672 upstream language/script identifiers and model-specific 7B LLM results. It does not assign canonical BCP 47 tags and does not imply Brightdesk recognition support. Keep this inventory separate from the 363-entry language coverage catalogue until a complete IANA/CLDR mapping and Brightdesk evaluation pass are complete.
