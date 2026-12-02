@@ -108,3 +108,15 @@ The owner has authorised integration into the existing ten products. No separate
 ## Release status
 
 Brightdesk-Voice is an active engineering component. Dictation is the approved product capability, but implementation, CI, model rights, packaging, and platform acceptance remain incomplete. Do not describe dictation as working or customer-ready until the relevant checks pass.
+
+
+## Phase 7 — Omnilingual ASR language-candidate inventory
+
+- [x] Import the pinned upstream language/script identifiers into a separate research inventory without claiming Brightdesk support.
+- [x] Preserve the upstream per-language 7B LLM metrics and report missing/extra result rows.
+- [x] Enrich only exact unique Glottolog 5.4 spoken ISO 639-3 matches; preserve unmatched codes without guessing.
+- [x] Add a reproducible local generator pinned to upstream Git blob SHA-1 values and regression tests.
+- [ ] Map model identifiers against the current IANA Language Subtag Registry and CLDR 49 without collapsing distinct language subtags into macrolanguages.
+- [ ] Benchmark Sherpa-ONNX Omnilingual 300M CTC int8 as an offline phrase/utterance candidate on Windows, macOS and Linux CPU-only hardware.
+- [ ] Complete artifact-specific redistribution, runtime, conversion, native dependency and model-weight rights review.
+- [ ] Record representative speaker evaluation and recognition metrics per language/script before enabling any language pack for automatic first-install selection.
