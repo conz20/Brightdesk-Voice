@@ -91,11 +91,11 @@ See [Language coverage](docs/LANGUAGE-COVERAGE.md), [Global language inventory m
 The following are engineering candidates, not integrated dependencies or approved customer resources:
 
 - **CPAL 0.18.2** — the reviewed direction for cross-platform microphone and audio-device access. The CPAL crate is not currently in the Cargo workspace; the platform adapter, exact resolved dependency set, full licence/security review, offline build and hardware tests remain outstanding.
-- **Sherpa-ONNX 2.0.3** — the latest upstream Rust crate candidate to audit. The older [Rust integration design](docs/SHERPA-ONNX-RUST-ASR-INTEGRATION-DESIGN.md) still targets 2.0.1 and must be reconciled against 2.0.3 before integration. The Sherpa Rust crate, native libraries and model weights are not currently integrated into this workspace or committed to this repository; 2.0.3 is not yet an admitted Brightdesk dependency.
+- **Sherpa-ONNX 2.0.3** — the current Rust ASR candidate has a source, API, build-script and release-archive metadata review in [the v2.0.3 candidate audit](docs/SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md). Its Rust wrapper and sys crate declare Apache-2.0, but native-library licences, resolved dependencies, offline builds, packaging and model rights remain open. It is not integrated or admitted as a Brightdesk dependency. The 2.0.1 integration sketch is historical, not the current implementation specification.
 
 Whisper `tiny.en`, multilingual Whisper, Qwen3-ASR and streaming model families are research candidates. Their language claims, model rights, conversion provenance, resource requirements, measured quality and offline delivery must be reviewed independently. The English-only `tiny.en` candidate is not a multilingual solution. A runtime's licence does not automatically grant rights to model weights or training data.
 
-The [Sherpa candidate audit](docs/SHERPA-ONNX-2.0.1-CANDIDATE-AUDIT.md), [Rust integration design](docs/SHERPA-ONNX-RUST-ASR-INTEGRATION-DESIGN.md) and [model evaluation](docs/ASR-MODEL-CANDIDATE-EVALUATION.md) record the existing research and outstanding admission gates. See the [cross-platform dictation design](docs/CROSS-PLATFORM-DICTATION-DESIGN.md) for the updated runtime review and platform acceptance plan.
+The [Sherpa-ONNX 2.0.3 candidate audit](docs/SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md), [historical 2.0.1 integration sketch](docs/SHERPA-ONNX-RUST-ASR-INTEGRATION-DESIGN.md), and [model evaluation](docs/ASR-MODEL-CANDIDATE-EVALUATION.md) record the runtime, model, and admission evidence. The [cross-platform dictation design](docs/CROSS-PLATFORM-DICTATION-DESIGN.md) records the shared implementation and platform acceptance plan.
 
 ## Model-pack safety and native archives
 
@@ -152,6 +152,7 @@ The private GitHub Actions workflow runs on the approved self-hosted macOS ARM64
 
 - [Architecture](ARCHITECTURE.md)
 - [Cross-platform dictation design and acceptance](docs/CROSS-PLATFORM-DICTATION-DESIGN.md)
+- [Sherpa-ONNX 2.0.3 candidate audit](docs/SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md)
 - [Threat model](docs/THREAT-MODEL.md)
 - [Dependency and licence policy](docs/DEPENDENCY-AND-LICENCE-POLICY.md)
 - [Model and dependency provenance](docs/MODEL-AND-DEPENDENCY-PROVENANCE.md)

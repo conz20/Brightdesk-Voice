@@ -105,8 +105,10 @@ The provider-neutral `LocalRecognizer` and `LocalRecognitionSession` contracts r
 ### Runtime candidate status
 
 - **CPAL 0.18.2** remains the current audio-I/O candidate under review in PR #30.
-- The existing [Sherpa-ONNX Rust integration design](SHERPA-ONNX-RUST-ASR-INTEGRATION-DESIGN.md) targets **2.0.1**. Upstream **2.0.3** is now available and the Rust wrapper is published at that version. Treat 2.0.3 as the next candidate to audit, not as an admitted dependency. Compare the Rust API and native build path, inspect the matching native libraries and all transitive dependencies, verify hashes and notices, and demonstrate an offline build before updating the Brightdesk design or lockfile.
-- Sherpa-ONNX 2.0.3 release notes include a Rust OfflineRecognizer result change exposing Whisper language and language probabilities. This is useful API evidence, not proof of model language support or quality.
+- **Sherpa-ONNX 2.0.3** is the current Rust runtime candidate. Its v2.0.3 source, Rust API, build-script network behavior, and Windows/macOS/Linux x64/AArch64 archive metadata are recorded in the [2.0.3 candidate audit](SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md). It is not admitted or integrated: native archive bytes still need independent verification, full licence/SBOM/security review, an exact lockfile, and a network-blocked offline build.
+- The v2.0.3 wrapper defaults to static linking. Its build script can fall back to a `ureq` download if it cannot use a supplied local archive/library. Use a fresh Cargo target directory, a pre-verified archive through `SHERPA_ONNX_ARCHIVE_DIR`, and an independently network-blocked build. The existing archive verifier only understands v2.0.1 shared archives and must not be used for 2.0.3.
+- The v2.0.3 Rust result adds Whisper `lang` and optional `lang_probs` metadata. This does not verify language accuracy or provide universal language detection. The API still separates `OnlineRecognizer` streaming from `OfflineRecognizer` utterance recognition.
+- The [2.0.1 Rust integration design](SHERPA-ONNX-RUST-ASR-INTEGRATION-DESIGN.md) is a historical, version-bound sketch; revalidate all code and configuration against 2.0.3 before writing the adapter.
 - The earlier English-only Whisper `tiny.en` baseline remains an evaluation candidate, not the final multilingual design. Streaming and utterance/offline models are separate modes and must only advertise the mode each exact model/runtime pair has passed.
 - A model's licence and training-data rights are reviewed separately from the inference library. Do not approve or ship model weights based only on the runtime's licence.
 
@@ -227,7 +229,7 @@ Run the checks with the exact repository-pinned Node.js and Rust versions. CI ev
 
 1. **Complete audio adapter review:** PR #30 is the current CPAL 0.18.2 implementation branch. Generate `Cargo.lock` with Cargo using the approved toolchain; review the resolved platform-specific dependency trees, native build scripts, licences and security advisories; then compile, test and run Clippy on the exact PR head.
 2. **Restore verifiable CI:** PR #34 proposes the current toolchain updates. Resolve the approved no-cost runner allocation without changing billing, using a paid runner, making the repository public or depending on a developer's Mac. Do not mark the audio PR ready until exact-head checks execute.
-3. **Re-audit the ASR runtime:** compare Sherpa-ONNX 2.0.3 against the existing 2.0.1 integration design. Record the Rust API, `-sys` crate, native libraries, target architectures, build scripts, hashes, licences, advisories and offline-build method. Do not hand-write a lockfile or add native binaries before this review.
+3. **Complete ASR runtime admission:** the source/API/build-script and release-asset metadata audit for Sherpa-ONNX 2.0.3 is recorded. Finish the remaining native archive hash, SBOM/licence/security, lockfile, offline-build and package-load gates in [the candidate audit](SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md). The historical 2.0.1 integration sketch is not sufficient evidence for 2.0.3. Do not add the dependency or native binaries until admission is complete.
 4. **Build a local end-to-end proof:** one supported desktop platform, one approved English model, explicit microphone permission, real capture, worker, local inference, partial/final transcript, and safe cleanup. No network inference or audio persistence.
 5. **Complete model and language admission:** evaluate quality and rights before enabling additional languages or streaming modes. Keep unsupported languages visible as unsupported, not falsely marked available.
 6. **Repeat hardware acceptance:** Windows, macOS and Linux, then every packaged architecture. Keep failures and limitations visible.
@@ -248,7 +250,8 @@ This document consolidates the design and acceptance expectations. It does not c
 - [Architecture](../ARCHITECTURE.md)
 - [Roadmap](ROADMAP.md)
 - [CPAL 0.18.2 candidate audit](CPAL-0.18.2-CANDIDATE-AUDIT.md)
-- [Sherpa-ONNX Rust integration design (2.0.1; requires update/review)](SHERPA-ONNX-RUST-ASR-INTEGRATION-DESIGN.md)
+- [Sherpa-ONNX 2.0.3 candidate audit](SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md)
+- [Historical Sherpa-ONNX Rust integration design (2.0.1)](SHERPA-ONNX-RUST-ASR-INTEGRATION-DESIGN.md)
 - [Model candidate evaluation](ASR-MODEL-CANDIDATE-EVALUATION.md)
 - [Dictation-session lifecycle](DICTATION-SESSION.md)
 - [English microphone acceptance](ENGLISH-MICROPHONE-ACCEPTANCE.md)
