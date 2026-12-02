@@ -12,6 +12,9 @@ function validateSemantics(catalogue, errors) {
   const entries = Array.isArray(catalogue?.entries) ? catalogue.entries : [];
 
   if (source && typeof source === "object") {
+    if (source.model_family !== "wav2vec2_llama") {
+      errors.push("source.model_family: must remain tied to the exact upstream model family");
+    }
     if (source.commit !== PINNED_SOURCE_COMMIT) {
       errors.push("source.commit: must remain pinned to the reviewed upstream revision");
     }
