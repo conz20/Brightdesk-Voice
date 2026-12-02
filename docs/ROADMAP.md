@@ -71,7 +71,10 @@ This roadmap records the owner-approved direction: Brightdesk-Voice will become 
 
 The owner has authorised integration into the existing ten products. No separate product-creation decision is needed.
 
-- [ ] Define and document the shared product-facing API.
+- [x] Define and document the shared product-facing API in [the version-1 product dictation contract](DICTATION-PRODUCT-API.md).
+- [ ] Implement shared TypeScript command/event types and runtime payload validation.
+- [ ] Implement the trusted host/preload/native bridge with sender validation and session ownership.
+- [ ] Prove one reference product adapter, including stable insertion targets, partial/final replacement, cancellation, undo/redo, and accessibility.
 - [ ] Add a product adapter for Pages.
 - [ ] Add a product adapter for Sheets.
 - [ ] Add a product adapter for Decks.
@@ -99,10 +102,11 @@ The owner has authorised integration into the existing ten products. No separate
 ## Current blockers
 
 - The shared audio pipeline and the related multilingual/model-resource research are now present on `main`. Earlier pull-request references in this roadmap describe the development history, not work waiting to be copied.
+- The version-1 renderer-facing product API is now specified in [DICTATION-PRODUCT-API.md](DICTATION-PRODUCT-API.md), but the Electron preload/host bridge, native binding, TypeScript validation, and product adapters are not implemented.
 - The Rust workspace has written tests for the buffer, core recognition contract, capture/device lifecycle, worker, dictation session, and speaking-rate measurement. They have **not** yet been confirmed by a successful exact-head formatting, compile, test, and Clippy run.
 - The private self-hosted macOS ARM64 runner must complete the combined Rust and Node.js checks. Previous runs were blocked before runner assignment; see [runner investigation #3](https://github.com/conz20/Brightdesk-Voice/issues/3). No successful CI result is claimed here.
 - The language registry and Glottolog inventories are discovery/evaluation resources, not measured recognition support. The inventories do not establish accuracy, and sign-language records are not microphone dictation.
-- No real CPAL microphone adapter or production recognizer is yet confirmed in the application. The existing worker tests use test recognizers; no physical microphone or speech-model inference pass is claimed.
+- PR #30 contains a proposed CPAL adapter on a draft feature branch, but it is not in main and has no compiled or executed test result. No physical microphone or speech-model inference pass is claimed.
 - No model pack or Sherpa native archive has been approved for customer redistribution. Complete native dependency/licence/security review, offline builds, model provenance and rights checks, language-quality evaluation, and platform acceptance remain required.
 - The Node.js 24.22.2 workflow is configured to validate the language catalogue, model-pack manifests, native-archive verifier, and regression tests. These checks still need a successful run on the approved private runner.
 
