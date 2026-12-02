@@ -305,11 +305,13 @@ fn non_empty(value: Option<&str>) -> Option<&str> {
 }
 
 fn is_c_locale(value: &str) -> bool {
-    let base = value
-        .trim()
-        .split(['.', '@'])
-        .next()
-        .unwrap_or_default();
+    let trimmed = value.trim();
+    let without_codeset = trimmed
+        .split_once('.')
+        .map_or(trimmed, |(base, _)| base);
+    let base = without_codeset
+        .split_once('@')
+        .map_or(without_codeset, |(base, _)| base);
     base.eq_ignore_ascii_case("C") || base.eq_ignore_ascii_case("POSIX")
 }
 
