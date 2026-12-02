@@ -3,7 +3,7 @@
 **Role:** shared local voice and dictation infrastructure for Brightdesk  
 **Status:** active engineering; implementation and verification in progress  
 **Release:** not approved for customer use  
-**Updated:** 2 December 2026
+**Updated:** 3 December 2026
 
 Brightdesk-Voice is the shared speech foundation for the ten approved Brightdesk products. Its intended customer capability is **on-device speech-to-text dictation**: a person starts microphone capture, speech is recognised locally, and the resulting text is returned to the product they are using.
 
@@ -91,11 +91,11 @@ See [Language coverage](docs/LANGUAGE-COVERAGE.md), [Global language inventory m
 The following are engineering candidates, not integrated dependencies or approved customer resources:
 
 - **CPAL 0.18.2** — the reviewed direction for cross-platform microphone and audio-device access. The CPAL crate is not currently in the Cargo workspace; the platform adapter, exact resolved dependency set, full licence/security review, offline build and hardware tests remain outstanding.
-- **Sherpa-ONNX 2.0.1** — the reviewed direction for a local Rust speech-recognition runtime. The Sherpa Rust crate, native libraries and model weights are not currently integrated into this workspace or committed to this repository.
+- **Sherpa-ONNX 2.0.3** — the latest upstream Rust crate candidate to audit. The older [Rust integration design](docs/SHERPA-ONNX-RUST-ASR-INTEGRATION-DESIGN.md) still targets 2.0.1 and must be reconciled against 2.0.3 before integration. The Sherpa Rust crate, native libraries and model weights are not currently integrated into this workspace or committed to this repository; 2.0.3 is not yet an admitted Brightdesk dependency.
 
 Whisper `tiny.en`, multilingual Whisper, Qwen3-ASR and streaming model families are research candidates. Their language claims, model rights, conversion provenance, resource requirements, measured quality and offline delivery must be reviewed independently. The English-only `tiny.en` candidate is not a multilingual solution. A runtime's licence does not automatically grant rights to model weights or training data.
 
-The [Sherpa candidate audit](docs/SHERPA-ONNX-2.0.1-CANDIDATE-AUDIT.md), [Rust integration design](docs/SHERPA-ONNX-RUST-ASR-INTEGRATION-DESIGN.md) and [model evaluation](docs/ASR-MODEL-CANDIDATE-EVALUATION.md) record the current research and outstanding admission gates.
+The [Sherpa candidate audit](docs/SHERPA-ONNX-2.0.1-CANDIDATE-AUDIT.md), [Rust integration design](docs/SHERPA-ONNX-RUST-ASR-INTEGRATION-DESIGN.md) and [model evaluation](docs/ASR-MODEL-CANDIDATE-EVALUATION.md) record the existing research and outstanding admission gates. See the [cross-platform dictation design](docs/CROSS-PLATFORM-DICTATION-DESIGN.md) for the updated runtime review and platform acceptance plan.
 
 ## Model-pack safety and native archives
 
