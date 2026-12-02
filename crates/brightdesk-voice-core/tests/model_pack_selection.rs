@@ -85,6 +85,28 @@ fn exact_language_pack_wins_over_a_generic_language_fallback() {
 }
 
 #[test]
+fn treats_different_versions_of_one_pack_as_distinct_choices() {
+    let first = candidate("en-au", &["en-AU"], APPROVED, true, MAC, STREAMING, 100, None);
+    let mut second = first.clone();
+    second.pack_version = "2.0.0".to_owned();
+    second.installed = false;
+
+    let result = select_language_pack(
+        &preferences(&["en-AU"]),
+        &[first, second],
+        &device(1000, Some(1000)),
+        RecognitionMode::Streaming,
+    );
+
+    assert!(matches!(
+        result,
+        ModelPackSelection::NeedsUserChoice { alternatives, .. }
+            if alternatives.iter().any(|item| item.pack_version == "1.0.0")
+                && alternatives.iter().any(|item| item.pack_version == "2.0.0")
+    ));
+}
+
+#[test]
 fn refuses_research_or_rights_blocked_packs() {
     let packs = [
         candidate("unapproved", &["en-AU"], RESEARCH, false, MAC, STREAMING, 100, None),
