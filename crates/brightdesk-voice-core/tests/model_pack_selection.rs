@@ -1,0 +1,174 @@
+use brightdesk_voice_core::model_pack_selection::{
+    select_language_pack, DesktopPlatform, DeviceResources, ModelPackApproval,
+    ModelPackCandidate, ModelPackSelection,
+};
+use brightdesk_voice_core::{LanguagePreferences, LanguagePreferenceSource, LanguageTag, RecognitionMode};
+
+fn tag(value: &str) -> LanguageTag {
+    LanguageTag::parse(value).expect("test tag should be valid")
+}
+
+fn preferences(values: &[&str]) -> LanguagePreferences {
+    LanguagePreferences::from_ordered_tags(LanguagePreferenceSource::Electron, values)
+}
+
+fn candidate(
+    pack_id: &str,
+    languages: &[&str],
+    approval: ModelPackApproval,
+    installed: bool,
+    platforms: &[DesktopPlatform],
+    modes: &[RecognitionMode],
+    download_size_bytes: u64,
+    minimum_ram_bytes: Option<u64>,
+) -> ModelPackCandidate {
+    ModelPackCandidate {
+        pack_id: pack_id.to_owned(),
+        approval,
+        installed,
+        supported_languages: languages.iter().map(|value| tag(value)).collect(),
+        supported_platforms: platforms.to_vec(),
+        supported_modes: modes.to_vec(),
+        download_size_bytes,
+        minimum_ram_bytes,
+    }
+}
+
+fn device(free_disk: u64, memory: Option<u64>) -> DeviceResources {
+    DeviceResources {
+        platform: DesktopPlatform::MacOsArm64,
+        free_storage_bytes: free_disk,
+        available_memory_bytes: memory,
+    }
+}
+
+const APPROVED: ModelPackApproval = ModelPackApproval::ApprovedForLocalDelivery;
+const RESEARCH: ModelPackApproval = ModelPackApproval::ResearchCandidate;
+const BLOCKED: ModelPackApproval = ModelPackApproval::BlockedPendingRightsReview;
+const MAC: &[DesktopPlatform] = &[DesktopPlatform::MacOsArm64];
+const STREAMING: &[RecognitionMode] = &[RecognitionMode::Streaming];
+const UTTERANCE: &[RecognitionMode] = &[RecognitionMode::Utterance];
+
+#[test]
+fn selects_the_only_approved_exact_pack_when_platform_and_resources_fit() {
+    let packs = [candidate("en-au-streaming", &["en-AU"], APPROVED, false, MAC, STREAMING, 400, Some(800))];
+
+    let result = select_language_pack(&preferences(&["en-AU"]), &packs, &device(500, Some(1000)), RecognitionMode::Streaming);
+
+    assert_eq!(
+        result,
+        ModelPackSelection::Selected {
+            pack_id: "en-au-streaming".to_owned(),
+            requested_language: tag("en-AU"),
+            matched_language: tag("en-AU"),
+            already_installed: false,
+            download_size_bytes: 400,
+            recognition_mode: RecognitionMode::Streaming,
+        }
+    );
+}
+
+#[test]
+fn exact_language_pack_wins_over_a_generic_language_fallback() {
+    let packs = [
+        candidate("en-generic", &["en"], APPROVED, false, MAC, STREAMING, 100, None),
+        candidate("en-au-exact", &["en-AU"], APPROVED, false, MAC, STREAMING, 500, None),
+    ];
+
+    let result = select_language_pack(&preferences(&["en-AU"]), &packs, &device(1000, Some(1000)), RecognitionMode::Streaming);
+
+    assert!(matches!(result, ModelPackSelection::Selected { pack_id, .. } if pack_id == "en-au-exact"));
+}
+
+#[test]
+fn refuses_research_or_rights_blocked_packs() {
+    let packs = [
+        candidate("unapproved", &["en-AU"], RESEARCH, false, MAC, STREAMING, 100, None),
+        candidate("rights-blocked", &["en-AU"], BLOCKED, false, MAC, STREAMING, 100, None),
+    ];
+
+    let result = select_language_pack(&preferences(&["en-AU"]), &packs, &device(1000, Some(1000)), RecognitionMode::Streaming);
+
+    assert_eq!(result, ModelPackSelection::NoApprovedPack);
+}
+
+#[test]
+fn requires_user_choice_when_multiple_exact_packs_are_approved() {
+    let packs = [
+        candidate("model-one", &["en-AU"], APPROVED, false, MAC, STREAMING, 100, None),
+        candidate("model-two", &["en-AU"], APPROVED, false, MAC, STREAMING, 200, None),
+    ];
+
+    let result = select_language_pack(&preferences(&["en-AU"]), &packs, &device(1000, Some(1000)), RecognitionMode::Streaming);
+
+    assert!(matches!(result, ModelPackSelection::NeedsUserChoice { alternatives, .. } if alternatives.len() == 2));
+}
+
+#[test]
+fn regional_near_match_never_auto_installs_without_user_choice() {
+    let packs = [candidate("en-gb", &["en-GB"], APPROVED, false, MAC, STREAMING, 100, None)];
+
+    let result = select_language_pack(&preferences(&["en-AU"]), &packs, &device(1000, Some(1000)), RecognitionMode::Streaming);
+
+    assert!(matches!(result, ModelPackSelection::NeedsUserChoice { .. }));
+}
+
+#[test]
+fn does_not_install_a_model_for_a_different_script() {
+    let packs = [candidate("zh-hans", &["zh-Hans"], APPROVED, false, MAC, STREAMING, 100, None)];
+
+    let result = select_language_pack(&preferences(&["zh-Hant-TW"]), &packs, &device(1000, Some(1000)), RecognitionMode::Streaming);
+
+    assert_eq!(result, ModelPackSelection::NoMatchingLanguage);
+}
+
+#[test]
+fn reports_inadequate_download_storage_or_memory() {
+    let packs = [candidate("large-pack", &["en-AU"], APPROVED, false, MAC, STREAMING, 900, Some(800))];
+
+    assert_eq!(
+        select_language_pack(&preferences(&["en-AU"]), &packs, &device(899, Some(1000)), RecognitionMode::Streaming),
+        ModelPackSelection::InsufficientResources
+    );
+    assert_eq!(
+        select_language_pack(&preferences(&["en-AU"]), &packs, &device(1000, Some(799)), RecognitionMode::Streaming),
+        ModelPackSelection::InsufficientResources
+    );
+    assert_eq!(
+        select_language_pack(&preferences(&["en-AU"]), &packs, &device(1000, None), RecognitionMode::Streaming),
+        ModelPackSelection::InsufficientResources
+    );
+}
+
+#[test]
+fn reports_platform_and_recognition_mode_incompatibility() {
+    let linux = [candidate(
+        "linux-only",
+        &["en-AU"],
+        APPROVED,
+        false,
+        &[DesktopPlatform::LinuxX64],
+        STREAMING,
+        100,
+        None,
+    )];
+    let offline_only = [candidate("utterance-only", &["en-AU"], APPROVED, false, MAC, UTTERANCE, 100, None)];
+
+    assert_eq!(
+        select_language_pack(&preferences(&["en-AU"]), &linux, &device(1000, Some(1000)), RecognitionMode::Streaming),
+        ModelPackSelection::UnsupportedPlatform
+    );
+    assert_eq!(
+        select_language_pack(&preferences(&["en-AU"]), &offline_only, &device(1000, Some(1000)), RecognitionMode::Streaming),
+        ModelPackSelection::UnsupportedRecognitionMode
+    );
+}
+
+#[test]
+fn installed_pack_does_not_require_an_additional_download_space() {
+    let packs = [candidate("already-installed", &["en-AU"], APPROVED, true, MAC, STREAMING, 10_000, None)];
+
+    let result = select_language_pack(&preferences(&["en-AU"]), &packs, &device(0, Some(1000)), RecognitionMode::Streaming);
+
+    assert!(matches!(result, ModelPackSelection::Selected { already_installed: true, download_size_bytes: 0, .. }));
+}
