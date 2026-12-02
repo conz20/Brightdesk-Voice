@@ -4,6 +4,8 @@
 //! This crate defines types and boundaries only; it does not capture audio,
 //! load model weights, perform inference, translate speech, or access a network.
 
+pub mod language_preferences;
+
 use std::collections::HashSet;
 use std::fmt;
 
