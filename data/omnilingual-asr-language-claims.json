@@ -11,7 +11,8 @@
     "source_language_list_url": "https://github.com/facebookresearch/omnilingual-asr/blob/145a12a668aace6c1d0d290128c1225571fc1955/src/omnilingual_asr/models/wav2vec2_llama/lang_ids.py",
     "licence_evidence_url": "https://github.com/facebookresearch/omnilingual-asr/blob/145a12a668aace6c1d0d290128c1225571fc1955/LICENSE",
     "licence_summary": "Upstream README and repository LICENSE state Apache-2.0; the source file header separately refers to a BSD-style licence. Reconcile this notice before any model/code redistribution.",
-    "licence_review_status": "requires-reconciliation"
+    "licence_review_status": "requires-reconciliation",
+    "model_family": "wav2vec2_llama"
   },
   "counts": {
     "language_script_entries": 1668,
