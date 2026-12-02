@@ -25,6 +25,10 @@ This policy covers microphone access, operating-system permissions, audio captur
 - Start microphone capture only after an explicit user action and clear permission.
 - Make recording status visible and provide a clear stop/cancel path.
 - Keep recordings and speech data on the device; do not upload or remotely process customer audio.
+- Keep audio transient in bounded memory by default; do not record in the background or persist recordings automatically.
+- Operational diagnostics must never contain recorded audio or dictated text.
+- Verify model and language-resource provenance, file integrity and size before use.
+- Pin and verify build-time dependencies and native archives. Ordinary application runtime must not fetch arbitrary libraries, models or executables from third-party hosts.
 - Do not introduce transcription uploads, telemetry, advertising, analytics or remote AI processing.
 - Apply recording limits and clean up temporary data without deleting user-owned recordings unexpectedly.
 - Treat audio files and metadata as sensitive user content.
