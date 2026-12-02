@@ -161,6 +161,8 @@ export function buildOmnilingualLanguageCandidates(pythonSource, metricsCsv, glo
       commit: OMNILINGUAL_SOURCE.commit,
       commit_date: OMNILINGUAL_SOURCE.commitDate,
       license: OMNILINGUAL_SOURCE.license,
+      license_review_status: 'requires-reconciliation',
+      license_review_note: 'The upstream README and repository LICENSE state Apache-2.0, but the pinned lang_ids.py source header contains a BSD-style notice. The repository-level licence statement does not resolve the file-level notice or grant redistribution approval.',
       language_id_source: OMNILINGUAL_SOURCE.languageIds,
       metric_source: {
         ...OMNILINGUAL_SOURCE.metrics,
