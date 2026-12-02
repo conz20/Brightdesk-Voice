@@ -1,6 +1,6 @@
 # First-install language detection and automatic model setup
 
-**Status:** proposed implementation specification; not implemented or platform-verified.
+**Status:** specification plus initial Electron/Rust locale-adapter code implemented; not yet product-integrated or platform-verified.
 **Applies to:** the shared Brightdesk-Voice runtime used by the ten Brightdesk products on Windows, macOS and Linux.
 
 ## Goal
@@ -24,13 +24,13 @@ This is a convenience default, not an assumption about a person's identity or sp
 
 ## Operating-system language detection
 
-Implement a small platform adapter behind one provider-neutral interface. Use documented native operating-system APIs rather than shelling out to commands or parsing arbitrary files where a native API exists.
+Use Electron's cross-platform main-process API as the primary source, then pass its ordered list into the provider-neutral Rust language-preference resolver.
 
-- **Windows:** obtain the user's preferred UI-language list and user locale through Windows National Language Support APIs (including `GetUserPreferredUILanguages` and `GetUserDefaultLocaleName`). Do not confuse system UI language, user locale, keyboard layout and speech language.
-- **macOS:** obtain the ordered preferred languages and locale using Foundation locale APIs (for example, `Locale.preferredLanguages` and `Locale.current`). Do not read unrelated user preferences.
-- **Linux:** inspect the process/user locale environment in documented precedence (`LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, then `LANG`), and use a supported desktop locale service when available. Handle unset, invalid, C/POSIX and UTF-8 variants safely. Never assume every Linux desktop has the same settings service.
+- **Electron (Windows, macOS and Linux):** after `app.whenReady()`, call `app.getPreferredSystemLanguages()`. It returns the preferred system languages from most to least preferred. Electron maps this to Windows `GlobalizationPreferences` (with a fallback to `GetSystemPreferredUILanguages`), macOS `NSLocale.preferredLanguages`, and Linux `g_get_language_names`. The helper at `adapters/electron/system-language-preferences.mjs` validates the API result and preserves order and tag identity. Do not substitute `app.getLocale()` or `app.getSystemLocale()`: those describe application/system locale and may not match the user's preferred languages.
+- **Rust core:** `LanguagePreferences::from_ordered_tags(LanguagePreferenceSource::Electron, ...)` validates BCP 47 structure, removes malformed/duplicate entries and preserves exact preference order. The core does not call OS APIs or access the network.
+- **Linux non-Electron fallback:** `from_linux_environment` accepts explicitly supplied `LANGUAGE`, `LC_ALL`, `LC_MESSAGES` and `LANG` values, observes GNU gettext priority rules, and handles C/POSIX and known script modifiers. It is a fallback for non-Electron hosts, not the primary desktop path.
 
-Return an ordered list of locale candidates, the source used, and a detection status. Do not store a machine fingerprint. Do not transmit locale preferences to Brightdesk or any third party.
+Return only the ordered locale candidates, source and detection status. Do not store a machine fingerprint. Do not transmit locale preferences to Brightdesk or any third party.
 
 ## Language matching and fallback rules
 
@@ -59,7 +59,7 @@ The first Brightdesk product installed performs the language setup. Other produc
 
 ## Required tests
 
-- Locale detection tests for Windows, macOS and Linux, including multiple preferred languages, missing values, malformed values, C/POSIX, script variants and regional variants.
+- Electron adapter tests and platform acceptance tests for Windows, macOS and Linux, including ordered preferred languages, API readiness, missing/malformed values, C/POSIX fallback, script variants and regional variants.
 - Matching tests for exact, script-compatible, region-compatible, unsupported and ambiguous locales.
 - Tests proving user-selected preferences always override later automatic suggestions.
 - Tests proving that the same pack is installed once and reused by all ten products.
