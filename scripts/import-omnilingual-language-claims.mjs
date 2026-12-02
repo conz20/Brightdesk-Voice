@@ -35,7 +35,7 @@ export function gitBlobSha1(bytes) {
   return createHash("sha1").update(header).update(body).digest("hex");
 }
 
-/** Extract only explicitly formatted language-script string entries. */
+/** Extract language-script identifiers, preserving source-specific variant suffixes. */
 export function extractLanguageScriptIds(sourceText) {
   if (typeof sourceText !== "string" || sourceText.length === 0) {
     throw new Error("upstream language list is empty");
@@ -64,7 +64,7 @@ export function buildOmnilingualClaimsCatalogue({
   sourceBytes,
   glottologInventory,
   expectedSourceBlobSha1 = UPSTREAM_BLOB_SHA1,
-  expectedEntryCount = 1668
+  expectedEntryCount = 1672
 }) {
   const bytes = Buffer.isBuffer(sourceBytes)
     ? sourceBytes
@@ -100,12 +100,14 @@ export function buildOmnilingualClaimsCatalogue({
   }
 
   const entries = ids.map((id) => {
-    const [languageCode, scriptCode] = id.split("_");
+    const [languageCode, scriptCode, ...variantParts] = id.split("_");
+    const sourceVariantSuffix = variantParts.length > 0 ? variantParts.join("_") : null;
     const match = byIsoCode.get(languageCode);
     return {
       model_language_id: id,
       upstream_language_code: languageCode,
       script_code: scriptCode,
+      source_variant_suffix: sourceVariantSuffix,
       glottolog_glottocode: match?.glottocode ?? null,
       glottolog_name: match?.name ?? null,
       name_source: match
@@ -149,6 +151,7 @@ export function buildOmnilingualClaimsCatalogue({
       language_script_entries: entries.length,
       distinct_language_codes: languageCodes.size,
       distinct_script_codes: scriptCodes.size,
+      identifiers_with_variant_suffix: entries.filter((entry) => entry.source_variant_suffix !== null).length,
       glottolog_name_matches: glottologNameMatches,
       unmatched_glottolog_names: entries.length - glottologNameMatches
     },
