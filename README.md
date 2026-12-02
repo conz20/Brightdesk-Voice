@@ -84,7 +84,7 @@ Sign languages are a separate modality and are not microphone dictation. Missing
 
 The catalogue, schemas, attribution, source-refresh scripts and validation tests are maintained in the repository. Inventory refreshes are explicit repository-maintenance tasks. Customer software must not download corpus media or fetch language catalogues from third parties at runtime.
 
-See [Language coverage](docs/LANGUAGE-COVERAGE.md), [Global language inventory methodology](docs/GLOBAL-LANGUAGE-INVENTORY.md), and [Third-party notices](THIRD_PARTY_NOTICES.md). First-install locale detection and shared language-pack setup are specified in [First-install language detection](docs/FIRST-INSTALL-LANGUAGE-DETECTION.md).
+See [Language coverage](docs/LANGUAGE-COVERAGE.md), [Global language inventory methodology](docs/GLOBAL-LANGUAGE-INVENTORY.md), and [Third-party notices](THIRD_PARTY_NOTICES.md). First-install locale detection and shared language-pack setup are specified in [First-install language detection](docs/FIRST-INSTALL-LANGUAGE-DETECTION.md). The additional pinned [Omnilingual ASR language/script claim inventory](data/omnilingual-asr-language-claims.json) is research metadata only, not a verified support list.
 
 ## Runtime and model candidates
 
