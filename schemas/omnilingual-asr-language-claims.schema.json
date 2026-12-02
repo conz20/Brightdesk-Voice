@@ -91,6 +91,7 @@
         "language_script_entries",
         "distinct_language_codes",
         "distinct_script_codes",
+        "identifiers_with_variant_suffix",
         "glottolog_name_matches",
         "unmatched_glottolog_names"
       ],
@@ -107,6 +108,10 @@
         "distinct_script_codes": {
           "type": "integer",
           "minimum": 1
+        },
+        "identifiers_with_variant_suffix": {
+          "type": "integer",
+          "minimum": 0
         },
         "glottolog_name_matches": {
           "type": "integer",
@@ -135,6 +140,7 @@
           "model_language_id",
           "upstream_language_code",
           "script_code",
+          "source_variant_suffix",
           "glottolog_glottocode",
           "glottolog_name",
           "name_source",
@@ -146,7 +152,7 @@
         "properties": {
           "model_language_id": {
             "type": "string",
-            "pattern": "^[a-z]{3}_[A-Z][a-z]{3}$"
+            "pattern": "^[a-z]{3}_[A-Z][a-z]{3}(?:_[a-z0-9]+)*$"
           },
           "upstream_language_code": {
             "type": "string",
@@ -155,6 +161,10 @@
           "script_code": {
             "type": "string",
             "pattern": "^[A-Z][a-z]{3}$"
+          },
+          "source_variant_suffix": {
+            "type": ["string", "null"],
+            "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*$"
           },
           "glottolog_glottocode": {
             "type": [
