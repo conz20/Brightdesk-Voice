@@ -108,3 +108,15 @@ The owner has authorised integration into the existing ten products. No separate
 ## Release status
 
 Brightdesk-Voice is an active engineering component. Dictation is the approved product capability, but implementation, CI, model rights, packaging, and platform acceptance remain incomplete. Do not describe dictation as working or customer-ready until the relevant checks pass.
+
+
+## Phase 6 — Broad language coverage and first-install language setup
+
+- [ ] Expand the BCP 47 research catalogue beyond its current 363 entries using authoritative identifiers, locale data and community-reviewed language names; do not invent tags or claim support from inventory presence alone.
+- [ ] Evaluate Omnilingual ASR (1,600+ upstream language claims), starting with practical 300M CTC checkpoints; verify exact model/runtime/weight rights, ONNX provenance, hashes, resource needs and platform behavior.
+- [ ] Compare broad multilingual, streaming, language-specific and regional models; support multiple approved packs rather than forcing one model to cover every language.
+- [ ] Implement Windows, macOS and Linux preferred-locale detection using native platform adapters.
+- [ ] Implement confidence-aware locale-to-model matching, visible first-install language selection, default preselection, user override and unsupported-locale fallback.
+- [ ] Install the selected approved language pack through Brightdesk-controlled resource delivery and reuse one shared pack store across all ten products.
+- [ ] Add offline, low-storage, interrupted-download, signature/hash failure, rollback, privacy and cross-platform installer acceptance tests.
+- [ ] Publish language support only after language-by-language evidence and human review; keep sign-language work separate from microphone ASR.
