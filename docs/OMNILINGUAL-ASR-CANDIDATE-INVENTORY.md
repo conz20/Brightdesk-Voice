@@ -5,7 +5,7 @@
 
 ## Why this model family matters
 
-Meta's Omnilingual ASR project describes a multilingual speech-recognition suite covering more than 1,600 languages. It publishes multiple CTC and LLM model sizes, plus a per-language character error rate (CER) table for its 7B LLM-ASR system. The project states that its code and models are released under Apache 2.0.
+Meta's Omnilingual ASR project describes a multilingual speech-recognition suite covering more than 1,600 languages. It publishes multiple CTC and LLM model sizes, plus a per-language character error rate (CER) table for its 7B LLM-ASR system. The repository README and LICENSE state Apache 2.0 at project level; this is not treated as clearance for every individual source file or model artifact.
 
 Brightdesk has recorded the model's identifiers in a separate inventory rather than copying them into the BCP 47 catalogue as if they were already canonical or verified.
 
@@ -77,3 +77,10 @@ Before writing output, it verifies the two upstream Git blob SHA-1 values agains
 - [ ] Distinction between offline phrase recognition and live streaming is visible in product capability metadata.
 
 Until these gates pass, no Omnilingual candidate may be automatically selected or downloaded during first-time product installation.
+
+
+## Licence reconciliation gate
+
+The pinned language-ID source file `src/omnilingual_asr/models/wav2vec2_llama/lang_ids.py` has a BSD-style notice in its file header, while the upstream repository README and top-level LICENSE state Apache-2.0. The file's exact Git blob is pinned in this inventory, but a content hash proves source identity only; it does not resolve which licence governs the file or grant redistribution rights.
+
+The inventory records `source.license_review_status = requires-reconciliation` and preserves the conflict in `source.license_review_note`. Do not treat the project-level Apache-2.0 field as a legal conclusion for the language-ID file. Obtain authoritative upstream clarification or a documented rights analysis before redistributing source-derived material where the notice matters. Independently review every model checkpoint, tokenizer, vocabulary, conversion tool, native runtime and bundled artifact; none is approved by this inventory.
