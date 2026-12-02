@@ -28,7 +28,10 @@ Each product will provide its own dictation controls, microphone-active indicati
 
 ## Current implementation
 
-The repository contains two Rust workspace crates:
+The repository contains two Rust workspace crates and an initial Electron locale bridge:
+
+- `adapters/electron/system-language-preferences.mjs` reads Electron's ordered preferred-system-language list in the main process after `app.whenReady()`; it does not inspect user content or use the network.
+- `brightdesk-voice-core::language_preferences` validates those tags and safely matches them to exact or compatible local model languages. This is a first integration layer, not a completed installer or product integration.
 
 - `brightdesk-voice-audio` — bounded audio storage, PCM conversion/downmixing, a preallocated single-producer/single-consumer (SPSC) hand-off ring, streaming resampling, backend-neutral device and capture contracts, recognition-worker plumbing, coordinated dictation-session lifecycle, and speaking-rate measurement for the guided English acceptance procedure.
 - `brightdesk-voice-core` — the provider-neutral local-recognition contract, including language tags, model capability checks, request and PCM validation, partial/final transcript segments, session completion and cancellation, and typed errors.
