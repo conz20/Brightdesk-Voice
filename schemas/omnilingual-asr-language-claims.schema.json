@@ -1,0 +1,190 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/conz20/Brightdesk-Voice/blob/main/schemas/omnilingual-asr-language-claims.schema.json",
+  "title": "Brightdesk supplementary Omnilingual ASR language/script claim inventory",
+  "description": "Pinned upstream model-language identifiers kept separate from BCP 47 tags and verified Brightdesk recognition support.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "catalogue_id",
+    "description",
+    "source",
+    "counts",
+    "limitations",
+    "entries"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "catalogue_id": {
+      "type": "string",
+      "const": "omnilingual-asr-language-script-claims"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "repository",
+        "release",
+        "commit",
+        "path",
+        "git_blob_sha1",
+        "source_language_list_url",
+        "licence_evidence_url",
+        "licence_summary",
+        "licence_review_status"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "repository": {
+          "type": "string",
+          "const": "facebookresearch/omnilingual-asr"
+        },
+        "release": {
+          "type": "string",
+          "minLength": 1
+        },
+        "commit": {
+          "type": "string",
+          "const": "145a12a668aace6c1d0d290128c1225571fc1955"
+        },
+        "path": {
+          "type": "string",
+          "const": "src/omnilingual_asr/models/wav2vec2_llama/lang_ids.py"
+        },
+        "git_blob_sha1": {
+          "type": "string",
+          "const": "6a3d08684e543c5eab52a12f144d8c2234b10807"
+        },
+        "source_language_list_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "licence_evidence_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "licence_summary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "licence_review_status": {
+          "type": "string",
+          "const": "requires-reconciliation"
+        }
+      }
+    },
+    "counts": {
+      "type": "object",
+      "required": [
+        "language_script_entries",
+        "distinct_language_codes",
+        "distinct_script_codes",
+        "glottolog_name_matches",
+        "unmatched_glottolog_names"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "language_script_entries": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "distinct_language_codes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "distinct_script_codes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "glottolog_name_matches": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unmatched_glottolog_names": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "minItems": 6,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "entries": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "model_language_id",
+          "upstream_language_subtag",
+          "script_code",
+          "glottolog_glottocode",
+          "glottolog_name",
+          "name_source",
+          "name_review_status",
+          "bcp47_tag",
+          "brightdesk_recognition_status"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "model_language_id": {
+            "type": "string",
+            "pattern": "^[a-z]{3}_[A-Z][a-z]{3}$"
+          },
+          "upstream_language_subtag": {
+            "type": "string",
+            "pattern": "^[a-z]{3}$"
+          },
+          "script_code": {
+            "type": "string",
+            "pattern": "^[A-Z][a-z]{3}$"
+          },
+          "glottolog_glottocode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[a-z]{4}[0-9]{4}$"
+          },
+          "glottolog_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "name_source": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name_review_status": {
+            "type": "string",
+            "enum": [
+              "source-name-needs-community-review",
+              "unmatched"
+            ]
+          },
+          "bcp47_tag": {
+            "type": "null"
+          },
+          "brightdesk_recognition_status": {
+            "type": "string",
+            "const": "upstream-claimed-not-evaluated"
+          }
+        }
+      }
+    }
+  }
+}
