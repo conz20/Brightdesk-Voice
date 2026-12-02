@@ -100,3 +100,20 @@ test('keeps the upstream per-file licence notice discrepancy explicitly unresolv
   assert.match(inventory.source.license_review_note, /BSD-style/i);
   assert.match(inventory.source.license_review_note, /repository-level/i);
 });
+
+
+test('preserves all upstream variant-suffixed language IDs in the data and strict schema', () => {
+  const variants = inventory.entries.filter((entry) => entry.source_variant_suffix !== null);
+  assert.equal(variants.length, 4);
+  const item = schema.properties.entries.items.properties;
+  const idPattern = new RegExp(item.model_language_id.pattern);
+  const suffixPattern = new RegExp(item.source_variant_suffix.pattern);
+  for (const entry of variants) {
+    assert.ok(idPattern.test(entry.model_language_id));
+    assert.ok(suffixPattern.test(entry.source_variant_suffix));
+    assert.equal(
+      entry.model_language_id,
+      entry.source_language_code + '_' + entry.source_script_code + '_' + entry.source_variant_suffix
+    );
+  }
+});
