@@ -186,6 +186,13 @@ impl LanguagePreferences {
                     _ => {}
                 }
 
+                if !requested.suffix.is_empty() || !candidate_parts.suffix.is_empty() {
+                    // Do not erase variants, Unicode extensions or private-use
+                    // subtags to make a generic model appear compatible.
+                    requires_choice.push(candidate.clone());
+                    continue;
+                }
+
                 if requested.region.is_some() && candidate_parts.region.is_none() {
                     generic_matches.push(candidate.clone());
                 } else if requested.region != candidate_parts.region {
@@ -264,6 +271,7 @@ struct TagParts<'a> {
     extlangs: Vec<&'a str>,
     script: Option<&'a str>,
     region: Option<&'a str>,
+    suffix: Vec<&'a str>,
 }
 
 fn tag_parts(tag: &LanguageTag) -> TagParts<'_> {
@@ -302,12 +310,20 @@ fn tag_parts(tag: &LanguageTag) -> TagParts<'_> {
             || (parts[index].len() == 3
                 && parts[index].bytes().all(|byte| byte.is_ascii_digit())))
     {
-        Some(parts[index])
+        let value = parts[index];
+        index += 1;
+        Some(value)
     } else {
         None
     };
 
-    TagParts { language, extlangs, script, region }
+    TagParts {
+        language,
+        extlangs,
+        script,
+        region,
+        suffix: parts[index..].to_vec(),
+    }
 }
 
 fn non_empty(value: Option<&str>) -> Option<&str> {
