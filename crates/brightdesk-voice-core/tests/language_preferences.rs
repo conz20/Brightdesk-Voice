@@ -199,6 +199,40 @@ fn extlang_is_compared_as_part_of_a_specific_language_identity() {
 }
 
 #[test]
+fn locale_with_a_variant_is_not_silently_reduced_to_a_generic_language() {
+    let preferences = LanguagePreferences::from_ordered_tags(
+        LanguagePreferenceSource::Electron,
+        ["sl-rozaj"],
+    );
+
+    assert_eq!(
+        preferences.match_supported_languages(&[tag("sl")]),
+        LanguageMatch::NeedsUserChoice {
+            requested: tag("sl-rozaj"),
+            candidates: vec![tag("sl")],
+            preference_index: 0,
+        }
+    );
+}
+
+#[test]
+fn locale_with_a_unicode_extension_is_not_silently_reduced_to_a_generic_language() {
+    let preferences = LanguagePreferences::from_ordered_tags(
+        LanguagePreferenceSource::Electron,
+        ["en-AU-u-ca-gregory"],
+    );
+
+    assert_eq!(
+        preferences.match_supported_languages(&[tag("en")]),
+        LanguageMatch::NeedsUserChoice {
+            requested: tag("en-AU-u-ca-gregory"),
+            candidates: vec![tag("en")],
+            preference_index: 0,
+        }
+    );
+}
+
+#[test]
 fn generic_locale_with_multiple_regional_models_requires_user_choice() {
     let preferences = LanguagePreferences::from_ordered_tags(
         LanguagePreferenceSource::MacOs,
