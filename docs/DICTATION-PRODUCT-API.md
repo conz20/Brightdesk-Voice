@@ -192,6 +192,8 @@ Before starting:
 3. Record a product-native stable insertion anchor and, where appropriate, the selected range. Do not rely on a stale browser DOM range or simulated keystrokes.
 4. Keep the active target identity fixed for the lifetime of the session. The dictation controls may receive keyboard focus without changing the target.
 
+Once capture has started, the invoking product window must remain visible and in the foreground. If the user minimises, hides, closes, or switches away from that product window, cancel the session and require a new explicit Start action. The expected operating-system permission dialog during the pending start sequence is not treated as a user switch-away. Do not auto-resume capture when the window becomes active again.
+
 For transcript events:
 
 - A product may show partial text in a separate preview, or insert it provisionally only when its editor can track an engine-owned range safely.
@@ -262,7 +264,7 @@ Before the first product adapter is accepted, test:
 - User edits to provisional text are never overwritten by a later recognizer update.
 - Cancel clears provisional text and buffered audio; earlier final segments remain.
 - Stop drains and finalises in order before the terminal event.
-- Device loss, permission denial, app shutdown, window close, and model failure leave no active stream or stuck UI indicator.
+- Device loss, permission denial, app shutdown, window close, window minimise/hide/switch-away, and model failure leave no active stream or stuck UI indicator; returning to the window never auto-resumes capture.
 - Undo/redo, selection replacement, IME composition, rich-text formatting, spreadsheet formula edit, right-to-left text, combining marks, emoji, and multi-paragraph insertion behave correctly for the selected surface.
 - Logs, crash context, and diagnostics contain no audio or dictated text.
 
