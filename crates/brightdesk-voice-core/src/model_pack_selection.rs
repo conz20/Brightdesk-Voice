@@ -41,8 +41,12 @@ pub struct ModelPackCandidate {
     pub pack_version: String,
     pub approval: ModelPackApproval,
     pub installed: bool,
-    /// Only Brightdesk-reviewed BCP 47 locale claims approved for this pack may appear here;
-    /// raw model IDs and unreviewed upstream claims are not eligible.
+    /// Only canonical BCP 47 tags linked to this exact model in the Brightdesk
+    /// language catalogue with `recognition_status = verified` may appear here.
+    /// Manifest claims alone, model-claims-coverage, experimental,
+    /// usable-with-limitations, and not-yet-tested entries are not eligible
+    /// for automatic first-install selection. Limited/experimental models
+    /// require a separate explicit-choice UI that surfaces their limitations.
     pub approved_languages: Vec<LanguageTag>,
     pub supported_platforms: Vec<DesktopPlatform>,
     pub supported_modes: Vec<RecognitionMode>,
