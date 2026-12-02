@@ -17,6 +17,7 @@
   "additionalProperties": false,
   "properties": {
     "schema_version": {
+      "type": "string",
       "const": "1.0.0"
     },
     "last_reviewed": {
@@ -24,7 +25,8 @@
       "format": "date"
     },
     "inventory_scope": {
-      "type": "string"
+      "type": "string",
+      "minLength": 1
     },
     "source": {
       "type": "object",
@@ -38,7 +40,93 @@
         "metric_source",
         "enrichment_source"
       ],
-      "additionalProperties": true
+      "additionalProperties": false,
+      "properties": {
+        "project": {
+          "type": "string",
+          "const": "Meta Omnilingual ASR"
+        },
+        "repository": {
+          "type": "string",
+          "format": "uri"
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40}$"
+        },
+        "commit_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "license": {
+          "type": "string",
+          "const": "Apache-2.0"
+        },
+        "language_id_source": {
+          "$ref": "#/$defs/upstreamSource"
+        },
+        "metric_source": {
+          "type": "object",
+          "required": [
+            "path",
+            "gitBlobSha",
+            "evaluated_model",
+            "metric",
+            "training_hours_definition"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "path": {
+              "type": "string"
+            },
+            "gitBlobSha": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{40}$"
+            },
+            "evaluated_model": {
+              "type": "string"
+            },
+            "metric": {
+              "type": "string"
+            },
+            "training_hours_definition": {
+              "type": "string"
+            }
+          }
+        },
+        "enrichment_source": {
+          "type": "object",
+          "required": [
+            "name",
+            "version",
+            "release_date",
+            "license",
+            "citation"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string",
+              "const": "Glottolog"
+            },
+            "version": {
+              "type": "string",
+              "const": "5.4"
+            },
+            "release_date": {
+              "type": "string",
+              "format": "date"
+            },
+            "license": {
+              "type": "string",
+              "const": "CC-BY-4.0"
+            },
+            "citation": {
+              "type": "string"
+            }
+          }
+        }
+      }
     },
     "counts": {
       "type": "object",
@@ -54,9 +142,48 @@
         "total_7b_llm_metric_rows",
         "seven_b_llm_metric_rows_not_in_language_id_list"
       ],
-      "additionalProperties": {
-        "type": "integer",
-        "minimum": 0
+      "additionalProperties": false,
+      "properties": {
+        "upstream_model_language_ids": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "distinct_source_language_codes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "distinct_source_language_script_pairs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "identifiers_with_model_variant_suffix": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "exact_unique_glottolog_matches": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "no_exact_glottolog_match": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ambiguous_glottolog_matches": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "entries_without_7b_llm_metric_row": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_7b_llm_metric_rows": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "seven_b_llm_metric_rows_not_in_language_id_list": {
+          "type": "integer",
+          "minimum": 0
+        }
       }
     },
     "mapping_policy": {
@@ -68,33 +195,38 @@
         "automatic_installation_allowed",
         "recognition_status"
       ],
+      "additionalProperties": false,
       "properties": {
         "source_identifier_format": {
           "type": "string"
         },
         "bcp47_tags_assigned": {
+          "type": "boolean",
           "const": false
         },
         "reason": {
           "type": "string"
         },
         "automatic_installation_allowed": {
+          "type": "boolean",
           "const": false
         },
         "recognition_status": {
           "type": "string"
         }
-      },
-      "additionalProperties": false
+      }
     },
     "limitations": {
       "type": "array",
+      "minItems": 1,
       "items": {
-        "type": "string"
+        "type": "string",
+        "minLength": 1
       }
     },
     "entries": {
       "type": "array",
+      "minItems": 1,
       "items": {
         "type": "object",
         "required": [
@@ -128,9 +260,11 @@
             "type": [
               "string",
               "null"
-            ]
+            ],
+            "pattern": "^[a-z0-9]{1,8}$"
           },
           "glottolog_match_status": {
+            "type": "string",
             "enum": [
               "exact-unique-iso-639-3-match",
               "no-exact-glottolog-match",
@@ -141,26 +275,108 @@
             "type": [
               "object",
               "null"
-            ]
+            ],
+            "required": [
+              "glottocode",
+              "name",
+              "endangerment_status",
+              "macroareas",
+              "countries",
+              "is_isolate"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "glottocode": {
+                "type": "string",
+                "pattern": "^[a-z]{4}[0-9]{4}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "endangerment_status": {
+                "type": "string"
+              },
+              "macroareas": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "countries": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Z]{2}$"
+                }
+              },
+              "is_isolate": {
+                "type": "boolean"
+              }
+            }
           },
           "omnilingual_7b_llm_results": {
             "type": [
               "object",
               "null"
-            ]
+            ],
+            "required": [
+              "training_hours",
+              "character_error_rate_percent"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "training_hours": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "character_error_rate_percent": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 100
+              }
+            }
           },
           "bcp47_tag": {
             "type": "null"
           },
           "bcp47_mapping_status": {
+            "type": "string",
             "const": "not-yet-mapped"
           },
           "brightdesk_recognition_status": {
+            "type": "string",
             "const": "upstream-claim-not-brightdesk-verified"
           },
           "eligible_for_first_install_auto_selection": {
+            "type": "boolean",
             "const": false
           }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "upstreamSource": {
+      "type": "object",
+      "required": [
+        "path",
+        "gitBlobSha"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "gitBlobSha": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40}$"
         }
       }
     }
