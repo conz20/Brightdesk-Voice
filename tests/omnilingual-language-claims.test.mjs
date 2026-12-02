@@ -21,10 +21,14 @@ test("accepts the pinned Omnilingual ASR research inventory", () => {
 
 test("contains the full pinned set of distinct upstream language-script identifiers", () => {
   assert.equal(catalogue.source.model_family, "wav2vec2_llama");
-  assert.equal(catalogue.entries.length, 1668);
-  assert.equal(new Set(catalogue.entries.map((entry) => entry.model_language_id)).size, 1668);
-  assert.equal(new Set(catalogue.entries.map((entry) => entry.upstream_language_subtag)).size, 1648);
+  assert.equal(catalogue.entries.length, 1672);
+  assert.equal(new Set(catalogue.entries.map((entry) => entry.model_language_id)).size, 1672);
+  assert.equal(new Set(catalogue.entries.map((entry) => entry.upstream_language_code)).size, 1650);
   assert.equal(new Set(catalogue.entries.map((entry) => entry.script_code)).size, 32);
+  assert.equal(catalogue.counts.identifiers_with_variant_suffix, 4);
+  assert.deepEqual(catalogue.entries.filter((entry) => entry.source_variant_suffix !== null).map((entry) => entry.model_language_id), [
+    "ell_Grek_cypr1249", "lld_Latn_gherd", "lld_Latn_valbadia", "roh_Latn_surs1244"
+  ]);
 });
 
 test("does not publish upstream model identifiers as BCP 47 tags or verified support", () => {
