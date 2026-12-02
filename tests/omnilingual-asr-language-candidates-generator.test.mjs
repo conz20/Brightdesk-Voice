@@ -127,3 +127,10 @@ test('keeps source variant suffixes separate from language and script', () => {
 test('computes Git blob SHA-1 using Git object framing', () => {
   assert.equal(gitBlobSha1('test\n'), '9daeafb9864cf43055ae93beb0afd6c7d144bfa4');
 });
+
+
+test('does not treat the repository-level Apache licence as resolving a source-file notice conflict', () => {
+  const result = buildOmnilingualLanguageCandidates(idsSource, metricsCsv, globalInventory);
+  assert.equal(result.source.license_review_status, 'requires-reconciliation');
+  assert.match(result.source.license_review_note, /BSD-style/i);
+});
