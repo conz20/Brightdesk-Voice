@@ -168,6 +168,50 @@ fn reports_platform_and_recognition_mode_incompatibility() {
 }
 
 #[test]
+fn rejects_duplicate_pack_id_and_version_descriptors() {
+    let pack = candidate("duplicate", &["en-AU"], APPROVED, false, MAC, STREAMING, 100, None);
+
+    assert_eq!(
+        select_language_pack(
+            &preferences(&["en-AU"]),
+            &[pack.clone(), pack],
+            &device(1000, Some(1000)),
+            RecognitionMode::Streaming
+        ),
+        ModelPackSelection::InvalidCatalogue
+    );
+}
+
+#[test]
+fn rejects_duplicate_language_claims_and_zero_size_downloads() {
+    let mut duplicate_language =
+        candidate("duplicate-language", &["en-AU"], APPROVED, false, MAC, STREAMING, 100, None);
+    duplicate_language.approved_languages.push(tag("en-AU"));
+
+    assert_eq!(
+        select_language_pack(
+            &preferences(&["en-AU"]),
+            &[duplicate_language],
+            &device(1000, Some(1000)),
+            RecognitionMode::Streaming
+        ),
+        ModelPackSelection::InvalidCatalogue
+    );
+
+    let zero_size =
+        candidate("zero-size", &["en-AU"], APPROVED, false, MAC, STREAMING, 0, None);
+    assert_eq!(
+        select_language_pack(
+            &preferences(&["en-AU"]),
+            &[zero_size],
+            &device(1000, Some(1000)),
+            RecognitionMode::Streaming
+        ),
+        ModelPackSelection::InvalidCatalogue
+    );
+}
+
+#[test]
 fn installed_pack_does_not_require_an_additional_download_space() {
     let packs = [candidate("already-installed", &["en-AU"], APPROVED, true, MAC, STREAMING, 10_000, None)];
 
