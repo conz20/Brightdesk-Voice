@@ -14,6 +14,7 @@
     "build:global-language-inventory": "node scripts/build-global-language-inventory.mjs",
     "import:glottolog": "node scripts/import-glottolog-inventory.mjs",
     "publish:glottolog": "node scripts/publish-glottolog-snapshot.mjs",
-    "validate:omnilingual": "node scripts/validate-omnilingual-language-claims.mjs"
+    "validate:omnilingual": "node scripts/validate-omnilingual-language-claims.mjs",
+    "import:omnilingual": "node scripts/import-omnilingual-language-claims.mjs --refresh-omnilingual-asr-0.2.0"
   }
 }
