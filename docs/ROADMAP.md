@@ -114,7 +114,7 @@ Brightdesk-Voice is an active engineering component. Dictation is the approved p
 ## Phase 6 — Broad language coverage and first-install language setup
 
 - [ ] Expand the BCP 47 research catalogue beyond its current 363 entries using authoritative identifiers, locale data and community-reviewed language names; do not invent tags or claim support from inventory presence alone.
-- [ ] Evaluate Omnilingual ASR (1,600+ upstream language claims), starting with practical 300M CTC checkpoints; verify exact model/runtime/weight rights, ONNX provenance, hashes, resource needs and platform behavior.
+- [ ] Evaluate Omnilingual ASR variants independently. The 1,668-entry language/script inventory is for `wav2vec2_llama`; do not apply it to CTC or other families without their own exact source metadata. Verify each model/runtime/weight's rights, ONNX provenance, hashes, resource needs and platform behavior.
 - [ ] Compare broad multilingual, streaming, language-specific and regional models; support multiple approved packs rather than forcing one model to cover every language.
 - [x] Add an Electron main-process adapter using `app.getPreferredSystemLanguages()` for Windows, macOS and Linux, with the ordered list passed into the Rust language-preference resolver; real platform acceptance remains pending.
 - [x] Add exact language matching, safe same-language/same-script fallback, and explicit user-choice results for ambiguous regional or script matches, including extlang identity protection.
