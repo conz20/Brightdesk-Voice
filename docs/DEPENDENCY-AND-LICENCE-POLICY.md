@@ -52,7 +52,7 @@ See [MODEL-AND-DEPENDENCY-PROVENANCE.md](MODEL-AND-DEPENDENCY-PROVENANCE.md) for
 
 ## Toolchain
 
-Recheck the live Brightdesk toolchain contract before changing manifests or build jobs. The known shared baseline is Node.js 24.22.2 and Rust 1.99.1. The Voice workspace uses its pinned Rust toolchain and must not downgrade it to satisfy a research dependency. Electron is not required by this engine repository.
+Recheck the live Brightdesk toolchain contract before changing manifests or build jobs. The current Voice baseline is Node.js 26.14.0 LTS and Rust 1.100.1 stable (verified 2 December 2026). Keep the package engine, rust-toolchain.toml, workflow setup and documentation aligned to these exact versions, and recheck official stable releases before each update. The Voice workspace uses its pinned Rust toolchain and must not downgrade it to satisfy a research dependency. Electron is not required by this engine repository.
 
 ## Licence decision
 
