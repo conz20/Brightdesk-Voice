@@ -31,15 +31,16 @@ test("extracts distinct language-script pairs and preserves multiple scripts", (
 });
 
 test("rejects duplicate model language identifiers", () => {
-  assert.throws(() => extractLanguageScriptIds(
-    'supported_langs = ["eng_Latn", "eng_Latn"]'
-  ), /duplicate/);
+  assert.throws(() => extractLanguageScriptIds(`supported_langs = [
+    "eng_Latn",
+    "eng_Latn",
+  ]`), /duplicate/);
 });
 
 test("rejects malformed language-script identifiers instead of skipping them", () => {
-  assert.throws(() => extractLanguageScriptIds(
-    'supported_langs = ["eng-latn"]'
-  ), /no valid language/script identifiers/);
+  assert.throws(() => extractLanguageScriptIds(`supported_langs = [
+    "eng-latn",
+  ]`), /no valid language\/script identifiers/);
 });
 
 test("computes the Git blob SHA-1 over the exact byte payload", () => {
