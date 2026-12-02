@@ -77,7 +77,7 @@ Microphone capture remains explicit and stoppable. This adapter does not create 
 
 - The audio crate manifest pins `cpal = "=0.18.2"` with default features disabled.
 - CPAL's tag `v0.18.2` resolves to `e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7` and declares Apache-2.0.
-- The workspace `Cargo.lock` still needs to be regenerated with the pinned Rust 1.99.1 toolchain. The available execution environment has no `cargo`, `rustc`, or `rustfmt`, so this PR does not yet have a dependency-locked build.
+- The workspace `Cargo.lock` still needs to be regenerated with the pinned Rust 1.100.1 toolchain. The available execution environment has no `cargo`, `rustc`, or `rustfmt`, so this PR does not yet have a dependency-locked build.
 - The exact dependency tree, target-specific native libraries, licence texts, security advisories, build scripts, and offline vendor/cache build must be reviewed before dependency admission is complete.
 - CPAL 0.18.2 selects CoreAudio on macOS, WASAPI on Windows, and ALSA on Linux. `default-features = false` disables optional CPAL features; it does not remove these target-specific backends. Linux builds require ALSA development files: `libasound2-dev` on Debian/Ubuntu or `alsa-lib-devel` on Fedora. The exact target dependency graph still needs to be resolved and locked by Cargo. See the [CPAL candidate audit](CPAL-0.18.2-CANDIDATE-AUDIT.md).
 - The repository's current foundation workflow runs only on the private macOS ARM64 self-hosted runner. Even a successful run there would not prove Windows or Linux compilation, and no real-device result can be inferred from a compile pass.
