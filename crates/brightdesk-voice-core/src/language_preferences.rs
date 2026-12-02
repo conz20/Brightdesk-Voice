@@ -163,7 +163,11 @@ impl LanguagePreferences {
 
             for candidate in supported {
                 let candidate_parts = tag_parts(candidate);
-                if requested.language != candidate_parts.language {
+                if requested.language != candidate_parts.language
+                    || requested.extlangs != candidate_parts.extlangs
+                {
+                    // An extended-language subtag is part of the requested
+                    // identity. Never fall back to its broader prefix language.
                     continue;
                 }
 
@@ -205,7 +209,8 @@ impl LanguagePreferences {
                 requires_choice.extend(generic_matches);
             }
 
-            requires_choice.dedup();
+            let mut seen_candidates = HashSet::new();
+            requires_choice.retain(|candidate| seen_candidates.insert(candidate.clone()));
             if !requires_choice.is_empty() {
                 return LanguageMatch::NeedsUserChoice {
                     requested: preference.tag.clone(),
@@ -253,9 +258,10 @@ pub enum LanguageMatch {
     NoCompatibleModel,
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 struct TagParts<'a> {
     language: &'a str,
+    extlangs: Vec<&'a str>,
     script: Option<&'a str>,
     region: Option<&'a str>,
 }
@@ -264,17 +270,18 @@ fn tag_parts(tag: &LanguageTag) -> TagParts<'_> {
     let parts: Vec<&str> = tag.as_str().split('-').collect();
     let language = parts.first().copied().unwrap_or_default();
     let mut index = 1;
+    let mut extlangs = Vec::new();
 
-    // Skip structurally accepted extlang subtags before the optional script.
+    // Keep every extlang in the comparison identity. Skipping these without
+    // retaining them could collapse a specific language into a macrolanguage.
     if language.len() <= 3 {
-        let mut skipped = 0;
         while index < parts.len()
             && parts[index].len() == 3
             && parts[index].bytes().all(|byte| byte.is_ascii_alphabetic())
-            && skipped < 3
+            && extlangs.len() < 3
         {
+            extlangs.push(parts[index]);
             index += 1;
-            skipped += 1;
         }
     }
 
@@ -300,7 +307,7 @@ fn tag_parts(tag: &LanguageTag) -> TagParts<'_> {
         None
     };
 
-    TagParts { language, script, region }
+    TagParts { language, extlangs, script, region }
 }
 
 fn non_empty(value: Option<&str>) -> Option<&str> {
