@@ -1,6 +1,6 @@
 # First-install language detection and automatic model setup
 
-**Status:** specification plus initial Electron/Rust locale-adapter code implemented; not yet product-integrated or platform-verified.
+**Status:** specification, Electron/Rust locale adapters, and metadata-only model-pack selector added; not yet resource-delivery-integrated, product-integrated or platform-verified.
 **Applies to:** the shared Brightdesk-Voice runtime used by the ten Brightdesk products on Windows, macOS and Linux.
 
 ## Goal
@@ -47,6 +47,7 @@ Return only the ordered locale candidates, source and detection status. Do not s
 
 - Language resources are versioned, signed, size-bounded and delivered only from official Brightdesk-controlled endpoints or a verified offline installer.
 - The application must work without network access after installation. Network access is used only for official Brightdesk update and language-resource discovery/download/update.
+- The initial Rust selector accepts already-verified pack metadata and will only preselect a uniquely matching pack marked approved for local delivery. It checks supported platform, required recognition mode, free storage and available RAM; ambiguous options require the user's choice. The selector does not parse manifests, download or install files.
 - Downloads are resumable where safe, integrity-checked before installation, and installed atomically. A failed update leaves the previous working pack untouched.
 - Show progress, size, cancellation and failure reasons. Never download in the background without a visible setup choice.
 - Keep model weights, tokenizers, dictionaries, punctuation resources and locale metadata separately identified in the manifest.
@@ -61,6 +62,7 @@ The first Brightdesk product installed performs the language setup. Other produc
 
 - Electron adapter tests and platform acceptance tests for Windows, macOS and Linux, including ordered preferred languages, API readiness, missing/malformed values, C/POSIX fallback, script variants and regional variants.
 - Matching tests for exact, script-compatible, region-compatible, unsupported and ambiguous locales.
+- Model-pack selector tests for approval status, exact versus generic matches, ambiguous regional variants, platform/mode compatibility, RAM/storage limits and reuse of an already-installed pack.
 - Tests proving user-selected preferences always override later automatic suggestions.
 - Tests proving that the same pack is installed once and reused by all ten products.
 - Offline, low-disk-space, interrupted-download, invalid-signature, hash-mismatch, expired/revoked-key and rollback tests.
