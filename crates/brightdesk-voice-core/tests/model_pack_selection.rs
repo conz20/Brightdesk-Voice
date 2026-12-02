@@ -2,7 +2,8 @@ use brightdesk_voice_core::model_pack_selection::{
     select_language_pack, DesktopPlatform, DeviceResources, ModelPackApproval,
     ModelPackCandidate, ModelPackSelection,
 };
-use brightdesk_voice_core::{LanguagePreferences, LanguagePreferenceSource, LanguageTag, RecognitionMode};
+use brightdesk_voice_core::language_preferences::{LanguagePreferences, LanguagePreferenceSource};
+use brightdesk_voice_core::{LanguageTag, RecognitionMode};
 
 fn tag(value: &str) -> LanguageTag {
     LanguageTag::parse(value).expect("test tag should be valid")
