@@ -21,7 +21,11 @@ This roadmap records the owner-approved direction: Brightdesk-Voice will become 
 - [ ] Test callback behavior, buffer bounds, overflow/underflow, contention, and lifecycle.
 - [ ] Record Windows, macOS, and Linux hardware evidence separately.
 
-## Phase 2 — Local speech-to-text
+### CPAL 0.18.2 adapter prototype — draft branch
+
+The separate [draft PR #30](https://github.com/conz20/Brightdesk-Voice/pull/30) on branch `feature/cpal-0182-microphone-adapter` contains an initial CPAL adapter implementation for the current default host, device discovery, explicit device selection, F32/I16 input capture, and the existing bounded SPSC callback hand-off. This is source progress only: it is not merged, compiled, or tested against physical microphones. The exact Cargo.lock dependency resolution still needs to be generated with Rust 1.99.1, and the complete native dependency/security/licence/offline review remains open. See [CPAL microphone adapter](CPAL-0.18.2-MICROPHONE-ADAPTER.md).
+
+# Phase 2 — Local speech-to-text
 
 - [ ] Add pinned Sherpa-ONNX 2.0.1 Rust integration and record all Rust and native runtime dependencies.
 - [ ] Verify the native build archives for each supported OS/architecture, including their hashes and legal notices.
@@ -101,7 +105,7 @@ The owner has authorised integration into the existing ten products. No separate
 - The Rust workspace has written tests for the buffer, core recognition contract, capture/device lifecycle, worker, dictation session, and speaking-rate measurement. They have **not** yet been confirmed by a successful exact-head formatting, compile, test, and Clippy run.
 - The private self-hosted macOS ARM64 runner must complete the combined Rust and Node.js checks. Previous runs were blocked before runner assignment; see [runner investigation #3](https://github.com/conz20/Brightdesk-Voice/issues/3). No successful CI result is claimed here.
 - The language registry and Glottolog inventories are discovery/evaluation resources, not measured recognition support. The inventories do not establish accuracy, and sign-language records are not microphone dictation.
-- No real CPAL microphone adapter or production recognizer is yet confirmed in the application. The existing worker tests use test recognizers; no physical microphone or speech-model inference pass is claimed.
+- An initial CPAL 0.18.2 device/capture adapter is now present on a separate draft branch, but it is not on main, is not compiled, and has no physical-microphone evidence. Cargo.lock regeneration, exact transitive dependency admission, and Windows/macOS/Linux hardware checks remain open. The existing worker tests use test recognizers; no production speech-model inference pass is claimed.
 - No model pack or Sherpa native archive has been approved for customer redistribution. Complete native dependency/licence/security review, offline builds, model provenance and rights checks, language-quality evaluation, and platform acceptance remain required.
 - The Node.js 24.22.2 workflow is configured to validate the language catalogue, model-pack manifests, native-archive verifier, and regression tests. These checks still need a successful run on the approved private runner.
 
