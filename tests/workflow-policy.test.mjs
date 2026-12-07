@@ -23,6 +23,12 @@ test('Voice catalogue CI uses only GitHub-hosted Ubuntu', () => {
   assert.doesNotMatch(workflow, /self-hosted|macOS|ARM64/);
 });
 
+test('private Voice CI is manual-only and requires confirmation of included compute', () => {
+  assert.match(workflow, /workflow_dispatch:[\s\S]*confirm_included_compute_available:[\s\S]*default:\s*false/);
+  assert.match(workflow, /if:\s*inputs\.confirm_included_compute_available == true/);
+  assert.doesNotMatch(workflow, /^  (pull_request|push):/m);
+});
+
 test('Node.js and Rust pins match the latest approved stable baselines', () => {
   assert.equal(packageJson.engines.node, '26.14.0');
   assert.match(workflow, /node-version:\s*26\.14\.0/);

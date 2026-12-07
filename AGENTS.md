@@ -56,7 +56,7 @@ Do not fetch third-party language catalogues, speech corpora, model weights, exe
 - Add regression tests for behavioral changes. Use synthetic audio and fake backends; never commit real microphone captures or customer transcripts.
 - The existing backend-neutral capture tests do not prove a real microphone opens. A test recognizer does not prove speech inference works.
 - Run the Node.js validators/tests and Rust format, workspace tests and Clippy checks on the exact approved toolchains.
-- The repository foundation workflow uses the standard GitHub-hosted Ubuntu runner with read-only permissions. Do not depend on a personal computer or private/self-hosted runner, and do not enable paid overage. Linux tests do not prove macOS microphone or hardware acceptance.
+- The repository foundation workflow uses GitHub-hosted Ubuntu, read-only permissions and a manual gate that defaults to disabled. It runs only after the owner confirms included Actions compute is available. Do not depend on a personal computer, private/self-hosted runner or paid overage. Linux tests do not prove macOS microphone or hardware acceptance.
 - Keep CI read-only. Do not add automatic formatting workflows that commit or push changes back to a branch.
 - Do not claim real microphone capture, model inference, language accuracy, cross-platform acceptance, customer integration or release readiness without exact platform evidence.
 - Do not publish releases, alter packaging, change repository visibility, permissions, secrets, branch protection or Actions spending settings without owner approval.

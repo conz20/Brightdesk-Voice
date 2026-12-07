@@ -1,42 +1,13 @@
 name: Repository foundation and local-data validation
 
 on:
-  pull_request:
-    paths:
-      - "README.md"
-      - "ARCHITECTURE.md"
-      - "SECURITY.md"
-      - "CONTRIBUTING.md"
-      - "Cargo.toml"
-      - "Cargo.lock"
-      - "rust-toolchain.toml"
-      - "crates/**"
-      - "docs/**"
-      - "data/**"
-      - "schemas/**"
-      - "scripts/**"
-      - "tests/**"
-      - "package.json"
-      - ".github/workflows/repository-foundation.yml"
-  push:
-    branches: [main]
-    paths:
-      - "README.md"
-      - "ARCHITECTURE.md"
-      - "SECURITY.md"
-      - "CONTRIBUTING.md"
-      - "Cargo.toml"
-      - "Cargo.lock"
-      - "rust-toolchain.toml"
-      - "crates/**"
-      - "docs/**"
-      - "data/**"
-      - "schemas/**"
-      - "scripts/**"
-      - "tests/**"
-      - "package.json"
-      - ".github/workflows/repository-foundation.yml"
-
+  workflow_dispatch:
+    inputs:
+      confirm_included_compute_available:
+        description: "Confirm included GitHub Actions compute is available. Do not run on paid overage."
+        required: true
+        type: boolean
+        default: false
 permissions:
   contents: read
 
@@ -48,6 +19,7 @@ concurrency:
 jobs:
   foundation:
     name: Documentation, catalogue, model-pack and Rust checks
+    if: inputs.confirm_included_compute_available == true
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
