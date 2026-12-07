@@ -68,7 +68,7 @@ fn uses_44_1_khz_when_48_khz_is_not_supported() {
 fn uses_the_lowest_advertised_rate_when_standard_rates_are_unavailable() {
     let ranges = [
         range(96_000, 192_000, 2, InputSampleFormat::F32),
-        range(32_000, 48_000, 1, InputSampleFormat::I16),
+        range(32_000, 44_000, 1, InputSampleFormat::I16),
     ];
 
     assert_eq!(
@@ -84,8 +84,8 @@ fn uses_the_lowest_advertised_rate_when_standard_rates_are_unavailable() {
 #[test]
 fn uses_fewer_channels_when_fallback_rates_and_formats_are_equal() {
     let ranges = [
-        range(32_000, 48_000, 2, InputSampleFormat::F32),
-        range(32_000, 48_000, 1, InputSampleFormat::F32),
+        range(32_000, 44_000, 2, InputSampleFormat::F32),
+        range(32_000, 44_000, 1, InputSampleFormat::F32),
     ];
 
     assert_eq!(
