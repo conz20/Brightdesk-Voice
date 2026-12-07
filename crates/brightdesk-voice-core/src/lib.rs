@@ -959,7 +959,7 @@ pub trait LocalRecognizer: recognizer_backend::RecognizerBackend {
         &self,
         request: RecognitionRequest,
     ) -> Result<Box<dyn LocalRecognitionSession>, RecognitionError> {
-        self.capabilities().validate_request(&request)?;
+        LocalRecognizer::capabilities(self).validate_request(&request)?;
         let expected_format = request.audio_format();
         let inner = recognizer_backend::RecognizerBackend::create_session(self, request)?;
         Ok(Box::new(ValidatedRecognitionSession {
