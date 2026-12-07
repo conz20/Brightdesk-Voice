@@ -34,6 +34,16 @@ fn request() -> RecognitionRequest {
 }
 
 #[test]
+fn exposes_backend_capabilities_through_the_public_recognizer_trait() {
+    let recognizer = NoopRecognizer::new(test_capabilities());
+
+    assert_eq!(
+        LocalRecognizer::capabilities(&recognizer).model_id(),
+        "brightdesk.noop-test"
+    );
+}
+
+#[test]
 fn starts_a_test_session_without_loading_a_model_or_emitting_text() {
     let recognizer = NoopRecognizer::new(test_capabilities());
     let session = recognizer.start_session(request()).unwrap();
