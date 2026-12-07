@@ -121,7 +121,7 @@ impl CaptureBackend for FakeBackend {
         self.build_calls.fetch_add(1, Ordering::Relaxed);
         assert!(config.sample_rate_hz > 0);
         *self.producer.lock().unwrap() = Some(producer);
-        *self.health.lock().unwrap() = Some(health);
+        *self.health.lock().unwrap() = Some(Arc::clone(&health));
 
         if let Some(error) = *self.open_error.lock().unwrap() {
             return Err(error);
