@@ -18,9 +18,9 @@ const policyScript = fs.readFileSync(
   'utf8'
 );
 
-test('Voice catalogue CI uses only the approved private macOS runner', () => {
-  assert.match(workflow, /runs-on:\s*\[self-hosted,\s*macOS,\s*ARM64\]/);
-  assert.doesNotMatch(workflow, /runs-on:\s*(ubuntu-latest|windows-latest|macos-latest)/);
+test('Voice catalogue CI uses only GitHub-hosted Ubuntu', () => {
+  assert.match(workflow, /runs-on:\s*ubuntu-latest/);
+  assert.doesNotMatch(workflow, /self-hosted|macOS|ARM64/);
 });
 
 test('Node.js and Rust pins match the latest approved stable baselines', () => {
