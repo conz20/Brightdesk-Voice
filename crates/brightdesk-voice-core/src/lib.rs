@@ -323,7 +323,10 @@ impl<'a> AudioChunk<'a> {
         if samples.len() == 0 {
             return Err(RecognitionError::EmptyAudioChunk);
         }
-        if !samples.len().is_multiple_of(usize::from(format.channel_count)) {
+        if !samples
+            .len()
+            .is_multiple_of(usize::from(format.channel_count))
+        {
             return Err(RecognitionError::AudioFrameAlignment);
         }
         if !samples.finite() {
