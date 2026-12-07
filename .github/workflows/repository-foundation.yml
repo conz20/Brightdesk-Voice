@@ -48,7 +48,7 @@ concurrency:
 jobs:
   foundation:
     name: Documentation, catalogue, model-pack and Rust checks
-    runs-on: [self-hosted, macOS, ARM64]
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - name: Check out repository at a pinned action revision
