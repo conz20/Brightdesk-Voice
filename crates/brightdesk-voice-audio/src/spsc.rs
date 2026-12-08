@@ -357,11 +357,19 @@ fn advance_slot(slot: usize, count: usize, capacity: usize) -> usize {
 impl SpscInner {
     fn record_dropped_samples(&self, count: usize) {
         let count = u64::try_from(count).unwrap_or(u64::MAX);
-        let _ = self
-            .dropped_samples
-            .try_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
-                Some(current.saturating_add(count))
-            });
+        let mut current = self.dropped_samples.load(Ordering::Relaxed);
+        loop {
+            let next = current.saturating_add(count);
+            match self.dropped_samples.compare_exchange_weak(
+                current,
+                next,
+                Ordering::Relaxed,
+                Ordering::Relaxed,
+            ) {
+                Ok(_) => break,
+                Err(observed) => current = observed,
+            }
+        }
     }
 
     fn stats(&self) -> SpscBufferStats {
