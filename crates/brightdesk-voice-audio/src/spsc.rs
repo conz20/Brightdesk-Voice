@@ -360,8 +360,8 @@ impl SpscInner {
         let _ = self
             .dropped_samples
             .try_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
-                    Some(current.saturating_add(count))
-                });
+                Some(current.saturating_add(count))
+            });
     }
 
     fn stats(&self) -> SpscBufferStats {
