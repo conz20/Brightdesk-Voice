@@ -27,7 +27,7 @@ test('Voice foundation CI uses the approved stable Node.js and read-only pinned 
   assert.equal(packageJson.engines.node, '26.14.0');
   assert.match(rustToolchain, /channel = \'1\.100\.1\'/);
   assert.match(policy, /runs-on: ubuntu-latest/);
-  assert.match(policy, /self-hosted\\|macOS/);
+  assert.ok(policy.includes("self-hosted|macOS|macos-latest|windows-latest"));
   assert.doesNotMatch(workflow, /contents:\s*write|npm publish|gh release create|git push/);
 });
 
