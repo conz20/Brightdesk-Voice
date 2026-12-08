@@ -360,7 +360,11 @@ impl LinearResampler {
             && self
                 .anti_alias_filter
                 .as_ref()
-                .map(|stages| stages.iter().all(|stage| stage.z1 == 0.0 && stage.z2 == 0.0))
+                .map(|stages| {
+                    stages
+                        .iter()
+                        .all(|stage| stage.z1 == 0.0 && stage.z2 == 0.0)
+                })
                 .unwrap_or(true)
     }
 }
