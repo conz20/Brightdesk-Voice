@@ -1,7 +1,7 @@
 use brightdesk_voice_core::{
     testing::NoopRecognizer, AudioChunk, AudioFormat, LanguageSelection, LanguageTag,
-    PcmSampleFormat, PcmSamples, RecognitionError, RecognitionMode,
-    RecognitionRequest, RecognizerCapabilities,
+    PcmSampleFormat, PcmSamples, RecognitionError, RecognitionMode, RecognitionRequest,
+    RecognizerCapabilities,
 };
 
 fn test_capabilities() -> RecognizerCapabilities {
