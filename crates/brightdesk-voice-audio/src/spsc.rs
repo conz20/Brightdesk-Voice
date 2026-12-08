@@ -206,7 +206,7 @@ impl SpscProducer {
         if channel_count == 0 {
             return Err(SpscWriteError::InvalidChannelCount);
         }
-        if input.len() % channel_count != 0 {
+        if !input.len().is_multiple_of(channel_count) {
             return Err(SpscWriteError::IncompleteFrame {
                 sample_count: input.len(),
                 channel_count,
@@ -234,7 +234,7 @@ impl SpscProducer {
         if channel_count == 0 {
             return Err(SpscWriteError::InvalidChannelCount);
         }
-        if input.len() % channel_count != 0 {
+        if !input.len().is_multiple_of(channel_count) {
             return Err(SpscWriteError::IncompleteFrame {
                 sample_count: input.len(),
                 channel_count,
