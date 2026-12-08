@@ -242,7 +242,7 @@ impl CaptureHealth {
         if error == CaptureStreamError::Xrun {
             let _ = self
                 .xrun_count
-                .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+                .try_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
                     Some(current.saturating_add(1))
                 });
         }
@@ -299,7 +299,7 @@ impl CaptureHealth {
         let count = count as u64;
         let _ =
             self.dropped_samples
-                .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+                .try_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
                     Some(current.saturating_add(count))
                 });
     }
