@@ -1,5 +1,6 @@
 use brightdesk_voice_core::{
     testing::NoopRecognizer, AudioChunk, AudioFormat, LanguageSelection, LanguageTag,
+    LocalRecognizer,
     PcmSampleFormat, PcmSamples, RecognitionError, RecognitionMode, RecognitionRequest,
     RecognizerCapabilities,
 };
