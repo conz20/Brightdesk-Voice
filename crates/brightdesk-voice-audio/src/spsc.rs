@@ -359,7 +359,7 @@ impl SpscInner {
         let count = u64::try_from(count).unwrap_or(u64::MAX);
         let _ =
             self.dropped_samples
-                .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+                .try_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
                     Some(current.saturating_add(count))
                 });
     }
