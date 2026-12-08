@@ -1205,7 +1205,7 @@ mod tests {
             "1.0.0",
             vec![tag("en"), tag("fr"), tag("kmr")],
             vec![RecognitionMode::Streaming, RecognitionMode::Utterance],
-            vec![PcmSampleFormat::F32, PcmSampleFormat::I16],
+            vec![PcmSampleFormat::F32],
             vec![16_000, 48_000],
             vec![1, 2],
             true,
