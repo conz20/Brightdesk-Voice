@@ -300,8 +300,8 @@ impl CaptureHealth {
         let _ = self
             .dropped_samples
             .try_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
-                    Some(current.saturating_add(count))
-                });
+                Some(current.saturating_add(count))
+            });
     }
 
     fn transition(&self, expected: CaptureState, next: CaptureState) -> Result<(), CaptureState> {
