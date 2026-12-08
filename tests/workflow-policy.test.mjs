@@ -12,7 +12,7 @@ test('Voice catalogue CI uses only the approved private macOS runner', () => {
   assert.doesNotMatch(workflow, /ubuntu-latest|windows-latest|macos-latest/);
 });
 
-test('Voice catalogue CI retains read-only permissions and pinned actions', () => {
+test('Voice foundation CI uses the approved stable Node.js and read-only pinned actions', () => {
   assert.match(workflow, /permissions:\s*\n\s+contents:\s*read/);
   assert.match(workflow, /actions\/checkout@[a-f0-9]{40}/);
   assert.match(workflow, /actions\/setup-node@[a-f0-9]{40}/);
