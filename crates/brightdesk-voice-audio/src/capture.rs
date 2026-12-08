@@ -297,9 +297,9 @@ impl CaptureHealth {
 
     fn record_dropped_samples(&self, count: usize) {
         let count = count as u64;
-        let _ =
-            self.dropped_samples
-                .try_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+        let _ = self
+            .dropped_samples
+            .try_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
                     Some(current.saturating_add(count))
                 });
     }
