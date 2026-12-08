@@ -533,18 +533,11 @@ mod tests {
         let mut worker =
             RecognitionWorker::new(consumer, 48_000, request(), &recognizer, 8).unwrap();
         worker.process_next().unwrap();
-        assert!(worker.resampler.previous_sample.is_some());
+        assert!(!worker.resampler.has_reset_state());
 
         worker.cancel();
 
-        assert!(worker.resampler.previous_sample.is_none());
-        assert!(worker
-            .resampler
-            .anti_alias_filter
-            .as_ref()
-            .unwrap()
-            .iter()
-            .all(|stage| stage.z1 == 0.0 && stage.z2 == 0.0));
+        assert!(worker.resampler.has_reset_state());
     }
 
     #[test]
@@ -557,13 +550,6 @@ mod tests {
             RecognitionWorker::new(consumer, 48_000, request(), &recognizer, 8).unwrap();
         worker.finish().unwrap();
 
-        assert!(worker.resampler.previous_sample.is_none());
-        assert!(worker
-            .resampler
-            .anti_alias_filter
-            .as_ref()
-            .unwrap()
-            .iter()
-            .all(|stage| stage.z1 == 0.0 && stage.z2 == 0.0));
+        assert!(worker.resampler.has_reset_state());
     }
 }
