@@ -231,7 +231,7 @@ impl BoundedSampleBuffer {
         if channel_count == 0 {
             return Err(BufferWriteError::InvalidChannelCount);
         }
-        if input.len() % channel_count != 0 {
+        if !input.len().is_multiple_of(channel_count) {
             return Err(BufferWriteError::IncompleteFrame {
                 sample_count: input.len(),
                 channel_count,
@@ -278,7 +278,7 @@ impl BoundedSampleBuffer {
         if channel_count == 0 {
             return Err(BufferWriteError::InvalidChannelCount);
         }
-        if input.len() % channel_count != 0 {
+        if !input.len().is_multiple_of(channel_count) {
             return Err(BufferWriteError::IncompleteFrame {
                 sample_count: input.len(),
                 channel_count,
