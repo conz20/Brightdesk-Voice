@@ -240,11 +240,19 @@ impl CaptureHealth {
     pub fn report_stream_error(&self, error: CaptureStreamError) {
         self.last_error.store(error as u8, Ordering::Release);
         if error == CaptureStreamError::Xrun {
-            let _ = self
-                .xrun_count
-                .try_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
-                    Some(current.saturating_add(1))
-                });
+            let mut current = self.xrun_count.load(Ordering::Relaxed);
+            loop {
+                let next = current.saturating_add(1);
+                match self.xrun_count.compare_exchange_weak(
+                    current,
+                    next,
+                    Ordering::Relaxed,
+                    Ordering::Relaxed,
+                ) {
+                    Ok(_) => break,
+                    Err(observed) => current = observed,
+                }
+            }
         }
 
         loop {
@@ -297,11 +305,19 @@ impl CaptureHealth {
 
     fn record_dropped_samples(&self, count: usize) {
         let count = count as u64;
-        let _ = self
-            .dropped_samples
-            .try_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
-                Some(current.saturating_add(count))
-            });
+        let mut current = self.dropped_samples.load(Ordering::Relaxed);
+        loop {
+            let next = current.saturating_add(count);
+            match self.dropped_samples.compare_exchange_weak(
+                current,
+                next,
+                Ordering::Relaxed,
+                Ordering::Relaxed,
+            ) {
+                Ok(_) => break,
+                Err(observed) => current = observed,
+            }
+        }
     }
 
     fn transition(&self, expected: CaptureState, next: CaptureState) -> Result<(), CaptureState> {
