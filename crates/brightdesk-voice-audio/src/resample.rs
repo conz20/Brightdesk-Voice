@@ -351,4 +351,48 @@ impl LinearResampler {
         }
         self.finished = false;
     }
+
+    #[cfg(test)]
+    pub(crate) fn has_reset_state(&self) -> bool {
+        self.next_phase_numerator == u128::from(self.input_rate_hz)
+            && self.previous_sample.is_none()
+            && !self.finished
+            && self
+                .anti_alias_filter
+                .as_ref()
+                .map(|stages| stages.iter().all(|stage| stage.z1 == 0.0 && stage.z2 == 0.0))
+                .unwrap_or(true)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reset_clears_sample_and_filter_history_and_restores_phase() {
+        let mut resampler = LinearResampler::new(48_000, 16_000).unwrap();
+        let mut warmup_output = [0.0; 32];
+        let warmup_count = resampler.process(&[0.75; 48], &mut warmup_output).unwrap();
+        assert!(warmup_count > 0);
+        assert!(!resampler.has_reset_state());
+
+        let mut finish_output = [0.0; 32];
+        resampler.finish(&mut finish_output).unwrap();
+        assert!(!resampler.has_reset_state());
+
+        resampler.reset();
+        assert!(resampler.has_reset_state());
+
+        let input = [0.25; 48];
+        let mut actual = [0.0; 32];
+        let mut expected = [0.0; 32];
+        let actual_count = resampler.process(&input, &mut actual).unwrap();
+
+        let mut fresh = LinearResampler::new(48_000, 16_000).unwrap();
+        let expected_count = fresh.process(&input, &mut expected).unwrap();
+
+        assert_eq!(actual_count, expected_count);
+        assert_eq!(&actual[..actual_count], &expected[..expected_count]);
+    }
 }
