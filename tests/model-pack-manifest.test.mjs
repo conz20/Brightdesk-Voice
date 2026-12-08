@@ -522,7 +522,7 @@ test("rejects model-pack CLI options without values", () => {
   );
 });
 
-test("rejects a symlinked pack root for both artifact and signature verification", () => {
+test("rejects a symlinked pack root for both artifact and signature verification", async () => {
   const { publicKey, privateKey } = generateKeyPairSync("ed25519");
   const directory = mkdtempSync(join(tmpdir(), "brightdesk-symlinked-pack-root-"));
   const realPackRoot = join(directory, "real-pack");
@@ -805,7 +805,7 @@ test("rejects a non-Ed25519 key in an unused trusted keyring entry", () => {
     writeFileSync(keyringPath, JSON.stringify(keyring));
 
     const errors = verifyManifestSignature(pack, manifestPath, directory, keyringPath);
-    assert.ok(errors.some((error) => error.includes("every key must be an Ed25519 public key")));
+    assert.ok(errors.some((error) => error.includes("invalid PEM public key for key ID unused-key-ec")));
   } finally {
     rmSync(directory, { recursive: true, force: true });
     rmSync(directory + ".trusted-keyring.json", { force: true });

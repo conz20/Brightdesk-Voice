@@ -72,7 +72,10 @@ fn drains_audio_from_the_spsc_ring_and_resamples_before_recognition() {
     assert_eq!(batch.input_samples(), 24);
     assert!(batch.output_samples() > 0);
     assert!(batch.segments().is_empty());
-    assert_eq!(recognizer.stats().frames_received(), batch.output_samples() as u64);
+    assert_eq!(
+        recognizer.stats().frames_received(),
+        batch.output_samples() as u64
+    );
 
     worker.finish().unwrap();
     assert_eq!(recognizer.stats().sessions_finished(), 1);
@@ -144,9 +147,7 @@ fn cancellation_is_terminal_and_drop_does_not_cancel_twice() {
 
 #[test]
 fn preserves_partial_and_final_transcripts_without_rewriting_native_scripts() {
-    use brightdesk_voice_core::{
-        testing::ScriptedRecognizer, SegmentFinality, TranscriptSegment,
-    };
+    use brightdesk_voice_core::{testing::ScriptedRecognizer, SegmentFinality, TranscriptSegment};
 
     let capabilities = RecognizerCapabilities::new(
         "brightdesk.scripted-worker-test",
@@ -210,14 +211,8 @@ fn preserves_partial_and_final_transcripts_without_rewriting_native_scripts() {
     let (mut producer, consumer) = SpscSampleBuffer::new(32).unwrap().split();
     producer.try_push(&[0.25; 12]).unwrap();
 
-    let mut worker = RecognitionWorker::new(
-        consumer,
-        16_000,
-        code_switch_request,
-        &recognizer,
-        12,
-    )
-    .unwrap();
+    let mut worker =
+        RecognitionWorker::new(consumer, 16_000, code_switch_request, &recognizer, 12).unwrap();
 
     let batch = worker.process_next().unwrap();
     assert_eq!(batch.segments(), &[partial_hindi, partial_arabic]);

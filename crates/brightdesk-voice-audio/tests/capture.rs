@@ -121,7 +121,7 @@ impl CaptureBackend for FakeBackend {
         self.build_calls.fetch_add(1, Ordering::Relaxed);
         assert!(config.sample_rate_hz > 0);
         *self.producer.lock().unwrap() = Some(producer);
-        *self.health.lock().unwrap() = Some(health);
+        *self.health.lock().unwrap() = Some(Arc::clone(&health));
 
         if let Some(error) = *self.open_error.lock().unwrap() {
             return Err(error);
@@ -199,7 +199,9 @@ fn converts_i16_stereo_callback_input_and_preserves_fifo_samples() {
         CaptureSession::open(&backend, config(InputSampleFormat::I16), 8).unwrap();
     session.start().unwrap();
 
-    backend.send_i16(&[8_192, 8_192, 16_384, 16_384], 2).unwrap();
+    backend
+        .send_i16(&[8_192, 8_192, 16_384, 16_384], 2)
+        .unwrap();
 
     let mut output = [0.0; 2];
     assert_eq!(consumer.try_pop(&mut output), 2);
@@ -228,7 +230,9 @@ fn callback_overflow_rejects_whole_block_and_records_dropped_mono_samples() {
         CaptureSession::open(&backend, config(InputSampleFormat::I16), 2).unwrap();
     session.start().unwrap();
 
-    backend.send_i16(&[8_192, 8_192, 16_384, 16_384], 2).unwrap();
+    backend
+        .send_i16(&[8_192, 8_192, 16_384, 16_384], 2)
+        .unwrap();
     assert_eq!(
         backend.send_i16(&[24_576, 24_576], 2),
         Err(CaptureIngestError::Full {
@@ -331,10 +335,10 @@ fn cancel_drops_stream_and_is_idempotent() {
 #[test]
 fn play_failure_is_reported_and_stream_is_released() {
     let backend = FakeBackend::default();
-    backend.state.play_error.store(
-        CaptureStreamError::DeviceBusy as u8,
-        Ordering::Relaxed,
-    );
+    backend
+        .state
+        .play_error
+        .store(CaptureStreamError::DeviceBusy as u8, Ordering::Relaxed);
     let (mut session, _consumer) =
         CaptureSession::open(&backend, config(InputSampleFormat::I16), 8).unwrap();
 
@@ -350,10 +354,10 @@ fn play_failure_is_reported_and_stream_is_released() {
 #[test]
 fn start_failure_is_terminal_even_for_non_fatal_stream_errors() {
     let backend = FakeBackend::default();
-    backend.state.play_error.store(
-        CaptureStreamError::RealtimeDenied as u8,
-        Ordering::Relaxed,
-    );
+    backend
+        .state
+        .play_error
+        .store(CaptureStreamError::RealtimeDenied as u8, Ordering::Relaxed);
     let (mut session, _consumer) =
         CaptureSession::open(&backend, config(InputSampleFormat::I16), 8).unwrap();
 
@@ -379,7 +383,9 @@ fn backend_open_failure_is_returned_without_a_session() {
 
     assert!(matches!(
         CaptureSession::open(&backend, config(InputSampleFormat::I16), 8),
-        Err(CaptureOpenError::Backend(CaptureStreamError::HostUnavailable))
+        Err(CaptureOpenError::Backend(
+            CaptureStreamError::HostUnavailable
+        ))
     ));
 }
 
@@ -407,15 +413,13 @@ fn rejects_ring_capacity_above_the_fixed_four_mib_limit() {
     let backend = FakeBackend::default();
 
     assert!(matches!(
-        CaptureSession::open(
-            &backend,
-            config(InputSampleFormat::I16),
-            1_048_577
-        ),
-        Err(CaptureOpenError::Buffer(BufferConfigError::CapacityTooLarge {
-            requested: 1_048_577,
-            maximum: 1_048_576,
-        }))
+        CaptureSession::open(&backend, config(InputSampleFormat::I16), 1_048_577),
+        Err(CaptureOpenError::Buffer(
+            BufferConfigError::CapacityTooLarge {
+                requested: 1_048_577,
+                maximum: 1_048_576,
+            }
+        ))
     ));
     assert_eq!(backend.build_calls.load(Ordering::Relaxed), 0);
 }
@@ -438,10 +442,10 @@ fn dropping_an_active_session_releases_the_stream_and_marks_cancelled() {
 #[test]
 fn pause_failure_still_releases_stream_and_marks_session_failed() {
     let backend = FakeBackend::default();
-    backend.state.pause_error.store(
-        CaptureStreamError::DeviceBusy as u8,
-        Ordering::Relaxed,
-    );
+    backend
+        .state
+        .pause_error
+        .store(CaptureStreamError::DeviceBusy as u8, Ordering::Relaxed);
     let (mut session, _consumer) =
         CaptureSession::open(&backend, config(InputSampleFormat::I16), 8).unwrap();
     session.start().unwrap();
@@ -451,10 +455,12 @@ fn pause_failure_still_releases_stream_and_marks_session_failed() {
         Err(CaptureControlError::Stream(CaptureStreamError::DeviceBusy))
     );
     assert_eq!(session.health().state(), CaptureState::Failed);
-    assert_eq!(session.health().last_error(), Some(CaptureStreamError::DeviceBusy));
+    assert_eq!(
+        session.health().last_error(),
+        Some(CaptureStreamError::DeviceBusy)
+    );
     assert_eq!(backend.state.drop_calls.load(Ordering::Relaxed), 1);
 }
-
 
 #[test]
 fn pause_error_does_not_mask_prior_fatal_callback_failure() {
@@ -463,14 +469,19 @@ fn pause_error_does_not_mask_prior_fatal_callback_failure() {
         CaptureStreamError::PermissionDenied as u8,
         Ordering::Relaxed,
     );
-    backend.state.pause_error.store(CaptureStreamError::Xrun as u8, Ordering::Relaxed);
+    backend
+        .state
+        .pause_error
+        .store(CaptureStreamError::Xrun as u8, Ordering::Relaxed);
     let (mut session, _consumer) =
         CaptureSession::open(&backend, config(InputSampleFormat::I16), 8).unwrap();
     session.start().unwrap();
 
     assert_eq!(
         session.stop(),
-        Err(CaptureControlError::Stream(CaptureStreamError::PermissionDenied))
+        Err(CaptureControlError::Stream(
+            CaptureStreamError::PermissionDenied
+        ))
     );
     assert_eq!(session.health().state(), CaptureState::Failed);
     assert_eq!(
@@ -521,7 +532,6 @@ fn stop_marks_terminal_state_before_releasing_stream() {
     assert_eq!(backend.state.drop_calls.load(Ordering::Relaxed), 1);
 }
 
-
 #[test]
 fn callback_fatal_error_during_play_releases_stream() {
     let backend = FakeBackend::default();
@@ -534,7 +544,9 @@ fn callback_fatal_error_during_play_releases_stream() {
 
     assert_eq!(
         session.start(),
-        Err(CaptureControlError::Stream(CaptureStreamError::PermissionDenied))
+        Err(CaptureControlError::Stream(
+            CaptureStreamError::PermissionDenied
+        ))
     );
     assert_eq!(session.health().state(), CaptureState::Failed);
     assert_eq!(backend.state.drop_calls.load(Ordering::Relaxed), 1);
@@ -617,7 +629,6 @@ fn invalid_input_has_a_stable_fatal_error_code_separate_from_xrun() {
     assert_eq!(session.health().xrun_count(), 0);
 }
 
-
 #[test]
 fn start_returns_callback_failure_when_play_also_returns_a_later_error() {
     let backend = FakeBackend::default();
@@ -625,16 +636,18 @@ fn start_returns_callback_failure_when_play_also_returns_a_later_error() {
         CaptureStreamError::PermissionDenied as u8,
         Ordering::Relaxed,
     );
-    backend.state.play_error_after_callbacks.store(
-        CaptureStreamError::Xrun as u8,
-        Ordering::Relaxed,
-    );
+    backend
+        .state
+        .play_error_after_callbacks
+        .store(CaptureStreamError::Xrun as u8, Ordering::Relaxed);
     let (mut session, _consumer) =
         CaptureSession::open(&backend, config(InputSampleFormat::I16), 8).unwrap();
 
     assert_eq!(
         session.start(),
-        Err(CaptureControlError::Stream(CaptureStreamError::PermissionDenied))
+        Err(CaptureControlError::Stream(
+            CaptureStreamError::PermissionDenied
+        ))
     );
     assert_eq!(session.health().state(), CaptureState::Failed);
     assert_eq!(

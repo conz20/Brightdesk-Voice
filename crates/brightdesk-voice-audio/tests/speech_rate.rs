@@ -62,18 +62,13 @@ fn transcript_timing_rejects_empty_or_partially_timed_results() {
 }
 
 use brightdesk_voice_audio::speech_rate::{
-    PaceLabel, PaceOutcome, SpeechRate, SpeechRateError,
-    GUIDED_ENGLISH_TEST_WORD_COUNT,
+    PaceLabel, PaceOutcome, SpeechRate, SpeechRateError, GUIDED_ENGLISH_TEST_WORD_COUNT,
 };
 
 #[test]
 fn guided_english_phrase_has_a_fourteen_word_reference_count() {
-    let rate = SpeechRate::from_utterance_timing(
-        GUIDED_ENGLISH_TEST_WORD_COUNT,
-        1_000,
-        7_000,
-    )
-    .unwrap();
+    let rate =
+        SpeechRate::from_utterance_timing(GUIDED_ENGLISH_TEST_WORD_COUNT, 1_000, 7_000).unwrap();
 
     assert_eq!(rate.reference_word_count(), 14);
     assert_eq!(rate.duration_ms(), 6_000);
@@ -98,7 +93,9 @@ fn slow_attempt_must_be_at_least_fifteen_percent_slower_than_own_baseline() {
     let baseline = SpeechRate::from_utterance_timing(14, 1_000, 7_000).unwrap();
     let slow = SpeechRate::from_utterance_timing(14, 1_000, 8_200).unwrap();
 
-    let assessment = slow.compare_to_baseline(PaceLabel::Slow, &baseline).unwrap();
+    let assessment = slow
+        .compare_to_baseline(PaceLabel::Slow, &baseline)
+        .unwrap();
 
     assert_eq!(assessment.outcome(), PaceOutcome::TargetMet);
     assert!(assessment.deviation_percent().unwrap() <= -15.0);
@@ -109,7 +106,9 @@ fn fast_attempt_must_be_at_least_fifteen_percent_faster_than_own_baseline() {
     let baseline = SpeechRate::from_utterance_timing(14, 1_000, 7_000).unwrap();
     let fast = SpeechRate::from_utterance_timing(14, 1_000, 6_000).unwrap();
 
-    let assessment = fast.compare_to_baseline(PaceLabel::Fast, &baseline).unwrap();
+    let assessment = fast
+        .compare_to_baseline(PaceLabel::Fast, &baseline)
+        .unwrap();
 
     assert_eq!(assessment.outcome(), PaceOutcome::TargetMet);
     assert!(assessment.deviation_percent().unwrap() >= 15.0);
@@ -119,14 +118,10 @@ fn fast_attempt_must_be_at_least_fifteen_percent_faster_than_own_baseline() {
 fn fifteen_percent_comparison_boundary_is_deterministic() {
     let baseline = SpeechRate::from_utterance_timing(14, 1_000, 7_000).unwrap();
 
-    let just_under_slow_threshold =
-        SpeechRate::from_utterance_timing(14, 1_000, 8_058).unwrap();
-    let at_or_over_slow_threshold =
-        SpeechRate::from_utterance_timing(14, 1_000, 8_059).unwrap();
-    let just_under_fast_threshold =
-        SpeechRate::from_utterance_timing(14, 1_000, 6_218).unwrap();
-    let at_or_over_fast_threshold =
-        SpeechRate::from_utterance_timing(14, 1_000, 6_217).unwrap();
+    let just_under_slow_threshold = SpeechRate::from_utterance_timing(14, 1_000, 8_058).unwrap();
+    let at_or_over_slow_threshold = SpeechRate::from_utterance_timing(14, 1_000, 8_059).unwrap();
+    let just_under_fast_threshold = SpeechRate::from_utterance_timing(14, 1_000, 6_218).unwrap();
+    let at_or_over_fast_threshold = SpeechRate::from_utterance_timing(14, 1_000, 6_217).unwrap();
 
     assert_eq!(
         just_under_slow_threshold
@@ -213,7 +208,6 @@ fn speech_rate_rejects_empty_reference_and_invalid_time_boundaries() {
         Err(SpeechRateError::InvalidTiming)
     );
 }
-
 
 #[test]
 fn every_speech_rate_error_has_a_clear_display_message() {

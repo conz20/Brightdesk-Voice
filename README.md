@@ -132,8 +132,8 @@ These are product and engineering requirements; they are not a claim that the co
 
 The repository pins:
 
-- Rust toolchain: **1.99.1** (workspace minimum Rust version: 1.88).
-- Node.js: **24.22.2**.
+- Rust toolchain: **1.100.1** (workspace minimum Rust version: 1.88).
+- Node.js: **26.14.0 LTS**.
 
 Run the checks with those exact toolchains:
 
@@ -144,9 +144,9 @@ cargo test --workspace --all-features --locked
 cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 ```
 
-The private GitHub Actions workflow runs on the approved self-hosted macOS ARM64 runner, uses read-only repository permissions and pinned actions, and checks the Node.js validators/tests plus Rust formatting, tests and Clippy.
+The repository's private GitHub Actions workflow uses standard GitHub-hosted Ubuntu, read-only permissions and pinned actions. It is manual-only, defaults to no execution, and requires owner confirmation that included Actions compute is available. The public Brightdesk Assets validation harness can run the exact PR revision on public hosted runners without using private Actions compute. Linux checks do not prove macOS hardware, microphone capture or cross-platform acceptance.
 
-**Verification status — reviewed 2 December 2026:** the latest recorded main-branch workflow [run 43425315756](https://github.com/conz20/Brightdesk-Voice/actions/runs/43425315756) and preceding run [43424477877](https://github.com/conz20/Brightdesk-Voice/actions/runs/43424477877) were both cancelled before any workflow steps ran. No logs or executed steps were available. These cancellations are not successful verification, but they are not evidence of a source-code test failure either. The current `main` source contains **201 written Rust tests** (163 audio-crate tests and 38 core-contract tests); they have not yet been compiled or executed successfully. Formatting, compilation, tests and Clippy still require a successful exact-head run on the approved private runner. The CPAL microphone adapter, physical microphone stream, real-model inference, language accuracy and cross-platform hardware acceptance are not verified. Draft [PR #30](https://github.com/conz20/Brightdesk-Voice/pull/30) proposes a CPAL capture adapter and is not part of `main`.
+**Verification status — reviewed 2 December 2026:** the latest recorded main-branch workflow [run 46682259851](https://github.com/conz20/Brightdesk-Voice/actions/runs/46682259851) targets commit `dda58965faeb41e6340aa9fbdd345b181a86620a` and remains queued. Its job has `runner_id: 0` and has not executed any steps. The current `main` head `0efcaea8176ebe9ddc027106011530089ba2a4ea` includes a later docs-only addition of the shared engineering skill files, so this queued run is not exact-current-head evidence. No successful current-main run has verified Node.js 26.14.0 or Rust 1.100.1 yet. The current source contains **201 written Rust tests** (163 audio-crate tests and 38 core-contract tests); they still require a successful exact-head execution. The CPAL microphone adapter, physical microphone stream, real-model inference, language accuracy and cross-platform hardware acceptance are not verified. Draft [PR #30](https://github.com/conz20/Brightdesk-Voice/pull/30) proposes a CPAL capture adapter and is not part of `main`.
 
 ## Repository guide
 

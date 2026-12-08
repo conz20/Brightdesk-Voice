@@ -9,8 +9,8 @@ use crate::buffer::MAX_CAPACITY_SAMPLES;
 use crate::resample::{LinearResampler, ResampleError};
 use crate::spsc::SpscConsumer;
 use brightdesk_voice_core::{
-    AudioChunk, AudioFormat, LocalRecognitionSession, LocalRecognizer, PcmSampleFormat,
-    PcmSamples, RecognitionError, RecognitionRequest, TranscriptSegment,
+    AudioChunk, AudioFormat, LocalRecognitionSession, LocalRecognizer, PcmSampleFormat, PcmSamples,
+    RecognitionError, RecognitionRequest, TranscriptSegment,
 };
 use std::error::Error;
 use std::fmt;
@@ -39,8 +39,12 @@ pub enum RecognitionWorkerError {
 impl fmt::Display for RecognitionWorkerError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::InvalidInputSampleRate => f.write_str("input sample rate must be greater than zero"),
-            Self::InvalidChunkCapacity => f.write_str("worker input chunk capacity must be greater than zero"),
+            Self::InvalidInputSampleRate => {
+                f.write_str("input sample rate must be greater than zero")
+            }
+            Self::InvalidChunkCapacity => {
+                f.write_str("worker input chunk capacity must be greater than zero")
+            }
             Self::RecognitionFormatMustBeMonoF32 => {
                 f.write_str("the audio worker requires a mono f32 recognizer input format")
             }
@@ -162,10 +166,7 @@ impl RecognitionWorker {
             input_sample_rate_hz,
             output_format.sample_rate_hz(),
         )?;
-        let resampler = LinearResampler::new(
-            input_sample_rate_hz,
-            output_format.sample_rate_hz(),
-        )?;
+        let resampler = LinearResampler::new(input_sample_rate_hz, output_format.sample_rate_hz())?;
         let input_scratch = allocate_scratch(max_input_chunk_samples)?;
         let output_scratch = allocate_scratch(output_capacity)?;
 
@@ -189,9 +190,7 @@ impl RecognitionWorker {
     /// chunk to the recognizer. Any processing/provider error cancels the
     /// session so already-consumed audio cannot be mistaken for a retryable
     /// operation.
-    pub fn process_next(
-        &mut self,
-    ) -> Result<RecognitionWorkerBatch, RecognitionWorkerError> {
+    pub fn process_next(&mut self) -> Result<RecognitionWorkerBatch, RecognitionWorkerError> {
         if self.closed {
             return Err(RecognitionWorkerError::SessionClosed);
         }
@@ -205,9 +204,7 @@ impl RecognitionWorker {
         result
     }
 
-    fn process_next_inner(
-        &mut self,
-    ) -> Result<RecognitionWorkerBatch, RecognitionWorkerError> {
+    fn process_next_inner(&mut self) -> Result<RecognitionWorkerBatch, RecognitionWorkerError> {
         let input_count = self.consumer.try_pop(&mut self.input_scratch);
         if input_count == 0 {
             return Ok(RecognitionWorkerBatch::empty());
@@ -215,10 +212,9 @@ impl RecognitionWorker {
 
         let mut output_count = 0;
         let result = (|| -> Result<Vec<TranscriptSegment>, RecognitionWorkerError> {
-            output_count = self.resampler.process(
-                &self.input_scratch[..input_count],
-                &mut self.output_scratch,
-            )?;
+            output_count = self
+                .resampler
+                .process(&self.input_scratch[..input_count], &mut self.output_scratch)?;
 
             if output_count == 0 {
                 return Ok(Vec::new());
@@ -250,9 +246,7 @@ impl RecognitionWorker {
     ///
     /// The caller must stop the capture stream first. Calling finish twice,
     /// or processing after finish, returns SessionClosed.
-    pub fn finish(
-        &mut self,
-    ) -> Result<Vec<TranscriptSegment>, RecognitionWorkerError> {
+    pub fn finish(&mut self) -> Result<Vec<TranscriptSegment>, RecognitionWorkerError> {
         if self.closed {
             return Err(RecognitionWorkerError::SessionClosed);
         }
@@ -368,7 +362,6 @@ impl Drop for RecognitionWorker {
     }
 }
 
-
 fn allocate_scratch(capacity: usize) -> Result<Vec<f32>, RecognitionWorkerError> {
     let mut samples = Vec::new();
     samples
@@ -395,8 +388,8 @@ fn maximum_output_capacity(
     let capacity = rounded
         .checked_add(2)
         .ok_or(RecognitionWorkerError::OutputCapacityTooLarge)?;
-    let capacity = usize::try_from(capacity)
-        .map_err(|_| RecognitionWorkerError::OutputCapacityTooLarge)?;
+    let capacity =
+        usize::try_from(capacity).map_err(|_| RecognitionWorkerError::OutputCapacityTooLarge)?;
 
     if capacity > MAX_CAPACITY_SAMPLES {
         return Err(RecognitionWorkerError::OutputCapacityTooLarge);
@@ -404,14 +397,13 @@ fn maximum_output_capacity(
     Ok(capacity)
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::spsc::SpscSampleBuffer;
     use brightdesk_voice_core::{
-        testing::NoopRecognizer, Confidence, LanguageSelection, LanguageTag,
-        RecognitionMode, RecognitionRequest, RecognizerCapabilities,
+        testing::NoopRecognizer, Confidence, LanguageSelection, LanguageTag, RecognitionMode,
+        RecognitionRequest, RecognizerCapabilities,
     };
 
     fn recognizer() -> NoopRecognizer {
@@ -496,8 +488,7 @@ mod tests {
     fn refuses_resampler_output_that_would_exceed_the_chunk_limit() {
         let recognizer = recognizer();
         let (_producer, consumer) = SpscSampleBuffer::new(8).unwrap().split();
-        let large_format =
-            AudioFormat::new(1_000_000, 1, PcmSampleFormat::F32).unwrap();
+        let large_format = AudioFormat::new(1_000_000, 1, PcmSampleFormat::F32).unwrap();
         let request = RecognitionRequest::new(
             large_format,
             RecognitionMode::Streaming,
@@ -542,14 +533,11 @@ mod tests {
         let mut worker =
             RecognitionWorker::new(consumer, 48_000, request(), &recognizer, 8).unwrap();
         worker.process_next().unwrap();
-        assert!(worker.resampler.previous_sample.is_some());
+        assert!(!worker.resampler.has_reset_state());
 
         worker.cancel();
 
-        assert!(worker.resampler.previous_sample.is_none());
-        assert!(worker.resampler.anti_alias_filter.as_ref().unwrap().iter().all(
-            |stage| stage.z1 == 0.0 && stage.z2 == 0.0
-        ));
+        assert!(worker.resampler.has_reset_state());
     }
 
     #[test]
@@ -562,10 +550,6 @@ mod tests {
             RecognitionWorker::new(consumer, 48_000, request(), &recognizer, 8).unwrap();
         worker.finish().unwrap();
 
-        assert!(worker.resampler.previous_sample.is_none());
-        assert!(worker.resampler.anti_alias_filter.as_ref().unwrap().iter().all(
-            |stage| stage.z1 == 0.0 && stage.z2 == 0.0
-        ));
+        assert!(worker.resampler.has_reset_state());
     }
-
 }

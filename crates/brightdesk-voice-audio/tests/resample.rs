@@ -25,7 +25,6 @@ fn rms(samples: &[f32]) -> f64 {
         .sqrt()
 }
 
-
 #[test]
 fn equal_sample_rates_preserve_input_samples_exactly() {
     let mut resampler = LinearResampler::new(48_000, 48_000).unwrap();
@@ -177,13 +176,12 @@ fn zero_input_or_output_sample_rate_is_rejected() {
 
 #[test]
 fn output_size_calculation_detects_integer_overflow() {
-    let mut resampler = LinearResampler::new(1, u32::MAX).unwrap();
+    let resampler = LinearResampler::new(1, u32::MAX).unwrap();
     assert_eq!(
         resampler.required_output_samples(usize::MAX),
         Err(ResampleError::OutputCountOverflow)
     );
 }
-
 
 #[test]
 fn finish_extends_the_last_sample_to_complete_the_stream_duration() {
@@ -192,7 +190,10 @@ fn finish_extends_the_last_sample_to_complete_the_stream_duration() {
     let mut output = vec![0.0; 480];
 
     let produced = resampler.required_output_samples(input.len()).unwrap();
-    assert_eq!(resampler.process(&input, &mut output[..produced]), Ok(produced));
+    assert_eq!(
+        resampler.process(&input, &mut output[..produced]),
+        Ok(produced)
+    );
     assert_eq!(resampler.required_finish_samples(), Ok(1));
     assert_eq!(resampler.finish(&mut output[produced..]), Ok(1));
     assert_eq!(produced + 1, 480);
@@ -262,7 +263,6 @@ fn finish_is_idempotent_after_the_first_successful_call() {
     assert_eq!(resampler.finish(&mut final_sample), Ok(0));
 }
 
-
 #[test]
 fn downsampling_low_pass_reduces_tones_above_the_output_nyquist_limit() {
     let passband = downsampled_tone(1_000.0);
@@ -287,7 +287,9 @@ fn downsampling_filter_state_is_continuous_across_input_chunks() {
         .collect();
 
     let mut whole_resampler = LinearResampler::new(48_000, 16_000).unwrap();
-    let whole_count = whole_resampler.required_output_samples(input.len()).unwrap();
+    let whole_count = whole_resampler
+        .required_output_samples(input.len())
+        .unwrap();
     let mut whole_output = vec![0.0; whole_count];
     assert_eq!(
         whole_resampler.process(&input, &mut whole_output),
@@ -298,7 +300,9 @@ fn downsampling_filter_state_is_continuous_across_input_chunks() {
     let mut chunked_output = vec![0.0; whole_count];
     let mut output_offset = 0;
     for chunk in input.chunks(257) {
-        let required = chunked_resampler.required_output_samples(chunk.len()).unwrap();
+        let required = chunked_resampler
+            .required_output_samples(chunk.len())
+            .unwrap();
         let end = output_offset + required;
         assert_eq!(
             chunked_resampler.process(chunk, &mut chunked_output[output_offset..end]),
@@ -330,10 +334,7 @@ fn insufficient_downsampling_output_capacity_does_not_advance_filter_state() {
     assert_eq!(too_small, sentinel);
 
     let mut after_error = vec![0.0; required];
-    assert_eq!(
-        resampler.process(&input, &mut after_error),
-        Ok(required)
-    );
+    assert_eq!(resampler.process(&input, &mut after_error), Ok(required));
 
     let mut fresh_resampler = LinearResampler::new(48_000, 16_000).unwrap();
     let mut fresh_output = vec![0.0; required];
@@ -343,7 +344,6 @@ fn insufficient_downsampling_output_capacity_does_not_advance_filter_state() {
     );
     assert_eq!(after_error, fresh_output);
 }
-
 
 #[test]
 fn resetting_a_downsampling_stream_clears_anti_alias_filter_history() {

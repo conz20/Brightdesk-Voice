@@ -1,15 +1,17 @@
 use brightdesk_voice_core::{
-    AudioChunk, AudioFormat, LanguageSelection, LanguageTag, LocalRecognitionSession,
+    testing::NoopRecognizer, AudioChunk, AudioFormat, LanguageSelection, LanguageTag,
     LocalRecognizer, PcmSampleFormat, PcmSamples, RecognitionError, RecognitionMode,
     RecognitionRequest, RecognizerCapabilities,
-    testing::NoopRecognizer,
 };
 
 fn test_capabilities() -> RecognizerCapabilities {
     RecognizerCapabilities::new(
         "brightdesk.noop-test",
         "test-only",
-        vec![LanguageTag::parse("en-AU").unwrap(), LanguageTag::parse("fr-FR").unwrap()],
+        vec![
+            LanguageTag::parse("en-AU").unwrap(),
+            LanguageTag::parse("fr-FR").unwrap(),
+        ],
         vec![RecognitionMode::Streaming, RecognitionMode::Utterance],
         vec![PcmSampleFormat::F32, PcmSampleFormat::I16],
         vec![16_000, 48_000],
@@ -29,6 +31,16 @@ fn request() -> RecognitionRequest {
         brightdesk_voice_core::Confidence::from_basis_points(8_000).unwrap(),
         false,
     )
+}
+
+#[test]
+fn exposes_backend_capabilities_through_the_public_recognizer_trait() {
+    let recognizer = NoopRecognizer::new(test_capabilities());
+
+    assert_eq!(
+        LocalRecognizer::capabilities(&recognizer).model_id(),
+        "brightdesk.noop-test"
+    );
 }
 
 #[test]

@@ -137,7 +137,9 @@ fn producer_and_consumer_preserve_fifo_order_across_threads() {
     let producer = producer_thread.join().unwrap();
     assert_eq!(
         observed,
-        (0..SAMPLE_COUNT).map(|value| value as f32).collect::<Vec<_>>()
+        (0..SAMPLE_COUNT)
+            .map(|value| value as f32)
+            .collect::<Vec<_>>()
     );
     assert_eq!(producer.stats().queued_samples, 0);
 }

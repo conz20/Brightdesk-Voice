@@ -240,11 +240,19 @@ impl CaptureHealth {
     pub fn report_stream_error(&self, error: CaptureStreamError) {
         self.last_error.store(error as u8, Ordering::Release);
         if error == CaptureStreamError::Xrun {
-            let _ = self.xrun_count.fetch_update(
-                Ordering::Relaxed,
-                Ordering::Relaxed,
-                |current| Some(current.saturating_add(1)),
-            );
+            let mut current = self.xrun_count.load(Ordering::Relaxed);
+            loop {
+                let next = current.saturating_add(1);
+                match self.xrun_count.compare_exchange_weak(
+                    current,
+                    next,
+                    Ordering::Relaxed,
+                    Ordering::Relaxed,
+                ) {
+                    Ok(_) => break,
+                    Err(observed) => current = observed,
+                }
+            }
         }
 
         loop {
@@ -297,11 +305,19 @@ impl CaptureHealth {
 
     fn record_dropped_samples(&self, count: usize) {
         let count = count as u64;
-        let _ = self.dropped_samples.fetch_update(
-            Ordering::Relaxed,
-            Ordering::Relaxed,
-            |current| Some(current.saturating_add(count)),
-        );
+        let mut current = self.dropped_samples.load(Ordering::Relaxed);
+        loop {
+            let next = current.saturating_add(count);
+            match self.dropped_samples.compare_exchange_weak(
+                current,
+                next,
+                Ordering::Relaxed,
+                Ordering::Relaxed,
+            ) {
+                Ok(_) => break,
+                Err(observed) => current = observed,
+            }
+        }
     }
 
     fn transition(&self, expected: CaptureState, next: CaptureState) -> Result<(), CaptureState> {
@@ -490,7 +506,10 @@ pub enum CaptureIngestError {
 impl fmt::Display for CaptureIngestError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Full { requested, available } => write!(
+            Self::Full {
+                requested,
+                available,
+            } => write!(
                 f,
                 "capture ring is full: requested {requested} samples, {available} available"
             ),
@@ -561,8 +580,8 @@ impl<S: CaptureStreamControl> CaptureSession<S> {
             return Err(CaptureOpenError::InvalidConfiguration);
         }
 
-        let buffer = SpscSampleBuffer::new(ring_capacity_samples)
-            .map_err(CaptureOpenError::Buffer)?;
+        let buffer =
+            SpscSampleBuffer::new(ring_capacity_samples).map_err(CaptureOpenError::Buffer)?;
         let (producer, consumer) = buffer.split();
         let health = Arc::new(CaptureHealth::new());
         let stream = backend
@@ -739,7 +758,6 @@ pub fn ingest_interleaved_f32(
         Err(error) => Err(CaptureIngestError::from(error)),
     }
 }
-
 
 #[cfg(test)]
 mod tests {
