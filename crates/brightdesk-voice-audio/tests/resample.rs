@@ -8,7 +8,7 @@ fn downsampled_tone(frequency_hz: f32) -> Vec<f32> {
         })
         .collect();
 
-    let resampler = LinearResampler::new(48_000, 16_000).unwrap();
+    let mut resampler = LinearResampler::new(48_000, 16_000).unwrap();
     let required = resampler.required_output_samples(input.len()).unwrap();
     let mut output = vec![0.0; required];
     let produced = resampler.process(&input, &mut output).unwrap();
@@ -176,7 +176,7 @@ fn zero_input_or_output_sample_rate_is_rejected() {
 
 #[test]
 fn output_size_calculation_detects_integer_overflow() {
-    let mut resampler = LinearResampler::new(1, u32::MAX).unwrap();
+    let resampler = LinearResampler::new(1, u32::MAX).unwrap();
     assert_eq!(
         resampler.required_output_samples(usize::MAX),
         Err(ResampleError::OutputCountOverflow)
