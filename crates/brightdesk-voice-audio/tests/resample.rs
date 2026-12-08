@@ -8,7 +8,7 @@ fn downsampled_tone(frequency_hz: f32) -> Vec<f32> {
         })
         .collect();
 
-    let mut resampler = LinearResampler::new(48_000, 16_000).unwrap();
+    let resampler = LinearResampler::new(48_000, 16_000).unwrap();
     let required = resampler.required_output_samples(input.len()).unwrap();
     let mut output = vec![0.0; required];
     let produced = resampler.process(&input, &mut output).unwrap();
