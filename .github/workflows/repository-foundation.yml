@@ -31,7 +31,7 @@ jobs:
       - name: Install the Brightdesk Node.js LTS toolchain
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 26.14.0
+          node-version: 26.15.0
           check-latest: false
 
       - name: Validate BCP 47 language coverage and discovery inventories
@@ -81,6 +81,12 @@ jobs:
             data/glottolog-languoid-inventory.json
             data/model-pack.example.json
             data/sherpa-onnx-2.0.1-native-archives.json
+            docs/SHERPA-ONNX-2.0.4-NATIVE-ARCHIVE-VERIFICATION.md
+            tests/sherpa-onnx-2.0.4-native-archive.test.mjs
+            scripts/verify-sherpa-onnx-2.0.4-native-archive.mjs
+            data/sherpa-onnx-2.0.4-native-archives.json
+            docs/SHERPA-ONNX-2.0.4-CANDIDATE-AUDIT.md
+            docs/SHERPA-ONNX-2.0.4-RUST-ASR-INTEGRATION-DESIGN.md
             docs/SHERPA-ONNX-2.0.3-NATIVE-ARCHIVE-VERIFICATION.md
             tests/sherpa-onnx-2.0.3-native-archive.test.mjs
             scripts/verify-sherpa-onnx-2.0.3-native-archive.mjs
