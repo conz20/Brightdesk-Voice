@@ -20,6 +20,8 @@ The 2.0.1 audit, integration sketch, archive manifest, and verifier remain usefu
 
 The Rust wrapper and FFI source reviewed for this note are pinned to the v2.0.3 tag, not the moving upstream default branch.
 
+**Implementation handover:** use the companion [Sherpa-ONNX 2.0.3 Rust ASR integration design](SHERPA-ONNX-2.0.3-RUST-ASR-INTEGRATION-DESIGN.md) for the mapping to Brightdesk's provider-neutral contract, streaming/offline lifecycle, resource bounds and acceptance tests. This audit remains the source for exact dependency, API and native-build findings.
+
 ## Rust package and API review
 
 The wrapper manifest declares:
