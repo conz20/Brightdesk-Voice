@@ -12,7 +12,7 @@ use crate::capture::{
 use crate::worker::{RecognitionWorker, RecognitionWorkerBatch, RecognitionWorkerError};
 use brightdesk_voice_core::{
     dictation_button::{DictationButtonAction, DictationButtonState},
-    LocalRecognizer, RecognitionRequest, TranscriptSegment,
+    LocalRecognizer, RecognitionRequest, RecognitionSessionEvent, TranscriptSegment,
 };
 use std::error::Error;
 use std::fmt;
@@ -108,6 +108,7 @@ pub struct DictationSession<S: CaptureStreamControl> {
     capture: CaptureSession<S>,
     worker: RecognitionWorker,
     button_state: DictationButtonState,
+    automatic_finalization: Option<DictationFinalization>,
 }
 
 impl<S: CaptureStreamControl> DictationSession<S> {
@@ -142,6 +143,7 @@ impl<S: CaptureStreamControl> DictationSession<S> {
             capture,
             worker,
             button_state: DictationButtonState::Off,
+            automatic_finalization: None,
         })
     }
 
@@ -201,17 +203,40 @@ impl<S: CaptureStreamControl> DictationSession<S> {
             return Err(DictationSessionError::NotCapturing(state));
         }
 
-        match self.worker.process_next() {
-            Ok(batch) => Ok(batch),
+        let batch = match self.worker.process_next() {
+            Ok(batch) => batch,
             Err(error) => {
                 // Close capture before clearing the remaining ring. A live
                 // producer must never race an unbounded cancellation drain.
                 self.capture.cancel();
                 self.worker.cancel();
                 self.button_state.on_terminal();
-                Err(DictationSessionError::Worker(error))
+                return Err(DictationSessionError::Worker(error));
             }
+        };
+
+        if batch.session_event() == Some(RecognitionSessionEvent::AutomaticTimeout) {
+            // The local recognizer has ended the complete continuous session.
+            // Stop the microphone before the worker drains/discards any later
+            // queued audio and asks the recognizer for accepted final segments.
+            let capture_stop_error = self.capture.stop().err();
+            let capture_failure_error = self.capture.health().failure_error();
+            let segments = match self.worker.finish() {
+                Ok(segments) => segments,
+                Err(error) => {
+                    self.button_state.on_terminal();
+                    return Err(DictationSessionError::Worker(error));
+                }
+            };
+            self.button_state.on_terminal();
+            self.automatic_finalization = Some(DictationFinalization {
+                segments,
+                capture_stop_error,
+                capture_failure_error,
+            });
         }
+
+        Ok(batch)
     }
 
     /// Stops/releases capture, drains the ring and finalizes local recognition.
@@ -259,6 +284,16 @@ impl<S: CaptureStreamControl> DictationSession<S> {
             capture_stop_error,
             capture_failure_error,
         })
+    }
+
+    /// Takes the final transcript produced by recognizer-reported automatic
+    /// timeout completion. This returns `Some` only once.
+    ///
+    /// Products should call this after `process_next` returns a batch whose
+    /// session_event is `AutomaticTimeout`. The same Dictation button is
+    /// already Off and the microphone has been released.
+    pub fn take_automatic_finalization(&mut self) -> Option<DictationFinalization> {
+        self.automatic_finalization.take()
     }
 
     /// Stops/releases capture before clearing queued audio and cancelling recognition.
