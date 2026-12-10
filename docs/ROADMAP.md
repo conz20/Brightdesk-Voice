@@ -23,10 +23,10 @@ This roadmap records the owner-approved direction: Brightdesk-Voice will become 
 
 ## Phase 2 — Local speech-to-text
 
-- [x] Record the v2.0.3 Rust source/API, build-script network behavior, and official native release-asset metadata; dependency admission remains outstanding.
-- [x] Define the v2.0.3 Rust provider integration against the current Brightdesk core contract in [the version-specific integration design](SHERPA-ONNX-2.0.3-RUST-ASR-INTEGRATION-DESIGN.md); this remains design only, not a runtime implementation.
-- [ ] Admit and pin an approved Sherpa-ONNX Rust wrapper/sys pair (v2.0.3 is the current candidate; see [the audit](SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md)) and record all resolved Rust and native runtime dependencies.
-- [x] Add a separate twelve-record static/shared v2.0.3 archive metadata manifest and version-specific verifier with 20 regression tests, including exact target/linkage filename enforcement; the digest provenance remains upstream-release metadata only and no archive has been independently downloaded or hashed. See [the verification guide](SHERPA-ONNX-2.0.3-NATIVE-ARCHIVE-VERIFICATION.md).
+- [x] Record the v2.0.4 Rust source/API, build-script network behavior, and official native release-asset metadata; dependency admission remains outstanding.
+- [x] Define the v2.0.4 Rust provider integration against the current Brightdesk core contract in [the version-specific integration design](SHERPA-ONNX-2.0.4-RUST-ASR-INTEGRATION-DESIGN.md); this remains design only, not a runtime implementation.
+- [ ] Admit and pin an approved Sherpa-ONNX Rust wrapper/sys pair (v2.0.4 is the current candidate; see [the audit](SHERPA-ONNX-2.0.4-CANDIDATE-AUDIT.md)) and record all resolved Rust and native runtime dependencies.
+- [x] Add a separate twelve-record static/shared v2.0.4 archive metadata manifest and version-specific verifier with 20 regression tests, including exact target/linkage filename enforcement; the digest provenance remains upstream-release metadata only and no archive has been independently downloaded or hashed. See [the verification guide](SHERPA-ONNX-2.0.4-NATIVE-ARCHIVE-VERIFICATION.md).
 - [ ] Acquire each required archive through controlled intake, independently hash the bytes, inventory native contents/notices and complete licence/security review.
 - [ ] Define a versioned ASR interface independent of capture and product UI.
 - [ ] Prototype utterance-level English dictation using the official MIT-licensed Whisper `tiny.en` checkpoint and Sherpa-ONNX OfflineRecognizer; measure end-of-phrase latency and Australian-English accuracy.
@@ -50,7 +50,7 @@ This roadmap records the owner-approved direction: Brightdesk-Voice will become 
 - [x] Establish an in-progress 363-entry BCP 47 research inventory, with 340 Common Voice locale identifiers, separate model-claim vs untested statuses, CLDR display-name coverage where available, and explicit IANA/macrolanguage distinctions.
 - [x] Add a separate, source-attributed Glottolog 5.4 discovery index (7,685 spoken L1 category records and 228 sign-language category records); do not infer BCP 47 tags or ASR support from discovery records.
 - [ ] Expand the inventory beyond current ASR tokenizer and Common Voice locale sources toward a reviewed, fuller inventory of living spoken languages, regional variants, scripts, and platform/mode support using BCP 47/IANA, CLDR, native names, and community review.
-- [ ] Keep the JSON Schema validator and regression tests passing in Node.js 26.14.0 CI.
+- [ ] Keep the JSON Schema validator and regression tests passing in Node.js 26.15.0 CI.
 - [ ] Keep source-data licensing visible: do not redistribute raw SIL ISO 639-3 code tables; use standards-compliant identifiers and licensed locale data.
 - [ ] Preserve native scripts, right-to-left text, diacritics, combining marks, and locale-specific text formatting.
 - [ ] Evaluate code-switching without silent translation or transliteration.
@@ -110,9 +110,9 @@ The owner has authorised integration into the existing ten products. No separate
 - Draft PR #42 contains the CPAL 0.18.2 adapter plus callback-safety changes from PR #30: combined atomic diagnostics, a callback-ingest lease, callback-drain waits during stop/cancel/drop, and fatal malformed-input reporting. Current `main` does not yet contain the adapter or those safeguards. The port must be reviewed and tested before integration via [issue #41](https://github.com/conz20/Brightdesk-Voice/issues/41). Its Cargo.lock resolution, full dependency/licence review, compile, tests and real microphone acceptance remain outstanding. No physical microphone capture is verified.
 - The candidate integration branch includes PR #37's first-install system-language preference handling and 1,672-entry source-specific language candidate inventory. The 363-entry recognition catalogue still has zero verified and zero usable-with-limitations languages; no automatic model selection or language-support claim is permitted until independently verified.
 - PR #28 adds Unicode-safe portable model-pack path checks and safe-integer validation. Its tests and the combined branch still require exact-head CI.
-- The pinned repository toolchains are Node.js 26.14.0 and Rust 1.100.1. The repository workflow uses standard GitHub-hosted `ubuntu-latest`, is manual-only, and requires an explicit confirmation that included compute is available. The current candidate contains 232 written Rust tests, of which 31 are new; no exact-head test result is established.
+- The pinned repository toolchains are Node.js 26.15.0 LTS and Rust 1.100.1 stable. The repository workflow uses standard GitHub-hosted `ubuntu-latest`, is manual-only, and requires an explicit confirmation that included compute is available. The current candidate contains 232 written Rust tests, of which 31 are new; no exact-head test result is established.
 - The version-1 product API is specified, but the trusted Electron host/preload bridge, native binding, runtime payload validation and all ten product adapters remain unimplemented.
-- A production local recognizer and legally admitted model resources remain outstanding. Sherpa-ONNX 2.0.3 is a candidate only; no model pack or native archive is approved for customer redistribution.
+- A production local recognizer and legally admitted model resources remain outstanding. Sherpa-ONNX 2.0.4 is a candidate only; no model pack or native archive is approved for customer redistribution.
 - User-facing punctuation/formatting commands, correction behavior and command-versus-dictation disambiguation are roadmap work, not completed features.
 - Complete offline builds, model provenance/rights, language-quality evaluation, performance/security/accessibility review, packaging and Windows/macOS/Linux hardware acceptance remain required.
 
