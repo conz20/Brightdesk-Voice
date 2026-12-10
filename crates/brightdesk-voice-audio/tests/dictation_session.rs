@@ -156,10 +156,13 @@ fn automatic_timeout_stops_capture_and_preserves_only_final_segments() {
         DictationSession::open(&backend, config(), 64, request(), &timeout_recognizer(), 16)
             .unwrap();
     session.start().unwrap();
-    backend.send(&[0.25; 12]);
+    // More samples are queued than one worker batch can process. Once the
+    // recognizer declares timeout, the remainder must not enter that session.
+    backend.send(&[0.25; 40]);
 
     let batch = session.process_next().unwrap();
 
+    assert_eq!(batch.input_samples(), 16);
     assert_eq!(
         batch.session_event(),
         Some(RecognitionSessionEvent::AutomaticTimeout)
