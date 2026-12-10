@@ -55,6 +55,7 @@ This roadmap records the owner-approved direction: Brightdesk-Voice will become 
 - [ ] Preserve native scripts, right-to-left text, diacritics, combining marks, and locale-specific text formatting.
 - [ ] Evaluate code-switching without silent translation or transliteration.
 - [x] Define safe spoken-command and formatting behavior in [VOICE-COMMANDS-DESIGN.md](VOICE-COMMANDS-DESIGN.md); this is a design milestone only, not implementation.
+- [ ] Implement the explicit opt-in command mode, locale-aware punctuation, safe editing allowlist, and literal-text fallback; tracked in [issue #43](https://github.com/conz20/Brightdesk-Voice/issues/43).
 - [ ] Add punctuation/capitalisation behavior per language and locale; do not apply English rules globally.
 - [ ] Connect approved Brightdesk language resources and dictionary assistance.
 - [ ] Prioritise language gaps as well as widely spoken languages, including indigenous, regional, and lower-resource languages.
@@ -113,7 +114,7 @@ The owner has authorised integration into the existing ten products. No separate
 - The pinned repository toolchains are Node.js 26.15.0 LTS and Rust 1.100.1 stable. The repository workflow uses standard GitHub-hosted `ubuntu-latest`, is manual-only, and requires an explicit confirmation that included compute is available. The current candidate contains 232 written Rust tests, of which 31 are new; no exact-head test result is established.
 - The version-1 product API is specified, but the trusted Electron host/preload bridge, native binding, runtime payload validation and all ten product adapters remain unimplemented.
 - A production local recognizer and legally admitted model resources remain outstanding. Sherpa-ONNX 2.0.4 is a candidate only; no model pack or native archive is approved for customer redistribution.
-- User-facing punctuation/formatting commands, correction behavior and command-versus-dictation disambiguation are roadmap work, not completed features.
+- User-facing punctuation/formatting commands, correction behavior and command-versus-dictation disambiguation are not implemented yet; the first implementation slice is tracked in [issue #43](https://github.com/conz20/Brightdesk-Voice/issues/43).
 - Complete offline builds, model provenance/rights, language-quality evaluation, performance/security/accessibility review, packaging and Windows/macOS/Linux hardware acceptance remain required.
 
 ## Release status
