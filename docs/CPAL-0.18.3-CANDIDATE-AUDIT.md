@@ -49,7 +49,7 @@ This table is the direct dependency declaration from CPAL's exact tagged manifes
 | `jack` | Separately installed JACK client/server components on supported platforms. | Disabled; no approved requirement. |
 | `pipewire` | Separately installed PipeWire development/runtime components on Linux/BSD. | Disabled; no approved requirement. |
 | `pulseaudio` | PulseAudio and futures-related dependencies; separately installed system components. | Disabled; no approved requirement. |
-| `realtime` | Adds platform-specific thread-priority dependencies; also enables optional ALSA system bindings where applicable. | Disabled until measured need and platform security review. |
+| `realtime` | Adds platform-specific thread-priority dependencies. On Linux, upstream documents `CAP_SYS_NICE`, root, or an `rtprio` allowance as the scheduling requirement. | Disabled until measured need and platform security review. |
 | `realtime-dbus` | Enables D-Bus/RTKit scheduling support and requires D-Bus development libraries. | Disabled; no approved requirement. |
 | `audioworklet`, `wasm-bindgen` | Browser/WebAssembly APIs and additional web bindings. | Out of scope for the native desktop proof of concept. |
 | `custom` | User-defined backend hooks. | Disabled; no approved requirement. |
