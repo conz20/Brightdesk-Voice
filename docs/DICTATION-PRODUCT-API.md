@@ -24,6 +24,17 @@ Each product presents exactly one customer-facing **Dictation** button for micro
 - Do not add a second customer-facing voice-command-mode toggle. Spoken punctuation and any supported safe commands are part of the active dictation experience and follow the command-safety rules in `VOICE-COMMANDS-DESIGN.md`.
 - The button is a product-owned control. Its mouse click starts/stops the session; the Voice engine does not render product UI.
 
+### Inactivity auto-stop
+
+The normal flow is always the same button: click to start, click again to stop, and click again to start a new session. Add a separate, generous inactivity auto-stop as a safety convenience, without changing that simple interaction.
+
+- A short pause between words or sentences may end/finalize the current speech segment, but it must **not** turn dictation off or release the microphone.
+- Only prolonged inactivity may automatically end the full dictation session. Reset the inactivity timer when new speech is detected. Do not impose a fixed maximum session length while the user is actively speaking.
+- When the inactivity timeout expires, safely finalize any complete pending transcript, stop and release microphone capture, and return the same button to **Off**.
+- Show a brief, non-blocking status that dictation stopped because of inactivity. Do not require a confirmation dialog; the next deliberate click on the same button starts a fresh session.
+- The timeout should be configurable in product settings, with a generous default and an option to disable it. It is not another in-session button or mode.
+- Keep speech end-of-utterance timing separate from the full-session inactivity timeout. A recognizer ending one phrase is not permission to close the microphone session.
+
 The same contract and familiar Microsoft-like interaction apply to Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do, and Workspace on Windows, macOS and Linux. Microsoft Dictation is a user-experience reference only; Brightdesk uses original names, icons, artwork and implementation. Voice remains internal infrastructure, not a separate customer application or an eleventh product.
 
 ## 2. Trust and process boundaries
@@ -281,6 +292,9 @@ Before the first product adapter is accepted, test:
 - Cancel clears provisional text and buffered audio; earlier final segments remain.
 - Stop drains and finalises in order before the terminal event.
 - Device loss, permission denial, app shutdown, window close, window minimise/hide/switch-away, and model failure leave no active stream or stuck UI indicator; returning to the window never auto-resumes capture.
+- A short speaking pause finalizes only the current speech segment and leaves the session Listening; prolonged inactivity triggers the configured full-session timeout, finalizes complete pending text, releases the microphone, and returns the button to Off.
+- New speech resets the inactivity timer; active speech is never cut off by a fixed maximum session duration.
+- After inactivity auto-stop, the same button can start a fresh session without a dialog or separate resume control.
 - Undo/redo, selection replacement, IME composition, rich-text formatting, spreadsheet formula edit, right-to-left text, combining marks, emoji, and multi-paragraph insertion behave correctly for the selected surface.
 - Logs, crash context, and diagnostics contain no audio or dictated text.
 
