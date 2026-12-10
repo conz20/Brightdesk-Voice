@@ -18,7 +18,7 @@ Every Brightdesk product uses one customer-facing **Dictation** button as a manu
 - **Starting:** the request has been accepted but microphone capture is not yet confirmed. Show a pending state and ignore repeated clicks.
 - **Listening:** show the button as active only after capture has successfully started. Spoken input is transcribed into the product-owned insertion target.
 - **Stopping:** clicking the same active button requests a normal stop, finalizes the current utterance, and shows a pending state. Ignore repeated clicks while stopping.
-- **Off again:** after normal stop, cancellation, start/capture/recognition failure, loss of the valid product target, application shutdown, or a configured prolonged-inactivity timeout, return the same button to its off state.
+- **Off again:** after normal stop, recognizer-reported automatic timeout, cancellation, start/capture/recognition failure, loss of the valid product target, or application shutdown, return the same button to its off state.
 
 ### Automatic timeout — Microsoft continuous-dictation pattern
 
