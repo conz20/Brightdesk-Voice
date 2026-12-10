@@ -10,7 +10,7 @@ use crate::resample::{LinearResampler, ResampleError};
 use crate::spsc::SpscConsumer;
 use brightdesk_voice_core::{
     AudioChunk, AudioFormat, LocalRecognitionSession, LocalRecognizer, PcmSampleFormat, PcmSamples,
-    RecognitionError, RecognitionRequest, TranscriptSegment,
+    RecognitionError, RecognitionRequest, RecognitionSessionEvent, TranscriptSegment,
 };
 use std::error::Error;
 use std::fmt;
@@ -82,6 +82,7 @@ pub struct RecognitionWorkerBatch {
     input_samples: usize,
     output_samples: usize,
     segments: Vec<TranscriptSegment>,
+    session_event: Option<RecognitionSessionEvent>,
 }
 
 impl RecognitionWorkerBatch {
@@ -90,6 +91,7 @@ impl RecognitionWorkerBatch {
             input_samples: 0,
             output_samples: 0,
             segments: Vec::new(),
+            session_event: None,
         }
     }
 
@@ -106,6 +108,11 @@ impl RecognitionWorkerBatch {
     /// Transcript segments emitted for this batch, if any.
     pub fn segments(&self) -> &[TranscriptSegment] {
         &self.segments
+    }
+
+    /// Terminal recognition event reported while processing or polling.
+    pub const fn session_event(&self) -> Option<RecognitionSessionEvent> {
+        self.session_event
     }
 
     /// Consumes the batch and returns its transcript segments.
@@ -127,6 +134,7 @@ pub struct RecognitionWorker {
     input_scratch: Vec<f32>,
     output_scratch: Vec<f32>,
     session: Box<dyn LocalRecognitionSession>,
+    session_event: Option<RecognitionSessionEvent>,
     closed: bool,
 }
 
@@ -180,6 +188,7 @@ impl RecognitionWorker {
             input_scratch,
             output_scratch,
             session,
+            session_event: None,
             closed: false,
         })
     }
@@ -191,17 +200,33 @@ impl RecognitionWorker {
     /// session so already-consumed audio cannot be mistaken for a retryable
     /// operation.
     pub fn process_next(&mut self) -> Result<RecognitionWorkerBatch, RecognitionWorkerError> {
-        if self.closed {
+        if self.closed || self.session_event.is_some() {
             return Err(RecognitionWorkerError::SessionClosed);
         }
 
-        let result = self.process_next_inner();
-        if result.is_err() {
-            // Capture may still be running. Close the recognizer immediately,
-            // but leave the queued ring drain to the owner after capture stops.
-            self.cancel_session();
+        let mut batch = match self.process_next_inner() {
+            Ok(batch) => batch,
+            Err(error) => {
+                // Capture may still be running. Close the recognizer immediately,
+                // but leave the queued ring drain to the owner after capture stops.
+                self.cancel_session();
+                return Err(error);
+            }
+        };
+
+        match self.session.poll_event() {
+            Ok(Some(event)) => {
+                self.session_event = Some(event);
+                batch.session_event = Some(event);
+            }
+            Ok(None) => {}
+            Err(error) => {
+                self.cancel_session();
+                return Err(RecognitionWorkerError::Recognition(error));
+            }
         }
-        result
+
+        Ok(batch)
     }
 
     fn process_next_inner(&mut self) -> Result<RecognitionWorkerBatch, RecognitionWorkerError> {
@@ -252,24 +277,35 @@ impl RecognitionWorker {
         }
 
         let mut segments = Vec::new();
-        loop {
-            let batch = match self.process_next() {
-                Ok(batch) => batch,
-                Err(error) => {
-                    // finish requires capture to be stopped, so it is safe to
-                    // discard any samples that remain after a worker failure.
-                    self.cancel();
-                    return Err(error);
+        if self.session_event == Some(RecognitionSessionEvent::AutomaticTimeout) {
+            // The recognizer has declared the complete session terminal. Samples
+            // queued after that event are not sent into the completed session.
+            self.discard_pending_audio();
+        } else {
+            loop {
+                let batch = match self.process_next() {
+                    Ok(batch) => batch,
+                    Err(error) => {
+                        // finish requires capture to be stopped, so it is safe to
+                        // discard any samples that remain after a worker failure.
+                        self.cancel();
+                        return Err(error);
+                    }
+                };
+                let terminal_event = batch.session_event().is_some();
+                let input_samples = batch.input_samples();
+                segments.extend(batch.into_segments());
+                if input_samples == 0 || terminal_event {
+                    break;
                 }
-            };
-            if batch.input_samples() == 0 {
-                break;
             }
-            segments.extend(batch.into_segments());
         }
 
         let mut tail_count = 0;
         let finish_result = (|| {
+            if self.session_event == Some(RecognitionSessionEvent::AutomaticTimeout) {
+                return Ok(());
+            }
             let tail_capacity = self.resampler.required_finish_samples()?;
             if tail_capacity > self.output_scratch.len() {
                 return Err(RecognitionWorkerError::OutputCapacityTooLarge);
