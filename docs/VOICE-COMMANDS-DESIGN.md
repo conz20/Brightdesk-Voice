@@ -18,7 +18,15 @@ Every Brightdesk product uses one customer-facing **Dictation** button as a manu
 - **Starting:** the request has been accepted but microphone capture is not yet confirmed. Show a pending state and ignore repeated clicks.
 - **Listening:** show the button as active only after capture has successfully started. Spoken input is transcribed into the product-owned insertion target.
 - **Stopping:** clicking the same active button requests a normal stop, finalizes the current utterance, and shows a pending state. Ignore repeated clicks while stopping.
-- **Off again:** after normal stop, cancellation, start/capture/recognition failure, loss of the valid product target, or application shutdown, return the same button to its off state.
+- **Off again:** after normal stop, cancellation, start/capture/recognition failure, loss of the valid product target, application shutdown, or a configured prolonged-inactivity timeout, return the same button to its off state.
+
+### Prolonged-inactivity auto-stop
+
+- A short pause while the user thinks or between sentences may finalize a speech segment, but must leave the dictation session and microphone active.
+- A separate, generous inactivity timer may end the full session only after prolonged silence. New detected speech resets the timer; active speech must never be cut off by a fixed maximum session duration.
+- On expiry, safely finalize completed pending transcript text, stop/release the microphone, show the Dictation button as Off, and provide a brief non-blocking inactivity status.
+- The same button starts a fresh session on the next deliberate click. Do not introduce a resume button, confirmation dialog, or additional in-session control.
+- Expose the timeout as a product preference with a generous default and an option to disable it. Keep this timeout distinct from the recognition engine's short end-of-utterance silence handling.
 
 The product owns the button's mouse interaction, visual states, accessibility description, active editor target and text insertion. Brightdesk-Voice owns microphone capture, local recognition and session lifecycle. The engine never reads or edits a product document.
 
