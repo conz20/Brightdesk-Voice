@@ -107,6 +107,28 @@ fn treats_different_versions_of_one_pack_as_distinct_choices() {
 }
 
 
+
+#[test]
+fn exact_match_is_preferred_over_a_generic_fallback_for_an_earlier_system_language() {
+    let packs = [
+        candidate("french-generic", &["fr"], APPROVED, false, MAC, STREAMING, 100, None),
+        candidate("english-exact", &["en-AU"], APPROVED, false, MAC, STREAMING, 100, None),
+    ];
+
+    let result = select_language_pack(
+        &preferences(&["fr-FR", "en-AU"]),
+        &packs,
+        &device(1000, Some(1000)),
+        RecognitionMode::Streaming,
+    );
+
+    assert!(matches!(
+        result,
+        ModelPackSelection::Selected { pack_id, requested_language, .. }
+            if pack_id == "english-exact" && requested_language == tag("en-AU")
+    ));
+}
+
 #[test]
 fn first_supported_exact_language_in_system_preference_order_wins() {
     let packs = [

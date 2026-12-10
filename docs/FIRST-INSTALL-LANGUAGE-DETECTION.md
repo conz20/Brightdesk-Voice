@@ -42,7 +42,7 @@ The current checked-in catalogue snapshot (reviewed 13 November 2026) has 363 la
 
 Use Electron's cross-platform main-process API as the primary source, then pass its ordered list into the provider-neutral Rust language-preference resolver.
 
-- **Electron (Windows, macOS and Linux):** after `app.whenReady()`, call `app.getPreferredSystemLanguages()`. This API is present in the exact Electron **45.6.0** release currently pinned by Brightdesk Pages; see the [Electron 45.6.0 app API documentation](https://github.com/electron/electron/blob/v45.6.0/docs/api/app.md#appgetpreferredsystemlanguages). It returns the preferred system languages from most to least preferred. Electron maps this to Windows `GlobalizationPreferences` (with a fallback to `GetSystemPreferredUILanguages`), macOS `NSLocale.preferredLanguages`, and Linux `g_get_language_names`. The helper at `adapters/electron/system-language-preferences.mjs` validates the API result and preserves order and tag identity. Do not substitute `app.getLocale()` or `app.getSystemLocale()`: those describe application/system locale and may not match the user's preferred languages.
+- **Electron (Windows, macOS and Linux):** after `app.whenReady()`, call `app.getPreferredSystemLanguages()`. It returns the preferred system languages from most to least preferred. Electron maps this to Windows `GlobalizationPreferences` (with a fallback to `GetSystemPreferredUILanguages`), macOS `NSLocale.preferredLanguages`, and Linux `g_get_language_names`. The helper at `adapters/electron/system-language-preferences.mjs` validates the API result and preserves order and tag identity. Do not substitute `app.getLocale()` or `app.getSystemLocale()`: those describe application/system locale and may not match the user's preferred languages.
 - **Rust core:** `LanguagePreferences::from_ordered_tags(LanguagePreferenceSource::Electron, ...)` validates BCP 47 structure, removes malformed/duplicate entries and preserves exact preference order. The core does not call OS APIs or access the network.
 - **Linux non-Electron fallback:** `from_linux_environment` accepts explicitly supplied `LANGUAGE`, `LC_ALL`, `LC_MESSAGES` and `LANG` values, observes GNU gettext priority rules, and handles C/POSIX and known script modifiers. It is a fallback for non-Electron hosts, not the primary desktop path.
 
@@ -51,7 +51,6 @@ Return only the ordered locale candidates, source and detection status. Do not s
 ## Language matching and fallback rules
 
 - Exact BCP 47 match wins when an approved model supports that exact locale.
-- Exact matches are considered before generic same-language fallbacks across the ordered preference list. Within the same match class, the first operating-system preference wins; if multiple approved packs match that same preferred language equally, ask the user to choose rather than guessing.
 - If no exact model exists, prefer the same language and script, then a documented compatible regional variant.
 - Never infer a language tag from a Glottolog code, country, flag, keyboard layout or IP address.
 - Never collapse distinct languages into a macrolanguage merely to make a match.
