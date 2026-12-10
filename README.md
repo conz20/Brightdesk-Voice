@@ -110,7 +110,7 @@ Optional local model packs have a versioned manifest contract, schema and exampl
 
 The validator checks language claims, safe relative paths, duplicate paths, declared sizes, SHA-256 digests, provenance, licence gates, portable path safety and detached Ed25519 signatures against an explicitly trusted keyring. The candidate security work adds Unicode 15.1 full case-fold comparisons and safe-integer bounds to reduce cross-platform path collisions and JSON number ambiguity. Packs are optional and disabled by default. The checked-in example is metadata only and contains no model artifacts.
 
-The [Sherpa native archive inventory](data/sherpa-onnx-2.0.1-native-archives.json) records six desktop target candidates and their upstream release sizes and SHA-256 digests. The [archive verifier](scripts/verify-sherpa-native-archive.mjs) checks a pre-provisioned local archive against that metadata. It does not download, extract or install archives. These records do not by themselves approve redistribution or clear the licences of the native libraries inside an archive.
+The historical [Sherpa 2.0.1 archive inventory](data/sherpa-onnx-2.0.1-native-archives.json) and [2.0.1 verifier](scripts/verify-sherpa-native-archive.mjs) remain version-specific and unchanged. For Sherpa 2.0.3, a separate [twelve-record static/shared archive manifest](data/sherpa-onnx-2.0.3-native-archives.json) and [version-specific verifier](scripts/verify-sherpa-onnx-2.0.3-native-archive.mjs) cover six desktop targets. Their digests are still GitHub Releases API metadata and have not been independently recalculated from downloaded archives. The [2.0.3 verification guide](docs/SHERPA-ONNX-2.0.3-NATIVE-ARCHIVE-VERIFICATION.md) explains the local-only check. Neither verifier downloads, extracts or installs archives, and a digest match is not licence or redistribution approval.
 
 No speech-model weights or Sherpa native archive binaries are committed to this repository. Runtime model delivery must remain Brightdesk-controlled and local; evidence URLs in manifests are not download instructions.
 
@@ -193,6 +193,7 @@ The shared audio and recognition contracts, bounded worker/session foundations, 
 - [Spoken-command and formatting design](docs/VOICE-COMMANDS-DESIGN.md)
 - [Sherpa-ONNX 2.0.3 candidate audit](docs/SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md)
 - [Sherpa-ONNX 2.0.3 Rust integration design](docs/SHERPA-ONNX-2.0.3-RUST-ASR-INTEGRATION-DESIGN.md)
+- [Sherpa-ONNX 2.0.3 native archive verification](docs/SHERPA-ONNX-2.0.3-NATIVE-ARCHIVE-VERIFICATION.md)
 - [Threat model](docs/THREAT-MODEL.md)
 - [Dependency and licence policy](docs/DEPENDENCY-AND-LICENCE-POLICY.md)
 - [Model and dependency provenance](docs/MODEL-AND-DEPENDENCY-PROVENANCE.md)
