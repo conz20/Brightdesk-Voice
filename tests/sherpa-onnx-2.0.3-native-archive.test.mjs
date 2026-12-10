@@ -18,9 +18,9 @@ const LINKAGE = "static";
 function createFixture({ linkage = LINKAGE } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "brightdesk-sherpa-203-"));
   const bytes = Buffer.from("pre-provisioned Sherpa-ONNX 2.0.3 native archive fixture");
-  const file = "sherpa-onnx-v2.0.3-test-" + linkage + "-lib.tar.bz2";
-  fs.writeFileSync(path.join(root, file), bytes, { flag: "wx" });
   const manifest = loadNativeArchiveManifest();
+  const file = manifest.assets[TARGET][linkage].file;
+  fs.writeFileSync(path.join(root, file), bytes, { flag: "wx" });
   manifest.assets[TARGET][linkage] = {
     file,
     size_bytes: bytes.length,
@@ -92,6 +92,25 @@ test("rejects a manifest that adds an unreviewed target or drops a linkage candi
     assert.throws(
       () => verifyNativeArchive({ target: TARGET, linkage: LINKAGE, archiveDir: fixture.root, manifest: fixture.manifest }),
       /both static and shared metadata/i,
+    );
+  } finally {
+    fixture.cleanup();
+  }
+});
+
+test("rejects a filename assigned to the wrong platform or linkage", () => {
+  const fixture = createFixture();
+  try {
+    fixture.manifest.assets[TARGET][LINKAGE].file =
+      fixture.manifest.assets["x86_64-pc-windows-msvc"].static.file;
+    assert.throws(
+      () => verifyNativeArchive({
+        target: TARGET,
+        linkage: LINKAGE,
+        archiveDir: fixture.root,
+        manifest: fixture.manifest,
+      }),
+      /filename does not match the reviewed target and linkage/i,
     );
   } finally {
     fixture.cleanup();
