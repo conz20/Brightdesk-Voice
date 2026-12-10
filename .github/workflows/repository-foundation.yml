@@ -129,6 +129,7 @@ jobs:
             docs/DEPENDENCY-AND-LICENCE-POLICY.md
             docs/ROADMAP.md
             docs/INTEGRATION-STATUS.md
+            docs/VOICE-COMMANDS-DESIGN.md
             adapters/electron/system-language-preferences.mjs
             crates/brightdesk-voice-core/src/language_preferences.rs
             crates/brightdesk-voice-core/src/model_pack_selection.rs
