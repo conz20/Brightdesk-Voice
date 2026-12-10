@@ -52,7 +52,7 @@ A default-branch code/documentation search was run across all ten product reposi
 
 ### Brightdesk Pages — first integration candidate
 
-Pages already contains microphone-permission security groundwork:
+Pages already contains microphone-permission security groundwork. Its current `package.json` pins Electron **45.6.0**, and the exact tagged Electron 45.6.0 app documentation confirms `app.getPreferredSystemLanguages()` is available and must be called after readiness; this validates the API choice for Pages' first-install language adapter. See the [Electron 45.6.0 API](https://github.com/electron/electron/blob/v45.6.0/docs/api/app.md#appgetpreferredsystemlanguages).
 
 - [`src/preload.js`](https://github.com/conz20/Brightdesk-Pages/blob/main/src/preload.js) exposes narrow `armSpeechMicrophone()` and `disarmSpeechMicrophone()` calls. Arming requires a direct user-activation gesture before invoking the trusted main process.
 - [`src/main.js`](https://github.com/conz20/Brightdesk-Pages/blob/main/src/main.js) uses a default-deny permission check/request path. It restricts the request to the main window/main frame, the Pages product, an expected local application URL, an audio-only request, and a short-lived microphone-arm window. The arm state is cleared when the window closes.
