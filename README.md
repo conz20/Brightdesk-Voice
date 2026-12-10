@@ -162,14 +162,15 @@ Brightdesk-Voice is the single shared engineering home for dictation and voice-i
 - **Product integration:** one stable shared API and thin adapters for Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do and Workspace.
 - **Trust and delivery:** offline operation, model/dependency provenance, licence and security review, reproducible builds, platform acceptance and documentation.
 
-### Active integration work — 10 December 2026
+### Active integration work — 11 December 2026
 
-Two current-`main`-based draft pull requests separate the shared dictation work into reviewable areas:
+Three draft pull requests keep the shared dictation work in separate reviewable areas:
 
 - [PR #40 — language selection and model-pack security](https://github.com/conz20/Brightdesk-Voice/pull/40) consolidates first-install system-language preferences, metadata-only approved model selection, the variant-preserving research inventory, Unicode-safe model-pack paths and safe-integer validation. It contains 232 written Rust tests (201 on `main` plus 31 new); the new tests have not been executed.
 - [PR #42 — CPAL microphone adapter and callback safety](https://github.com/conz20/Brightdesk-Voice/pull/42) carries the adapter and callback-safety improvements from source [PR #30](https://github.com/conz20/Brightdesk-Voice/pull/30) onto current `main`, retaining main's counter updates while adding combined atomic diagnostics and in-flight callback shutdown safeguards. It contains 231 written Rust tests (201 on `main` plus 30 new); the new tests have not been executed. Its Cargo.lock still needs a Cargo-generated CPAL resolution using Rust 1.100.1.
+- [PR #44 — single-button dictation session and automatic-timeout handling](https://github.com/conz20/Brightdesk-Voice/pull/44) adds the shared Off/Starting/Listening/Stopping button state, recognizer-reported terminal-timeout event plumbing, capture shutdown, final-only timeout finalization, and integration tests. It is stacked on `integration/dictation-consolidation-2026-12-10`, not directly on `main`. Its Rust tests are written but have not been compiled or run. No production recognizer adapter currently emits the timeout event, so automatic timeout is not yet verified in a real dictation engine.
 
-The original source PRs #30, #37 and #28 remain open/draft to preserve their work and history. Do not merge a source PR separately from its corresponding port PR. Neither integration PR has exact-head test evidence; no microphone hardware, local ASR model or product adapter is verified. See [Integration status](docs/INTEGRATION-STATUS.md).
+The original source PRs #30, #37 and #28 remain open/draft to preserve their work and history. Do not merge a source PR separately from its corresponding port PR. All three integration PRs remain draft and unmerged; no microphone hardware, local ASR model or product adapter is verified. See [Integration status](docs/INTEGRATION-STATUS.md).
 
 ### Contribution and acceptance rules
 
@@ -183,7 +184,7 @@ The original source PRs #30, #37 and #28 remain open/draft to preserve their wor
 
 ### Current delivery position
 
-The shared audio and recognition contracts, bounded worker/session foundations, language research inventories and model-pack validation tools are present on `main`. First-install language/model-pack work is in draft PR #40; the CPAL adapter and callback-safety port is in draft PR #42. Neither has been merged or tested on its exact head. A production local recognizer/model, verified recognition languages, finished voice-command implementation, native product bridge, all ten product adapters, successful CI and Windows/macOS/Linux hardware acceptance are **not yet verified as complete**.
+The shared audio and recognition contracts, bounded worker/session foundations, language research inventories and model-pack validation tools are present on `main`. First-install language/model-pack work is in draft PR #40; the CPAL adapter and callback-safety port is in draft PR #42; the single-button dictation lifecycle and recognizer-timeout handling is in stacked draft PR #44. None is merged or verified on its exact head. A production local recognizer/model, a provider that emits the terminal timeout event, verified recognition languages, finished voice-command implementation, native product bridge, all ten product adapters, successful CI and Windows/macOS/Linux hardware acceptance are **not yet verified as complete**.
 
 ## Repository guide
 
