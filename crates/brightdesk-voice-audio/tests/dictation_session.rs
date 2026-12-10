@@ -9,8 +9,8 @@ use brightdesk_voice_audio::{
 use brightdesk_voice_core::{
     dictation_button::{DictationButtonAction, DictationButtonState},
     testing::ScriptedRecognizer, AudioFormat, Confidence, LanguageSelection, LanguageTag,
-    PcmSampleFormat, RecognitionMode, RecognitionRequest, RecognizerCapabilities, SegmentFinality,
-    TranscriptSegment,
+    PcmSampleFormat, RecognitionMode, RecognitionRequest, RecognitionSessionEvent,
+    RecognizerCapabilities, SegmentFinality, TranscriptSegment,
 };
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex};
@@ -99,6 +99,14 @@ fn request() -> RecognitionRequest {
 }
 
 fn recognizer() -> ScriptedRecognizer {
+    recognizer_with_timeout(false)
+}
+
+fn timeout_recognizer() -> ScriptedRecognizer {
+    recognizer_with_timeout(true)
+}
+
+fn recognizer_with_timeout(automatic_timeout: bool) -> ScriptedRecognizer {
     let capabilities = RecognizerCapabilities::new(
         "brightdesk.dictation-session-test",
         "test-only",
@@ -130,7 +138,95 @@ fn recognizer() -> ScriptedRecognizer {
         Some(240),
     )
     .unwrap();
-    ScriptedRecognizer::new(capabilities, vec![partial], vec![final_segment])
+    if automatic_timeout {
+        ScriptedRecognizer::new_with_automatic_timeout(
+            capabilities,
+            vec![partial],
+            vec![final_segment],
+        )
+    } else {
+        ScriptedRecognizer::new(capabilities, vec![partial], vec![final_segment])
+    }
+}
+
+#[test]
+fn automatic_timeout_stops_capture_and_preserves_only_final_segments() {
+    let backend = FakeBackend::default();
+    let mut session =
+        DictationSession::open(&backend, config(), 64, request(), &timeout_recognizer(), 16)
+            .unwrap();
+    session.start().unwrap();
+    backend.send(&[0.25; 12]);
+
+    let batch = session.process_next().unwrap();
+
+    assert_eq!(
+        batch.session_event(),
+        Some(RecognitionSessionEvent::AutomaticTimeout)
+    );
+    assert_eq!(session.capture_state(), CaptureState::Stopped);
+    assert_eq!(session.dictation_button_state(), DictationButtonState::Off);
+    assert!(!backend.state.playing.load(Ordering::Acquire));
+    assert!(session.worker_is_closed());
+    assert_eq!(session.queued_input_samples(), 0);
+
+    let finalized = session.take_automatic_finalization().unwrap();
+    assert_eq!(
+        finalized
+            .segments()
+            .iter()
+            .map(|segment| segment.text())
+            .collect::<Vec<_>>(),
+        vec!["hello there"]
+    );
+    assert!(session.take_automatic_finalization().is_none());
+}
+
+#[test]
+fn automatic_timeout_is_polled_even_when_no_new_audio_is_queued() {
+    let backend = FakeBackend::default();
+    let mut session =
+        DictationSession::open(&backend, config(), 64, request(), &timeout_recognizer(), 16)
+            .unwrap();
+    session.start().unwrap();
+
+    let batch = session.process_next().unwrap();
+
+    assert_eq!(batch.input_samples(), 0);
+    assert_eq!(
+        batch.session_event(),
+        Some(RecognitionSessionEvent::AutomaticTimeout)
+    );
+    assert_eq!(session.capture_state(), CaptureState::Stopped);
+    assert_eq!(session.dictation_button_state(), DictationButtonState::Off);
+    assert!(!backend.state.playing.load(Ordering::Acquire));
+    assert_eq!(
+        session
+            .take_automatic_finalization()
+            .unwrap()
+            .segments()[0]
+            .text(),
+        "hello there"
+    );
+}
+
+#[test]
+fn phrase_results_without_terminal_timeout_keep_dictation_listening() {
+    let backend = FakeBackend::default();
+    let mut session =
+        DictationSession::open(&backend, config(), 64, request(), &recognizer(), 16).unwrap();
+    session.start().unwrap();
+    backend.send(&[0.25; 12]);
+
+    let batch = session.process_next().unwrap();
+
+    assert!(batch.session_event().is_none());
+    assert_eq!(session.capture_state(), CaptureState::Running);
+    assert_eq!(
+        session.dictation_button_state(),
+        DictationButtonState::Listening
+    );
+    assert!(backend.state.playing.load(Ordering::Acquire));
 }
 
 #[test]
