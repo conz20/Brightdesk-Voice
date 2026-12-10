@@ -27,7 +27,7 @@ CPAL 0.18.3 declares `default = []`. Its default backend is selected by target; 
 |---|---|---|
 | Windows | WASAPI | `windows = 0.62`, `windows-core = 0.62` |
 | macOS | CoreAudio | `mach2 = 0.6`, `coreaudio-rs = 0.14.2`, `objc2 = 0.6`, `objc2-core-audio = 0.3`, `objc2-audio-toolbox = 0.3`, `objc2-core-audio-types = 0.3`, `objc2-core-foundation = 0.3.1`, `objc2-foundation = 0.3` |
-| Linux | ALSA | `alsa = 0.11`, `libc = 0.2` |
+| Linux | ALSA | `alsa = 0.12.2`, `libc = 0.2` |
 
 All three targets also include the unconditional Rust dependency `dasp_sample = 0.11`.
 
