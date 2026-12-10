@@ -192,6 +192,14 @@ fn automatic_timeout_stops_capture_and_preserves_only_final_segments() {
         vec!["hello there"]
     );
     assert!(session.take_automatic_finalization().is_none());
+    assert_eq!(
+        session.click_dictation_button(),
+        DictationButtonAction::NoOp
+    );
+    assert!(matches!(
+        session.process_next(),
+        Err(DictationSessionError::NotCapturing(CaptureState::Stopped))
+    ));
 }
 
 #[test]
