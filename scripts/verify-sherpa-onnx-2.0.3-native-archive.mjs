@@ -12,6 +12,32 @@ const READ_BUFFER_BYTES = 1024 * 1024;
 const RELEASE_URL = "https://github.com/k2-fsa/sherpa-onnx/releases/tag/v2.0.3";
 const DIGEST_SOURCE = "GitHub Releases API asset digest (sha256)";
 const UPSTREAM_DIGEST_STATUS = "upstream_metadata_only_not_independently_recalculated";
+const EXPECTED_ARCHIVE_FILES = Object.freeze({
+  "x86_64-unknown-linux-gnu": {
+    static: "sherpa-onnx-v2.0.3-linux-x64-static-lib.tar.bz2",
+    shared: "sherpa-onnx-v2.0.3-linux-x64-shared-lib.tar.bz2",
+  },
+  "aarch64-unknown-linux-gnu": {
+    static: "sherpa-onnx-v2.0.3-linux-aarch64-static-lib.tar.bz2",
+    shared: "sherpa-onnx-v2.0.3-linux-aarch64-shared-cpu-lib.tar.bz2",
+  },
+  "x86_64-apple-darwin": {
+    static: "sherpa-onnx-v2.0.3-osx-x64-static-lib.tar.bz2",
+    shared: "sherpa-onnx-v2.0.3-osx-x64-shared-lib.tar.bz2",
+  },
+  "aarch64-apple-darwin": {
+    static: "sherpa-onnx-v2.0.3-osx-arm64-static-lib.tar.bz2",
+    shared: "sherpa-onnx-v2.0.3-osx-arm64-shared-lib.tar.bz2",
+  },
+  "x86_64-pc-windows-msvc": {
+    static: "sherpa-onnx-v2.0.3-win-x64-static-MT-Release-lib.tar.bz2",
+    shared: "sherpa-onnx-v2.0.3-win-x64-shared-MT-Release-lib.tar.bz2",
+  },
+  "aarch64-pc-windows-msvc": {
+    static: "sherpa-onnx-v2.0.3-win-arm64-static-MT-Release-lib.tar.bz2",
+    shared: "sherpa-onnx-v2.0.3-win-arm64-shared-MT-Release-lib.tar.bz2",
+  },
+});
 
 function fail(message) {
   throw new Error(message);
@@ -75,8 +101,13 @@ function validateManifest(manifest) {
     if (linkages.length !== 2 || linkages[0] !== "shared" || linkages[1] !== "static") {
       fail("manifest must include both static and shared metadata for every reviewed target");
     }
-    validateManifestAsset(targetAssets.static);
-    validateManifestAsset(targetAssets.shared);
+    for (const linkage of ["static", "shared"]) {
+      const asset = targetAssets[linkage];
+      validateManifestAsset(asset);
+      if (asset.file !== EXPECTED_ARCHIVE_FILES[target][linkage]) {
+        fail("archive filename does not match the reviewed target and linkage");
+      }
+    }
   }
 }
 
