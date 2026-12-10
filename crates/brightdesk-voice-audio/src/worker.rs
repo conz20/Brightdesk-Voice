@@ -301,6 +301,10 @@ impl RecognitionWorker {
             }
         }
 
+        if self.session_event == Some(RecognitionSessionEvent::AutomaticTimeout) {
+            self.discard_pending_audio();
+        }
+
         let mut tail_count = 0;
         let finish_result = (|| {
             if self.session_event == Some(RecognitionSessionEvent::AutomaticTimeout) {
