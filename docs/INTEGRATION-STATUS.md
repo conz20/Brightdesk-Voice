@@ -89,6 +89,10 @@ The candidate branch's JSON files were parsed successfully during review: the Om
 
 This was a bounded static JSON/structure cross-check only. It is **not** full JSON Schema runtime validation, the Node.js regression suite, Rust compilation/tests/Clippy, model evaluation or platform acceptance.
 
+## Local ASR integration handover
+
+A version-specific [Sherpa-ONNX 2.0.3 Rust integration design](SHERPA-ONNX-2.0.3-RUST-ASR-INTEGRATION-DESIGN.md) is now recorded. It keeps the provider inside `brightdesk-voice-core` because its implementation hook is crate-private, maps the existing recognition worker to native online and final-only offline paths, defines model/resource and session memory bounds, and requires a network-blocked native build. This is a design milestone only; no Sherpa dependency or model is integrated, and Cargo.lock has no Sherpa dependency.
+
 ## Verification status
 
 **Not verified:** Node.js regression tests, JSON Schema runtime validation, Rust formatting, Rust compilation, Cargo tests, Clippy, native builds, model inference, real microphone capture, language quality, and Windows/macOS/Linux hardware acceptance have not been demonstrated on this candidate head.
