@@ -69,7 +69,11 @@ fn confirmed_stop_returns_the_same_button_to_off() {
 
 #[test]
 fn start_failure_cancel_failure_or_shutdown_resets_button_to_off() {
-    for initial in [DictationButtonState::Starting, DictationButtonState::Listening, DictationButtonState::Stopping] {
+    for initial in [
+        DictationButtonState::Starting,
+        DictationButtonState::Listening,
+        DictationButtonState::Stopping,
+    ] {
         let mut state = initial;
         state.on_terminal();
         assert_eq!(state, DictationButtonState::Off);
