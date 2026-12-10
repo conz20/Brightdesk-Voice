@@ -68,6 +68,12 @@ The search did not surface comparable dictation-specific implementation in Sheet
 
 Pages' existing microphone permission arm is a product-owned authorization step. It must not be copied into the Voice engine or used as a substitute for device capture. Brightdesk-Voice owns the shared device/capture, bounded audio, local recognition and transcript event pipeline. The product's trusted host validates the user gesture/session and the product adapter applies transcript events only to its own current insertion target.
 
+## Static inventory cross-check — 10 December 2026
+
+The candidate branch's JSON files were parsed successfully during review: the Omnilingual candidate inventory, its JSON Schema, the BCP 47 language-coverage catalogue/schema, and the model-pack manifest schema. The Omnilingual inventory contains 1,672 entries with 1,672 unique `model_language_id` values and the four source-specific variant-suffixed identifiers preserved. It assigns no BCP 47 tags, labels all 1,672 entries as upstream claims rather than Brightdesk-verified recognition, and marks zero entries eligible for first-install automatic selection.
+
+This was a bounded static JSON/structure cross-check only. It is **not** full JSON Schema runtime validation, the Node.js regression suite, Rust compilation/tests/Clippy, model evaluation or platform acceptance.
+
 ## Verification status
 
 **Not verified:** Node.js regression tests, JSON Schema runtime validation, Rust formatting, Rust compilation, Cargo tests, Clippy, native builds, model inference, real microphone capture, language quality, and Windows/macOS/Linux hardware acceptance have not been demonstrated on this candidate head.
