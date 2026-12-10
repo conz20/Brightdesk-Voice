@@ -106,6 +106,7 @@ jobs:
             docs/ASR-MODEL-CANDIDATE-EVALUATION.md
             docs/SHERPA-NATIVE-ARCHIVE-VERIFICATION.md
             docs/SHERPA-ONNX-2.0.1-CANDIDATE-AUDIT.md
+            docs/SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md
             docs/SHERPA-ONNX-RUST-ASR-INTEGRATION-DESIGN.md
             crates/brightdesk-voice-audio/Cargo.toml
             crates/brightdesk-voice-audio/src/lib.rs
@@ -129,6 +130,7 @@ jobs:
             docs/DEPENDENCY-AND-LICENCE-POLICY.md
             docs/ROADMAP.md
             docs/INTEGRATION-STATUS.md
+            docs/VOICE-COMMANDS-DESIGN.md
             adapters/electron/system-language-preferences.mjs
             crates/brightdesk-voice-core/src/language_preferences.rs
             crates/brightdesk-voice-core/src/model_pack_selection.rs
