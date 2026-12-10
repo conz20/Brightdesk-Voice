@@ -835,6 +835,20 @@ impl fmt::Display for RecognitionError {
 
 impl std::error::Error for RecognitionError {}
 
+/// Terminal event reported by a local continuous-recognition session.
+///
+/// Phrase/utterance endpointing is deliberately not represented here: a
+/// recognizer may emit a completed phrase and continue listening. Only a
+/// provider's terminal continuous-session timeout maps to this event.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RecognitionSessionEvent {
+    /// The recognizer has completed dictation after its own inactivity timeout.
+    ///
+    /// The provider must retain accepted final segments until `finish()` is
+    /// called. Incomplete provisional segments must not be returned as final.
+    AutomaticTimeout,
+}
+
 /// Streaming or utterance recognition session owned by a local model adapter.
 ///
 /// Implementations must reject chunks whose format differs from the validated
@@ -846,6 +860,16 @@ pub trait LocalRecognitionSession: Send {
         &mut self,
         chunk: AudioChunk<'_>,
     ) -> Result<Vec<TranscriptSegment>, RecognitionError>;
+    /// Polls for a terminal continuous-session event, including while no new
+    /// microphone samples are available.
+    ///
+    /// Implementations must report `AutomaticTimeout` only when the complete
+    /// dictation session has ended. A normal phrase boundary or short pause
+    /// must return `None`. The default preserves compatibility for providers
+    /// that do not yet expose terminal session events.
+    fn poll_event(&mut self) -> Result<Option<RecognitionSessionEvent>, RecognitionError> {
+        Ok(None)
+    }
     /// Completes the session and returns remaining final segments.
     fn finish(&mut self) -> Result<Vec<TranscriptSegment>, RecognitionError>;
     /// Cancels the session and discards transient audio; repeated calls are safe.
@@ -857,6 +881,7 @@ pub trait LocalRecognitionSession: Send {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum SessionState {
     Active,
+    TimedOut,
     Finishing,
     Finished,
     Cancelled,
@@ -876,7 +901,7 @@ impl LocalRecognitionSession for ValidatedRecognitionSession {
     ) -> Result<Vec<TranscriptSegment>, RecognitionError> {
         match self.state {
             SessionState::Active => {}
-            SessionState::Finishing | SessionState::Finished => {
+            SessionState::TimedOut | SessionState::Finishing | SessionState::Finished => {
                 return Err(RecognitionError::SessionClosed)
             }
             SessionState::Cancelled => return Err(RecognitionError::Cancelled),
@@ -887,9 +912,24 @@ impl LocalRecognitionSession for ValidatedRecognitionSession {
         self.inner.push_audio(chunk)
     }
 
-    fn finish(&mut self) -> Result<Vec<TranscriptSegment>, RecognitionError> {
+    fn poll_event(&mut self) -> Result<Option<RecognitionSessionEvent>, RecognitionError> {
         match self.state {
             SessionState::Active => {}
+            SessionState::TimedOut => return Ok(None),
+            SessionState::Finishing | SessionState::Finished => return Ok(None),
+            SessionState::Cancelled => return Err(RecognitionError::Cancelled),
+        }
+
+        let event = self.inner.poll_event()?;
+        if event == Some(RecognitionSessionEvent::AutomaticTimeout) {
+            self.state = SessionState::TimedOut;
+        }
+        Ok(event)
+    }
+
+    fn finish(&mut self) -> Result<Vec<TranscriptSegment>, RecognitionError> {
+        match self.state {
+            SessionState::Active | SessionState::TimedOut => {}
             SessionState::Finishing | SessionState::Finished => {
                 return Err(RecognitionError::SessionClosed)
             }
@@ -912,7 +952,10 @@ impl LocalRecognitionSession for ValidatedRecognitionSession {
     }
 
     fn cancel(&mut self) {
-        if matches!(self.state, SessionState::Active | SessionState::Finishing) {
+        if matches!(
+            self.state,
+            SessionState::Active | SessionState::TimedOut | SessionState::Finishing
+        ) {
             // Change state first so repeated or re-entrant cancellation is harmless.
             self.state = SessionState::Cancelled;
             self.inner.cancel();
@@ -922,7 +965,10 @@ impl LocalRecognitionSession for ValidatedRecognitionSession {
 
 impl Drop for ValidatedRecognitionSession {
     fn drop(&mut self) {
-        if matches!(self.state, SessionState::Active | SessionState::Finishing) {
+        if matches!(
+            self.state,
+            SessionState::Active | SessionState::TimedOut | SessionState::Finishing
+        ) {
             // Signal cancellation before invoking provider code so cleanup is
             // exactly once even if the provider has re-entrant drop behavior.
             self.state = SessionState::Cancelled;
@@ -1137,6 +1183,7 @@ pub mod testing {
         capabilities: RecognizerCapabilities,
         push_segments: Vec<TranscriptSegment>,
         finish_segments: Vec<TranscriptSegment>,
+        automatic_timeout: bool,
     }
 
     impl ScriptedRecognizer {
@@ -1151,6 +1198,22 @@ pub mod testing {
                 capabilities,
                 push_segments,
                 finish_segments,
+                automatic_timeout: false,
+            }
+        }
+
+        /// Creates a scripted recognizer that emits one terminal automatic
+        /// timeout event on its first poll.
+        pub fn new_with_automatic_timeout(
+            capabilities: RecognizerCapabilities,
+            push_segments: Vec<TranscriptSegment>,
+            finish_segments: Vec<TranscriptSegment>,
+        ) -> Self {
+            Self {
+                capabilities,
+                push_segments,
+                finish_segments,
+                automatic_timeout: true,
             }
         }
     }
@@ -1158,6 +1221,7 @@ pub mod testing {
     struct ScriptedSession {
         push_segments: Vec<TranscriptSegment>,
         finish_segments: Vec<TranscriptSegment>,
+        automatic_timeout_pending: bool,
     }
 
     impl LocalRecognitionSession for ScriptedSession {
@@ -1166,6 +1230,17 @@ pub mod testing {
             _chunk: AudioChunk<'_>,
         ) -> Result<Vec<TranscriptSegment>, RecognitionError> {
             Ok(self.push_segments.clone())
+        }
+
+        fn poll_event(
+            &mut self,
+        ) -> Result<Option<RecognitionSessionEvent>, RecognitionError> {
+            if self.automatic_timeout_pending {
+                self.automatic_timeout_pending = false;
+                Ok(Some(RecognitionSessionEvent::AutomaticTimeout))
+            } else {
+                Ok(None)
+            }
         }
 
         fn finish(&mut self) -> Result<Vec<TranscriptSegment>, RecognitionError> {
@@ -1190,6 +1265,7 @@ pub mod testing {
             Ok(Box::new(ScriptedSession {
                 push_segments: self.push_segments.clone(),
                 finish_segments: self.finish_segments.clone(),
+                automatic_timeout_pending: self.automatic_timeout,
             }))
         }
     }
