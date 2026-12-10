@@ -20,19 +20,25 @@ Every Brightdesk product uses one customer-facing **Dictation** button as a manu
 - **Stopping:** clicking the same active button requests a normal stop, finalizes the current utterance, and shows a pending state. Ignore repeated clicks while stopping.
 - **Off again:** after normal stop, cancellation, start/capture/recognition failure, loss of the valid product target, application shutdown, or a configured prolonged-inactivity timeout, return the same button to its off state.
 
-### Prolonged-inactivity auto-stop
+### Automatic timeout — Microsoft continuous-dictation pattern
 
-- A short pause while the user thinks or between sentences may finalize a speech segment, but must leave the dictation session and microphone active.
-- A separate, generous inactivity timer may end the full session only after prolonged silence. New detected speech resets the timer; active speech must never be cut off by a fixed maximum session duration.
-- On expiry, safely finalize completed pending transcript text, stop/release the microphone, show the Dictation button as Off, and provide a brief non-blocking inactivity status.
-- The same button starts a fresh session on the next deliberate click. Do not introduce a resume button, confirmation dialog, or additional in-session control.
-- Expose the timeout as a product preference with a generous default and an option to disable it. Keep this timeout distinct from the recognition engine's short end-of-utterance silence handling.
+Use Microsoft's documented continuous-dictation lifecycle for automatic completion, rather than adding a separate app-owned inactivity countdown.
+
+- Short phrase/utterance endpointing may finalize a recognized segment while the continuous dictation session remains active.
+- When the continuous recognizer reports terminal `TimeoutExceeded` because the user has stopped speaking, treat it as a normal automatic dictation completion, not as a microphone or recognition error.
+- Preserve completed, accepted transcript segments in order; do not commit incomplete provisional text.
+- Stop/release capture, close the completed recognition session, return the same Dictation button to Off, and show a brief non-blocking automatic-timeout status.
+- A new deliberate click on the same button starts a fresh session. No extra Resume button, confirmation dialog, or timeout-mode control is added.
+- Do not copy phrase-endpointing defaults as a full-session timeout value. Microsoft documents those as different timeout concepts and does not specify a numeric full-session inactivity duration for the continuous-dictation completion example.
+- Normalize the terminal timeout reason across Windows, macOS and Linux. If a selected local recognizer does not expose a matching terminal timeout, any adapter-level equivalent must be separately reviewed and tested; do not guess a duration and call it Microsoft's setting.
 
 The product owns the button's mouse interaction, visual states, accessibility description, active editor target and text insertion. Brightdesk-Voice owns microphone capture, local recognition and session lifecycle. The engine never reads or edits a product document.
 
 Spoken punctuation, formatting and the small safe command allowlist are dictation features within the active session, not a separate customer-facing mode switch. They must use deterministic locale-aware grammar, preserve ordinary dictated text when intent is ambiguous, and never execute broad or destructive application actions. If a phrase could be either ordinary speech or a command, prefer literal text or ask for confirmation.
 
 Use familiar desktop dictation conventions for the active microphone indication and start/stop behavior, but create original Brightdesk labels, icons, layout and artwork. Do not copy Microsoft's branding or assets.
+
+For automatic continuous-dictation completion, use Microsoft's documented session timeout pattern as a behavioral reference: [Enable continuous dictation](https://learn.microsoft.com/en-us/windows/apps/design/input/enable-continuous-dictation). Microsoft documents a `TimeoutExceeded` completion when the user has stopped speaking and treats it as an automatic dictation timeout; the article does not specify a numeric full-session inactivity duration.
 
 ## 3. Formatting commands
 
