@@ -31,7 +31,7 @@ jobs:
       - name: Install the Brightdesk Node.js LTS toolchain
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 26.14.0
+          node-version: 26.15.0
           check-latest: false
 
       - name: Validate BCP 47 language coverage and discovery inventories
@@ -129,8 +129,8 @@ jobs:
             docs/THREAT-MODEL.md
             docs/DEPENDENCY-AND-LICENCE-POLICY.md
             docs/ROADMAP.md
-            docs/CPAL-0.18.2-MICROPHONE-ADAPTER.md
-            docs/CPAL-0.18.2-CANDIDATE-AUDIT.md
+            docs/CPAL-0.18.3-MICROPHONE-ADAPTER.md
+            docs/CPAL-0.18.3-CANDIDATE-AUDIT.md
           )
           for file in "${required[@]}"; do
             test -s "$file"
