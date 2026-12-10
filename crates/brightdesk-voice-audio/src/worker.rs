@@ -263,6 +263,7 @@ impl RecognitionWorker {
             input_samples: input_count,
             output_samples: output_count,
             segments,
+            session_event: None,
         })
     }
 
