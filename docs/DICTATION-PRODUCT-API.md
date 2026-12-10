@@ -1,7 +1,7 @@
 # Shared product-facing dictation API
 
 **Review date:** 11 December 2026  
-**Status:** proposed version-1 integration contract. The current Rust draft includes a shared one-button state model connected to the provider-neutral dictation-session lifecycle. No Electron bridge, native binding, production recognizer, or product adapter is implemented yet.  
+**Status:** proposed version-1 integration contract. The Rust draft now includes the shared one-button lifecycle, a recognizer-reported terminal-timeout event, worker polling, automatic capture shutdown, and final transcript retrieval. No production recognizer adapter currently emits the timeout event, and no Electron bridge, native binding, or product adapter is implemented yet.  
 **Scope:** the ten existing Brightdesk desktop products on Windows, macOS and Linux.
 
 ## 1. Decision
@@ -36,6 +36,8 @@ Use the documented Microsoft continuous-dictation completion pattern for this pa
 - The next deliberate click on the same Dictation button starts a new session, using the same start path as the first click.
 - Do not hard-code a number of seconds based on Microsoft's speech endpointing defaults: those values govern recognition operations/phrase boundaries and are not documented as the full continuous-dictation inactivity duration.
 - Normalize the provider's terminal timeout into one Brightdesk session-end reason so the same user-facing result is produced on Windows, macOS and Linux. Where a provider has no native timeout event, any equivalent local timeout policy must be separately reviewed and tested; it must not be guessed from the Word UI.
+- The Rust contract exposes this as `RecognitionSessionEvent::AutomaticTimeout`. The worker polls for it even when the audio ring is empty, stops capture, discards samples queued after the terminal event, and uses the recognizer's `finish()` result for accepted final segments. The product host retrieves that finalization once and reports a stopped event with reason `automatic-timeout`.
+- The production local recognizer adapter must still implement and verify the native terminal-timeout signal. Until then, this is supported session plumbing, not proof that customer dictation automatically times out on any platform.
 
 The same contract and familiar Microsoft-like interaction apply to Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do, and Workspace on Windows, macOS and Linux. Microsoft Dictation is a user-experience reference only; Brightdesk uses original names, icons, artwork and implementation. Voice remains internal infrastructure, not a separate customer application or an eleventh product.
 
@@ -167,7 +169,14 @@ export type DictationEvent =
       version: 1;
       sessionId: string;
       eventSequence: number;
-      type: "stopped" | "cancelled";
+      type: "stopped";
+      reason: "user" | "automatic-timeout";
+    }
+  | {
+      version: 1;
+      sessionId: string;
+      eventSequence: number;
+      type: "cancelled";
     }
   | {
       version: 1;
@@ -203,7 +212,7 @@ Event invariants:
 - A final-only model emits no partial events. Do not invent interim words or call repeated offline decoding native streaming.
 - Timing offsets, when present, are relative to the session audio timeline, not inference time or wall-clock time. Omit unavailable timings.
 - `languageTag` is included only when supported by the admitted model/runtime pair and validated against its reviewed capabilities. Do not guess a tag or silently change the user's explicit language selection.
-- Exactly one terminal event is emitted. All final events produced by a normal stop precede `stopped`. Previously finalised segments remain valid if a later segment fails.
+- Exactly one terminal event is emitted. All final events produced by a normal stop or automatic timeout precede `stopped`. `reason: "user"` identifies the user's second click; `reason: "automatic-timeout"` identifies the recognizer's terminal timeout and triggers the non-blocking automatic-timeout status. Previously finalised segments remain valid if a later segment fails.
 - A `failed` or `cancelled` terminal event invalidates the active provisional segment. It must not commit provisional words.
 
 Only verified, content-free diagnostic state may accompany these events. No audio samples, phonemes, embeddings, raw recognizer output objects, or diagnostic text containing dictated words may be sent.
@@ -295,7 +304,7 @@ Before the first product adapter is accepted, test:
 - Stop drains and finalises in order before the terminal event.
 - Device loss, permission denial, app shutdown, window close, window minimise/hide/switch-away, and model failure leave no active stream or stuck UI indicator; returning to the window never auto-resumes capture.
 - Phrase-level end silence finalizes a completed recognition segment without incorrectly treating every phrase boundary as a completed dictation session.
-- A terminal continuous-recognition timeout is treated as normal automatic completion: preserve completed segments, discard uncommitted provisional content, release capture, report the automatic stop, and return the button to Off.
+- A terminal continuous-recognition timeout is treated as normal automatic completion: preserve completed segments, discard uncommitted provisional content and post-terminal queued audio, release capture, report `stopped` with reason `automatic-timeout`, and return the button to Off.
 - The timeout completion path and an explicit button stop leave the session in the same safe terminal state; the same button can start a new session.
 - No invented hard-coded inactivity duration or separate customer-facing timeout preference is introduced.
 - Undo/redo, selection replacement, IME composition, rich-text formatting, spreadsheet formula edit, right-to-left text, combining marks, emoji, and multi-paragraph insertion behave correctly for the selected surface.
@@ -307,7 +316,7 @@ The first vertical slice should use one low-risk text-entry surface selected aft
 
 1. Add shared TypeScript command/event definitions and schema validation for version 1.
 2. Implement the trusted host/preload bridge with sender validation, session ownership, and event subscription cleanup.
-3. Connect the host to the existing provider-neutral Rust `DictationSession` contract through an internal native binding. Keep the choice of Node-API versus another supported host binding in a separate implementation review.
+3. Connect the host to the existing provider-neutral Rust `DictationSession` contract through an internal native binding. Map `RecognitionSessionEvent::AutomaticTimeout` to `stopped` with reason `automatic-timeout`; take `DictationSession::take_automatic_finalization()` exactly once and send only accepted final transcript segments to the owning renderer. Keep the choice of Node-API versus another supported host binding in a separate implementation review.
 4. Complete CPAL and ASR dependency admission, then make the start/stop/cancel path work with a real microphone and one approved local model.
 5. Select one representative product text surface and prove stable target leases, partial/final replacement, user edits, cancellation, accessibility, and offline operation.
 6. Extract shared product-adapter utilities only after the first product passes. Integrate the remaining products one at a time, retaining their product-specific insertion behavior.
