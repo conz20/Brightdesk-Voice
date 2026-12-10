@@ -40,7 +40,7 @@ The workflow's required-file list includes the new language-selection, research-
 
 ## Current facts and limitations
 
-- The pinned versions remain Node.js 26.14.0 LTS and Rust 1.100.1 stable.
+- The pinned versions remain Node.js 26.15.0 LTS and Rust 1.100.1 stable.
 - The 363-entry BCP 47 recognition catalogue has zero `verified` and zero `usable-with-limitations` language entries. No Brightdesk language-support claim is created by the upstream research inventory.
 - The 1,672 Omnilingual entries are source-specific language/script identifiers and 7B LLM-ASR evaluation metadata. They are not canonical BCP 47 tags, do not establish recognition support, and are not eligible for first-install model selection.
 - First-install OS language is a convenience default, not proof of the language being spoken. Model selection is metadata-only and accepts only an already-approved local model pack.
@@ -89,15 +89,15 @@ The candidate branch's JSON files were parsed successfully during review: the Om
 
 This was a bounded static JSON/structure cross-check only. It is **not** full JSON Schema runtime validation, the Node.js regression suite, Rust compilation/tests/Clippy, model evaluation or platform acceptance.
 
-## Sherpa-ONNX 2.0.3 native archive metadata and verifier
+## Sherpa-ONNX 2.0.4 native archive metadata and verifier
 
-A dedicated [v2.0.3 archive manifest](../data/sherpa-onnx-2.0.3-native-archives.json) records static and shared release metadata for six desktop targets (twelve assets). A separate [version-specific verifier](../scripts/verify-sherpa-onnx-2.0.3-native-archive.mjs) performs local-only file hashing; [20 regression tests](../tests/sherpa-onnx-2.0.3-native-archive.test.mjs) cover valid archives, target/linkage selection, malformed metadata, symlinks, path safety, missing/mismatched files and FIFO replacement, plus exact filename-to-target/linkage mapping.
+A dedicated [v2.0.4 archive manifest](../data/sherpa-onnx-2.0.4-native-archives.json) records static and shared release metadata for six desktop targets (twelve assets). A separate [version-specific verifier](../scripts/verify-sherpa-onnx-2.0.4-native-archive.mjs) performs local-only file hashing; [20 regression tests](../tests/sherpa-onnx-2.0.4-native-archive.test.mjs) cover valid archives, target/linkage selection, malformed metadata, symlinks, path safety, missing/mismatched files and FIFO replacement, plus exact filename-to-target/linkage mapping.
 
-The digests in the manifest are still GitHub Releases API values and have not been independently recalculated from downloaded archive bytes. No archives have been downloaded or extracted, native contents/licences have not been reviewed, and Sherpa remains unadmitted. The historical v2.0.1 manifest/verifier are unchanged and separate. See [the verification guide](SHERPA-ONNX-2.0.3-NATIVE-ARCHIVE-VERIFICATION.md).
+The digests in the manifest are still GitHub Releases API values and have not been independently recalculated from downloaded archive bytes. No archives have been downloaded or extracted, native contents/licences have not been reviewed, and Sherpa remains unadmitted. The historical v2.0.1 manifest/verifier are unchanged and separate. See [the verification guide](SHERPA-ONNX-2.0.4-NATIVE-ARCHIVE-VERIFICATION.md).
 
 ## Local ASR integration handover
 
-A version-specific [Sherpa-ONNX 2.0.3 Rust integration design](SHERPA-ONNX-2.0.3-RUST-ASR-INTEGRATION-DESIGN.md) is now recorded. It keeps the provider inside `brightdesk-voice-core` because its implementation hook is crate-private, maps the existing recognition worker to native online and final-only offline paths, defines model/resource and session memory bounds, and requires a network-blocked native build. This is a design milestone only; no Sherpa dependency or model is integrated, and Cargo.lock has no Sherpa dependency.
+A version-specific [Sherpa-ONNX 2.0.4 Rust integration design](SHERPA-ONNX-2.0.4-RUST-ASR-INTEGRATION-DESIGN.md) is now recorded. It keeps the provider inside `brightdesk-voice-core` because its implementation hook is crate-private, maps the existing recognition worker to native online and final-only offline paths, defines model/resource and session memory bounds, and requires a network-blocked native build. This is a design milestone only; no Sherpa dependency or model is integrated, and Cargo.lock has no Sherpa dependency.
 
 ## Verification status
 
