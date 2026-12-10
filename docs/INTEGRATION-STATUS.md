@@ -89,6 +89,12 @@ The candidate branch's JSON files were parsed successfully during review: the Om
 
 This was a bounded static JSON/structure cross-check only. It is **not** full JSON Schema runtime validation, the Node.js regression suite, Rust compilation/tests/Clippy, model evaluation or platform acceptance.
 
+## Sherpa-ONNX 2.0.3 native archive metadata and verifier
+
+A dedicated [v2.0.3 archive manifest](../data/sherpa-onnx-2.0.3-native-archives.json) records static and shared release metadata for six desktop targets (twelve assets). A separate [version-specific verifier](../scripts/verify-sherpa-onnx-2.0.3-native-archive.mjs) performs local-only file hashing; [18 regression tests](../tests/sherpa-onnx-2.0.3-native-archive.test.mjs) cover valid archives, target/linkage selection, malformed metadata, symlinks, path safety, missing/mismatched files and FIFO replacement.
+
+The digests in the manifest are still GitHub Releases API values and have not been independently recalculated from downloaded archive bytes. No archives have been downloaded or extracted, native contents/licences have not been reviewed, and Sherpa remains unadmitted. The historical v2.0.1 manifest/verifier are unchanged and separate. See [the verification guide](SHERPA-ONNX-2.0.3-NATIVE-ARCHIVE-VERIFICATION.md).
+
 ## Local ASR integration handover
 
 A version-specific [Sherpa-ONNX 2.0.3 Rust integration design](SHERPA-ONNX-2.0.3-RUST-ASR-INTEGRATION-DESIGN.md) is now recorded. It keeps the provider inside `brightdesk-voice-core` because its implementation hook is crate-private, maps the existing recognition worker to native online and final-only offline paths, defines model/resource and session memory bounds, and requires a network-blocked native build. This is a design milestone only; no Sherpa dependency or model is integrated, and Cargo.lock has no Sherpa dependency.
