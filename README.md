@@ -165,11 +165,11 @@ Brightdesk-Voice is the single shared engineering home for dictation and voice-i
 
 The following draft pull requests contain substantial work that must be preserved and reconciled with one another before integration:
 
-- [PR #30 — CPAL microphone capture adapter](https://github.com/conz20/Brightdesk-Voice/pull/30): cross-platform microphone/device adapter and capture lifecycle. Source and tests are present on its branch; the branch is not compiled or hardware-verified, and its Cargo lockfile still needs a genuine Cargo-generated resolution.
-- [PR #37 — first-install language selection and language inventory](https://github.com/conz20/Brightdesk-Voice/pull/37): system-language preference handling, safe local model selection and the variant-preserving language candidate inventory. Its branch records zero verified recognition languages; automatic model selection must therefore remain unavailable until evidence changes.
+- [PR #42 — CPAL microphone adapter port](https://github.com/conz20/Brightdesk-Voice/pull/42): current-`main`-based port of the microphone adapter and callback-safety improvements from source [PR #30](https://github.com/conz20/Brightdesk-Voice/pull/30). It includes twenty adapter test cases plus ten new callback-safety/lifecycle regression cases. It is draft, uncompiled and untested; its Cargo lockfile still needs a genuine Rust 1.100.1 Cargo-generated resolution.
+- [PR #40 — language selection and model-pack security consolidation](https://github.com/conz20/Brightdesk-Voice/pull/40): current-`main`-based draft containing first-install system-language preferences, safe local model selection, the variant-preserving research inventory, Unicode path protection and safe-integer validation. The source work remains in PRs #37 and #28. Its branch records zero verified recognition languages; automatic model selection must therefore remain unavailable until evidence changes.
 - [PR #28 — model-pack and numeric validation hardening](https://github.com/conz20/Brightdesk-Voice/pull/28): portable path validation, Unicode case-folding and safe-integer checks.
 
-All three are draft and unmerged. GitHub currently reports them as not mergeable. Do not treat their separate branch histories as already integrated into `main`, and do not close or discard their work as duplicates without reconciling the combined changes. Exact-head automated test results are not available for these branches. Keep them under review until compatible branch integration, successful no-cost CI and the required dependency/licence checks are demonstrated.
+Source PRs #30, #37 and #28 remain open and draft to preserve their original work. The current-main-based integration candidates are [PR #40](https://github.com/conz20/Brightdesk-Voice/pull/40) for language selection/model-pack security and [PR #42](https://github.com/conz20/Brightdesk-Voice/pull/42) for microphone capture/callback safety. Both integration PRs are draft and GitHub reports their branch comparisons as clean, but neither has exact-head test evidence; PR #42 also lacks the Cargo-generated CPAL lockfile. Do not merge source PRs and their corresponding port PRs independently.
 
 ### Contribution and acceptance rules
 
@@ -183,7 +183,7 @@ All three are draft and unmerged. GitHub currently reports them as not mergeable
 
 ### Current delivery position
 
-The shared audio and recognition contracts, bounded worker/session foundations, language research inventories and model-pack validation tools are present in the repository. The CPAL adapter and first-install language work are on draft branches. A production local recognizer/model, verified recognition languages, finished voice-command behavior, native product bridge, all ten product adapters, successful exact-head CI and Windows/macOS/Linux hardware acceptance are **not yet verified as complete**.
+The shared audio and recognition contracts, bounded worker/session foundations, language research inventories and model-pack validation tools are present in the repository. The CPAL adapter/callback-safety port is in draft PR #42, and the first-install language/model-pack work is in draft PR #40. A production local recognizer/model, verified recognition languages, finished voice-command behavior, native product bridge, all ten product adapters, successful exact-head CI and Windows/macOS/Linux hardware acceptance are **not yet verified as complete**.
 
 ## Repository guide
 
