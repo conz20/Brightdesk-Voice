@@ -12,7 +12,8 @@ use crate::capture::{
 use crate::worker::{RecognitionWorker, RecognitionWorkerBatch, RecognitionWorkerError};
 use brightdesk_voice_core::{
     dictation_button::{DictationButtonAction, DictationButtonState},
-    LocalRecognizer, RecognitionRequest, RecognitionSessionEvent, TranscriptSegment,
+    LocalRecognizer, RecognitionRequest, RecognitionSessionEvent, SegmentFinality,
+    TranscriptSegment,
 };
 use std::error::Error;
 use std::fmt;
@@ -222,7 +223,10 @@ impl<S: CaptureStreamControl> DictationSession<S> {
             let capture_stop_error = self.capture.stop().err();
             let capture_failure_error = self.capture.health().failure_error();
             let segments = match self.worker.finish() {
-                Ok(segments) => segments,
+                Ok(segments) => segments
+                    .into_iter()
+                    .filter(|segment| segment.finality() == SegmentFinality::Final)
+                    .collect(),
                 Err(error) => {
                     self.button_state.on_terminal();
                     return Err(DictationSessionError::Worker(error));
