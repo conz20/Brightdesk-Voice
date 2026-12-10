@@ -38,7 +38,7 @@ A successful result means only that the local archive bytes match the digest rec
 
 ## Test coverage
 
-The dependency-free Node.js test file is `tests/sherpa-onnx-2.0.3-native-archive.test.mjs`. It covers static/shared selection, unknown targets/linkages, missing inputs, symlink and directory rejection, size/digest mismatch, unsafe filenames, release/version/provenance mismatch, strict arguments, the twelve-record manifest shape and a FIFO replacement race.
+The dependency-free Node.js test file is `tests/sherpa-onnx-2.0.3-native-archive.test.mjs`. It covers static/shared selection, unknown targets/linkages, missing inputs, symlink and directory rejection, size/digest mismatch, unsafe filenames, release/version/provenance mismatch, strict arguments, exact six-target/two-linkage manifest enforcement, the twelve-record metadata shape and a FIFO replacement race.
 
 Focused local command:
 
@@ -46,7 +46,7 @@ Focused local command:
 node --test tests/sherpa-onnx-2.0.3-native-archive.test.mjs
 ~~~
 
-The current local development run used Node.js 22.16.0 and passed all 18 tests. The repository pins Node.js 26.14.0; exact-version CI verification remains outstanding.
+The current local development run used Node.js 22.16.0 and passed all 19 tests. The repository pins Node.js 26.14.0; exact-version CI verification remains outstanding.
 
 ## Remaining gates
 
