@@ -4,7 +4,7 @@
 //! This crate defines types and boundaries only; it does not capture audio,
 //! load model weights, perform inference, translate speech, or access a network.
 
-pub mod command_mode;
+pub mod dictation_button;
 pub mod language_preferences;
 pub mod model_pack_selection;
 
