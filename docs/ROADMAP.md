@@ -24,6 +24,7 @@ This roadmap records the owner-approved direction: Brightdesk-Voice will become 
 ## Phase 2 — Local speech-to-text
 
 - [x] Record the v2.0.3 Rust source/API, build-script network behavior, and official native release-asset metadata; dependency admission remains outstanding.
+- [x] Define the v2.0.3 Rust provider integration against the current Brightdesk core contract in [the version-specific integration design](SHERPA-ONNX-2.0.3-RUST-ASR-INTEGRATION-DESIGN.md); this remains design only, not a runtime implementation.
 - [ ] Admit and pin an approved Sherpa-ONNX Rust wrapper/sys pair (v2.0.3 is the current candidate; see [the audit](SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md)) and record all resolved Rust and native runtime dependencies.
 - [ ] Verify the native build archives for each supported OS/architecture, including their hashes and legal notices.
 - [ ] Define a versioned ASR interface independent of capture and product UI.
