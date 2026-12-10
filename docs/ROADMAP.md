@@ -76,6 +76,8 @@ The owner has authorised integration into the existing ten products. No separate
 - [ ] Implement shared TypeScript command/event types and runtime payload validation.
 - [ ] Implement the trusted host/preload/native bridge with sender validation and session ownership.
 - [ ] Prove one reference product adapter, including stable insertion targets, partial/final replacement, cancellation, undo/redo, and accessibility.
+- [x] Review Brightdesk Pages as the first integration candidate: its existing microphone-permission path is default-deny and user-armed, and its speech-engine research is documented; this is security/research groundwork only, not dictation implementation.
+- [ ] Inspect the Pages editor and implement its product-owned microphone/session bridge and stable insertion lease before wiring the shared Voice events.
 - [ ] Add a product adapter for Pages.
 - [ ] Add a product adapter for Sheets.
 - [ ] Add a product adapter for Decks.
