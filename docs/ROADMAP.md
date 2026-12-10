@@ -52,6 +52,7 @@ This roadmap records the owner-approved direction: Brightdesk-Voice will become 
 - [ ] Keep source-data licensing visible: do not redistribute raw SIL ISO 639-3 code tables; use standards-compliant identifiers and licensed locale data.
 - [ ] Preserve native scripts, right-to-left text, diacritics, combining marks, and locale-specific text formatting.
 - [ ] Evaluate code-switching without silent translation or transliteration.
+- [x] Write the safe spoken-command and formatting design in [VOICE-COMMANDS-DESIGN.md](VOICE-COMMANDS-DESIGN.md); this is a design milestone, not implementation.
 - [ ] Add punctuation/capitalisation behavior per language and locale; do not apply English rules globally.
 - [ ] Connect approved Brightdesk language resources and dictionary assistance.
 - [ ] Prioritise language gaps as well as widely spoken languages, including indigenous, regional, and lower-resource languages.
