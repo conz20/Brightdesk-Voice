@@ -12,7 +12,7 @@ This roadmap records the owner-approved direction: Brightdesk-Voice will become 
 
 ## Phase 1 — Audio device I/O
 
-- [ ] Integrate and verify the draft CPAL 0.18.2 microphone adapter in [PR #30](https://github.com/conz20/Brightdesk-Voice/pull/30); generate the exact Cargo.lock with the pinned toolchain and complete dependency/licence review.
+- [ ] Port and verify the draft CPAL 0.18.2 microphone adapter from [PR #30](https://github.com/conz20/Brightdesk-Voice/pull/30) against the current capture API; track the port in [issue #41](https://github.com/conz20/Brightdesk-Voice/issues/41), then generate the exact Cargo.lock with the pinned toolchain and complete dependency/licence review.
 - [ ] Build device enumeration and input-device selection.
 - [ ] Implement microphone capture for supported sample formats using bounded, preallocated buffers.
 - [ ] Add channel conversion and resampling where required.
@@ -52,6 +52,7 @@ This roadmap records the owner-approved direction: Brightdesk-Voice will become 
 - [ ] Keep source-data licensing visible: do not redistribute raw SIL ISO 639-3 code tables; use standards-compliant identifiers and licensed locale data.
 - [ ] Preserve native scripts, right-to-left text, diacritics, combining marks, and locale-specific text formatting.
 - [ ] Evaluate code-switching without silent translation or transliteration.
+- [x] Define safe spoken-command and formatting behavior in [VOICE-COMMANDS-DESIGN.md](VOICE-COMMANDS-DESIGN.md); this is a design milestone only, not implementation.
 - [ ] Add punctuation/capitalisation behavior per language and locale; do not apply English rules globally.
 - [ ] Connect approved Brightdesk language resources and dictionary assistance.
 - [ ] Prioritise language gaps as well as widely spoken languages, including indigenous, regional, and lower-resource languages.
@@ -75,6 +76,8 @@ The owner has authorised integration into the existing ten products. No separate
 - [ ] Implement shared TypeScript command/event types and runtime payload validation.
 - [ ] Implement the trusted host/preload/native bridge with sender validation and session ownership.
 - [ ] Prove one reference product adapter, including stable insertion targets, partial/final replacement, cancellation, undo/redo, and accessibility.
+- [x] Review Brightdesk Pages as the first integration candidate: its existing microphone-permission path is default-deny and user-armed, and its speech-engine research is documented; this is security/research groundwork only, not dictation implementation.
+- [ ] Inspect the Pages editor and implement its product-owned microphone/session bridge and stable insertion lease before wiring the shared Voice events.
 - [ ] Add a product adapter for Pages.
 - [ ] Add a product adapter for Sheets.
 - [ ] Add a product adapter for Decks.
@@ -101,11 +104,11 @@ The owner has authorised integration into the existing ten products. No separate
 
 ## Current blockers
 
-- The independent language-selection work from [PR #37](https://github.com/conz20/Brightdesk-Voice/pull/37) and model-pack security work from [PR #28](https://github.com/conz20/Brightdesk-Voice/pull/28) are consolidated on the draft candidate branch `integration/dictation-consolidation-2026-12-10`; they are not yet on `main`. [PR #30](https://github.com/conz20/Brightdesk-Voice/pull/30) remains separate because its microphone adapter targets an older capture-state interface and must be ported to the current `main` capture diagnostics/lifecycle implementation. Keep all source work until the candidate is reviewed and its checks pass.
-- PR #30 contains the CPAL 0.18.2 adapter, but its capture-session implementation conflicts with newer `main` state/diagnostics changes. Port it before integration. Its Cargo.lock resolution, full dependency/licence review, compile, tests and real microphone acceptance remain outstanding. No physical microphone capture is verified.
+- The independent language-selection work from [PR #37](https://github.com/conz20/Brightdesk-Voice/pull/37) and model-pack security work from [PR #28](https://github.com/conz20/Brightdesk-Voice/pull/28) are consolidated on the draft candidate branch `integration/dictation-consolidation-2026-12-10`; they are not yet on `main`. [PR #30](https://github.com/conz20/Brightdesk-Voice/pull/30) remains separate because its microphone adapter targets an older capture-state interface and must be ported to the current `main` capture diagnostics/lifecycle implementation; see [issue #41](https://github.com/conz20/Brightdesk-Voice/issues/41). Keep all source work until the candidate is reviewed and its checks pass.
+- PR #30 contains the CPAL 0.18.2 adapter, but its capture-session implementation conflicts with newer `main` state/diagnostics changes. Port it before integration via [issue #41](https://github.com/conz20/Brightdesk-Voice/issues/41). Its Cargo.lock resolution, full dependency/licence review, compile, tests and real microphone acceptance remain outstanding. No physical microphone capture is verified.
 - The candidate integration branch includes PR #37's first-install system-language preference handling and 1,672-entry source-specific language candidate inventory. The 363-entry recognition catalogue still has zero verified and zero usable-with-limitations languages; no automatic model selection or language-support claim is permitted until independently verified.
 - PR #28 adds Unicode-safe portable model-pack path checks and safe-integer validation. Its tests and the combined branch still require exact-head CI.
-- The pinned repository toolchains are Node.js 26.14.0 and Rust 1.100.1. The repository workflow uses standard GitHub-hosted `ubuntu-latest`, is manual-only, and requires an explicit confirmation that included compute is available. No workflow run or successful exact-head Node/Rust result is currently established for the candidate branch.
+- The pinned repository toolchains are Node.js 26.14.0 and Rust 1.100.1. The repository workflow uses standard GitHub-hosted `ubuntu-latest`, is manual-only, and requires an explicit confirmation that included compute is available. The current candidate contains 232 written Rust tests, of which 31 are new; no exact-head test result is established.
 - The version-1 product API is specified, but the trusted Electron host/preload bridge, native binding, runtime payload validation and all ten product adapters remain unimplemented.
 - A production local recognizer and legally admitted model resources remain outstanding. Sherpa-ONNX 2.0.3 is a candidate only; no model pack or native archive is approved for customer redistribution.
 - User-facing punctuation/formatting commands, correction behavior and command-versus-dictation disambiguation are roadmap work, not completed features.
