@@ -69,6 +69,8 @@ This roadmap records the owner-approved direction: Brightdesk-Voice will become 
 
 ## Phase 5 — Integration with the Brightdesk ecosystem
 
+- [x] Preserve OS language-preference ranking in the metadata-only model-pack selector and add regression tests for exact, generic and ambiguous same-preference matches; tests are not yet executed.
+
 The owner has authorised integration into the existing ten products. No separate product-creation decision is needed.
 
 - [x] Define and document the shared product-facing API in [the version-1 product dictation contract](DICTATION-PRODUCT-API.md).
