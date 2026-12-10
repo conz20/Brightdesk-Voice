@@ -12,7 +12,7 @@ This roadmap records the owner-approved direction: Brightdesk-Voice will become 
 
 ## Phase 1 — Audio device I/O
 
-- [ ] Review and integrate the current-main-based CPAL 0.18.2 adapter port in [draft PR #42](https://github.com/conz20/Brightdesk-Voice/pull/42), including callback diagnostics/leases; generate the exact Cargo.lock with Rust 1.100.1 and complete dependency/licence review. Source is uncompiled and untested.
+- [ ] Review and integrate the current-main-based CPAL 0.18.3 adapter port in [draft PR #42](https://github.com/conz20/Brightdesk-Voice/pull/42), including callback diagnostics/leases; generate the exact Cargo.lock with Rust 1.100.1 and complete dependency/licence review. Source is uncompiled and untested.
 - [ ] Build device enumeration and input-device selection.
 - [ ] Implement microphone capture for supported sample formats using bounded, preallocated buffers.
 - [ ] Add channel conversion and resampling where required.
@@ -48,7 +48,7 @@ This roadmap records the owner-approved direction: Brightdesk-Voice will become 
 - [x] Establish an in-progress 363-entry BCP 47 research inventory, with 340 Common Voice locale identifiers, separate model-claim vs untested statuses, CLDR display-name coverage where available, and explicit IANA/macrolanguage distinctions.
 - [x] Add a separate, source-attributed Glottolog 5.4 discovery index (7,685 spoken L1 category records and 228 sign-language category records); do not infer BCP 47 tags or ASR support from discovery records.
 - [ ] Expand the inventory beyond current ASR tokenizer and Common Voice locale sources toward a reviewed, fuller inventory of living spoken languages, regional variants, scripts, and platform/mode support using BCP 47/IANA, CLDR, native names, and community review.
-- [ ] Keep the JSON Schema validator and regression tests passing in Node.js 26.14.0 CI.
+- [ ] Keep the JSON Schema validator and regression tests passing in Node.js 26.15.0 CI.
 - [ ] Keep source-data licensing visible: do not redistribute raw SIL ISO 639-3 code tables; use standards-compliant identifiers and licensed locale data.
 - [ ] Preserve native scripts, right-to-left text, diacritics, combining marks, and locale-specific text formatting.
 - [ ] Evaluate code-switching without silent translation or transliteration.
@@ -102,10 +102,10 @@ The owner has authorised integration into the existing ten products. No separate
 ## Current blockers
 
 - Three substantial contributions are preserved on separate draft branches and are not yet integrated into `main`: [PR #30](https://github.com/conz20/Brightdesk-Voice/pull/30) (CPAL microphone capture), [PR #37](https://github.com/conz20/Brightdesk-Voice/pull/37) (first-install language selection and the 1,672-entry candidate inventory), and [PR #28](https://github.com/conz20/Brightdesk-Voice/pull/28) (model-pack path and numeric validation). GitHub currently reports all three as not mergeable. Reconcile their histories and overlapping changes before integration; do not discard their work or claim it is already on `main`.
-- PR #30 contains the CPAL 0.18.2 adapter, but the exact Cargo.lock resolution, full dependency/licence review, compile, tests and real microphone acceptance remain outstanding. No physical microphone capture is verified.
+- PR #30 contains the CPAL 0.18.3 adapter, but the exact Cargo.lock resolution, full dependency/licence review, compile, tests and real microphone acceptance remain outstanding. No physical microphone capture is verified.
 - PR #37 adds first-install system-language preference handling and a source-specific language candidate inventory. The 363-entry recognition catalogue still has zero verified and zero usable-with-limitations languages; no automatic model selection or language-support claim is permitted until independently verified.
 - PR #28 adds Unicode-safe portable model-pack path checks and safe-integer validation. Its tests and the combined branch still require exact-head CI.
-- The pinned repository toolchains are Node.js 26.14.0 and Rust 1.100.1. The private self-hosted macOS ARM64 runner has repeatedly failed before assigning a runner; see [runner investigation #3](https://github.com/conz20/Brightdesk-Voice/issues/3). No successful exact-head Node/Rust CI result is currently established.
+- The pinned repository toolchains are Node.js 26.15.0 and Rust 1.100.1. The private self-hosted macOS ARM64 runner has repeatedly failed before assigning a runner; see [runner investigation #3](https://github.com/conz20/Brightdesk-Voice/issues/3). No successful exact-head Node/Rust CI result is currently established.
 - The version-1 product API is specified, but the trusted Electron host/preload bridge, native binding, runtime payload validation and all ten product adapters remain unimplemented.
 - A production local recognizer and legally admitted model resources remain outstanding. Sherpa-ONNX 2.0.3 is a candidate only; no model pack or native archive is approved for customer redistribution.
 - User-facing punctuation/formatting commands, correction behavior and command-versus-dictation disambiguation are roadmap work, not completed features.
