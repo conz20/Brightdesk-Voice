@@ -285,6 +285,14 @@ fn fatal_capture_error_releases_stream_and_clears_pending_audio() {
         .capture_health()
         .report_stream_error(CaptureStreamError::DeviceNotAvailable);
 
+    assert_eq!(
+        session.click_dictation_button(),
+        DictationButtonAction::NoOp
+    );
+    assert_eq!(
+        session.dictation_button_state(),
+        DictationButtonState::Off
+    );
     assert!(matches!(
         session.process_next(),
         Err(DictationSessionError::NotCapturing(CaptureState::Failed))
