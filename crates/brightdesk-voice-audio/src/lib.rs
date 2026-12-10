@@ -8,6 +8,7 @@
 
 pub mod buffer;
 pub mod capture;
+pub mod cpal_adapter;
 pub mod device;
 pub mod dictation;
 pub mod resample;

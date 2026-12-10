@@ -25,3 +25,13 @@ Creative Commons Attribution 4.0 International (CC BY 4.0): https://creativecomm
 The adapted inventory is reference metadata only. It does not imply that Brightdesk supports any listed language, and it is not a complete inventory of every language or variety. See [Global language discovery inventory](docs/GLOBAL-LANGUAGE-INVENTORY.md) for source hashes, method, counts, and limitations.
 
 No Glottolog recordings, audio, transcripts, or customer data are included.
+
+## CPAL 0.18.2 — draft microphone adapter dependency
+
+**Source:** RustAudio CPAL, tag `v0.18.2`, resolved tag commit `e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7`: https://github.com/RustAudio/cpal/tree/e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7
+
+**Declared package licence:** Apache License 2.0, as declared by the tagged CPAL `Cargo.toml`.
+
+**Status:** The direct crate is pinned in the draft audio-crate manifest. Its workspace lockfile has not yet been regenerated, and the complete resolved target-specific/transitive dependency set has not yet been admitted. This notice records only CPAL's own declared licence; it is not a completed third-party notice for CPAL's dependencies or native system libraries.
+
+Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
