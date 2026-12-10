@@ -7,6 +7,7 @@ use brightdesk_voice_audio::{
     spsc::SpscProducer,
 };
 use brightdesk_voice_core::{
+    dictation_button::{DictationButtonAction, DictationButtonState},
     testing::ScriptedRecognizer, AudioFormat, Confidence, LanguageSelection, LanguageTag,
     PcmSampleFormat, RecognitionMode, RecognitionRequest, RecognizerCapabilities, SegmentFinality,
     TranscriptSegment,
@@ -139,17 +140,44 @@ fn opens_paused_starts_capture_processes_and_finishes_in_safe_order() {
         DictationSession::open(&backend, config(), 64, request(), &recognizer(), 16).unwrap();
 
     assert_eq!(session.capture_state(), CaptureState::Prepared);
+    assert_eq!(session.dictation_button_state(), DictationButtonState::Off);
     assert!(!backend.state.playing.load(Ordering::Acquire));
+
+    assert_eq!(
+        session.click_dictation_button(),
+        DictationButtonAction::Start
+    );
+    assert_eq!(
+        session.dictation_button_state(),
+        DictationButtonState::Starting
+    );
+    assert_eq!(
+        session.click_dictation_button(),
+        DictationButtonAction::NoOp
+    );
 
     session.start().unwrap();
     assert_eq!(session.capture_state(), CaptureState::Running);
+    assert_eq!(
+        session.dictation_button_state(),
+        DictationButtonState::Listening
+    );
     assert!(backend.state.playing.load(Ordering::Acquire));
 
     backend.send(&[0.25; 12]);
     let partial = session.process_next().unwrap();
     assert_eq!(partial.segments()[0].text(), "hello");
 
+    assert_eq!(
+        session.click_dictation_button(),
+        DictationButtonAction::Stop
+    );
+    assert_eq!(
+        session.dictation_button_state(),
+        DictationButtonState::Stopping
+    );
     let finalized = session.finish().unwrap();
+    assert_eq!(session.dictation_button_state(), DictationButtonState::Off);
     assert!(!backend.state.playing.load(Ordering::Acquire));
     assert_eq!(finalized.capture_stop_error(), None);
     assert_eq!(finalized.segments()[0].text(), "hello there");
@@ -186,6 +214,7 @@ fn cancellation_stops_capture_before_clearing_queued_audio() {
 
     assert!(!backend.state.playing.load(Ordering::Acquire));
     assert_eq!(session.capture_state(), CaptureState::Cancelled);
+    assert_eq!(session.dictation_button_state(), DictationButtonState::Off);
     assert_eq!(session.queued_input_samples(), 0);
     assert!(matches!(
         session.process_next(),
@@ -215,6 +244,7 @@ fn failed_capture_start_cancels_the_prepared_recognizer_session() {
         ))
     ));
     assert!(!backend.state.playing.load(Ordering::Acquire));
+    assert_eq!(session.dictation_button_state(), DictationButtonState::Off);
     assert!(session.worker_is_closed());
     assert!(matches!(
         session.finish(),
@@ -260,6 +290,7 @@ fn fatal_capture_error_releases_stream_and_clears_pending_audio() {
         Err(DictationSessionError::NotCapturing(CaptureState::Failed))
     ));
     assert!(!backend.state.playing.load(Ordering::Acquire));
+    assert_eq!(session.dictation_button_state(), DictationButtonState::Off);
     assert!(session.worker_is_closed());
     assert_eq!(session.queued_input_samples(), 0);
 }
@@ -285,6 +316,7 @@ fn returns_transcript_even_when_capture_pause_reports_an_error() {
         ))
     );
     assert_eq!(finalized.segments()[0].text(), "hello");
+    assert_eq!(session.dictation_button_state(), DictationButtonState::Off);
     assert!(!backend.state.playing.load(Ordering::Acquire));
 }
 
@@ -313,6 +345,7 @@ fn finalization_reports_fatal_pause_failure_and_preserves_transcript() {
         Some(CaptureStreamError::PermissionDenied)
     );
     assert_eq!(session.capture_state(), CaptureState::Failed);
+    assert_eq!(session.dictation_button_state(), DictationButtonState::Off);
     assert!(!backend.state.playing.load(Ordering::Acquire));
     assert_eq!(
         finalized
@@ -338,6 +371,7 @@ fn duplicate_start_does_not_cancel_an_active_dictation_session() {
         ))
     ));
     assert!(backend.state.playing.load(Ordering::Acquire));
+    assert_eq!(session.dictation_button_state(), DictationButtonState::Listening);
     assert!(!session.worker_is_closed());
 
     backend.send(&[0.25; 12]);
@@ -357,12 +391,14 @@ fn finish_before_capture_starts_is_rejected_without_closing_the_session() {
         Err(DictationSessionError::NotCapturing(CaptureState::Prepared))
     ));
     assert_eq!(session.capture_state(), CaptureState::Prepared);
+    assert_eq!(session.dictation_button_state(), DictationButtonState::Off);
     assert!(!session.worker_is_closed());
     assert!(!backend.state.playing.load(Ordering::Acquire));
 
     // A rejected premature finish must leave the same prepared session usable.
     session.start().unwrap();
     assert_eq!(session.capture_state(), CaptureState::Running);
+    assert_eq!(session.dictation_button_state(), DictationButtonState::Listening);
     assert!(backend.state.playing.load(Ordering::Acquire));
 
     backend.send(&[0.25; 12]);
@@ -371,6 +407,7 @@ fn finish_before_capture_starts_is_rejected_without_closing_the_session() {
 
     let finalized = session.finish().unwrap();
     assert_eq!(session.capture_state(), CaptureState::Stopped);
+    assert_eq!(session.dictation_button_state(), DictationButtonState::Off);
     assert_eq!(finalized.segments()[0].text(), "hello there");
     assert!(!backend.state.playing.load(Ordering::Acquire));
 }
@@ -386,10 +423,12 @@ fn finish_after_fatal_capture_error_drains_already_captured_audio() {
         .capture_health()
         .report_stream_error(CaptureStreamError::DeviceNotAvailable);
 
+    assert_eq!(session.dictation_button_state(), DictationButtonState::Off);
     let finalized = session.finish().unwrap();
 
     assert!(!backend.state.playing.load(Ordering::Acquire));
     assert_eq!(session.capture_state(), CaptureState::Failed);
+    assert_eq!(session.dictation_button_state(), DictationButtonState::Off);
     assert_eq!(session.queued_input_samples(), 0);
     assert!(session.worker_is_closed());
     assert_eq!(finalized.capture_stop_error(), None);
