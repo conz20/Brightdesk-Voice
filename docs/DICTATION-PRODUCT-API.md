@@ -10,6 +10,20 @@ Use one versioned, typed command-and-event contract between each Brightdesk prod
 
 The product owns the dictation button, visible state, accessibility announcements, active editor target, and insertion behavior. Brightdesk-Voice owns microphone capture, bounded audio handling, local recognition, and session lifecycle. The engine returns transcript events; it never reads or edits a product document.
 
+### One-button interaction requirement
+
+Each product presents exactly one customer-facing **Dictation** button for microphone dictation. It is a single on/off toggle, not separate Start and Stop buttons and not a set of mode switches.
+
+- The button is OFF when no dictation session is active. A mouse click requests session start.
+- While startup is pending, show a clear starting state and prevent repeated clicks from creating overlapping sessions.
+- Show the button ON/listening only after the trusted host confirms that microphone capture has actually started.
+- A mouse click on that same button while listening requests a normal stop and finalizes the current utterance.
+- While stopping is pending, show a stopping state and prevent duplicate stop requests.
+- After stop, cancellation, start failure, capture failure, target loss, or shutdown, return the same button to OFF.
+- The button's label, icon, active appearance, tooltip and accessible state must clearly communicate OFF, starting, listening and stopping. Use original Brightdesk artwork and wording while following familiar desktop dictation interaction conventions.
+- Do not add a second customer-facing voice-command-mode toggle. Spoken punctuation and any supported safe commands are part of the active dictation experience and follow the command-safety rules in `VOICE-COMMANDS-DESIGN.md`.
+- The button is a product-owned control. Its mouse click starts/stops the session; the Voice engine does not render product UI.
+
 The same contract applies to Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do, and Workspace. Voice remains internal infrastructure, not a separate customer application or an eleventh product.
 
 ## 2. Trust and process boundaries
