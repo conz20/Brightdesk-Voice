@@ -51,6 +51,7 @@ Return only the ordered locale candidates, source and detection status. Do not s
 ## Language matching and fallback rules
 
 - Exact BCP 47 match wins when an approved model supports that exact locale.
+- Exact matches are considered before generic same-language fallbacks across the ordered preference list. Within the same match class, the first operating-system preference wins; if multiple approved packs match that same preferred language equally, ask the user to choose rather than guessing.
 - If no exact model exists, prefer the same language and script, then a documented compatible regional variant.
 - Never infer a language tag from a Glottolog code, country, flag, keyboard layout or IP address.
 - Never collapse distinct languages into a macrolanguage merely to make a match.
