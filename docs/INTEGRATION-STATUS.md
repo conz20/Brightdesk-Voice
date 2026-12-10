@@ -15,7 +15,7 @@ The merge candidate is based on current `main` and retains the source PR heads a
 
 ## Deliberately held out: microphone adapter
 
-Source PR [#30 — CPAL 0.18.2 microphone capture adapter](https://github.com/conz20/Brightdesk-Voice/pull/30) remains open/draft as original source history. Its adapter and stronger callback-safety safeguards are carried onto current `main` in [draft integration PR #42](https://github.com/conz20/Brightdesk-Voice/pull/42).
+Source PR [#30 — CPAL 0.18.2 microphone capture adapter](https://github.com/conz20/Brightdesk-Voice/pull/30) remains open/draft as original source history. Its adapter and stronger callback-safety safeguards are carried onto current `main` in [draft integration PR #42](https://github.com/conz20/Brightdesk-Voice/pull/42), which now pins CPAL 0.18.3.
 
 PR #42 includes:
 - One atomic diagnostics snapshot for capture state, last error and first failure reason.
