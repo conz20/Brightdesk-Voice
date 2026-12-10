@@ -55,7 +55,7 @@ Focused command:
 node --test tests/sherpa-onnx-2.0.4-native-archive.test.mjs
 ~~~
 
-The exact 20-case suite is based on the tested v2.0.3 verifier and is being carried forward to v2.0.4. Record the local result and runtime version when the v2.0.4 copy is executed. The repository pins Node.js 26.14.0; exact-version CI remains outstanding until that manual workflow is run.
+The 20-case v2.0.4 suite has been ported and is required by the manual repository workflow. It has not yet been executed against this v2.0.4 copy. The repository now pins Node.js 26.15.0 LTS; exact-version CI remains outstanding until the manual workflow is run.
 
 ## Remaining admission gates
 
