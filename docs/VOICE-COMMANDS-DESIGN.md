@@ -1,6 +1,6 @@
 # Spoken dictation commands and formatting design
 
-**Review date:** 10 December 2026  
+**Review date:** 11 December 2026  
 **Status:** proposed design only; no spoken-command parser or product command adapter is implemented.  
 **Scope:** shared behavior for the ten Brightdesk products.
 
