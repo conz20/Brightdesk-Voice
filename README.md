@@ -192,6 +192,7 @@ The shared audio and recognition contracts, bounded worker/session foundations, 
 - [Shared product-facing dictation API](docs/DICTATION-PRODUCT-API.md)
 - [Spoken-command and formatting design](docs/VOICE-COMMANDS-DESIGN.md)
 - [Sherpa-ONNX 2.0.3 candidate audit](docs/SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md)
+- [Sherpa-ONNX 2.0.3 Rust integration design](docs/SHERPA-ONNX-2.0.3-RUST-ASR-INTEGRATION-DESIGN.md)
 - [Threat model](docs/THREAT-MODEL.md)
 - [Dependency and licence policy](docs/DEPENDENCY-AND-LICENCE-POLICY.md)
 - [Model and dependency provenance](docs/MODEL-AND-DEPENDENCY-PROVENANCE.md)
