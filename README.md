@@ -92,11 +92,11 @@ See [Language coverage](docs/LANGUAGE-COVERAGE.md), [Global language inventory m
 The following are engineering candidates, not integrated dependencies or approved customer resources:
 
 - **CPAL 0.18.2** — the reviewed cross-platform microphone/audio-device candidate. The adapter and callback-safety port are in draft PR #42, not `main`. Its Cargo lockfile resolution, full dependency/licence/security review, offline build and hardware tests remain outstanding.
-- **Sherpa-ONNX 2.0.3** — the current Rust ASR candidate has a source, API, build-script and release-archive metadata review in [the v2.0.3 candidate audit](docs/SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md). Its Rust wrapper and sys crate declare Apache-2.0, but native-library licences, resolved dependencies, offline builds, packaging and model rights remain open. It is not integrated or admitted as a Brightdesk dependency. The 2.0.1 integration sketch is historical, not the current implementation specification.
+- **Sherpa-ONNX 2.0.4** — the current Rust ASR candidate, reviewed against the immutable 9 December release and exact source tag. The [2.0.4 candidate audit](docs/SHERPA-ONNX-2.0.4-CANDIDATE-AUDIT.md) records its Windows ARM64 static-link improvement and streaming punctuation option. Native-library licences, resolved dependencies, offline builds, packaging and model rights remain open. It is not integrated or admitted as a Brightdesk dependency. Sherpa 2.0.3 and 2.0.1 materials remain version-specific historical records.
 
 Whisper `tiny.en`, multilingual Whisper, Qwen3-ASR and streaming model families are research candidates. Their language claims, model rights, conversion provenance, resource requirements, measured quality and offline delivery must be reviewed independently. The English-only `tiny.en` candidate is not a multilingual solution. A runtime's licence does not automatically grant rights to model weights or training data.
 
-The [Sherpa-ONNX 2.0.3 candidate audit](docs/SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md), [historical 2.0.1 integration sketch](docs/SHERPA-ONNX-RUST-ASR-INTEGRATION-DESIGN.md), and [model evaluation](docs/ASR-MODEL-CANDIDATE-EVALUATION.md) record the runtime, model, and admission evidence. The [cross-platform dictation design](docs/CROSS-PLATFORM-DICTATION-DESIGN.md) records the shared implementation and platform acceptance plan.
+The [Sherpa-ONNX 2.0.4 candidate audit](docs/SHERPA-ONNX-2.0.4-CANDIDATE-AUDIT.md) and [2.0.4 Rust integration design](docs/SHERPA-ONNX-2.0.4-RUST-ASR-INTEGRATION-DESIGN.md), historical 2.0.3/2.0.1 records, and [model evaluation](docs/ASR-MODEL-CANDIDATE-EVALUATION.md) record the runtime, model, and admission evidence. The [cross-platform dictation design](docs/CROSS-PLATFORM-DICTATION-DESIGN.md) records the shared implementation and platform acceptance plan.
 
 ## Model-pack safety and native archives
 
@@ -110,7 +110,7 @@ Optional local model packs have a versioned manifest contract, schema and exampl
 
 The validator checks language claims, safe relative paths, duplicate paths, declared sizes, SHA-256 digests, provenance, licence gates, portable path safety and detached Ed25519 signatures against an explicitly trusted keyring. The candidate security work adds Unicode 15.1 full case-fold comparisons and safe-integer bounds to reduce cross-platform path collisions and JSON number ambiguity. Packs are optional and disabled by default. The checked-in example is metadata only and contains no model artifacts.
 
-The historical [Sherpa 2.0.1 archive inventory](data/sherpa-onnx-2.0.1-native-archives.json) and [2.0.1 verifier](scripts/verify-sherpa-native-archive.mjs) remain version-specific and unchanged. For Sherpa 2.0.3, a separate [twelve-record static/shared archive manifest](data/sherpa-onnx-2.0.3-native-archives.json) and [version-specific verifier](scripts/verify-sherpa-onnx-2.0.3-native-archive.mjs) cover six desktop targets, with 20 focused regression tests. The verifier pins exact target/linkage filenames and rejects mismatched platform assignments. The digests are still GitHub Releases API metadata and have not been independently recalculated from downloaded archives. The [2.0.3 verification guide](docs/SHERPA-ONNX-2.0.3-NATIVE-ARCHIVE-VERIFICATION.md) explains the local-only check. Neither verifier downloads, extracts or installs archives, and a digest match is not licence or redistribution approval.
+The historical [Sherpa 2.0.1 archive inventory](data/sherpa-onnx-2.0.1-native-archives.json) and [2.0.1 verifier](scripts/verify-sherpa-native-archive.mjs) remain version-specific and unchanged. For Sherpa 2.0.4, a separate [twelve-record static/shared archive manifest](data/sherpa-onnx-2.0.4-native-archives.json) and [version-specific verifier](scripts/verify-sherpa-onnx-2.0.4-native-archive.mjs) cover six desktop targets, with 20 focused regression tests. All twelve filename, size and SHA-256 records were cross-checked against the official GitHub Releases API metadata. Brightdesk has not independently downloaded and hashed the archives, reviewed their extracted native contents/licences, or admitted the runtime. The [2.0.4 verification guide](docs/SHERPA-ONNX-2.0.4-NATIVE-ARCHIVE-VERIFICATION.md) explains the local-only check. The v2.0.3 and v2.0.1 manifests/verifiers remain version-specific historical records. Neither verifier downloads, extracts or installs archives, and a digest match is not licence or redistribution approval.
 
 No speech-model weights or Sherpa native archive binaries are committed to this repository. Runtime model delivery must remain Brightdesk-controlled and local; evidence URLs in manifests are not download instructions.
 
@@ -134,7 +134,7 @@ These are product and engineering requirements; they are not a claim that the co
 The repository pins:
 
 - Rust toolchain: **1.100.1** (workspace minimum Rust version: 1.88).
-- Node.js: **26.14.0 LTS**.
+- Node.js: **26.15.0 LTS**.
 
 Run the checks with those exact toolchains:
 
@@ -191,9 +191,9 @@ The shared audio and recognition contracts, bounded worker/session foundations, 
 - [Cross-platform dictation design and acceptance](docs/CROSS-PLATFORM-DICTATION-DESIGN.md)
 - [Shared product-facing dictation API](docs/DICTATION-PRODUCT-API.md)
 - [Spoken-command and formatting design](docs/VOICE-COMMANDS-DESIGN.md)
-- [Sherpa-ONNX 2.0.3 candidate audit](docs/SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md)
-- [Sherpa-ONNX 2.0.3 Rust integration design](docs/SHERPA-ONNX-2.0.3-RUST-ASR-INTEGRATION-DESIGN.md)
-- [Sherpa-ONNX 2.0.3 native archive verification](docs/SHERPA-ONNX-2.0.3-NATIVE-ARCHIVE-VERIFICATION.md)
+- [Sherpa-ONNX 2.0.4 candidate audit](docs/SHERPA-ONNX-2.0.4-CANDIDATE-AUDIT.md)
+- [Sherpa-ONNX 2.0.4 Rust integration design](docs/SHERPA-ONNX-2.0.4-RUST-ASR-INTEGRATION-DESIGN.md)
+- [Sherpa-ONNX 2.0.4 native archive verification](docs/SHERPA-ONNX-2.0.4-NATIVE-ARCHIVE-VERIFICATION.md)
 - [Threat model](docs/THREAT-MODEL.md)
 - [Dependency and licence policy](docs/DEPENDENCY-AND-LICENCE-POLICY.md)
 - [Model and dependency provenance](docs/MODEL-AND-DEPENDENCY-PROVENANCE.md)
