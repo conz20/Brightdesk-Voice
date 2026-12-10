@@ -24,16 +24,18 @@ Each product presents exactly one customer-facing **Dictation** button for micro
 - Do not add a second customer-facing voice-command-mode toggle. Spoken punctuation and any supported safe commands are part of the active dictation experience and follow the command-safety rules in `VOICE-COMMANDS-DESIGN.md`.
 - The button is a product-owned control. Its mouse click starts/stops the session; the Voice engine does not render product UI.
 
-### Inactivity auto-stop
+### Automatic timeout and session completion
 
-The normal flow is always the same button: click to start, click again to stop, and click again to start a new session. Add a separate, generous inactivity auto-stop as a safety convenience, without changing that simple interaction.
+Use the documented Microsoft continuous-dictation completion pattern for this part of the experience. Do not invent a Brightdesk-only countdown or a user-facing timeout setting that Microsoft does not document.
 
-- A short pause between words or sentences may end/finalize the current speech segment, but it must **not** turn dictation off or release the microphone.
-- Only prolonged inactivity may automatically end the full dictation session. Reset the inactivity timer when new speech is detected. Do not impose a fixed maximum session length while the user is actively speaking.
-- When the inactivity timeout expires, safely finalize any complete pending transcript, stop and release microphone capture, and return the same button to **Off**.
-- Show a brief, non-blocking status that dictation stopped because of inactivity. Do not require a confirmation dialog; the next deliberate click on the same button starts a fresh session.
-- The timeout should be configurable in product settings, with a generous default and an option to disable it. It is not another in-session button or mode.
-- Keep speech end-of-utterance timing separate from the full-session inactivity timeout. A recognizer ending one phrase is not permission to close the microphone session.
+- Keep phrase/utterance endpointing separate from the lifetime of the complete dictation session. A short end-of-utterance silence may finalize one recognized phrase while continuous dictation remains active.
+- When the continuous recognizer reports its terminal inactivity/timeout completion (the Windows API reports `SpeechRecognitionResultStatus.TimeoutExceeded` when the user has stopped speaking), treat that as a normal automatic end of dictation, not a microphone or recognition error.
+- Drain and preserve all completed, accepted transcript segments in order. Do not commit incomplete provisional text as final.
+- Stop and release microphone capture, close the recognition session, and return the same Dictation button to **Off**.
+- Display a brief, non-blocking status equivalent to Microsoft's “Automatic Time Out of Dictation” feedback. Do not show a confirmation dialog or require a separate resume control.
+- The next deliberate click on the same Dictation button starts a new session, using the same start path as the first click.
+- Do not hard-code a number of seconds based on Microsoft's speech endpointing defaults: those values govern recognition operations/phrase boundaries and are not documented as the full continuous-dictation inactivity duration.
+- Normalize the provider's terminal timeout into one Brightdesk session-end reason so the same user-facing result is produced on Windows, macOS and Linux. Where a provider has no native timeout event, any equivalent local timeout policy must be separately reviewed and tested; it must not be guessed from the Word UI.
 
 The same contract and familiar Microsoft-like interaction apply to Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do, and Workspace on Windows, macOS and Linux. Microsoft Dictation is a user-experience reference only; Brightdesk uses original names, icons, artwork and implementation. Voice remains internal infrastructure, not a separate customer application or an eleventh product.
 
@@ -292,9 +294,10 @@ Before the first product adapter is accepted, test:
 - Cancel clears provisional text and buffered audio; earlier final segments remain.
 - Stop drains and finalises in order before the terminal event.
 - Device loss, permission denial, app shutdown, window close, window minimise/hide/switch-away, and model failure leave no active stream or stuck UI indicator; returning to the window never auto-resumes capture.
-- A short speaking pause finalizes only the current speech segment and leaves the session Listening; prolonged inactivity triggers the configured full-session timeout, finalizes complete pending text, releases the microphone, and returns the button to Off.
-- New speech resets the inactivity timer; active speech is never cut off by a fixed maximum session duration.
-- After inactivity auto-stop, the same button can start a fresh session without a dialog or separate resume control.
+- Phrase-level end silence finalizes a completed recognition segment without incorrectly treating every phrase boundary as a completed dictation session.
+- A terminal continuous-recognition timeout is treated as normal automatic completion: preserve completed segments, discard uncommitted provisional content, release capture, report the automatic stop, and return the button to Off.
+- The timeout completion path and an explicit button stop leave the session in the same safe terminal state; the same button can start a new session.
+- No invented hard-coded inactivity duration or separate customer-facing timeout preference is introduced.
 - Undo/redo, selection replacement, IME composition, rich-text formatting, spreadsheet formula edit, right-to-left text, combining marks, emoji, and multi-paragraph insertion behave correctly for the selected surface.
 - Logs, crash context, and diagnostics contain no audio or dictated text.
 
@@ -323,5 +326,7 @@ The first vertical slice should use one low-risk text-entry surface selected aft
 - [Electron systemPreferences microphone permissions](https://www.electronjs.org/docs/latest/api/system-preferences)
 - [Apple microphone usage description](https://developer.apple.com/documentation/BundleResources/Information-Property-List/NSMicrophoneUsageDescription)
 - [Windows microphone privacy settings](https://support.microsoft.com/en-us/windows/privacy/turn-on-app-permissions-for-your-microphone-in-windows)
+- [Microsoft continuous dictation lifecycle and automatic timeout handling](https://learn.microsoft.com/en-us/windows/apps/design/input/enable-continuous-dictation)
+- [Microsoft speech-recognition silence and babble timeout definitions](https://learn.microsoft.com/en-us/windows/apps/develop/input/set-speech-recognition-timeouts)
 
 This contract completes the product-facing **design** task only. It does not implement Electron IPC, a Rust Node binding, a recognizer, a product adapter, or cross-platform hardware support, and it does not authorise a merge or release.
