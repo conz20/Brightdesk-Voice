@@ -1,6 +1,6 @@
 # Provider-neutral local recognition contract
 
-**Status:** interface implemented on a draft feature branch; Rust compilation and test execution are pending the approved private CI runner.  
+**Status:** provider-neutral recognition contract implemented on `main`; Rust formatting, compilation, tests, and Clippy remain unverified pending the approved private CI runner.  
 **Crate:** `brightdesk-voice-core`
 
 ## Purpose
@@ -60,6 +60,6 @@ The validated wrapper rejects further input while a session is finalising or aft
 
 ## Limits and unfinished work
 
-This crate is not a recognizer implementation. It does not open microphones, enumerate hardware, resample, perform VAD/endpointing, load model weights, run inference, or integrate a product UI. It has no model adapter and no approved model weights. The contract currently contains 31 written core unit tests and seven no-op recognizer integration tests, including session start, bounded audio consumption without retention, empty transcript behavior, finish, cancellation, and preflight rejection. They have not been compiled or run because Cargo/Rust is unavailable in the current environment and the private self-hosted macOS ARM64 runner has not yet completed a job.
+This crate is not a recognizer implementation. It does not open microphones, enumerate hardware, resample, perform VAD/endpointing, load model weights, run inference, or integrate a product UI. It has no model adapter and no approved model weights. The contract contains 31 written core unit tests and seven no-op recognizer integration tests, including session start, bounded audio consumption without retention, empty transcript behavior, finish, cancellation, and preflight rejection. These 38 tests are present on `main` but have not been compiled or executed successfully. The latest main workflow [43425315756](https://github.com/conz20/Brightdesk-Voice/actions/runs/43425315756) is pending with no job record yet. The preceding main run [43424477877](https://github.com/conz20/Brightdesk-Voice/actions/runs/43424477877) has queued job `131882399548` with `runner_id: 0`, no runner name, and zero executed steps. This is a runner-allocation wait, not a Rust test result; the current environment also has no Rust compiler or Cargo.
 
 This work does not establish language coverage. A model's declared language list is not measured quality; each language, locale, platform, and mode requires lawful corpus evaluation and representative native/fluent-speaker review.

@@ -1,6 +1,6 @@
 # Recognition worker pipeline
 
-**Status:** provider-neutral worker bridge implemented in draft PR #11. The CPAL microphone adapter and real speech-recognition model are not yet connected.
+**Status:** provider-neutral worker bridge implemented on `main`. The CPAL microphone adapter and real speech-recognition model are not yet connected.
 
 ## Responsibility boundary
 
@@ -39,7 +39,9 @@ Seven integration tests (six using the feature-gated NoopRecognizer and one usin
 
 These tests exercise the bridge and transcript contract, not speech recognition accuracy. The no-op provider deliberately stores no audio and emits no transcript; the scripted provider returns predetermined text only to test unchanged transcript delivery.
 
-The complete audio-crate test inventory is now 144 written tests: 31 bounded-buffer unit tests, 17 device-catalogue tests, six discovery tests, 20 resampler tests, 12 SPSC tests, 26 fake-backend capture integration tests (including three Xrun regressions, one fatal InvalidInput regression, and one failed-play terminal-state regression), one capture-module unit test for Xrun-counter saturation, eight supported-input-configuration selection tests, seven recognition-worker integration tests, seven recognition-worker unit tests, and nine coordinated dictation-session integration tests. The separate core contract adds 38 written tests, giving 182 written workspace tests in total. None has been compiled or executed successfully. The inactive-callback regression is written but remains unverified. The latest exact-head private workflow run [43402981929](https://github.com/conz20/Brightdesk-Voice/actions/runs/43402981929) has a queued job but no runner assignment or steps. No formatting, compile, test, Clippy, microphone, or model-inference step ran.
+The current `main` branch contains **163 written audio-crate tests**: 31 bounded-buffer unit tests; 17 device-catalogue tests; six discovery tests; 20 resampler tests; 13 SPSC tests (ten integration and three module-unit tests); 30 capture tests (28 fake-backend integration and two module-unit tests); eight input-configuration tests; 14 recognition-worker tests (seven integration and seven module-unit tests); 11 coordinated dictation-session integration tests; and 13 speaking-rate integration tests. The separate core contract adds **38 tests** (31 unit and seven no-op recognizer integration tests), giving **201 written Rust tests across the workspace**.
+
+These are written tests, not passing tests. No successful formatting, compile, Rust test, or Clippy result is available yet. Latest main workflow [43425315756](https://github.com/conz20/Brightdesk-Voice/actions/runs/43425315756) is pending and has not created a job record. The preceding main workflow [43424477877](https://github.com/conz20/Brightdesk-Voice/actions/runs/43424477877) has queued job `131882399548`, labelled `self-hosted, macOS, ARM64`, with `runner_id: 0`, an empty runner name, and zero executed steps. Therefore no CI step has run; this is a runner-allocation blocker, not a source/test failure. No physical microphone or model-inference pass is claimed.
 
 ## Remaining work
 
