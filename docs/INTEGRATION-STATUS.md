@@ -40,6 +40,10 @@ The workflow's required-file list has been expanded to include the new language-
 - The pinned upstream `lang_ids.py` file carries a BSD-style header while the upstream repository-level licence is Apache-2.0. This remains `requires-reconciliation`; no redistribution permission is inferred.
 - The CPAL dependency and microphone adapter are not included in this candidate. The CPAL Cargo.lock regeneration and native dependency/licence review remain outstanding in PR #30.
 
+## Spoken-command and formatting design
+
+A separate [spoken-command design](VOICE-COMMANDS-DESIGN.md) now defines the safe default dictation mode, explicitly enabled command mode, locale-specific punctuation and formatting, a restricted editing allowlist, ambiguity fallback, per-product responsibilities and acceptance tests. This is a design specification only; no spoken-command parser or product command adapter is implemented.
+
 ## Verification status
 
 **Not verified:** Node.js regression tests, JSON Schema runtime validation, Rust formatting, Rust compilation, Cargo tests, Clippy, native builds, model inference, real microphone capture, language quality, and Windows/macOS/Linux hardware acceptance have not been demonstrated on this candidate head.
