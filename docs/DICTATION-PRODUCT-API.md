@@ -1,8 +1,8 @@
 # Shared product-facing dictation API
 
-**Review date:** 3 December 2026  
-**Status:** proposed version-1 integration contract; no Electron bridge, native binding, or product adapter is implemented by this document.  
-**Scope:** the ten existing Brightdesk desktop products.
+**Review date:** 11 December 2026  
+**Status:** proposed version-1 integration contract. The current Rust draft includes a shared one-button state model connected to the provider-neutral dictation-session lifecycle. No Electron bridge, native binding, production recognizer, or product adapter is implemented yet.  
+**Scope:** the ten existing Brightdesk desktop products on Windows, macOS and Linux.
 
 ## 1. Decision
 
@@ -24,7 +24,7 @@ Each product presents exactly one customer-facing **Dictation** button for micro
 - Do not add a second customer-facing voice-command-mode toggle. Spoken punctuation and any supported safe commands are part of the active dictation experience and follow the command-safety rules in `VOICE-COMMANDS-DESIGN.md`.
 - The button is a product-owned control. Its mouse click starts/stops the session; the Voice engine does not render product UI.
 
-The same contract applies to Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do, and Workspace. Voice remains internal infrastructure, not a separate customer application or an eleventh product.
+The same contract and familiar Microsoft-like interaction apply to Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do, and Workspace on Windows, macOS and Linux. Microsoft Dictation is a user-experience reference only; Brightdesk uses original names, icons, artwork and implementation. Voice remains internal infrastructure, not a separate customer application or an eleventh product.
 
 ## 2. Trust and process boundaries
 
@@ -250,16 +250,18 @@ The renderer does not request permission by opening its own browser media stream
 
 ## 8. User experience and accessibility requirements
 
-- Each product provides visible **Start**, **Stop**, and **Cancel** controls where dictation is available.
-- Starting, active capture, finalising, degraded capture, permission denied, unsupported language, no device, stopped, cancelled, and failed states are visible and announced to assistive technology.
-- The active state is conveyed by text and an icon/status, never colour or animation alone. The Stop and Cancel controls remain keyboard-operable during capture.
-- Do not rely on a sound cue to communicate microphone state. Respect reduced-motion and text-scaling settings.
+- Each product exposes exactly one visible **Dictation** button for microphone dictation. It is a single manual on/off control: a mouse click while Off requests start; a mouse click on that same button while Listening requests stop and finalises the current utterance. Do not expose separate visible Start and Stop buttons or a second voice-command-mode switch.
+- Show clear **Off**, **Starting**, **Listening**, and **Stopping** states. Show Listening only after the trusted host confirms capture has started. Ignore repeated clicks during a pending transition. Return to Off after normal stop, cancellation, startup or runtime failure, capture failure, target loss, or application shutdown.
+- The user starts listening only by deliberately clicking the Dictation button with the mouse. Do not introduce a hotword, automatic start, background listening, or a global microphone shortcut.
+- Give the button an accessible name and state, and announce meaningful state/error changes to assistive technology. Communicate microphone activity with text and an original Brightdesk icon/status, not colour or animation alone. Do not rely on sound cues; respect reduced-motion and text-scaling settings.
+- Cancellation is an internal safety/terminal path for target loss, failure, or shutdown; it is not a second normal customer-facing dictation button.
 - Keep focus predictable. Do not steal focus to another application or type into whichever window becomes active.
-- Do not offer a disabled or misleading dictation button where no approved model supports the selected language.
+- Do not offer an enabled or misleading dictation button where no approved model supports the selected language.
+- Keep this interaction consistent across all ten products and Windows, macOS and Linux, while using the appropriate native microphone permission and device behavior on each platform.
 
 ## 9. Privacy, retention, and diagnostics
 
-- Audio capture starts only after an explicit Start command and ends on Stop, Cancel, fatal failure, or application shutdown.
+- Audio capture starts only after the user clicks the single Dictation button to turn it on. The same button click turns it off; cancellation, fatal failure, target loss, or application shutdown also ends capture.
 - Audio remains transient and bounded in memory. No recording, transcript cache, dictation history, voice profile, or background upload is created by the engine.
 - No audio, transcript, document content, embeddings, or voice samples are sent to Brightdesk-AI, a third-party service, or any network endpoint.
 - The product saves dictated text only as part of the user's ordinary product document/record/task using that product's existing save behavior. This is not a separate engine transcript store.
