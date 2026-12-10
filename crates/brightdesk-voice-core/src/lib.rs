@@ -853,7 +853,8 @@ pub enum RecognitionSessionEvent {
 ///
 /// Implementations must reject chunks whose format differs from the validated
 /// request, preserve native-script text, avoid all network access/persistence,
-/// and release transient audio state on finish or cancel. The validated wrapper\n/// calls `cancel` automatically when an active session is dropped.
+/// and release transient audio state on finish or cancel. The validated wrapper
+    /// calls `cancel` automatically when an active session is dropped.
 pub trait LocalRecognitionSession: Send {
     /// Sends one borrowed PCM block to the local recognizer.
     fn push_audio(
