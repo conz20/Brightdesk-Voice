@@ -281,10 +281,10 @@ if (isDirectExecution()) {
     process.stdout.write(
       "Sherpa-ONNX 2.0.3 " + linkage + " archive bytes match the published digest for " +
         result.target + ": " + result.sizeBytes + " bytes, SHA-256 " + result.sha256 +
-        ". This verifies archive-byte integrity only; licensing and runtime admission remain separate.\\n",
+        ". This verifies archive-byte integrity only; licensing and runtime admission remain separate.\n",
     );
   } catch (error) {
-    process.stderr.write("Sherpa-ONNX 2.0.3 archive verification failed: " + error.message + "\\n");
+    process.stderr.write("Sherpa-ONNX 2.0.3 archive verification failed: " + error.message + "\n");
     process.exitCode = 1;
   }
 }
