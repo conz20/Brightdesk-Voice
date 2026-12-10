@@ -10,7 +10,8 @@ use crate::resample::{LinearResampler, ResampleError};
 use crate::spsc::SpscConsumer;
 use brightdesk_voice_core::{
     AudioChunk, AudioFormat, LocalRecognitionSession, LocalRecognizer, PcmSampleFormat, PcmSamples,
-    RecognitionError, RecognitionRequest, RecognitionSessionEvent, TranscriptSegment,
+    RecognitionError, RecognitionRequest, RecognitionSessionEvent, SegmentFinality,
+    TranscriptSegment,
 };
 use std::error::Error;
 use std::fmt;
@@ -339,7 +340,16 @@ impl RecognitionWorker {
         self.closed = true;
         match self.session.finish() {
             Ok(final_segments) => {
-                segments.extend(final_segments);
+                if self.session_event == Some(RecognitionSessionEvent::AutomaticTimeout) {
+                    segments.retain(|segment| segment.finality() == SegmentFinality::Final);
+                    segments.extend(
+                        final_segments
+                            .into_iter()
+                            .filter(|segment| segment.finality() == SegmentFinality::Final),
+                    );
+                } else {
+                    segments.extend(final_segments);
+                }
                 Ok(segments)
             }
             Err(error) => Err(RecognitionWorkerError::Recognition(error)),
