@@ -148,7 +148,7 @@ Do not add `sherpa-onnx` to Cargo.toml until all of the following are ready:
 7. Generate Cargo.lock with the pinned Rust 1.100.1 toolchain. Never hand-edit or infer lockfile entries.
 8. Repeat the locked build and native-load test for every supported target/architecture and prove the packaged application works with networking disabled.
 
-Do not reuse the v2.0.1 native archive manifest or verifier for v2.0.4. A separate twelve-record static/shared v2.0.4 metadata manifest and version-specific verifier with 18 regression tests are now present; see [the verification guide](SHERPA-ONNX-2.0.4-NATIVE-ARCHIVE-VERIFICATION.md). The records still contain upstream GitHub release digest metadata only. Before archive consumption, acquire the actual bytes through controlled intake, independently hash them, inventory extracted contents/notices, and complete the licence/security gates.
+Do not reuse the v2.0.1 native archive manifest or verifier for v2.0.4. A separate twelve-record static/shared v2.0.4 metadata manifest and version-specific verifier with 20 regression tests are now present; see [the verification guide](SHERPA-ONNX-2.0.4-NATIVE-ARCHIVE-VERIFICATION.md). The records still contain upstream GitHub release digest metadata only. Before archive consumption, acquire the actual bytes through controlled intake, independently hash them, inventory extracted contents/notices, and complete the licence/security gates.
 
 ### Windows ARM64 static-link compatibility
 
