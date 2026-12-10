@@ -118,6 +118,7 @@ enum MatchKind {
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct ViableMatch {
     kind: MatchKind,
+    preference_index: usize,
     alternative: ModelPackAlternative,
     matched_language: Option<LanguageTag>,
 }
@@ -175,20 +176,29 @@ pub fn select_language_pack(
 
     for pack in packs {
         let language_match = preferences.match_supported_languages(&pack.approved_languages);
-        let (kind, requested_language, matching_languages, matched_language) =
+        let (kind, preference_index, requested_language, matching_languages, matched_language) =
             match language_match {
-                LanguageMatch::Exact { requested, supported, .. } => {
-                    (MatchKind::Exact, requested, vec![supported.clone()], Some(supported))
-                }
-                LanguageMatch::GenericLanguageFallback { requested, supported, .. } => (
-                    MatchKind::GenericLanguageFallback,
+                LanguageMatch::Exact { requested, supported, preference_index } => (
+                    MatchKind::Exact,
+                    preference_index,
                     requested,
                     vec![supported.clone()],
                     Some(supported),
                 ),
-                LanguageMatch::NeedsUserChoice { requested, candidates, .. } => {
-                    (MatchKind::NeedsUserChoice, requested, candidates, None)
-                }
+                LanguageMatch::GenericLanguageFallback { requested, supported, preference_index } => (
+                    MatchKind::GenericLanguageFallback,
+                    preference_index,
+                    requested,
+                    vec![supported.clone()],
+                    Some(supported),
+                ),
+                LanguageMatch::NeedsUserChoice { requested, candidates, preference_index } => (
+                    MatchKind::NeedsUserChoice,
+                    preference_index,
+                    requested,
+                    candidates,
+                    None,
+                ),
                 LanguageMatch::NoCompatibleModel => continue,
             };
 
@@ -220,6 +230,7 @@ pub fn select_language_pack(
 
         viable.push(ViableMatch {
             kind,
+            preference_index,
             alternative: ModelPackAlternative {
                 pack_id: pack.pack_id.clone(),
                 pack_version: pack.pack_version.clone(),
@@ -249,9 +260,18 @@ pub fn select_language_pack(
     };
 
     if let Some(selected_class) = selected_class {
+        let best_preference_index = viable
+            .iter()
+            .filter(|entry| entry.kind == selected_class)
+            .map(|entry| entry.preference_index)
+            .min()
+            .expect("selected class has at least one viable match");
         let mut matches: Vec<ViableMatch> = viable
             .into_iter()
-            .filter(|entry| entry.kind == selected_class)
+            .filter(|entry| {
+                entry.kind == selected_class
+                    && entry.preference_index == best_preference_index
+            })
             .collect();
 
         if matches.len() == 1 && selected_class != MatchKind::NeedsUserChoice {

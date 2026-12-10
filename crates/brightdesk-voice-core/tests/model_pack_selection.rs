@@ -106,6 +106,73 @@ fn treats_different_versions_of_one_pack_as_distinct_choices() {
     ));
 }
 
+
+#[test]
+fn first_supported_exact_language_in_system_preference_order_wins() {
+    let packs = [
+        candidate("english", &["en-AU"], APPROVED, false, MAC, STREAMING, 100, None),
+        candidate("french", &["fr-FR"], APPROVED, false, MAC, STREAMING, 100, None),
+    ];
+
+    let result = select_language_pack(
+        &preferences(&["fr-FR", "en-AU"]),
+        &packs,
+        &device(1000, Some(1000)),
+        RecognitionMode::Streaming,
+    );
+
+    assert!(matches!(
+        result,
+        ModelPackSelection::Selected { pack_id, requested_language, .. }
+            if pack_id == "french" && requested_language == tag("fr-FR")
+    ));
+}
+
+#[test]
+fn first_supported_generic_language_fallback_in_system_preference_order_wins() {
+    let packs = [
+        candidate("english", &["en"], APPROVED, false, MAC, STREAMING, 100, None),
+        candidate("french", &["fr"], APPROVED, false, MAC, STREAMING, 100, None),
+    ];
+
+    let result = select_language_pack(
+        &preferences(&["fr-FR", "en-AU"]),
+        &packs,
+        &device(1000, Some(1000)),
+        RecognitionMode::Streaming,
+    );
+
+    assert!(matches!(
+        result,
+        ModelPackSelection::Selected { pack_id, requested_language, .. }
+            if pack_id == "french" && requested_language == tag("fr-FR")
+    ));
+}
+
+#[test]
+fn multiple_packs_for_the_first_preferred_language_still_require_a_choice() {
+    let packs = [
+        candidate("french-one", &["fr-FR"], APPROVED, false, MAC, STREAMING, 100, None),
+        candidate("french-two", &["fr-FR"], APPROVED, false, MAC, STREAMING, 200, None),
+        candidate("english", &["en-AU"], APPROVED, false, MAC, STREAMING, 300, None),
+    ];
+
+    let result = select_language_pack(
+        &preferences(&["fr-FR", "en-AU"]),
+        &packs,
+        &device(1000, Some(1000)),
+        RecognitionMode::Streaming,
+    );
+
+    assert!(matches!(
+        result,
+        ModelPackSelection::NeedsUserChoice { alternatives, requested_language }
+            if requested_language == tag("fr-FR")
+                && alternatives.len() == 2
+                && alternatives.iter().all(|item| item.requested_language == tag("fr-FR"))
+    ));
+}
+
 #[test]
 fn refuses_research_or_rights_blocked_packs() {
     let packs = [

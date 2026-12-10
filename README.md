@@ -158,7 +158,7 @@ Brightdesk-Voice is the single shared engineering home for dictation and voice-i
 - **Audio capture:** microphone discovery and selection, platform permissions, bounded capture, format conversion, resampling, device loss and safe shutdown.
 - **Speech recognition:** provider-neutral local recognition, model admission, partial/final transcripts, cancellation and resource limits.
 - **Language support:** language and locale selection, script preservation, dialect evaluation, confidence handling and evidence-based support status.
-- **Dictation experience:** punctuation and formatting commands, correction workflows, hands-free controls and accessible status/error messaging. The [spoken-command design](docs/VOICE-COMMANDS-DESIGN.md) defines safe command mode, locale-specific formatting and product-owned actions; implementation remains planned.
+- **Dictation experience:** punctuation and formatting commands, correction workflows, hands-free controls and accessible status/error messaging. These remain planned until implemented and tested.
 - **Product integration:** one stable shared API and thin adapters for Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do and Workspace.
 - **Trust and delivery:** offline operation, model/dependency provenance, licence and security review, reproducible builds, platform acceptance and documentation.
 
@@ -190,7 +190,6 @@ The shared audio and recognition contracts, bounded worker/session foundations, 
 - [Architecture](ARCHITECTURE.md)
 - [Cross-platform dictation design and acceptance](docs/CROSS-PLATFORM-DICTATION-DESIGN.md)
 - [Shared product-facing dictation API](docs/DICTATION-PRODUCT-API.md)
-- [Spoken-command and formatting design](docs/VOICE-COMMANDS-DESIGN.md)
 - [Sherpa-ONNX 2.0.3 candidate audit](docs/SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md)
 - [Threat model](docs/THREAT-MODEL.md)
 - [Dependency and licence policy](docs/DEPENDENCY-AND-LICENCE-POLICY.md)
