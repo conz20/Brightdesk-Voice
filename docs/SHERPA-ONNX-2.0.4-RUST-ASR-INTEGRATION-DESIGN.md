@@ -99,6 +99,14 @@ The expected lifecycle is:
 7. On normal stop, call `input_finished()`, drain all remaining ready work, emit the final result once, and close the session.
 8. On cancel or fatal failure, stop accepting input, discard provisional output, close the stream and release transient buffers.
 
+### Phrase endpointing is not automatic session timeout
+
+Sherpa's `is_endpoint(stream)` is an utterance/phrase boundary. The adapter finalises that phrase and resets the online stream so the same dictation session can continue. It must **not** map every `is_endpoint` result to `RecognitionSessionEvent::AutomaticTimeout`; doing so would stop dictation at the end of each sentence.
+
+The provider-neutral `poll_event()` hook added in draft PR #44 is reserved for a terminal whole-session event. The current Sherpa design does not identify a native online API event equivalent to Microsoft's `TimeoutExceeded`. Until an exact upstream behavior is confirmed, the Sherpa adapter must not emit `AutomaticTimeout` based only on phrase endpointing or an invented number of silent seconds. Any separate VAD/session-idle policy needs a documented product decision, measured behavior and tests before it can emit the terminal event.
+
+The offline/utterance path has no continuous stream event to reuse: a completed offline decode is a phrase/utterance result, not proof that a longer product dictation session has timed out. Keep that distinction explicit.
+
 The exact method signatures and endpoint behaviour must be checked against the immutable v2.0.4 source in the [candidate audit](SHERPA-ONNX-2.0.4-CANDIDATE-AUDIT.md) and covered by tests. Do not infer online support from the existence of an offline example or model card.
 
 ### Streaming punctuation preservation
