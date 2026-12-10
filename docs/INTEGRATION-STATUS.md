@@ -15,9 +15,16 @@ The merge candidate is based on current `main` and retains the source PR heads a
 
 ## Deliberately held out: microphone adapter
 
-[PR #30 — CPAL 0.18.2 microphone capture adapter](https://github.com/conz20/Brightdesk-Voice/pull/30) remains a separate draft. The branch version of `crates/brightdesk-voice-audio/src/capture.rs` changes the capture error counter and state publication in a way that overlaps newer `main` changes. Current `main` now uses a combined atomic diagnostics snapshot for capture state and error information; the PR branch still uses separate state/error/counter atomics.
+[PR #30 — CPAL 0.18.2 microphone capture adapter](https://github.com/conz20/Brightdesk-Voice/pull/30) remains a separate draft. Source inspection shows that PR #30 adds stronger capture safeguards than the current `main` implementation:
 
-The CPAL adapter port is tracked in [issue #41](https://github.com/conz20/Brightdesk-Voice/issues/41). It must be ported to the current `CaptureSession` and diagnostics interfaces, and its tests adjusted, before it is included. Do not take the older PR version of `capture.rs` over current `main`, and do not treat source inspection as a compile result. Keep PR #30 and all its work intact.
+- It packs capture state, last error and first-failure reason into one atomic diagnostic snapshot so concurrent updates are published together.
+- It adds a callback-ingest lease and waits for in-flight callback writes to drain before releasing the stream during stop, cancel, failed-start cleanup and drop.
+- It turns malformed callback PCM into a fatal, content-free input diagnostic.
+- It adds concurrency, late-error and callback-drain regression tests.
+
+Current `main` still uses separate state/error atomics, its ingest functions only check state, and its shutdown path does not wait for callback leases. The CPAL adapter itself calls the new `report_callback_input_error()` method, which is not present on current `main`; it therefore cannot simply be copied in by itself.
+
+The correct integration is to port the capture-health and callback-lease safeguards from PR #30 onto the current `main` capture/session code while preserving any later main-only changes, then bring in the adapter and tests. This is tracked in [issue #41](https://github.com/conz20/Brightdesk-Voice/issues/41). Keep PR #30 intact as the source of the adapter and safeguards. No compile or test result is claimed.
 
 ## Workflow and cost controls
 
