@@ -53,6 +53,31 @@ function validateManifest(manifest) {
   if (manifest.digest_status === UPSTREAM_DIGEST_STATUS && manifest.tag_commit !== "38016c6e0622e90bf417c35e8b47e0eb805af417") {
     fail("upstream-metadata-only digest status requires the reviewed immutable v2.0.3 tag commit");
   }
+
+  const expectedTargets = [
+    "aarch64-apple-darwin",
+    "aarch64-pc-windows-msvc",
+    "aarch64-unknown-linux-gnu",
+    "x86_64-apple-darwin",
+    "x86_64-pc-windows-msvc",
+    "x86_64-unknown-linux-gnu",
+  ];
+  const actualTargets = Object.keys(manifest.assets).sort();
+  if (actualTargets.length !== expectedTargets.length || actualTargets.some((target, index) => target !== expectedTargets[index])) {
+    fail("manifest must contain exactly the six reviewed desktop targets");
+  }
+  for (const target of expectedTargets) {
+    const targetAssets = manifest.assets[target];
+    if (!targetAssets || typeof targetAssets !== "object" || Array.isArray(targetAssets)) {
+      fail("manifest must include both static and shared metadata for every reviewed target");
+    }
+    const linkages = Object.keys(targetAssets).sort();
+    if (linkages.length !== 2 || linkages[0] !== "shared" || linkages[1] !== "static") {
+      fail("manifest must include both static and shared metadata for every reviewed target");
+    }
+    validateManifestAsset(targetAssets.static);
+    validateManifestAsset(targetAssets.shared);
+  }
 }
 
 function validateManifestAsset(asset) {
@@ -256,10 +281,10 @@ if (isDirectExecution()) {
     process.stdout.write(
       "Sherpa-ONNX 2.0.3 " + linkage + " archive bytes match the published digest for " +
         result.target + ": " + result.sizeBytes + " bytes, SHA-256 " + result.sha256 +
-        ". This verifies archive-byte integrity only; licensing and runtime admission remain separate.\n",
+        ". This verifies archive-byte integrity only; licensing and runtime admission remain separate.\\n",
     );
   } catch (error) {
-    process.stderr.write("Sherpa-ONNX 2.0.3 archive verification failed: " + error.message + "\n");
+    process.stderr.write("Sherpa-ONNX 2.0.3 archive verification failed: " + error.message + "\\n");
     process.exitCode = 1;
   }
 }
