@@ -10,25 +10,21 @@ Brightdesk-Voice may provide a consistent way to dictate punctuation, structure 
 
 Spoken commands must never turn the microphone into an unrestricted remote-control interface. Commands operate only on the insertion target created by the user's explicit dictation session. They do not open files, navigate the system, execute shell commands, send/share content, delete documents, or perform actions outside the current editable surface.
 
-## 2. Two explicit modes
+## 2. One Dictation button and one active session
 
-### Dictation mode — the default
+Every Brightdesk product uses one customer-facing **Dictation** button as a manual on/off toggle. The user clicks the same button with the mouse to start and stop dictation. Do not add separate Start and Stop buttons or a second Voice Commands on/off switch.
 
-- Spoken words are treated as text.
-- The admitted speech model may return ordinary punctuation as part of its transcript.
-- Words such as "comma", "period", "delete that" or "new paragraph" are inserted as spoken words unless the product's explicit command mode is active.
-- Language-specific punctuation produced by the recognizer is preserved; Brightdesk must not apply English punctuation rules to every language.
-- Start and stop remain visible product controls. No always-on microphone, hotword listener or global microphone shortcut is introduced.
+- **Off:** no dictation session is active. Clicking the button requests start.
+- **Starting:** the request has been accepted but microphone capture is not yet confirmed. Show a pending state and ignore repeated clicks.
+- **Listening:** show the button as active only after capture has successfully started. Spoken input is transcribed into the product-owned insertion target.
+- **Stopping:** clicking the same active button requests a normal stop, finalizes the current utterance, and shows a pending state. Ignore repeated clicks while stopping.
+- **Off again:** after normal stop, cancellation, start/capture/recognition failure, loss of the valid product target, or application shutdown, return the same button to its off state.
 
-### Voice-command mode — user enabled
+The product owns the button's mouse interaction, visual states, accessibility description, active editor target and text insertion. Brightdesk-Voice owns microphone capture, local recognition and session lifecycle. The engine never reads or edits a product document.
 
-- The product shows a clear, accessible **Voice commands on** state and offers an obvious way to turn it off.
-- The user enables it from the dictation control or a product-owned control while a valid insertion target is active.
-- The engine uses only the command grammar for the selected spoken language/locale. The UI language or operating-system display language is not treated as proof of the spoken language.
-- Command mode is limited to the active dictation session and automatically ends when the session stops, is cancelled, fails, or loses its valid product target.
-- When command recognition is uncertain, the phrase is returned as ordinary transcript text or shown for confirmation. It must not silently perform an action.
+Spoken punctuation, formatting and the small safe command allowlist are dictation features within the active session, not a separate customer-facing mode switch. They must use deterministic locale-aware grammar, preserve ordinary dictated text when intent is ambiguous, and never execute broad or destructive application actions. If a phrase could be either ordinary speech or a command, prefer literal text or ask for confirmation.
 
-The first implementation should support a small, high-confidence allowlist. Do not ship command mode until each supported locale has tested command phrases, common homophones, accent variation, noise behavior and a reliable literal-dictation fallback.
+Use familiar desktop dictation conventions for the active microphone indication and start/stop behavior, but create original Brightdesk labels, icons, layout and artwork. Do not copy Microsoft's branding or assets.
 
 ## 3. Formatting commands
 
