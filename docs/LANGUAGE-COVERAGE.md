@@ -4,6 +4,8 @@
 
 ## Objective
 
+**Current evidence check — 10 December 2026:** the 363-entry BCP 47 recognition catalogue contains zero `verified` and zero `usable-with-limitations` language entries. Candidate model claims and upstream research inventories do not count as supported Brightdesk dictation. No model is eligible for automatic first-install selection until a resource is separately admitted and verified.
+
 Brightdesk-Voice must be designed to support the widest practical range of the world's spoken languages, not just English or a small set of major commercial languages. The long-term goal is to make dictation useful across living languages, regional variants, and communities that are commonly under-served by speech-recognition systems.
 
 No language should be ruled out simply because it is uncommon, has fewer training datasets, or uses a different writing system. Where reliable local recognition is not yet available, record the gap openly and keep the architecture ready for a future model or language resource.
@@ -157,9 +159,11 @@ The locale library used for formatting can return a broader language alias for a
 
 ## Automated validation
 
-The registry is validated by `scripts/validate-language-coverage.mjs` with the committed JSON Schema. Regression tests live in `tests/language-coverage-validator.test.mjs`. Run them with Node.js 24.22.2 using `npm run validate:languages` and `npm test`.
+The registry is validated by `scripts/validate-language-coverage.mjs` with the committed JSON Schema. Regression tests live in `tests/language-coverage-validator.test.mjs`. Run them with Node.js 26.14.0 LTS using `npm run validate:languages` and `npm test`.
 
 The validator rejects duplicate language tags, dangling model references, unsupported model-coverage claims, model count mismatches, non-commercial/restricted models marked as approved, and any `verified` language entry that lacks at least two human-speaker reviewers, a lawful evaluation corpus, measured metrics and thresholds, platform results, and an independently reviewed model licence with platform verification. This is a safety gate against overstating language support, not a replacement for a language-quality evaluation.
+
+The language-coverage validator also rejects integer values outside JavaScript's safe integer range. Every schema property declared as an integer is bounded to the maximum exactly representable integer; this prevents JSON parsing from silently rounding identifiers, sizes, or counts.
 
 ## Acceptance requirements
 
@@ -174,3 +178,13 @@ The validator rejects duplicate language tags, dangling model references, unsupp
 - [ ] The coverage registry contains measured quality and limitations for each supported locale.
 - [ ] Lower-resource, indigenous, and regional languages have an active gap and evaluation process.
 - [ ] Sign-language support is described separately and is never falsely counted as microphone dictation.
+
+
+## Omnilingual ASR research inventory
+
+The separate [Omnilingual ASR candidate inventory](OMNILINGUAL-ASR-CANDIDATE-INVENTORY.md) records 1,672 upstream language/script identifiers and model-specific 7B LLM results. It does not assign canonical BCP 47 tags and does not imply Brightdesk recognition support. Keep this inventory separate from the 363-entry language coverage catalogue until a complete IANA/CLDR mapping and Brightdesk evaluation pass are complete.
+
+
+## First-install locale selection
+
+The [first-install language detection design](FIRST-INSTALL-LANGUAGE-DETECTION.md) uses the operating system's ordered preferred-language settings as a convenience default, not as proof of spoken language. The Electron adapter and Rust resolver are included in the candidate integration branch `integration/dictation-consolidation-2026-12-10`, which is not yet on `main` or compile-verified; the selector accepts only a reviewed BCP 47 locale and an already-approved model pack. The Omnilingual source inventory is not a direct selector input: its upstream identifiers have no assigned BCP 47 tags and are not verified Brightdesk recognition support.

@@ -3,8 +3,11 @@ import { closeSync, constants, createReadStream, fstatSync, lstatSync, openSync,
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { validateDocumentAgainstSchema } from "./validate-language-coverage.mjs";
+import { unicodeDefaultCaseFold } from "./unicode-case-fold.mjs";
 
 const MAX_METADATA_BYTES = 1024 * 1024;
+const WINDOWS_INVALID_FILENAME_CHARACTERS = /[<>"|?*\u0000-\u001f]/;
+const WINDOWS_RESERVED_DEVICE_BASENAME = /^(?:con|conin\$|conout\$|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])$/i;
 
 function isRecord(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -24,7 +27,25 @@ export function isSafeArtifactPath(value) {
   if (value.startsWith("/") || value.indexOf(String.fromCharCode(92)) >= 0 || isAbsolute(value)) return false;
   if (/^[a-zA-Z]:/.test(value) || value.includes(":")) return false;
   const segments = value.split("/");
-  return segments.every((segment) => segment.length > 0 && segment !== "." && segment !== "..");
+  return segments.every((segment) => {
+    // Windows trims ASCII spaces at the end of the basename before interpreting a device name.
+    // Reject aliases such as `CON .txt` consistently on every platform.
+    const deviceBasename = segment.split(".", 1)[0].replace(/ +$/g, "");
+    return segment.length > 0 &&
+      segment !== "." &&
+      segment !== ".." &&
+      !segment.startsWith(" ") &&
+      !segment.endsWith(" ") &&
+      !segment.endsWith(".") &&
+      !WINDOWS_INVALID_FILENAME_CHARACTERS.test(segment) &&
+      !WINDOWS_RESERVED_DEVICE_BASENAME.test(deviceBasename);
+  });
+}
+
+function canonicalArtifactPathKey(value) {
+  // Use the repository's pinned Unicode default full-fold table rather than
+  // runtime lowercase rules. Keep the original path for actual file access.
+  return unicodeDefaultCaseFold(value);
 }
 
 function validateHttpsUrls(urls, path, errors) {
@@ -58,11 +79,13 @@ export function validateModelPackManifest(manifest, schema, languageCatalogue) {
     if (!isSafeArtifactPath(path)) {
       errors.push("artifact path " + String(path) + ": must be a safe relative POSIX path without dot segments or platform-specific separators");
     } else {
-      const key = path.toLowerCase();
+      const key = canonicalArtifactPathKey(path);
       if (paths.has(key)) errors.push("duplicate artifact path: " + path);
       paths.add(key);
     }
-    if (Number.isSafeInteger(artifact.size_bytes) && artifact.size_bytes > 0) {
+    if (!Number.isSafeInteger(artifact.size_bytes) || artifact.size_bytes <= 0) {
+      errors.push("artifact " + String(path) + ": size_bytes must be a positive safe integer");
+    } else {
       calculatedSize += artifact.size_bytes;
       if (!Number.isSafeInteger(calculatedSize)) {
         errors.push("artifact sizes: total exceeds JavaScript's safe integer range");
@@ -71,7 +94,9 @@ export function validateModelPackManifest(manifest, schema, languageCatalogue) {
     }
   }
 
-  if (Number.isSafeInteger(manifest.total_size_bytes) && Number.isSafeInteger(calculatedSize) && manifest.total_size_bytes !== calculatedSize) {
+  if (!Number.isSafeInteger(manifest.total_size_bytes) || manifest.total_size_bytes < 0) {
+    errors.push("total_size_bytes must be a non-negative safe integer");
+  } else if (Number.isSafeInteger(calculatedSize) && manifest.total_size_bytes !== calculatedSize) {
     errors.push("total_size_bytes: expected " + calculatedSize + " from the artifact inventory");
   }
 
@@ -79,7 +104,7 @@ export function validateModelPackManifest(manifest, schema, languageCatalogue) {
     const signaturePath = manifest.authenticity.signature_path;
     if (!isSafeArtifactPath(signaturePath)) {
       errors.push("manifest signature path: must be a safe relative POSIX path");
-    } else if (paths.has(signaturePath.toLowerCase())) {
+    } else if (paths.has(canonicalArtifactPathKey(signaturePath))) {
       errors.push("manifest signature path must not overlap an artifact path");
     }
   }
@@ -473,7 +498,7 @@ export async function verifyArtifactFiles(manifest, rootDirectory) {
       continue;
     }
 
-    const pathKey = artifact.path.toLowerCase();
+    const pathKey = canonicalArtifactPathKey(artifact.path);
     if (seenArtifactPaths.has(pathKey)) {
       errors.push("duplicate artifact path: " + artifact.path);
       continue;

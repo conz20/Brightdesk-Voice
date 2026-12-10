@@ -128,7 +128,22 @@ jobs:
             docs/THREAT-MODEL.md
             docs/DEPENDENCY-AND-LICENCE-POLICY.md
             docs/ROADMAP.md
-          )
+            docs/INTEGRATION-STATUS.md
+            adapters/electron/system-language-preferences.mjs
+            crates/brightdesk-voice-core/src/language_preferences.rs
+            crates/brightdesk-voice-core/src/model_pack_selection.rs
+            crates/brightdesk-voice-core/tests/language_preferences.rs
+            crates/brightdesk-voice-core/tests/model_pack_selection.rs
+            data/omnilingual-asr-language-candidates.json
+            docs/FIRST-INSTALL-LANGUAGE-DETECTION.md
+            docs/OMNILINGUAL-ASR-CANDIDATE-INVENTORY.md
+            schemas/omnilingual-asr-language-candidates.schema.json
+            scripts/build-omnilingual-asr-language-candidates.mjs
+            tests/electron-system-language-preferences.test.mjs
+            tests/omnilingual-asr-language-candidates-data.test.mjs
+            tests/omnilingual-asr-language-candidates-generator.test.mjs
+            scripts/data/case-folding-15.1.0.txt
+            scripts/unicode-case-fold.mjs
           for file in "${required[@]}"; do
             test -s "$file"
           done

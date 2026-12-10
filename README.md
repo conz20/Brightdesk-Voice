@@ -28,14 +28,14 @@ Each product will provide its own dictation controls, microphone-active indicati
 
 ## Current implementation
 
-The repository contains two Rust workspace crates:
+The repository contains two Rust workspace crates. The separate candidate integration branch `integration/dictation-consolidation-2026-12-10` adds first-install language selection and model-pack security work; it is a review branch, not part of `main`.
 
 - `brightdesk-voice-audio` — bounded audio storage, PCM conversion/downmixing, a preallocated single-producer/single-consumer (SPSC) hand-off ring, streaming resampling, backend-neutral device and capture contracts, recognition-worker plumbing, coordinated dictation-session lifecycle, and speaking-rate measurement for the guided English acceptance procedure.
 - `brightdesk-voice-core` — the provider-neutral local-recognition contract, including language tags, model capability checks, request and PCM validation, partial/final transcript segments, session completion and cancellation, and typed errors.
 
 The audio pipeline is structured so that microphone callbacks perform bounded hand-off work while resampling and recognition work happen outside the callback. The SPSC ring is a preallocated atomic hand-off primitive. The separate `BoundedSampleBuffer` uses a non-blocking mutex; it is not lock-free and has not been approved as a real-time callback implementation.
 
-The backend-neutral capture layer defines device discovery, supported input-configuration selection, explicit start/stop/cancel behavior, callback-state checks, error handling and capture-health diagnostics. Fake-backend tests exercise lifecycle and failure cases without opening real hardware.
+The backend-neutral capture layer defines device discovery, supported input-configuration selection, explicit start/stop/cancel behavior, callback-state checks, error handling and capture-health diagnostics. Fake-backend tests exercise lifecycle and failure cases without opening real hardware. The CPAL 0.18.2 microphone adapter remains in draft PR #30: its capture implementation targets an older capture-state interface and must be ported to the newer `main` diagnostics/lifecycle design before it can be combined safely.
 
 The recognition worker connects queued PCM to the provider-neutral recognizer session and handles resampling, bounded scratch storage, finish and cancellation. The coordinated dictation session owns the capture and worker lifecycles together.
 
@@ -45,7 +45,7 @@ The recognition worker connects queued PCM to the provider-neutral recognizer se
 
 The following work remains outstanding:
 
-- A real CPAL microphone/device adapter and physical microphone capture.
+- A CPAL microphone adapter compatible with the current capture-session API, plus physical microphone capture and Windows/macOS/Linux hardware verification.
 - A production local speech-recognition adapter and approved model weights.
 - Real microphone-permission, device enumeration, capture and shutdown tests on Windows, macOS and Linux.
 - Measured recognition quality, latency, CPU/memory use and language-by-language acceptance results.
@@ -79,6 +79,7 @@ The repository keeps three kinds of data separate:
 - **Recognition catalogue:** `data/language-coverage.json` contains 363 distinct BCP 47 language-tag entries. 101 have upstream model-language claims and 262 are awaiting model evaluation. Model claims are not verified Brightdesk support.
 - **Speech-corpus inventory:** `data/speech-corpus-inventory.json` records metadata for 340 distinct Common Voice locale identifiers across Scripted Speech v27.0 (295 locales) and Spontaneous Speech v5.0 (80 locales); 35 locale identifiers occur in both. The repository contains inventory metadata only, not recordings or transcripts.
 - **Glottolog discovery data:** `data/glottolog-languoid-inventory.json` records the full 27,275-row Glottolog 5.4 languoid snapshot. The separate `data/global-language-inventory.json` is a focused projection containing 7,685 source-classified Spoken L1 Language records and 228 Sign Language records. These figures overlap and must not be added together. They are not an exhaustive world census or a recognition-support list.
+- **Omnilingual research inventory:** `data/omnilingual-asr-language-candidates.json` records 1,672 source-specific language/script identifiers and model-specific research metrics. It does not contain assigned BCP 47 tags and does not establish Brightdesk recognition support. Keep it separate from the 363-entry BCP 47 catalogue.
 
 Sign languages are a separate modality and are not microphone dictation. Missing identifiers are not invented, and no BCP 47 tag or recognition capability is inferred solely from a Glottolog record.
 
@@ -107,7 +108,7 @@ Optional local model packs have a versioned manifest contract, schema and exampl
 - [Trusted Ed25519 keyring schema](schemas/model-pack-trusted-keyring.schema.json)
 - [Model-pack validator](scripts/validate-model-pack.mjs)
 
-The validator checks language claims, safe relative paths, duplicate paths, declared sizes, SHA-256 digests, provenance, licence gates, file-path safety and detached Ed25519 signatures against an explicitly trusted keyring. Packs are optional and disabled by default. The checked-in example is metadata only and contains no model artifacts.
+The validator checks language claims, safe relative paths, duplicate paths, declared sizes, SHA-256 digests, provenance, licence gates, portable path safety and detached Ed25519 signatures against an explicitly trusted keyring. The candidate security work adds Unicode 15.1 full case-fold comparisons and safe-integer bounds to reduce cross-platform path collisions and JSON number ambiguity. Packs are optional and disabled by default. The checked-in example is metadata only and contains no model artifacts.
 
 The [Sherpa native archive inventory](data/sherpa-onnx-2.0.1-native-archives.json) records six desktop target candidates and their upstream release sizes and SHA-256 digests. The [archive verifier](scripts/verify-sherpa-native-archive.mjs) checks a pre-provisioned local archive against that metadata. It does not download, extract or install archives. These records do not by themselves approve redistribution or clear the licences of the native libraries inside an archive.
 
@@ -146,7 +147,7 @@ cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 
 The repository's private GitHub Actions workflow uses standard GitHub-hosted Ubuntu, read-only permissions and pinned actions. It is manual-only, defaults to no execution, and requires owner confirmation that included Actions compute is available. The public Brightdesk Assets validation harness can run the exact PR revision on public hosted runners without using private Actions compute. Linux checks do not prove macOS hardware, microphone capture or cross-platform acceptance.
 
-**Verification status — reviewed 2 December 2026:** the latest recorded main-branch workflow [run 46682259851](https://github.com/conz20/Brightdesk-Voice/actions/runs/46682259851) targets commit `dda58965faeb41e6340aa9fbdd345b181a86620a` and remains queued. Its job has `runner_id: 0` and has not executed any steps. The current `main` head `0efcaea8176ebe9ddc027106011530089ba2a4ea` includes a later docs-only addition of the shared engineering skill files, so this queued run is not exact-current-head evidence. No successful current-main run has verified Node.js 26.14.0 or Rust 1.100.1 yet. The current source contains **201 written Rust tests** (163 audio-crate tests and 38 core-contract tests); they still require a successful exact-head execution. The CPAL microphone adapter, physical microphone stream, real-model inference, language accuracy and cross-platform hardware acceptance are not verified. Draft [PR #30](https://github.com/conz20/Brightdesk-Voice/pull/30) proposes a CPAL capture adapter and is not part of `main`.
+**Verification status — reviewed 10 December 2026:** the current `main` branch contains the shared audio/recognition foundations and documentation updates. The candidate integration branch combines the first-install language and model-pack security contributions from PRs #37 and #28; it has not been merged into `main` or tested on an exact-head workflow. The 363-entry recognition catalogue currently has zero `verified` and zero `usable-with-limitations` entries, so no language is being claimed as supported and no model can be auto-selected. The 1,672-entry Omnilingual file is research metadata only. The CPAL adapter in draft PR #30 is not included in the candidate integration branch because it conflicts with newer capture-session internals. The repository workflow is manual-only and requires explicit confirmation that included GitHub Actions compute is available; no workflow run or passing test result is claimed for this candidate.
 
 ## Contributing and shared-product integration
 
@@ -163,13 +164,12 @@ Brightdesk-Voice is the single shared engineering home for dictation and voice-i
 
 ### Active integration work — 10 December 2026
 
-The following draft pull requests contain substantial work that must be preserved and reconciled with one another before integration:
+The current review candidate is on branch `integration/dictation-consolidation-2026-12-10`. It consolidates the independent language-selection and model-pack security work from:
 
-- [PR #30 — CPAL microphone capture adapter](https://github.com/conz20/Brightdesk-Voice/pull/30): cross-platform microphone/device adapter and capture lifecycle. Source and tests are present on its branch; the branch is not compiled or hardware-verified, and its Cargo lockfile still needs a genuine Cargo-generated resolution.
-- [PR #37 — first-install language selection and language inventory](https://github.com/conz20/Brightdesk-Voice/pull/37): system-language preference handling, safe local model selection and the variant-preserving language candidate inventory. Its branch records zero verified recognition languages; automatic model selection must therefore remain unavailable until evidence changes.
-- [PR #28 — model-pack and numeric validation hardening](https://github.com/conz20/Brightdesk-Voice/pull/28): portable path validation, Unicode case-folding and safe-integer checks.
+- [PR #37 — first-install language selection and language inventory](https://github.com/conz20/Brightdesk-Voice/pull/37): Electron system-language preference adapter, conservative BCP 47 selection, metadata-only model-pack selection and the 1,672-entry research inventory.
+- [PR #28 — model-pack and numeric validation hardening](https://github.com/conz20/Brightdesk-Voice/pull/28): Unicode-safe portable artifact paths, safe-integer validation and regression tests.
 
-All three are draft and unmerged. GitHub currently reports them as not mergeable. Do not treat their separate branch histories as already integrated into `main`, and do not close or discard their work as duplicates without reconciling the combined changes. Exact-head automated test results are not available for these branches. Keep them under review until compatible branch integration, successful no-cost CI and the required dependency/licence checks are demonstrated.
+[PR #30 — CPAL microphone capture adapter](https://github.com/conz20/Brightdesk-Voice/pull/30) remains separate. Its capture implementation overlaps newer `main` changes to terminal-error and capture-diagnostic state, so it needs a deliberate port before inclusion. The source PRs and integration candidate remain draft and unmerged. No exact-head tests have run; see [Integration status](docs/INTEGRATION-STATUS.md).
 
 ### Contribution and acceptance rules
 
@@ -183,7 +183,7 @@ All three are draft and unmerged. GitHub currently reports them as not mergeable
 
 ### Current delivery position
 
-The shared audio and recognition contracts, bounded worker/session foundations, language research inventories and model-pack validation tools are present in the repository. The CPAL adapter and first-install language work are on draft branches. A production local recognizer/model, verified recognition languages, finished voice-command behavior, native product bridge, all ten product adapters, successful exact-head CI and Windows/macOS/Linux hardware acceptance are **not yet verified as complete**.
+The shared audio and recognition contracts, bounded worker/session foundations, language research inventories and model-pack validation tools are present in the repository. First-install language selection and model-pack security changes are prepared on the candidate integration branch but are not yet on `main`. The CPAL adapter still needs to be ported. A production local recognizer/model, verified recognition languages, finished voice-command behavior, native product bridge, all ten product adapters, successful exact-head CI and Windows/macOS/Linux hardware acceptance are **not yet verified as complete**.
 
 ## Repository guide
 
@@ -206,6 +206,9 @@ The shared audio and recognition contracts, bounded worker/session foundations, 
 - [CPAL candidate audit](docs/CPAL-0.18.2-CANDIDATE-AUDIT.md)
 - [Sherpa native archive verification](docs/SHERPA-NATIVE-ARCHIVE-VERIFICATION.md)
 - [Third-party notices](THIRD_PARTY_NOTICES.md)
+- [First-install language detection](docs/FIRST-INSTALL-LANGUAGE-DETECTION.md)
+- [Omnilingual ASR candidate inventory](docs/OMNILINGUAL-ASR-CANDIDATE-INVENTORY.md)
+- [Integration status](docs/INTEGRATION-STATUS.md)
 
 ## Release status
 

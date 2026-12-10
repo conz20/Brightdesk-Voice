@@ -8,7 +8,7 @@ This roadmap records the owner-approved direction: Brightdesk-Voice will become 
 - [x] Scope, privacy boundaries, architecture, and provenance rules recorded.
 - [x] Initial engineering foundation merged into main.
 - [x] Owner authorised the dependencies, native components, documentation changes, and main-branch updates required for dictation.
-- [ ] Restore the approved no-cost private self-hosted macOS ARM64 runner allocation and complete a passing exact-head CI run. Do not substitute paid hosted runners, make this private repository public, or rely on a developer's laptop.
+- [ ] Run the manual `ubuntu-latest` workflow only after confirming included GitHub Actions compute is available; the confirmation defaults to false. Do not enable paid overages, use a self-hosted runner, or rely on a developer's laptop.
 
 ## Phase 1 — Audio device I/O
 
@@ -101,11 +101,11 @@ The owner has authorised integration into the existing ten products. No separate
 
 ## Current blockers
 
-- Three substantial contributions are preserved on separate draft branches and are not yet integrated into `main`: [PR #30](https://github.com/conz20/Brightdesk-Voice/pull/30) (CPAL microphone capture), [PR #37](https://github.com/conz20/Brightdesk-Voice/pull/37) (first-install language selection and the 1,672-entry candidate inventory), and [PR #28](https://github.com/conz20/Brightdesk-Voice/pull/28) (model-pack path and numeric validation). GitHub currently reports all three as not mergeable. Reconcile their histories and overlapping changes before integration; do not discard their work or claim it is already on `main`.
-- PR #30 contains the CPAL 0.18.2 adapter, but the exact Cargo.lock resolution, full dependency/licence review, compile, tests and real microphone acceptance remain outstanding. No physical microphone capture is verified.
-- PR #37 adds first-install system-language preference handling and a source-specific language candidate inventory. The 363-entry recognition catalogue still has zero verified and zero usable-with-limitations languages; no automatic model selection or language-support claim is permitted until independently verified.
+- The independent language-selection work from [PR #37](https://github.com/conz20/Brightdesk-Voice/pull/37) and model-pack security work from [PR #28](https://github.com/conz20/Brightdesk-Voice/pull/28) are consolidated on the draft candidate branch `integration/dictation-consolidation-2026-12-10`; they are not yet on `main`. [PR #30](https://github.com/conz20/Brightdesk-Voice/pull/30) remains separate because its microphone adapter targets an older capture-state interface and must be ported to the current `main` capture diagnostics/lifecycle implementation. Keep all source work until the candidate is reviewed and its checks pass.
+- PR #30 contains the CPAL 0.18.2 adapter, but its capture-session implementation conflicts with newer `main` state/diagnostics changes. Port it before integration. Its Cargo.lock resolution, full dependency/licence review, compile, tests and real microphone acceptance remain outstanding. No physical microphone capture is verified.
+- The candidate integration branch includes PR #37's first-install system-language preference handling and 1,672-entry source-specific language candidate inventory. The 363-entry recognition catalogue still has zero verified and zero usable-with-limitations languages; no automatic model selection or language-support claim is permitted until independently verified.
 - PR #28 adds Unicode-safe portable model-pack path checks and safe-integer validation. Its tests and the combined branch still require exact-head CI.
-- The pinned repository toolchains are Node.js 26.14.0 and Rust 1.100.1. The private self-hosted macOS ARM64 runner has repeatedly failed before assigning a runner; see [runner investigation #3](https://github.com/conz20/Brightdesk-Voice/issues/3). No successful exact-head Node/Rust CI result is currently established.
+- The pinned repository toolchains are Node.js 26.14.0 and Rust 1.100.1. The repository workflow uses standard GitHub-hosted `ubuntu-latest`, is manual-only, and requires an explicit confirmation that included compute is available. No workflow run or successful exact-head Node/Rust result is currently established for the candidate branch.
 - The version-1 product API is specified, but the trusted Electron host/preload bridge, native binding, runtime payload validation and all ten product adapters remain unimplemented.
 - A production local recognizer and legally admitted model resources remain outstanding. Sherpa-ONNX 2.0.3 is a candidate only; no model pack or native archive is approved for customer redistribution.
 - User-facing punctuation/formatting commands, correction behavior and command-versus-dictation disambiguation are roadmap work, not completed features.
