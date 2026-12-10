@@ -273,9 +273,9 @@ impl<S: CaptureStreamControl> DictationSession<S> {
 
     /// Handles a click on the one customer-facing Dictation button.
     ///
-    /// Call this from the product-owned mouse click handler. StartDictation
-    /// means call start(); StopDictation means call finish(); NoOp means a
-    /// transition is already pending or this session is terminal.
+    /// Call this from the product-owned mouse click handler. Start means
+    /// call start(); Stop means call finish(); NoOp means a transition is
+    /// already pending or this session is terminal.
     pub fn click_dictation_button(&mut self) -> DictationButtonAction {
         if matches!(
             self.capture.health().state(),
