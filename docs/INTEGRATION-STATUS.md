@@ -42,6 +42,40 @@ The workflow's required-file list has been expanded to include the new language-
 
 A source review identified and corrected a preference-ordering gap in the metadata-only selector: exact and generic matches now retain the operating-system preference index, and the selector narrows candidates to the first preference within the selected match class before deciding whether a user choice is required. Three additional regression tests were added for first exact preference, first generic fallback preference, and ambiguity between multiple packs for the same first preference. The candidate contains 30 additional Rust tests beyond the 201 counted on `main` (231 written Rust tests total across both crates). They are written but **not executed** on this candidate.
 
+## Spoken-command and formatting design
+
+A separate [spoken-command design](VOICE-COMMANDS-DESIGN.md) defines default literal-dictation mode, explicitly enabled command mode, locale-specific punctuation and formatting, a restricted editing allowlist, ambiguity fallback, product-owned actions and acceptance tests. This is a design specification only; no spoken-command parser or product command adapter is implemented.
+
+## Product integration research — 10 December 2026
+
+A default-branch code/documentation search was run across all ten product repositories for dictation, speech recognition and microphone integration. **Pages is the only repository in that search that surfaced existing speech-related implementation/research files.** This is a targeted search result, not proof that no relevant code exists elsewhere.
+
+### Brightdesk Pages — first integration candidate
+
+Pages already contains microphone-permission security groundwork:
+
+- [`src/preload.js`](https://github.com/conz20/Brightdesk-Pages/blob/main/src/preload.js) exposes narrow `armSpeechMicrophone()` and `disarmSpeechMicrophone()` calls. Arming requires a direct user-activation gesture before invoking the trusted main process.
+- [`src/main.js`](https://github.com/conz20/Brightdesk-Pages/blob/main/src/main.js) uses a default-deny permission check/request path. It restricts the request to the main window/main frame, the Pages product, an expected local application URL, an audio-only request, and a short-lived microphone-arm window. The arm state is cleared when the window closes.
+- [`tests/speech-permissions.test.js`](https://github.com/conz20/Brightdesk-Pages/blob/main/tests/speech-permissions.test.js) covers default-deny behavior, audio-only/main-frame gating, mismatched origins, the expiring arm state and the narrow preload API.
+- [`docs/PAGES_OFFLINE_SPEECH_ENGINE_EVALUATION.md`](https://github.com/conz20/Brightdesk-Pages/blob/main/docs/PAGES_OFFLINE_SPEECH_ENGINE_EVALUATION.md) (reviewed 4 December 2026) records sherpa-onnx 2.0.3 as the first streaming dictation proof-of-concept candidate, with whisper.cpp 1.9.6 as an independent local audio-file transcription/accuracy comparator. It explicitly says no engine/model dependency has been integrated and Australian English is not verified.
+- [`docs/MICROSOFT_WORD_PARITY_MATRIX.md`](https://github.com/conz20/Brightdesk-Pages/blob/main/docs/MICROSOFT_WORD_PARITY_MATRIX.md) and [`docs/PAGES_FEATURE_COMPLETENESS_CATALOG.md`](https://github.com/conz20/Brightdesk-Pages/blob/main/docs/PAGES_FEATURE_COMPLETENESS_CATALOG.md) keep live dictation separate from audio-file transcription, require user-visible microphone state, an undoable insertion at the active caret and local/offline processing, and disallow unallowlisted shell/OS voice commands.
+
+This is permission and research groundwork only. It does **not** capture audio, recognise speech, provide the shared Voice events, or prove final-text insertion. The first Pages adapter still needs a stable product-owned insertion lease, partial/final replacement behavior, Unicode/RTL tests, undo/redo behavior and the shared host/preload/native bridge. Inspect the current Pages editor implementation before selecting the initial target surface; do not assume that a generic DOM selection is a safe insertion anchor.
+
+### Other nine products
+
+The search did not surface comparable dictation-specific implementation in Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do or Workspace. Their product adapters remain unimplemented and should be built only after a working shared engine and a proven first adapter exist. Each product must retain ownership of its own visible controls, permissions messaging, editor/field target, insertion and undo behavior.
+
+### Integration boundary
+
+Pages' existing microphone permission arm is a product-owned authorization step. It must not be copied into the Voice engine or used as a substitute for device capture. Brightdesk-Voice owns the shared device/capture, bounded audio, local recognition and transcript event pipeline. The product's trusted host validates the user gesture/session and the product adapter applies transcript events only to its own current insertion target.
+
+## Static inventory cross-check — 10 December 2026
+
+The candidate branch's JSON files were parsed successfully during review: the Omnilingual candidate inventory, its JSON Schema, the BCP 47 language-coverage catalogue/schema, and the model-pack manifest schema. The Omnilingual inventory contains 1,672 entries with 1,672 unique `model_language_id` values and the four source-specific variant-suffixed identifiers preserved. It assigns no BCP 47 tags, labels all 1,672 entries as upstream claims rather than Brightdesk-verified recognition, and marks zero entries eligible for first-install automatic selection.
+
+This was a bounded static JSON/structure cross-check only. It is **not** full JSON Schema runtime validation, the Node.js regression suite, Rust compilation/tests/Clippy, model evaluation or platform acceptance.
+
 ## Verification status
 
 **Not verified:** Node.js regression tests, JSON Schema runtime validation, Rust formatting, Rust compilation, Cargo tests, Clippy, native builds, model inference, real microphone capture, language quality, and Windows/macOS/Linux hardware acceptance have not been demonstrated on this candidate head.
