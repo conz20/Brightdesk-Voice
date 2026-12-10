@@ -81,6 +81,10 @@ jobs:
             data/glottolog-languoid-inventory.json
             data/model-pack.example.json
             data/sherpa-onnx-2.0.1-native-archives.json
+            docs/SHERPA-ONNX-2.0.3-NATIVE-ARCHIVE-VERIFICATION.md
+            tests/sherpa-onnx-2.0.3-native-archive.test.mjs
+            scripts/verify-sherpa-onnx-2.0.3-native-archive.mjs
+            data/sherpa-onnx-2.0.3-native-archives.json
             schemas/language-coverage.schema.json
             schemas/global-language-inventory.schema.json
             schemas/glottolog-languoid-inventory.schema.json
