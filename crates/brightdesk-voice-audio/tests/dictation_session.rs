@@ -139,10 +139,19 @@ fn recognizer_with_timeout(automatic_timeout: bool) -> ScriptedRecognizer {
     )
     .unwrap();
     if automatic_timeout {
+        let provisional = TranscriptSegment::try_new(
+            3,
+            "unfinished words",
+            Some(LanguageTag::parse("en-AU").unwrap()),
+            SegmentFinality::Partial,
+            Some(240),
+            Some(360),
+        )
+        .unwrap();
         ScriptedRecognizer::new_with_automatic_timeout(
             capabilities,
             vec![partial],
-            vec![final_segment],
+            vec![final_segment, provisional],
         )
     } else {
         ScriptedRecognizer::new(capabilities, vec![partial], vec![final_segment])
