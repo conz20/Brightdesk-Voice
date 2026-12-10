@@ -40,7 +40,7 @@ The workflow's required-file list has been expanded to include the new language-
 - The pinned upstream `lang_ids.py` file carries a BSD-style header while the upstream repository-level licence is Apache-2.0. This remains `requires-reconciliation`; no redistribution permission is inferred.
 - The CPAL dependency and microphone adapter are not included in this candidate. The CPAL Cargo.lock regeneration and native dependency/licence review remain outstanding in PR #30.
 
-A source review identified and corrected a preference-ordering gap in the metadata-only selector: exact and generic matches now retain the operating-system preference index, and the selector narrows candidates to the first preference within the selected match class before deciding whether a user choice is required. Three regression tests were added for first exact preference, first generic fallback preference, and ambiguity between multiple packs for the same first preference. These tests are written but **not executed** on this candidate.
+A source review identified and corrected a preference-ordering gap in the metadata-only selector: exact and generic matches now retain the operating-system preference index, and the selector narrows candidates to the first preference within the selected match class before deciding whether a user choice is required. Three additional regression tests were added for first exact preference, first generic fallback preference, and ambiguity between multiple packs for the same first preference. The candidate contains 30 additional Rust tests beyond the 201 counted on `main` (231 written Rust tests total across both crates). They are written but **not executed** on this candidate.
 
 ## Verification status
 
