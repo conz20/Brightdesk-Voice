@@ -4,7 +4,7 @@
 
 ## Current Brightdesk decision
 
-Brightdesk's approved microphone I/O candidate remains the exact CPAL 0.18.2 release. Its source, dependency graph, licences, offline build, and platform behavior still have to pass the admission gates in [the 0.18.2 candidate audit](CPAL-0.18.2-CANDIDATE-AUDIT.md).
+Brightdesk's current microphone I/O candidate is the exact CPAL 0.18.3 release. Its source, dependency graph, licences, offline build, and platform behavior still have to pass the admission gates in [the 0.18.3 candidate audit](CPAL-0.18.3-CANDIDATE-AUDIT.md).
 
 Do not depend on CPAL master or a 0.19 development snapshot. Revisit this note only when a specific 0.19 release/tag is published and the owner-approved dependency review is repeated against that immutable source.
 
@@ -19,11 +19,11 @@ On 13 November 2026, the CPAL upstream master ref resolved to:
 - Manifest source: https://github.com/RustAudio/cpal/blob/40ff3adea81757326debba6b2befb747a6699d50/Cargo.toml
 - Migration guide: https://github.com/RustAudio/cpal/blob/40ff3adea81757326debba6b2befb747a6699d50/UPGRADING.md
 
-The upstream Releases page inspected on the same date still listed CPAL 0.18.2 as the latest release. Therefore the 0.19.0 manifest above is a development snapshot, not evidence of a published release.
+The upstream Releases page on 10 December 2026 lists CPAL 0.18.3 as the latest published stable release. The 0.19.0 manifest above remains a development snapshot, not evidence of a published release.
 
 ## API differences that affect Brightdesk-Voice
 
-| Area | CPAL 0.18.2 | CPAL 0.19 development snapshot | Brightdesk impact |
+| Area | CPAL 0.18.3 | CPAL 0.19 development snapshot | Brightdesk impact |
 |---|---|---|---|
 | Stream start | StreamTrait::play | StreamTrait::start; play remains as a deprecated forwarding method | A future adapter should call start rather than rely on a deprecated method when warnings are denied. |
 | Dropout reporting | ErrorKind::Xrun is delivered through the stream error callback | ErrorKind::Xrun is removed; CallbackInfo::xrun() is delivered with the affected data callback block | Do not copy the 0.18 error-callback mapping into a 0.19 adapter. Add a dedicated content-free data-callback xrun path. |
@@ -35,7 +35,7 @@ The upstream Releases page inspected on the same date still listed CPAL 0.18.2 a
 
 ### Xrun handling is the most important difference
 
-In 0.18.2, Brightdesk's planned error callback can map ErrorKind::Xrun to the provider-neutral Xrun category. The current provider-neutral code uses Xrun code 13, a saturating content-free counter, and the RunningDegraded capture state.
+In 0.18.3, Brightdesk's planned error callback can map ErrorKind::Xrun to the provider-neutral Xrun category. The current provider-neutral code uses Xrun code 13, a saturating content-free counter, and the RunningDegraded capture state.
 
 In the 0.19 development snapshot, Xrun is no longer an ErrorKind. The data callback receives CallbackInfo and can inspect xrun() alongside the sample block. The migration guide explains that this ties the notification to the affected block because a separate error callback has no ordering guarantee relative to the data callback.
 
@@ -48,7 +48,7 @@ A future 0.19 adapter must therefore:
 5. Add tests that verify the block-associated xrun signal, counter saturation, degraded-state behavior, and later fatal-error handling.
 6. Check the documented per-host xrun timing and support table before defining whether to accept, flag, or discard an affected audio block. Do not assume that every host reports xruns at the same point relative to the glitch.
 
-The current CPAL 0.18.2 branch must continue using the 0.18.2 API. This note is a migration warning, not a request to implement against unreleased APIs.
+The current CPAL 0.18.3 branch must continue using the 0.18.3 API. This note is a migration warning, not a request to implement against unreleased APIs.
 
 ## Required review before any future upgrade
 
@@ -65,8 +65,8 @@ A 0.19 upgrade must not be proposed solely because a development manifest exists
 
 ## Sources inspected
 
-- CPAL 0.18.2 release page and release notes: https://github.com/RustAudio/cpal/releases
-- CPAL 0.18.2 ErrorKind API: https://docs.rs/cpal/0.18.2/cpal/enum.ErrorKind.html
+- CPAL 0.18.3 release page and release notes: https://github.com/RustAudio/cpal/releases
+- CPAL 0.18.3 ErrorKind API: https://docs.rs/cpal/0.18.3/cpal/enum.ErrorKind.html
 - CPAL 0.19 development migration guide at inspected commit: https://github.com/RustAudio/cpal/blob/40ff3adea81757326debba6b2befb747a6699d50/UPGRADING.md
 - CPAL 0.19 development ErrorKind source at inspected commit: https://github.com/RustAudio/cpal/blob/40ff3adea81757326debba6b2befb747a6699d50/src/error.rs
 - CPAL 0.19 development manifest at inspected commit: https://github.com/RustAudio/cpal/blob/40ff3adea81757326debba6b2befb747a6699d50/Cargo.toml
