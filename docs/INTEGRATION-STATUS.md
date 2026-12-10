@@ -17,7 +17,7 @@ The merge candidate is based on current `main` and retains the source PR heads a
 
 [PR #30 — CPAL 0.18.2 microphone capture adapter](https://github.com/conz20/Brightdesk-Voice/pull/30) remains a separate draft. The branch version of `crates/brightdesk-voice-audio/src/capture.rs` changes the capture error counter and state publication in a way that overlaps newer `main` changes. Current `main` now uses a combined atomic diagnostics snapshot for capture state and error information; the PR branch still uses separate state/error/counter atomics.
 
-The CPAL adapter must be ported to the current `CaptureSession` and diagnostics interfaces, and its tests adjusted, before it is included. Do not take the older PR version of `capture.rs` over current `main`, and do not treat source inspection as a compile result. Keep PR #30 and all its work intact.
+The CPAL adapter port is tracked in [issue #41](https://github.com/conz20/Brightdesk-Voice/issues/41). It must be ported to the current `CaptureSession` and diagnostics interfaces, and its tests adjusted, before it is included. Do not take the older PR version of `capture.rs` over current `main`, and do not treat source inspection as a compile result. Keep PR #30 and all its work intact.
 
 ## Workflow and cost controls
 
