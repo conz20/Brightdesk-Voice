@@ -90,7 +90,7 @@ See [Language coverage](docs/LANGUAGE-COVERAGE.md), [Global language inventory m
 
 The following are engineering candidates, not integrated dependencies or approved customer resources:
 
-- **CPAL 0.18.3** — the reviewed cross-platform microphone/audio-device candidate. The adapter and callback-safety code are in draft [PR #42](https://github.com/conz20/Brightdesk-Voice/pull/42), not `main`. The Cargo lockfile resolution, complete dependency/licence/security review, network-blocked build and hardware tests remain outstanding.
+- **CPAL 0.18.2** — the reviewed cross-platform microphone/audio-device candidate. The adapter and callback-safety code are in draft [PR #42](https://github.com/conz20/Brightdesk-Voice/pull/42), not `main`. The Cargo lockfile resolution, complete dependency/licence/security review, network-blocked build and hardware tests remain outstanding.
 - **Sherpa-ONNX 2.0.3** — the current Rust ASR candidate has a source, API, build-script and release-archive metadata review in [the v2.0.3 candidate audit](docs/SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md). Its Rust wrapper and sys crate declare Apache-2.0, but native-library licences, resolved dependencies, offline builds, packaging and model rights remain open. It is not integrated or admitted as a Brightdesk dependency. The 2.0.1 integration sketch is historical, not the current implementation specification.
 
 Whisper `tiny.en`, multilingual Whisper, Qwen3-ASR and streaming model families are research candidates. Their language claims, model rights, conversion provenance, resource requirements, measured quality and offline delivery must be reviewed independently. The English-only `tiny.en` candidate is not a multilingual solution. A runtime's licence does not automatically grant rights to model weights or training data.
@@ -202,7 +202,7 @@ The shared audio and recognition contracts, bounded worker/session foundations, 
 - [Recognition worker](docs/RECOGNITION-WORKER.md)
 - [Dictation-session lifecycle](docs/DICTATION-SESSION.md)
 - [English microphone acceptance procedure](docs/ENGLISH-MICROPHONE-ACCEPTANCE.md)
-- [CPAL candidate audit](docs/CPAL-0.18.3-CANDIDATE-AUDIT.md)
+- [CPAL candidate audit](docs/CPAL-0.18.2-CANDIDATE-AUDIT.md)
 - [Sherpa native archive verification](docs/SHERPA-NATIVE-ARCHIVE-VERIFICATION.md)
 - [Third-party notices](THIRD_PARTY_NOTICES.md)
 
