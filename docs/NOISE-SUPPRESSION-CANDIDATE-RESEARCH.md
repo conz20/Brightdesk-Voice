@@ -32,6 +32,19 @@ Automatic must not imply voice enrolment. Do not store raw voice samples, create
 | **DeepFilterNet** | Upstream's latest published release is v0.5.6 (31 Aug 2023); current main-branch Cargo metadata reports 0.5.7-pre. Code is MIT/Apache-2.0. | Deep-learning speech enhancement; Rust implementation and platform release assets are available. | Stable release is old while current source is marked pre-release; optional inference stack includes tract components; verify model-weight provenance/licence, packaging, resource use and offline behavior. | Do not select or pin the pre-release; revisit after a newer stable release and full audit. |
 | **Original WebRTC APM (C++)** | Upstream APM documents noise suppression, transient suppression, gain control and echo cancellation. | Mature reference implementation with broad speech-processing functionality. | Adds a native C++ toolchain/runtime and platform packaging burden compared with the pure-Rust Sonora candidate. | Keep as a reference/baseline, not the first Brightdesk implementation. |
 
+## Sonora integration details to respect
+
+The upstream Rust API is suitable for a focused prototype, subject to the normal source/dependency audit:
+
+- `AudioProcessing::builder()` accepts an initial `Config`, capture `StreamConfig` and render `StreamConfig`. The documented default stream is 16 kHz mono, matching the current recognizer request used by the PR #44 integration tests.
+- The public recording example processes one 10 ms frame at a time using `process_capture_f32`. The implementation must frame the existing bounded worker stream without changing the real-time microphone callback.
+- The API's `NoiseSuppressionLevel` has Low (~6 dB), Moderate (~12 dB), High (~18 dB) and VeryHigh (~21 dB) settings. Those are configured values, not an environmental classifier.
+- `AudioProcessing::apply_config()` can selectively reinitialize submodules and explicitly warns that it may cause brief audio artefacts. Do not switch configuration on every noisy frame or reinitialize the pipeline whenever a short sound occurs. A Brightdesk Automatic policy must use a persistent processor and a separately tested smooth transition strategy, or an upstream runtime control that does not reset processing state.
+- Echo cancellation requires matching render/playback reference frames to be sent to `process_render_f32`. Dictation must not capture system output just to feed AEC. Keep AEC disabled where the host cannot lawfully and safely supply the actual render reference.
+- The upstream example includes file writers only to demonstrate the algorithm. Brightdesk must not include its recording/replay behavior in the customer product.
+
+This API evidence narrows the prototype: first benchmark a persistent moderate noise-suppression pipeline at the same 16 kHz mono worker boundary, alongside the dry input. Only add automatic dry/processed blending or dynamic strength changes after tests show that the chosen transition does not cut syllables, create pumping, or reset internal state. The candidate's internal noise estimates are not yet exposed as a Brightdesk quality event; do not claim the processor can classify every environmental source.
+
 ## Required processing design
 
 The processing layer belongs between bounded microphone capture and resampling/recognition, outside the real-time capture callback. It must process bounded frames and preserve sample timing.
