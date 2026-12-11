@@ -12,7 +12,7 @@ Spoken commands must never turn the microphone into an unrestricted remote-contr
 
 ## 2. One Dictation button and one active session
 
-Every Brightdesk product uses one customer-facing **Dictation** button as a manual on/off toggle. The user clicks the same button with the mouse to start and stop dictation. Do not add separate Start and Stop buttons or a second Voice Commands on/off switch.
+Every Brightdesk product uses one customer-facing **Dictation** button as a manual on/off toggle. A mouse click is the primary action to start and stop dictation; standard keyboard activation (Space/Enter) and assistive-technology activation of that same native button must invoke the identical transition. Do not add separate Start and Stop buttons, a second Voice Commands on/off switch, or a global hotkey that starts listening.
 
 - **Off:** no dictation session is active. Clicking the button requests start.
 - **Starting:** the request has been accepted but microphone capture is not yet confirmed. Show a pending state and ignore repeated clicks.
@@ -32,7 +32,7 @@ Use Microsoft's documented continuous-dictation lifecycle for automatic completi
 - Do not copy phrase-endpointing defaults as a full-session timeout value. Microsoft documents those as different timeout concepts and does not specify a numeric full-session inactivity duration for the continuous-dictation completion example.
 - Normalize the terminal timeout reason across Windows, macOS and Linux. If a selected local recognizer does not expose a matching terminal timeout, any adapter-level equivalent must be separately reviewed and tested; do not guess a duration and call it Microsoft's setting.
 
-The product owns the button's mouse interaction, visual states, accessibility description, active editor target and text insertion. Brightdesk-Voice owns microphone capture, local recognition and session lifecycle. The engine never reads or edits a product document.
+The product owns the single button's mouse, keyboard and assistive-technology activation, visual states, accessibility description, active editor target and text insertion. Brightdesk-Voice owns microphone capture, local recognition and session lifecycle. The engine never reads or edits a product document.
 
 ### Microsoft-style dictation coverage
 
