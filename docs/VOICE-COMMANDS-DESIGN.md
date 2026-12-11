@@ -61,6 +61,8 @@ References: [Microsoft Word Dictate](https://support.microsoft.com/en-us/word/di
 
 Spoken punctuation, formatting and the small safe command allowlist are dictation features within the active session, not a separate customer-facing mode switch. They must use deterministic locale-aware grammar, preserve ordinary dictated text when intent is ambiguous, and never execute broad or destructive application actions. If a phrase could be either ordinary speech or a command, prefer literal text or ask for confirmation.
 
+A supported spoken “stop dictation” command may request the very same normal stop transition as clicking the active Dictation button. It must not create a second stop path, duplicate finalization, or a separate pause/resume mode. A “show commands” or “open help” phrase may open the local command-help panel. The user can always stop by clicking the same Dictation button.
+
 Use familiar desktop dictation conventions for the active microphone indication and start/stop behavior, but create original Brightdesk labels, icons, layout and artwork. Do not copy Microsoft's branding or assets.
 
 For automatic continuous-dictation completion, use Microsoft's documented session timeout pattern as a behavioral reference: [Enable continuous dictation](https://learn.microsoft.com/en-us/windows/apps/design/input/enable-continuous-dictation). Microsoft documents a `TimeoutExceeded` completion when the user has stopped speaking and treats it as an automatic dictation timeout; the article does not specify a numeric full-session inactivity duration.
