@@ -4,7 +4,7 @@
 **Purpose:** choose a small number of lawful, practical models for prototype testing while keeping the engine open to the world's spoken languages.  
 **Status:** research findings only. No model weights or model pack are approved for Brightdesk distribution by this document.
 
-**Runtime version note (3 December 2026):** the version-specific API notes below refer to Sherpa-ONNX 2.0.1 and are retained as historical research. Sherpa-ONNX 2.0.3 is the current runtime candidate; see [its source and native-archive audit](SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md). No model candidate is approved by this version update.
+**Runtime version note (11 December 2026):** the version-specific API notes in the historical section below refer to Sherpa-ONNX 2.0.1 and are not a compatibility guarantee for newer releases. Sherpa-ONNX 2.0.4 is the current Rust runtime candidate; see the [2.0.4 source/native-archive audit](SHERPA-ONNX-2.0.4-CANDIDATE-AUDIT.md) and [2.0.4 Rust integration design](SHERPA-ONNX-2.0.4-RUST-ASR-INTEGRATION-DESIGN.md). This runtime update does not approve any model weights, model pack, language, or installer inclusion.
 
 ## Decision direction
 
@@ -70,7 +70,7 @@ These digests identify the hosted archive bytes. They do not prove the training-
 
 ## Historical Sherpa-ONNX 2.0.1 Rust API clarification
 
-This section records exact v2.0.1 source observations and is not a v2.0.3 API compatibility guarantee. The pinned Rust API has distinct native online and offline recognizer types. The Qwen3 path in v2.0.1 uses `OfflineQwen3ASRModelConfig` inside `OfflineRecognizerConfig`. The example named `qwen3_asr_simulate_streaming_microphone.rs` combines VAD with repeated offline Qwen decoding of speech prefixes/segments. That can provide experimental interim text, but it is not native online streaming through `OnlineRecognizer`.
+This section records exact v2.0.1 source observations and is not a v2.0.4 API compatibility guarantee. Current v2.0.4 API decisions must be checked against the immutable source and the dedicated 2.0.4 integration design linked above. The pinned Rust API has distinct native online and offline recognizer types. The Qwen3 path in v2.0.1 uses `OfflineQwen3ASRModelConfig` inside `OfflineRecognizerConfig`. The example named `qwen3_asr_simulate_streaming_microphone.rs` combines VAD with repeated offline Qwen decoding of speech prefixes/segments. That can provide experimental interim text, but it is not native online streaming through `OnlineRecognizer`.
 
 Use the terminology consistently:
 
