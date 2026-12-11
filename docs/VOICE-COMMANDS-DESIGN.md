@@ -105,6 +105,8 @@ Add a compact microphone/voice-quality area to Dictation settings, following Mic
 - Do not make a funny beep, chime, or warning noise whenever the microphone hears background sound. Quality feedback is visual and accessible text. An optional start/stop sound cue may be offered for accessibility, but the user must enable it and the listening state must remain visible without sound.
 - Provide a way to dismiss a quality hint and avoid repeating the same hint on every recognition batch. Clear it when the issue has passed.
 - If the platform or model cannot tell whether a sound is speech or noise with confidence, do not guess; keep the audio unaltered and let the user review the transcript.
+- Non-speech sounds such as keyboard taps, knocks, door slams, fans, music, clicks, and other environmental noises must never activate a spoken command or trigger a formatting action. A command requires recognised words matching the reviewed locale grammar and the active product's allowed actions. When uncertain, preserve speech as text or leave it for review.
+- Avoid speaker-to-microphone feedback. Microsoft notes that screen-reader speech played through speakers can be picked up by voice recognition; recommend a headset or suitable microphone placement, and use local acoustic echo cancellation only where the platform provides a tested implementation. Never monitor or record system audio to make this work.
 
 An optional sensitive-phrase filter may mask configured terms locally, but it must be a user-controlled preference, explain that it changes the inserted text, and never send words to an external filtering service. Do not enable filtering silently or alter words after the user has accepted them.
 
