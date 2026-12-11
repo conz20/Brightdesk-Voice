@@ -97,6 +97,15 @@ Keep the Word-like correction experience gentle: when the local recognizer suppl
 
 Provide a local command-help panel, accessible through a spoken help phrase such as “show commands”, that lists only commands supported by the active product and current language. Show the spoken-language choice, selected microphone, and automatic-punctuation option in a small Dictation settings area. Offer automatic punctuation only when the installed offline recognizer/model has verified support for the selected language.
 
+Add a compact microphone/voice-quality area to Dictation settings, following Microsoft's documented quality guidance without copying its implementation:
+
+- Provide a user-invoked microphone check with a live visual input meter, mute/no-signal check, and clipping/too-quiet guidance where the active platform can measure these reliably. Do not save, replay, or transmit the test audio.
+- Offer noise processing only when the installed local pipeline supports it: system default, no extra filtering, background-noise reduction, and optional voice isolation from an approved offline model. Do not perform voice enrolment or install a third-party filter service silently.
+- Map provider quality results to calm text hints. Noise, typing, another speaker, knocks, a door closing, no-signal, too-loud/too-quiet input and speech pace are hints, not stop commands or error popups. Keep listening while the session is healthy.
+- Do not make a funny beep, chime, or warning noise whenever the microphone hears background sound. Quality feedback is visual and accessible text. An optional start/stop sound cue may be offered for accessibility, but the user must enable it and the listening state must remain visible without sound.
+- Provide a way to dismiss a quality hint and avoid repeating the same hint on every recognition batch. Clear it when the issue has passed.
+- If the platform or model cannot tell whether a sound is speech or noise with confidence, do not guess; keep the audio unaltered and let the user review the transcript.
+
 An optional sensitive-phrase filter may mask configured terms locally, but it must be a user-controlled preference, explain that it changes the inserted text, and never send words to an external filtering service. Do not enable filtering silently or alter words after the user has accepted them.
 
 
@@ -172,6 +181,7 @@ A product may support fewer commands on a given surface. A capability must be de
 - No recording or command-history persistence by default.
 - Do not log recognized phrases, command text, selected text or document content. Diagnostics may contain only allowlisted command IDs, content-free outcome codes and timing where necessary.
 - Command grammars and language resources are versioned Brightdesk-controlled resources and must work offline once installed.
+- Noise filtering and voice isolation run locally on transient audio only. Any optional voice-isolation profile setup must be explicit, explain what is processed, retain no raw voice recording, and use only a reviewed Brightdesk-controlled offline model resource.
 - The engine returns a typed, allowlisted command proposal. The product checks session ownership, current target, current selection and product capability before applying it.
 - Commands that could remove user-authored content require an undoable operation and, where the effect is more than a single recent dictated segment, a visible confirmation.
 
