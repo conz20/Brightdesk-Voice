@@ -1,13 +1,13 @@
 # Local dictation noise-suppression candidate research
 
 **Reviewed:** 11 December 2026  
-**Status:** Research only. No dependency or model is admitted by this document.
+**Status:** A low-level Sonora noise-suppression prototype is integrated on draft PR #44. It is not approved for production. Exact-head compilation, Cargo lockfile regeneration, dependency/security review, clean-speech testing and cross-platform microphone acceptance remain outstanding.
 
 ## Decision direction
 
-Prototype **Sonora 0.3.0** first as the shared local microphone-conditioning candidate for Brightdesk-Voice. It is a pure-Rust port of WebRTC's audio-processing pipeline and provides noise suppression, automatic gain control, high-pass filtering and optional acoustic echo cancellation. Its published crate is BSD-3-Clause licensed, accepts 10 ms PCM frames, and supports common speech sample rates. The documented release date is 7 November 2026.
+Use **sonora-ns 0.3.0** as the first local noise-suppression prototype. This is the standalone pure-Rust WebRTC noise-suppression sub-crate, not the complete Sonora Audio Processing Module. Brightdesk pins `sonora-ns = 0.3.0`; its direct dependencies are `sonora-fft` and `sonora-simd`, with `cpufeatures` and `libc` in the transitive dependency graph. The release uses 10 ms frames of 160 samples at 16 kHz and exposes four suppression strengths.
 
-This is a candidate for measurement, not an approval to ship. The upstream CI matrix does not cover every Brightdesk architecture, and its benchmark numbers are upstream-reported rather than independently reproduced by Brightdesk. The exact dependency graph, source provenance, licence notices, offline build, CPU/memory cost, latency and all target-platform results must be reviewed before adoption.
+PR #44 now wires a persistent `sonora-ns::NoiseSuppressor` into the recognition worker at the 16 kHz mono f32 boundary. The prototype uses the low 6 dB suppression level, converts Brightdesk's normalised [-1, 1] samples to the suppressor's FloatS16 scale and back, and assembles frames across arbitrary worker chunk boundaries. The microphone callback remains unchanged. This is a measured-prototype step, not an approval to ship: the Cargo lockfile has not been generated or validated by Cargo, tests have not run, and there are no independent Brightdesk clean-speech/noise benchmarks or hardware results.
 
 ## Microsoft behaviour to follow
 
@@ -27,23 +27,24 @@ Automatic must not imply voice enrolment. Do not store raw voice samples, create
 
 | Candidate | Current evidence | Strengths | Risks / gaps | Position |
 |---|---|---|---|---|
-| **Sonora 0.3.0** | Pure Rust WebRTC APM port; BSD-3-Clause; released 7 Nov 2026; WebRTC M145 base plus listed later fixes to M156. Upstream lists Linux x86_64, macOS Apple Silicon and Windows x86_64 CI. | Noise suppression, AGC2, high-pass filtering and AEC3 in one Rust pipeline; no required C++ runtime; small 10 ms processing frames; recent stable release. | Young project; CI does not yet demonstrate Windows ARM64, macOS Intel or Linux ARM64; upstream performance figures are not Brightdesk measurements; echo cancellation requires a real render/reference stream. | **First prototype candidate**, pending full audit and cross-platform tests. |
+| **Sonora `sonora-ns` 0.3.0** | Standalone pure-Rust WebRTC noise-suppression sub-crate; BSD-3-Clause; published 7 Nov 2026; MSRV 1.91. | Wiener-filter noise reduction, noise estimation and voice-activity analysis; four fixed strengths; no C++ runtime; 10 ms frames at 16 kHz. | It is not the full APM: no AEC, AGC or high-pass stage in this integration. It does not expose a Brightdesk-ready environment classifier or dynamic suppression-strength control. Upstream benchmark results are not Brightdesk measurements. | **Integrated prototype on PR #44**, not production-approved. |
 | **nnnoiseless 0.5.2** | Rust RNNoise port; docs.rs lists version 0.5.2. Source RNNoise uses BSD-style terms. | Smaller focused noise-suppression alternative with an included model; useful for a low-resource comparison. | Does not provide Sonora's complete gain-control/echo-cancellation pipeline; quality must be measured against Sonora on the same noise set. Verify exact crate and model notices before distribution. | Benchmark as a fallback/comparison. |
 | **DeepFilterNet** | Upstream's latest published release is v0.5.6 (31 Aug 2023); current main-branch Cargo metadata reports 0.5.7-pre. Code is MIT/Apache-2.0. | Deep-learning speech enhancement; Rust implementation and platform release assets are available. | Stable release is old while current source is marked pre-release; optional inference stack includes tract components; verify model-weight provenance/licence, packaging, resource use and offline behavior. | Do not select or pin the pre-release; revisit after a newer stable release and full audit. |
 | **Original WebRTC APM (C++)** | Upstream APM documents noise suppression, transient suppression, gain control and echo cancellation. | Mature reference implementation with broad speech-processing functionality. | Adds a native C++ toolchain/runtime and platform packaging burden compared with the pure-Rust Sonora candidate. | Keep as a reference/baseline, not the first Brightdesk implementation. |
 
-## Sonora integration details to respect
+## Integrated `sonora-ns` prototype details
 
-The upstream Rust API is suitable for a focused prototype, subject to the normal source/dependency audit:
+PR #44 uses the standalone low-level `sonora-ns` crate rather than the complete `sonora` Audio Processing Module:
 
-- `AudioProcessing::builder()` accepts an initial `Config`, capture `StreamConfig` and render `StreamConfig`. The documented default stream is 16 kHz mono, matching the current recognizer request used by the PR #44 integration tests.
-- The public recording example processes one 10 ms frame at a time using `process_capture_f32`. The implementation must frame the existing bounded worker stream without changing the real-time microphone callback.
-- The API's `NoiseSuppressionLevel` has Low (~6 dB), Moderate (~12 dB), High (~18 dB) and VeryHigh (~21 dB) settings. Those are configured values, not an environmental classifier.
-- `AudioProcessing::apply_config()` can selectively reinitialize submodules and explicitly warns that it may cause brief audio artefacts. Do not switch configuration on every noisy frame or reinitialize the pipeline whenever a short sound occurs. A Brightdesk Automatic policy must use a persistent processor and a separately tested smooth transition strategy, or an upstream runtime control that does not reset processing state.
-- Echo cancellation requires matching render/playback reference frames to be sent to `process_render_f32`. Dictation must not capture system output just to feed AEC. Keep AEC disabled where the host cannot lawfully and safely supply the actual render reference.
-- The upstream example includes file writers only to demonstrate the algorithm. Brightdesk must not include its recording/replay behavior in the customer product.
+- Construct one persistent `NoiseSuppressor` per active recognition session with `NsConfig { target_level: SuppressionLevel::K6dB }`.
+- Feed exactly 160 mono samples at a time (10 ms at 16 kHz) to `analyze()` followed by `process()`.
+- The suppressor works in WebRTC FloatS16 units. Brightdesk capture and recognition use normalised float PCM, so the adapter scales each sample by 32768 before analysis/processing and divides by 32768 afterwards.
+- The worker joins arbitrary ring/resampler chunk boundaries into full frames and flushes a final partial frame on normal stop without extending the transcript's audio duration. On cancel or terminal automatic timeout, pending partial audio is discarded.
+- The processor and its bounded scratch buffer run outside the real-time capture callback. The worker clears temporary audio after use and drops the session's estimator state on finish/cancel.
+- Current `Automatic` is a persistent low-strength suppressor whose internal noise estimate adapts over time. It does **not** yet detect a clean room and bypass processing, classify every sound source, switch between strengths, or provide voice isolation. It may change clean speech as well as noise; clean-speech fidelity must be measured before production approval.
+- The processing is enabled in the high-level `DictationSession::open()` path for 16 kHz recognition. Other recognition rates keep the original unprocessed path. `open_with_noise_processing_mode(..., Off)` is available for explicit bypass; the lower-level worker constructor remains Off by default.
 
-This API evidence narrows the prototype: first benchmark a persistent moderate noise-suppression pipeline at the same 16 kHz mono worker boundary, alongside the dry input. Only add automatic dry/processed blending or dynamic strength changes after tests show that the chosen transition does not cut syllables, create pumping, or reset internal state. The candidate's internal noise estimates are not yet exposed as a Brightdesk quality event; do not claim the processor can classify every environmental source.
+The complete `sonora` API and its optional AGC/AEC features are not used here. Echo cancellation remains disabled; never capture system audio to satisfy an echo-cancellation reference input.
 
 ## Required processing design
 
@@ -79,9 +80,11 @@ Measure transcription error/word preservation, missed/inserted words, speech nat
 
 ## Integration limits and next steps
 
-- PR #44 currently transports content-free quality snapshots and tests that changing snapshots do not stop dictation. It does not yet contain a denoiser or automatic environment classifier.
-- PR #42's microphone adapter is separate. Add the processor only after that capture boundary and exact Cargo lockfile are available.
-- Prototype Sonora's noise-suppression and gain-control stages first. Keep echo cancellation disabled unless the owning product can supply the matching render/reference samples; do not capture system audio as a workaround.
+- PR #44 now integrates the `sonora-ns` 0.3.0 low-level suppressor in the high-level dictation path for 16 kHz mono recognition; it also retains the typed quality-snapshot path and changing-environment lifecycle tests.
+- The lockfile now records registry sources and checksums using the official crates.io index, including `cpufeatures` 0.3.2 (published 9 December 2026). It was updated without Cargo and must still be regenerated/verified by the pinned Rust 1.100.1 toolchain.
+- The prototype uses only the low 6 dB suppression stage. It does not provide AGC, AEC, a separate transient filter, a full voice-isolation feature, a speech/noise classifier, or automatic dry/processed switching. Keep these as separately audited and tested work.
+- Compare the integrated Sonora suppressor against dry audio and `nnnoiseless` on the same corpus and target devices. If the low-level processor alters clean or quiet speech, reconsider its default before production approval.
+- Keep echo cancellation disabled unless the owning product can supply matching render/reference samples; do not capture system audio as a workaround.
 - Compare Sonora with nnnoiseless on the same corpus and target devices. If neither preserves quiet speech while improving noisy conditions, evaluate a dedicated speech-enhancement model under a separate model-pack/licence audit.
 - Admit no candidate until all dependencies, source revisions, model weights, notices, build scripts, offline packaging and target tests are complete.
 
@@ -90,9 +93,10 @@ Measure transcription error/word preservation, missed/inserted words, speech nat
 - [Microsoft Voice Access: improve speech recognition and noise filtering](https://support.microsoft.com/en-us/accessibility/windows/voice-access/improve-speech-recognition-with-voice-access)
 - [Microsoft Teams: background-noise suppression levels](https://support.microsoft.com/en-gb/teams/meetings/reduce-background-noise-in-microsoft-teams-meetings)
 - [Microsoft speech-recognition audio-quality categories](https://learn.microsoft.com/en-us/uwp/api/windows.media.speechrecognition.speechrecognitionaudioproblem?view=winrt-26100)
-- [Sonora repository and platform matrix](https://github.com/dignifiedquire/sonora)
-- [Sonora 0.3.0 API and frame contract](https://docs.rs/sonora/0.3.0/sonora/)
-- [Sonora 0.3.0 release metadata](https://docs.rs/crate/sonora/0.3.0)
+- [Sonora source repository](https://github.com/dignifiedquire/sonora)
+- [sonora-ns 0.3.0 API and frame contract](https://docs.rs/sonora-ns/0.3.0/sonora_ns/)
+- [sonora-ns 0.3.0 crate metadata](https://crates.io/crates/sonora-ns/0.3.0)
+- [Sonora BSD-3-Clause licence](https://github.com/dignifiedquire/sonora/blob/main/LICENSE)
 - [nnnoiseless 0.5.2 API](https://docs.rs/nnnoiseless/0.5.2/nnnoiseless/)
 - [DeepFilterNet repository](https://github.com/Rikorose/DeepFilterNet)
 - [DeepFilterNet releases](https://github.com/Rikorose/DeepFilterNet/releases)
