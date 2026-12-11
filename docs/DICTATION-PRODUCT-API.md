@@ -178,9 +178,9 @@ Contract requirements:
 3. Once a request has been accepted, a genuine operational failure such as denied microphone permission, unavailable device, invalid model, or recognition-worker failure is delivered as a `failed` terminal event. These are actual problems that prevent dictation from starting or continuing; they are not ordinary silence/no-match/phrase-end results.
 4. The host permits one active or starting dictation session per product process. A second start returns `{ accepted: false, code: "session-already-active" }`; it must not interrupt, replace, share the first session, or display an error popup.
 5. `stop` finalises the current utterance, stops capture, drains bounded queued audio, and waits for the terminal `stopped` event. It is not equivalent to cancellation.
-5. `cancel` closes capture first, cancels recognition, clears provisional text and unconsumed audio, and waits for the terminal `cancelled` event.
-6. Stop and cancel are idempotent. The first terminal transition wins. A repeated or late command must not reopen a stream or emit a second terminal event. An unknown/stale session returns a quiet request rejection; it is not a session failure.
-7. The product must not provide document content, a selection, a target identifier, or dictated text as part of the engine request. The editor target remains product-owned.
+6. `cancel` closes capture first, cancels recognition, clears provisional text and unconsumed audio, and waits for the terminal `cancelled` event.
+7. Stop and cancel are idempotent. The first terminal transition wins. A repeated or late command must not reopen a stream or emit a second terminal event. An unknown/stale session returns a quiet request rejection; it is not a session failure.
+8. The product must not provide document content, a selection, a target identifier, or dictated text as part of the engine request. The editor target remains product-owned.
 
 Device identifiers are opaque and may change after a device is removed, reconnected, or the application restarts. Persist the preference for **System default** where possible. If a user explicitly selected a device and it disappears, report the problem and ask the user to select again; never silently fall back to another microphone.
 
