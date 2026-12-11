@@ -1,10 +1,12 @@
 //! State model for the single, manually clicked dictation toggle.
 //!
-//! The product renders one Dictation button. A mouse click while Off requests
-//! start; a click while Listening requests stop. Starting/stopping clicks are
-//! ignored so a second click cannot race an unfinished transition. This type
-//! models the state only; the product UI is responsible for accepting mouse
-//! clicks and rendering the corresponding accessible visual state.
+//! The product renders one Dictation button. Activating that same button while
+//! Off requests start; activating it while Listening requests stop. Mouse
+//! click is the primary interaction, and the native button's standard keyboard
+//! and assistive-technology activation must invoke the identical action.
+//! Starting/stopping activations are ignored so a second action cannot race an
+//! unfinished transition. This type models state only; the product UI owns the
+//! accessible control and visual state.
 
 /// User-visible lifecycle state for the single Dictation button.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -32,9 +34,11 @@ pub enum DictationButtonAction {
 impl DictationButtonState {
     /// Handles one click on the single Dictation button.
     ///
-    /// Products must bind this click handler to the mouse button and must not
-    /// expose separate Start and Stop buttons. Keyboard or voice activation is
-    /// outside this specific mouse-only control requirement.
+    /// Products must bind this action to the one accessible Dictation button.
+    /// Mouse click is the primary interaction; the native button's standard
+    /// keyboard and assistive-technology activation must call this same method.
+    /// Do not expose separate Start and Stop buttons or a global hotkey that
+    /// starts listening without deliberate activation of this control.
     pub fn click(&mut self) -> DictationButtonAction {
         match self {
             Self::Off => {
