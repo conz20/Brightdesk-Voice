@@ -89,6 +89,22 @@ All buffers and queues have explicit finite capacities. Overflow is observable t
 
 The callback must be prevented from writing into a ring after the session has been closed. Stop/cancel/failure cleanup must wait for in-flight callback writes to finish before the worker drains or releases the ring. Preserve the first fatal capture failure even when later cleanup operations also fail.
 
+### Environment-aware local input processing
+
+The intended default is **Automatic** environment handling. It must make dictation usable across quiet rooms, busy offices, homes, vehicles and other everyday settings without assuming that every microphone or operating system offers the same processing features.
+
+- Keep clean speech natural: bypass additional filtering when local analysis indicates a clean input path.
+- For confirmed steady noise (for example fans, air conditioning, traffic or machinery), use the least aggressive tested background-noise reduction.
+- For short non-speech transients (typing, taps, knocks, doors, bangs or dishes), use transient suppression only where it has been tested not to erase consonants or word boundaries.
+- For competing speech, TV/radio, wind, handling noise or reverberation, use only a locally available processor whose effectiveness has been measured for that condition. Voice Isolation remains an explicit user choice and requires an approved offline model.
+- Reassess as the environment changes. Use evidence-based hysteresis and smooth transitions; do not flap between processing modes on individual noisy frames or cut off quiet word endings.
+- If the source is uncertain, use conservative general noise reduction or pass the signal through unchanged. Never apply an aggressive gate that removes quiet speech. Preserve uncertain overlapping speech rather than pretending it can always be separated.
+- Treat clipped input as an input-level problem: post-processing cannot reconstruct speech that was destroyed by clipping. Give a visual level hint and let the user continue.
+- Keep **System default**, **No filtering** and **Background-noise reduction** as explicit overrides where implemented. Make unavailable capabilities visibly unavailable; do not show a switch that has no effect.
+- All analysis and filtering must run locally on transient PCM, outside the real-time capture callback, with bounded memory and no audio logging, playback, persistence or upload.
+
+The capture/worker and quality-snapshot plumbing does not itself remove noise. Real filtering requires an admitted, licensed, offline processor plus representative tests on Windows, macOS and Linux. Do not claim environmental robustness until the same speech set has been tested in quiet, steady noise, transient noise, competing-speaker, echo/reverberation, wind/handling and mixed-noise conditions, including quiet speech and word-boundary preservation. Microsoft reports similar choices between no filtering, background-noise removal and voice isolation, and notes that isolation can still struggle with very noisy or overlapping-speaker conditions.
+
 ### Formats and errors
 
 - Negotiate only formats and sample rates actually advertised by the selected device.
@@ -244,7 +260,7 @@ This document consolidates the design and acceptance expectations. It does not c
 
 ## 10. Reference material
 
-### Brightdesk source of truth
+### Microsoft noise-handling references\n\n- [Voice Access noise filtering and environment guidance](https://support.microsoft.com/en-us/accessibility/windows/voice-access/improve-speech-recognition-with-voice-access)\n- [Teams noise suppression levels](https://support.microsoft.com/en-gb/teams/meetings/reduce-background-noise-in-microsoft-teams-meetings)\n- [Windows speech-recognition audio-quality issues](https://learn.microsoft.com/en-us/uwp/api/windows.media.speechrecognition.speechrecognitionaudioproblem?view=winrt-26100)\n\n### Brightdesk source of truth
 
 - [Repository README](../README.md)
 - [Architecture](../ARCHITECTURE.md)
