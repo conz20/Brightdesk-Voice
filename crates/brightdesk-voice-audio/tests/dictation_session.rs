@@ -330,7 +330,6 @@ fn silence_with_no_queued_audio_keeps_dictation_listening_without_error() {
     assert!(backend.state.playing.load(Ordering::Acquire));
 }
 
-
 #[test]
 fn opens_paused_starts_capture_processes_and_finishes_in_safe_order() {
     let backend = FakeBackend::default();
