@@ -379,6 +379,68 @@ fn recognizer_quality_warnings_do_not_stop_silent_dictation_or_raise_errors() {
 }
 
 
+
+#[test]
+fn changing_environment_quality_snapshots_update_and_clear_without_interrupting_dictation() {
+    let backend = FakeBackend::default();
+    let quality_recognizer = ScriptedRecognizer::new_with_audio_quality_snapshots(
+        RecognizerCapabilities::new(
+            "brightdesk.dictation-changing-environment-test",
+            "test-only",
+            vec![LanguageTag::parse("en-AU").unwrap()],
+            vec![RecognitionMode::Streaming],
+            vec![PcmSampleFormat::F32],
+            vec![16_000],
+            vec![1],
+            false,
+            false,
+            true,
+        )
+        .unwrap(),
+        Vec::new(),
+        Vec::new(),
+        vec![
+            Vec::new(),
+            vec![RecognitionAudioQualityIssue::BackgroundNoise],
+            vec![
+                RecognitionAudioQualityIssue::BackgroundNoise,
+                RecognitionAudioQualityIssue::InputTooLoud,
+            ],
+            Vec::new(),
+        ],
+    );
+    let mut session =
+        DictationSession::open(&backend, config(), 64, request(), &quality_recognizer, 16).unwrap();
+    session.start().unwrap();
+
+    // Quiet room: normal silence has no warning and does not stop listening.
+    assert!(session.process_next().unwrap().audio_quality_issues().is_empty());
+
+    // Background noise appears and is reported without interrupting the session.
+    assert_eq!(
+        session.process_next().unwrap().audio_quality_issues(),
+        &[RecognitionAudioQualityIssue::BackgroundNoise]
+    );
+
+    // The environment changes again; the latest snapshot includes the new issue.
+    assert_eq!(
+        session.process_next().unwrap().audio_quality_issues(),
+        &[
+            RecognitionAudioQualityIssue::BackgroundNoise,
+            RecognitionAudioQualityIssue::InputTooLoud,
+        ]
+    );
+
+    // The environment becomes quiet again; an empty snapshot clears old hints.
+    assert!(session.process_next().unwrap().audio_quality_issues().is_empty());
+    assert_eq!(session.capture_state(), CaptureState::Running);
+    assert_eq!(
+        session.dictation_button_state(),
+        DictationButtonState::Listening
+    );
+    assert!(backend.state.playing.load(Ordering::Acquire));
+}
+
 #[test]
 fn opens_paused_starts_capture_processes_and_finishes_in_safe_order() {
     let backend = FakeBackend::default();
