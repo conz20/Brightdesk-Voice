@@ -91,19 +91,32 @@ The callback must be prevented from writing into a ring after the session has be
 
 ### Environment-aware local input processing
 
-The intended default is **Automatic** environment handling. It must make dictation usable across quiet rooms, busy offices, homes, vehicles and other everyday settings without assuming that every microphone or operating system offers the same processing features.
+The intended customer default is **Automatic** local noise handling. The current PR #44 implementation is the first working processing stage in that direction, not the complete environment-adaptive design.
 
-- Keep clean speech natural: bypass additional filtering when local analysis indicates a clean input path.
-- For confirmed steady noise (for example fans, air conditioning, traffic or machinery), use the least aggressive tested background-noise reduction.
-- For short non-speech transients (typing, taps, knocks, doors, bangs or dishes), use transient suppression only where it has been tested not to erase consonants or word boundaries.
-- For competing speech, TV/radio, wind, handling noise or reverberation, use only a locally available processor whose effectiveness has been measured for that condition. Voice Isolation remains an explicit user choice and requires an approved offline model.
-- Reassess as the environment changes. Use evidence-based hysteresis and smooth transitions; do not flap between processing modes on individual noisy frames or cut off quiet word endings.
-- If the source is uncertain, use conservative general noise reduction or pass the signal through unchanged. Never apply an aggressive gate that removes quiet speech. Preserve uncertain overlapping speech rather than pretending it can always be separated.
-- Treat clipped input as an input-level problem: post-processing cannot reconstruct speech that was destroyed by clipping. Give a visual level hint and let the user continue.
-- Keep **System default**, **No filtering** and **Background-noise reduction** as explicit overrides where implemented. Make unavailable capabilities visibly unavailable; do not show a switch that has no effect.
-- All analysis and filtering must run locally on transient PCM, outside the real-time capture callback, with bounded memory and no audio logging, playback, persistence or upload.
+**Current implementation in PR #44**
 
-The capture/worker and quality-snapshot plumbing does not itself remove noise. Real filtering requires an admitted, licensed, offline processor plus representative tests on Windows, macOS and Linux. Do not claim environmental robustness until the same speech set has been tested in quiet, steady noise, transient noise, competing-speaker, echo/reverberation, wind/handling and mixed-noise conditions, including quiet speech and word-boundary preservation. Microsoft reports similar choices between no filtering, background-noise removal and voice isolation, and notes that isolation can still struggle with very noisy or overlapping-speaker conditions.
+- Use the pinned standalone `sonora-ns` 0.3.0 WebRTC noise suppressor for mono 16 kHz f32 recognition input.
+- Create one persistent processor for each high-level Dictation session with the Low 6 dB suppression level. Its internal noise estimator adapts over the stream; Brightdesk does not change the configured suppression level from frame to frame.
+- Convert normalised [-1, 1] microphone samples to Sonora FloatS16 units for analysis/processing and scale output back to normalised f32.
+- Assemble 10 ms (160-sample) frames across arbitrary worker chunk boundaries. Process outside the real-time capture callback. On normal stop, flush the final partial frame while preserving the original sample count; on cancellation or terminal automatic timeout, discard unfinalised partial data.
+- Keep the microphone capture callback and the one-button dictation lifecycle independent of noise processing. Noise processing never plays warning sounds or changes the listening state.
+- The high-level session defaults to Automatic; the explicit session API can select Off. Recognition rates other than 16 kHz currently pass through unchanged.
+
+**Not implemented by this prototype**
+
+- A clean-room detector or automatic bypass of the suppressor. The fixed Low suppressor is currently applied to every 16 kHz session, so clean-speech fidelity must be measured.
+- Environment/source classification for typing, impacts, fans, wind, reverberation, radio/TV or competing speakers.
+- Automatic switching between suppression strengths, transient-specific filtering, voice isolation, automatic gain control or acoustic echo cancellation.
+- A guarantee that overlapping speech, clipping, wind or every sudden noise can be removed. Clipped audio cannot be reconstructed after capture.
+
+**Required next acceptance work**
+
+Test the same licensed speech corpus through dry input and the current Low processor in quiet rooms, soft/quiet speech, steady fans/air-conditioning/traffic, keyboard and impact transients, doors/dishes, TV and overlapping speakers, wind/handling, room echo/reverberation, and transitions between conditions during one session. Measure transcription errors, missing/inserted words, clean-speech degradation, latency, CPU/memory and dropouts. Keep the processor disabled on sample rates or formats not tested. Add other strengths or processing stages only after they pass quiet-speech and word-boundary tests.
+
+All processing must remain local over transient, bounded PCM outside the capture callback. Never upload, record, persist, replay or log customer audio. Do not capture system audio just to provide an echo-cancellation reference. Voice Isolation remains a future explicit user choice backed by a separately approved offline model and licence audit.
+
+Microsoft Voice Access offers no filtering, background-noise removal and voice-isolation choices; it also acknowledges that isolation can struggle in noisy or overlapping-speaker environments. Brightdesk uses these behaviours as design references, not as a claim that the current prototype provides the same set of features.
+
 
 ### Formats and errors
 
