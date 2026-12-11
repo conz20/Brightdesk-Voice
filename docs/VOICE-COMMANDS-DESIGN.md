@@ -149,14 +149,14 @@ A product may support fewer commands on a given surface. A capability must be de
 
 ## 9. Required tests before enabling a command
 
-- A command phrase is not executed while command mode is off; its words remain ordinary dictated text.
+- A command phrase is interpreted only inside an explicitly started Dictation session; there is no separate command-mode switch. When dictation is Off, the microphone is not listening and no spoken command can run.
 - A normal sentence containing a command-like word is not accidentally treated as an action.
 - Every command has positive, negative, incomplete, ambiguous, noisy-audio and accent-variation cases for each enabled locale.
 - Punctuation, quote pairing, spaces, paragraph boundaries and right-to-left cursor placement are correct.
 - Commands cannot cross the active session, application, document, record, cell, form, task or insertion target.
 - User edits invalidate stale provisional ranges; late partials cannot overwrite user text.
 - Undo/redo affects only the intended dictation operation.
-- Command mode ends on stop, cancel, failure, target loss and application shutdown.
+- Spoken-command handling ends with the Dictation session on normal stop, automatic timeout, cancel, failure, target loss and application shutdown.
 - Offline operation, privacy behavior, keyboard access and screen-reader status announcements are verified.
 
 ## 10. Delivery status
