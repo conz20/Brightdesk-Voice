@@ -61,14 +61,23 @@ impl fmt::Display for NoiseProcessingError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::UnsupportedSampleRate { sample_rate_hz } => {
-                write!(f, "automatic noise suppression does not support {sample_rate_hz} Hz")
+                write!(
+                    f,
+                    "automatic noise suppression does not support {sample_rate_hz} Hz"
+                )
             }
-            Self::OutputBufferTooSmall { required, available } => write!(
+            Self::OutputBufferTooSmall {
+                required,
+                available,
+            } => write!(
                 f,
                 "noise-processing output requires {required} samples, but {available} are available"
             ),
             Self::NonFiniteInput { index } => {
-                write!(f, "noise-processing input contains a non-finite sample at index {index}")
+                write!(
+                    f,
+                    "noise-processing input contains a non-finite sample at index {index}"
+                )
             }
             Self::StreamFinished => f.write_str("noise-processing stream is already finished"),
         }

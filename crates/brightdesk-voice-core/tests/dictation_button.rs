@@ -1,6 +1,4 @@
-use brightdesk_voice_core::dictation_button::{
-    DictationButtonAction, DictationButtonState,
-};
+use brightdesk_voice_core::dictation_button::{DictationButtonAction, DictationButtonState};
 
 #[test]
 fn button_starts_off() {

@@ -58,10 +58,7 @@ impl LanguagePreferences {
     ///
     /// Invalid tags are ignored. The first occurrence of a language tag wins,
     /// preserving the operating system's preference order.
-    pub fn from_ordered_tags<I, S>(
-        source: LanguagePreferenceSource,
-        values: I,
-    ) -> Self
+    pub fn from_ordered_tags<I, S>(source: LanguagePreferenceSource, values: I) -> Self
     where
         I: IntoIterator<Item = S>,
         S: AsRef<str>,
@@ -96,9 +93,7 @@ impl LanguagePreferences {
                 non_empty(lc_messages)
                     .map(|value| (value, LanguagePreferenceSource::LinuxLcMessages))
             })
-            .or_else(|| {
-                non_empty(lang).map(|value| (value, LanguagePreferenceSource::LinuxLang))
-            });
+            .or_else(|| non_empty(lang).map(|value| (value, LanguagePreferenceSource::LinuxLang)));
 
         let Some((active_value, active_source)) = active_locale else {
             return Self::default();
@@ -142,10 +137,7 @@ impl LanguagePreferences {
     /// when language and script are identical. Different regional models, or
     /// missing/ambiguous script information, require an explicit user choice.
     /// Different primary languages and conflicting scripts are never merged.
-    pub fn match_supported_languages(
-        &self,
-        supported: &[LanguageTag],
-    ) -> LanguageMatch {
+    pub fn match_supported_languages(&self, supported: &[LanguageTag]) -> LanguageMatch {
         for (preference_index, preference) in self.entries.iter().enumerate() {
             if supported.contains(&preference.tag) {
                 return LanguageMatch::Exact {
@@ -307,8 +299,7 @@ fn tag_parts(tag: &LanguageTag) -> TagParts<'_> {
     let region = if index < parts.len()
         && ((parts[index].len() == 2
             && parts[index].bytes().all(|byte| byte.is_ascii_alphabetic()))
-            || (parts[index].len() == 3
-                && parts[index].bytes().all(|byte| byte.is_ascii_digit())))
+            || (parts[index].len() == 3 && parts[index].bytes().all(|byte| byte.is_ascii_digit())))
     {
         let value = parts[index];
         index += 1;
@@ -332,9 +323,7 @@ fn non_empty(value: Option<&str>) -> Option<&str> {
 
 fn is_c_locale(value: &str) -> bool {
     let trimmed = value.trim();
-    let without_codeset = trimmed
-        .split_once('.')
-        .map_or(trimmed, |(base, _)| base);
+    let without_codeset = trimmed.split_once('.').map_or(trimmed, |(base, _)| base);
     let base = without_codeset
         .split_once('@')
         .map_or(without_codeset, |(base, _)| base);

@@ -19,7 +19,9 @@ fn off_mode_is_exact_passthrough() {
 fn automatic_mode_requires_the_documented_sixteen_kilohertz_frame_format() {
     assert!(matches!(
         NoiseProcessor::new(NoiseProcessingMode::Automatic, 48_000),
-        Err(NoiseProcessingError::UnsupportedSampleRate { sample_rate_hz: 48_000 })
+        Err(NoiseProcessingError::UnsupportedSampleRate {
+            sample_rate_hz: 48_000
+        })
     ));
 }
 
@@ -72,10 +74,9 @@ fn automatic_mode_reduces_stationary_background_noise_without_changing_duration(
     for frame_index in 0..500 {
         for (sample_index, sample) in input_frame.iter_mut().enumerate() {
             let t = (frame_index * NOISE_FRAME_SAMPLES + sample_index) as f32;
-            *sample = ((t * 0.073).sin() * 100.0
-                + (t * 0.137).sin() * 50.0
-                + (t * 0.291).sin() * 25.0)
-                / 32_768.0;
+            *sample =
+                ((t * 0.073).sin() * 100.0 + (t * 0.137).sin() * 50.0 + (t * 0.291).sin() * 25.0)
+                    / 32_768.0;
             input_energy += f64::from(*sample) * f64::from(*sample);
         }
 
@@ -114,8 +115,7 @@ fn automatic_mode_keeps_one_processor_across_quiet_noise_and_quiet_transitions()
     for frame_index in 0..120 {
         for (sample_index, sample) in input.iter_mut().enumerate() {
             let t = (frame_index * NOISE_FRAME_SAMPLES + sample_index) as f32;
-            *sample = ((t * 0.073).sin() * 80.0 + (t * 0.137).sin() * 35.0)
-                / 32_768.0;
+            *sample = ((t * 0.073).sin() * 80.0 + (t * 0.137).sin() * 35.0) / 32_768.0;
         }
         total_output += processor.process(&input, &mut output).unwrap();
         assert!(output.iter().all(|sample| sample.is_finite()));
@@ -144,7 +144,10 @@ fn invalid_input_and_small_output_leave_the_processor_retryable() {
     ));
 
     let mut output = [0.0_f32; NOISE_FRAME_SAMPLES];
-    assert_eq!(processor.process(&input, &mut output).unwrap(), NOISE_FRAME_SAMPLES);
+    assert_eq!(
+        processor.process(&input, &mut output).unwrap(),
+        NOISE_FRAME_SAMPLES
+    );
 
     let bad_input = [f32::NAN; NOISE_FRAME_SAMPLES];
     assert!(matches!(

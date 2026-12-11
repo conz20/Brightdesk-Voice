@@ -15,8 +15,8 @@ use crate::resample::{LinearResampler, ResampleError};
 use crate::spsc::SpscConsumer;
 use brightdesk_voice_core::{
     AudioChunk, AudioFormat, LocalRecognitionSession, LocalRecognizer, PcmSampleFormat, PcmSamples,
-    RecognitionAudioQualityIssue, RecognitionError, RecognitionRequest,
-    RecognitionSessionEvent, SegmentFinality, TranscriptSegment,
+    RecognitionAudioQualityIssue, RecognitionError, RecognitionRequest, RecognitionSessionEvent,
+    SegmentFinality, TranscriptSegment,
 };
 use std::error::Error;
 use std::fmt;
@@ -235,7 +235,10 @@ impl RecognitionWorker {
         let noise_processor = if noise_mode == NoiseProcessingMode::Automatic
             && output_format.sample_rate_hz() == NOISE_SAMPLE_RATE_HZ
         {
-            Some(NoiseProcessor::new(noise_mode, output_format.sample_rate_hz())?)
+            Some(NoiseProcessor::new(
+                noise_mode,
+                output_format.sample_rate_hz(),
+            )?)
         } else {
             None
         };
@@ -347,10 +350,7 @@ impl RecognitionWorker {
                 return Ok(Vec::new());
             }
 
-            let chunk = AudioChunk::new(
-                self.output_format,
-                PcmSamples::F32(recognition_samples),
-            )?;
+            let chunk = AudioChunk::new(self.output_format, PcmSamples::F32(recognition_samples))?;
             Ok(self.session.push_audio(chunk)?)
         })();
 
@@ -436,9 +436,8 @@ impl RecognitionWorker {
                     )?;
                     segments.extend(self.session.push_audio(chunk)?);
                 }
-                processor_flush_count = processor.finish(
-                    &mut self.processing_scratch[processed_tail_count..],
-                )?;
+                processor_flush_count =
+                    processor.finish(&mut self.processing_scratch[processed_tail_count..])?;
                 if processor_flush_count > 0 {
                     let start = processed_tail_count;
                     let end = start + processor_flush_count;

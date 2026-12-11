@@ -8,9 +8,10 @@ use brightdesk_voice_audio::{
 };
 use brightdesk_voice_core::{
     dictation_button::{DictationButtonAction, DictationButtonState},
-    testing::ScriptedRecognizer, AudioFormat, Confidence, LanguageSelection, LanguageTag,
-    PcmSampleFormat, RecognitionAudioQualityIssue, RecognitionMode, RecognitionRequest,
-    RecognitionSessionEvent, RecognizerCapabilities, SegmentFinality, TranscriptSegment,
+    testing::ScriptedRecognizer,
+    AudioFormat, Confidence, LanguageSelection, LanguageTag, PcmSampleFormat,
+    RecognitionAudioQualityIssue, RecognitionMode, RecognitionRequest, RecognitionSessionEvent,
+    RecognizerCapabilities, SegmentFinality, TranscriptSegment,
 };
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex};
@@ -205,10 +206,10 @@ fn automatic_timeout_stops_capture_and_preserves_only_final_segments() {
 #[test]
 fn automatic_timeout_preserves_final_text_when_capture_pause_reports_an_error() {
     let backend = FakeBackend::default();
-    backend.state.pause_error.store(
-        CaptureStreamError::DeviceChanged as u8,
-        Ordering::Release,
-    );
+    backend
+        .state
+        .pause_error
+        .store(CaptureStreamError::DeviceChanged as u8, Ordering::Release);
     let mut session =
         DictationSession::open(&backend, config(), 64, request(), &timeout_recognizer(), 16)
             .unwrap();
@@ -224,7 +225,9 @@ fn automatic_timeout_preserves_final_text_when_capture_pause_reports_an_error() 
 
     assert_eq!(
         finalized.capture_stop_error(),
-        Some(CaptureControlError::Stream(CaptureStreamError::DeviceChanged))
+        Some(CaptureControlError::Stream(
+            CaptureStreamError::DeviceChanged
+        ))
     );
     // DeviceChanged is a recoverable pause notification, not a fatal capture failure.
     assert_eq!(finalized.capture_failure_error(), None);
@@ -280,11 +283,7 @@ fn automatic_timeout_is_polled_even_when_no_new_audio_is_queued() {
     assert_eq!(session.dictation_button_state(), DictationButtonState::Off);
     assert!(!backend.state.playing.load(Ordering::Acquire));
     assert_eq!(
-        session
-            .take_automatic_finalization()
-            .unwrap()
-            .segments()[0]
-            .text(),
+        session.take_automatic_finalization().unwrap().segments()[0].text(),
         "hello there"
     );
 }
@@ -376,8 +375,6 @@ fn recognizer_quality_warnings_do_not_stop_silent_dictation_or_raise_errors() {
     assert!(backend.state.playing.load(Ordering::Acquire));
 }
 
-
-
 #[test]
 fn changing_environment_quality_snapshots_update_and_clear_without_interrupting_dictation() {
     let backend = FakeBackend::default();
@@ -412,7 +409,11 @@ fn changing_environment_quality_snapshots_update_and_clear_without_interrupting_
     session.start().unwrap();
 
     // Quiet room: normal silence has no warning and does not stop listening.
-    assert!(session.process_next().unwrap().audio_quality_issues().is_empty());
+    assert!(session
+        .process_next()
+        .unwrap()
+        .audio_quality_issues()
+        .is_empty());
 
     // Background noise appears and is reported without interrupting the session.
     assert_eq!(
@@ -430,7 +431,11 @@ fn changing_environment_quality_snapshots_update_and_clear_without_interrupting_
     );
 
     // The environment becomes quiet again; an empty snapshot clears old hints.
-    assert!(session.process_next().unwrap().audio_quality_issues().is_empty());
+    assert!(session
+        .process_next()
+        .unwrap()
+        .audio_quality_issues()
+        .is_empty());
     assert_eq!(session.capture_state(), CaptureState::Running);
     assert_eq!(
         session.dictation_button_state(),
@@ -627,10 +632,7 @@ fn fatal_capture_error_releases_stream_and_clears_pending_audio() {
         session.click_dictation_button(),
         DictationButtonAction::NoOp
     );
-    assert_eq!(
-        session.dictation_button_state(),
-        DictationButtonState::Off
-    );
+    assert_eq!(session.dictation_button_state(), DictationButtonState::Off);
     assert!(matches!(
         session.process_next(),
         Err(DictationSessionError::NotCapturing(CaptureState::Failed))
@@ -717,7 +719,10 @@ fn duplicate_start_does_not_cancel_an_active_dictation_session() {
         ))
     ));
     assert!(backend.state.playing.load(Ordering::Acquire));
-    assert_eq!(session.dictation_button_state(), DictationButtonState::Listening);
+    assert_eq!(
+        session.dictation_button_state(),
+        DictationButtonState::Listening
+    );
     assert!(!session.worker_is_closed());
 
     backend.send(&[0.25; 12]);
@@ -744,7 +749,10 @@ fn finish_before_capture_starts_is_rejected_without_closing_the_session() {
     // A rejected premature finish must leave the same prepared session usable.
     session.start().unwrap();
     assert_eq!(session.capture_state(), CaptureState::Running);
-    assert_eq!(session.dictation_button_state(), DictationButtonState::Listening);
+    assert_eq!(
+        session.dictation_button_state(),
+        DictationButtonState::Listening
+    );
     assert!(backend.state.playing.load(Ordering::Acquire));
 
     backend.send(&[0.25; 160]);

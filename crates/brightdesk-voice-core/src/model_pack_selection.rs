@@ -143,12 +143,9 @@ pub fn select_language_pack(
     let mut seen_pack_versions = HashSet::new();
     for pack in packs {
         let pack_key = format!("{}@{}", pack.pack_id, pack.pack_version);
-        let unique_languages: HashSet<&LanguageTag> =
-            pack.approved_languages.iter().collect();
-        let unique_platforms: HashSet<&DesktopPlatform> =
-            pack.supported_platforms.iter().collect();
-        let unique_modes: HashSet<&RecognitionMode> =
-            pack.supported_modes.iter().collect();
+        let unique_languages: HashSet<&LanguageTag> = pack.approved_languages.iter().collect();
+        let unique_platforms: HashSet<&DesktopPlatform> = pack.supported_platforms.iter().collect();
+        let unique_modes: HashSet<&RecognitionMode> = pack.supported_modes.iter().collect();
 
         if pack.pack_id.trim().is_empty()
             || pack.pack_id.trim() != pack.pack_id.as_str()
@@ -178,21 +175,33 @@ pub fn select_language_pack(
         let language_match = preferences.match_supported_languages(&pack.approved_languages);
         let (kind, preference_index, requested_language, matching_languages, matched_language) =
             match language_match {
-                LanguageMatch::Exact { requested, supported, preference_index } => (
+                LanguageMatch::Exact {
+                    requested,
+                    supported,
+                    preference_index,
+                } => (
                     MatchKind::Exact,
                     preference_index,
                     requested,
                     vec![supported.clone()],
                     Some(supported),
                 ),
-                LanguageMatch::GenericLanguageFallback { requested, supported, preference_index } => (
+                LanguageMatch::GenericLanguageFallback {
+                    requested,
+                    supported,
+                    preference_index,
+                } => (
                     MatchKind::GenericLanguageFallback,
                     preference_index,
                     requested,
                     vec![supported.clone()],
                     Some(supported),
                 ),
-                LanguageMatch::NeedsUserChoice { requested, candidates, preference_index } => (
+                LanguageMatch::NeedsUserChoice {
+                    requested,
+                    candidates,
+                    preference_index,
+                } => (
                     MatchKind::NeedsUserChoice,
                     preference_index,
                     requested,
@@ -219,10 +228,16 @@ pub fn select_language_pack(
         }
         saw_mode_match = true;
 
-        let required_storage = if pack.installed { 0 } else { pack.download_size_bytes };
+        let required_storage = if pack.installed {
+            0
+        } else {
+            pack.download_size_bytes
+        };
         if required_storage > device.free_storage_bytes
             || pack.minimum_ram_bytes.is_some_and(|minimum| {
-                device.available_memory_bytes.is_none_or(|available| available < minimum)
+                device
+                    .available_memory_bytes
+                    .is_none_or(|available| available < minimum)
             })
         {
             continue;
@@ -269,8 +284,7 @@ pub fn select_language_pack(
         let mut matches: Vec<ViableMatch> = viable
             .into_iter()
             .filter(|entry| {
-                entry.kind == selected_class
-                    && entry.preference_index == best_preference_index
+                entry.kind == selected_class && entry.preference_index == best_preference_index
             })
             .collect();
 
@@ -295,10 +309,7 @@ pub fn select_language_pack(
             .unwrap_or_else(|| preferences.entries()[0].tag().clone());
         return ModelPackSelection::NeedsUserChoice {
             requested_language,
-            alternatives: matches
-                .into_iter()
-                .map(|entry| entry.alternative)
-                .collect(),
+            alternatives: matches.into_iter().map(|entry| entry.alternative).collect(),
         };
     }
 

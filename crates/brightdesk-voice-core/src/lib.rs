@@ -1324,9 +1324,7 @@ pub mod testing {
             Ok(self.push_segments.clone())
         }
 
-        fn poll_event(
-            &mut self,
-        ) -> Result<Option<RecognitionSessionEvent>, RecognitionError> {
+        fn poll_event(&mut self) -> Result<Option<RecognitionSessionEvent>, RecognitionError> {
             if self.automatic_timeout_pending {
                 self.automatic_timeout_pending = false;
                 Ok(Some(RecognitionSessionEvent::AutomaticTimeout))
