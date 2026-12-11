@@ -9,8 +9,8 @@ use brightdesk_voice_audio::{
 use brightdesk_voice_core::{
     dictation_button::{DictationButtonAction, DictationButtonState},
     testing::ScriptedRecognizer, AudioFormat, Confidence, LanguageSelection, LanguageTag,
-    PcmSampleFormat, RecognitionMode, RecognitionRequest, RecognitionSessionEvent,
-    RecognizerCapabilities, SegmentFinality, TranscriptSegment,
+    PcmSampleFormat, RecognitionAudioQualityIssue, RecognitionMode, RecognitionRequest,
+    RecognitionSessionEvent, RecognizerCapabilities, SegmentFinality, TranscriptSegment,
 };
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex};
@@ -329,6 +329,54 @@ fn silence_with_no_queued_audio_keeps_dictation_listening_without_error() {
     );
     assert!(backend.state.playing.load(Ordering::Acquire));
 }
+
+#[test]
+fn recognizer_quality_warnings_do_not_stop_silent_dictation_or_raise_errors() {
+    let backend = FakeBackend::default();
+    let quality_recognizer = ScriptedRecognizer::new_with_audio_quality_issues(
+        RecognizerCapabilities::new(
+            "brightdesk.dictation-quality-test",
+            "test-only",
+            vec![LanguageTag::parse("en-AU").unwrap()],
+            vec![RecognitionMode::Streaming],
+            vec![PcmSampleFormat::F32],
+            vec![16_000],
+            vec![1],
+            false,
+            false,
+            true,
+        )
+        .unwrap(),
+        Vec::new(),
+        Vec::new(),
+        vec![
+            RecognitionAudioQualityIssue::BackgroundNoise,
+            RecognitionAudioQualityIssue::NoMicrophoneSignal,
+        ],
+    );
+    let mut session =
+        DictationSession::open(&backend, config(), 64, request(), &quality_recognizer, 16).unwrap();
+    session.start().unwrap();
+
+    // Quality findings are hints from the local recognizer, not fatal events.
+    let batch = session.process_next().unwrap();
+
+    assert!(batch.session_event().is_none());
+    assert_eq!(
+        batch.audio_quality_issues(),
+        &[
+            RecognitionAudioQualityIssue::BackgroundNoise,
+            RecognitionAudioQualityIssue::NoMicrophoneSignal,
+        ]
+    );
+    assert_eq!(session.capture_state(), CaptureState::Running);
+    assert_eq!(
+        session.dictation_button_state(),
+        DictationButtonState::Listening
+    );
+    assert!(backend.state.playing.load(Ordering::Acquire));
+}
+
 
 #[test]
 fn opens_paused_starts_capture_processes_and_finishes_in_safe_order() {
