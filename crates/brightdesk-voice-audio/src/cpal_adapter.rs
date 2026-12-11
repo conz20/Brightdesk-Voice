@@ -7,9 +7,8 @@
 //! allocation, blocking lock, logging, file/network I/O, or recognition inference.
 
 use crate::capture::{
-    ingest_interleaved_f32, ingest_interleaved_i16, CaptureBackend, CaptureConfig,
-    CaptureHealth, CaptureIngestError, CaptureStreamControl,
-    CaptureStreamError, InputSampleFormat,
+    ingest_interleaved_f32, ingest_interleaved_i16, CaptureBackend, CaptureConfig, CaptureHealth,
+    CaptureIngestError, CaptureStreamControl, CaptureStreamError, InputSampleFormat,
 };
 use crate::device::{
     select_input_capture_config, AudioDeviceCatalog, AudioDeviceId, AudioDeviceProbe,
@@ -109,9 +108,7 @@ impl CpalDeviceSnapshot {
             let id = audio_device_id(&device)?;
             let description = device
                 .description()
-                .map_err(|error| {
-                    CpalDeviceError::Discovery(map_discovery_error(error.kind()))
-                })?;
+                .map_err(|error| CpalDeviceError::Discovery(map_discovery_error(error.kind())))?;
             let name = description.name().to_owned();
             let direction = description.direction();
 
@@ -150,12 +147,8 @@ impl CpalDeviceSnapshot {
                 .any(|entry| entry.id == *id && !entry.input_ranges.is_empty())
         });
 
-        let catalogue = AudioDeviceCatalog::from_probes(
-            probes,
-            default_input,
-            None,
-        )
-        .map_err(CpalDeviceError::Discovery)?;
+        let catalogue = AudioDeviceCatalog::from_probes(probes, default_input, None)
+            .map_err(CpalDeviceError::Discovery)?;
 
         Ok(Self {
             catalogue,
@@ -188,19 +181,13 @@ impl CpalDeviceSnapshot {
     ) -> Result<CpalCaptureBackend, CpalDeviceError> {
         let entry = self.selected_input(selection)?;
         let current_default = match selection {
-            DeviceSelection::SystemDefault => {
-                Some(resolve_current_default_input(&entry.id)?)
-            }
+            DeviceSelection::SystemDefault => Some(resolve_current_default_input(&entry.id)?),
             DeviceSelection::Device(_) => None,
         };
-        let device = select_capture_handle(
-            selection,
-            &entry.device,
-            current_default.as_ref(),
-        )
-        .ok_or(CpalDeviceError::DeviceHandleUnavailable)?;
-        let expected_default_input_id = matches!(selection, DeviceSelection::SystemDefault)
-            .then(|| entry.id.clone());
+        let device = select_capture_handle(selection, &entry.device, current_default.as_ref())
+            .ok_or(CpalDeviceError::DeviceHandleUnavailable)?;
+        let expected_default_input_id =
+            matches!(selection, DeviceSelection::SystemDefault).then(|| entry.id.clone());
         Ok(CpalCaptureBackend {
             device,
             expected_default_input_id,
@@ -354,10 +341,7 @@ impl CaptureStreamControl for cpal::Stream {
     }
 }
 
-fn handle_ingest_result(
-    result: Result<(), CaptureIngestError>,
-    health: &CaptureHealth,
-) {
+fn handle_ingest_result(result: Result<(), CaptureIngestError>, health: &CaptureHealth) {
     match result {
         Ok(()) | Err(CaptureIngestError::Full { .. }) | Err(CaptureIngestError::NotRunning(_)) => {
             // Full blocks have already been counted by the bounded ingest
@@ -390,7 +374,6 @@ fn ensure_backend_default_unchanged(
         Err(CaptureStreamError::DeviceChanged)
     }
 }
-
 
 /// Selects the exact device handle used for the final stream build. System-default
 /// capture must use the same freshly validated handle for every sample format;
@@ -478,21 +461,20 @@ fn audio_device_id(device: &cpal::Device) -> Result<AudioDeviceId, CpalDeviceErr
     let id = device
         .id()
         .map_err(|error| CpalDeviceError::Discovery(map_discovery_error(error.kind())))?;
-    AudioDeviceId::new(id.to_string()).map_err(|error| {
-        CpalDeviceError::Discovery(DeviceDiscoveryError::InvalidCatalog(error))
-    })
+    AudioDeviceId::new(id.to_string())
+        .map_err(|error| CpalDeviceError::Discovery(DeviceDiscoveryError::InvalidCatalog(error)))
 }
 
-fn supported_input_ranges(
-    device: &cpal::Device,
-) -> Result<Vec<InputConfigRange>, CpalDeviceError> {
+fn supported_input_ranges(device: &cpal::Device) -> Result<Vec<InputConfigRange>, CpalDeviceError> {
     let configurations = match device.supported_input_configs() {
         Ok(configurations) => configurations,
         Err(error) => {
             if classify_capability_error(error.kind()) == Ok(false) {
                 return Ok(Vec::new());
             }
-            return Err(CpalDeviceError::Discovery(map_discovery_error(error.kind())));
+            return Err(CpalDeviceError::Discovery(map_discovery_error(
+                error.kind(),
+            )));
         }
     };
 
@@ -507,9 +489,7 @@ fn supported_input_ranges(
             range.channels(),
             sample_format,
         )
-        .map_err(|_| {
-            CpalDeviceError::Discovery(DeviceDiscoveryError::UnsupportedConfiguration)
-        })?;
+        .map_err(|_| CpalDeviceError::Discovery(DeviceDiscoveryError::UnsupportedConfiguration))?;
         ranges.push(input_range);
     }
 
@@ -579,20 +559,17 @@ fn map_cpal_error(kind: ErrorKind) -> CaptureStreamError {
 #[cfg(test)]
 mod tests {
     use super::{
-        append_unseen_defaults, classify_capability_error,
-        ensure_backend_default_unchanged, ensure_default_input_matches_snapshot,
-        resolve_stream_capture_device,
-        handle_ingest_result,
-        ingest_interleaved_f32, ingest_interleaved_i16, map_cpal_error,
-        select_capture_handle, should_probe_input,
-        map_discovery_error, usable_sample_format,
+        append_unseen_defaults, classify_capability_error, ensure_backend_default_unchanged,
+        ensure_default_input_matches_snapshot, handle_ingest_result, ingest_interleaved_f32,
+        ingest_interleaved_i16, map_cpal_error, map_discovery_error, resolve_stream_capture_device,
+        select_capture_handle, should_probe_input, usable_sample_format,
     };
     use crate::capture::{
         CaptureBackend, CaptureConfig, CaptureHealth, CaptureIngestError, CaptureSession,
         CaptureState, CaptureStreamControl, CaptureStreamError, InputSampleFormat,
     };
-    use crate::dictation::DictationSession;
     use crate::device::{AudioDeviceId, DeviceDiscoveryError, DeviceSelection};
+    use crate::dictation::DictationSession;
     use crate::spsc::{SpscProducer, SpscSampleBuffer};
     use brightdesk_voice_core::{
         testing::NoopRecognizer, AudioFormat, Confidence, LanguageSelection, LanguageTag,
@@ -623,19 +600,10 @@ mod tests {
             },
         ];
 
-        append_unseen_defaults(&mut devices, defaults, |device| {
-            Ok(device.id.clone())
-        })
-        .unwrap();
+        append_unseen_defaults(&mut devices, defaults, |device| Ok(device.id.clone())).unwrap();
 
-        let ids: Vec<_> = devices
-            .iter()
-            .map(|device| device.id.as_str())
-            .collect();
-        assert_eq!(
-            ids,
-            vec!["listed-microphone", "separate-system-default"]
-        );
+        let ids: Vec<_> = devices.iter().map(|device| device.id.as_str()).collect();
+        assert_eq!(ids, vec!["listed-microphone", "separate-system-default"]);
     }
 
     #[test]
@@ -680,12 +648,9 @@ mod tests {
         let current_id = AudioDeviceId::new("default-device").unwrap();
         let fresh = FakeDevice("fresh-default-handle");
 
-        let resolved = resolve_stream_capture_device(
-            &stored,
-            Some(&expected_id),
-            Some((&current_id, &fresh)),
-        )
-        .unwrap();
+        let resolved =
+            resolve_stream_capture_device(&stored, Some(&expected_id), Some((&current_id, &fresh)))
+                .unwrap();
 
         // build_input_stream selects this one resolved handle before branching
         // between F32 and I16, so both format paths receive the same fresh handle.
@@ -755,20 +720,14 @@ mod tests {
         );
         assert_eq!(
             select_capture_handle(
-                &DeviceSelection::Device(
-                    AudioDeviceId::new("same-endpoint-id").unwrap()
-                ),
+                &DeviceSelection::Device(AudioDeviceId::new("same-endpoint-id").unwrap()),
                 &enumerated,
                 Some(&fresh_default),
             ),
             Some(enumerated.clone())
         );
         assert_eq!(
-            select_capture_handle::<FakeDevice>(
-                &DeviceSelection::SystemDefault,
-                &enumerated,
-                None,
-            ),
+            select_capture_handle::<FakeDevice>(&DeviceSelection::SystemDefault, &enumerated, None,),
             None
         );
     }
@@ -778,15 +737,39 @@ mod tests {
         let cases = [
             (ErrorKind::DeviceBusy, CaptureStreamError::DeviceBusy),
             (ErrorKind::DeviceChanged, CaptureStreamError::DeviceChanged),
-            (ErrorKind::DeviceNotAvailable, CaptureStreamError::DeviceNotAvailable),
-            (ErrorKind::HostUnavailable, CaptureStreamError::HostUnavailable),
+            (
+                ErrorKind::DeviceNotAvailable,
+                CaptureStreamError::DeviceNotAvailable,
+            ),
+            (
+                ErrorKind::HostUnavailable,
+                CaptureStreamError::HostUnavailable,
+            ),
             (ErrorKind::InvalidInput, CaptureStreamError::InvalidInput),
-            (ErrorKind::PermissionDenied, CaptureStreamError::PermissionDenied),
-            (ErrorKind::RealtimeDenied, CaptureStreamError::RealtimeDenied),
-            (ErrorKind::ResourceExhausted, CaptureStreamError::ResourceExhausted),
-            (ErrorKind::StreamInvalidated, CaptureStreamError::StreamInvalidated),
-            (ErrorKind::UnsupportedConfig, CaptureStreamError::UnsupportedConfiguration),
-            (ErrorKind::UnsupportedOperation, CaptureStreamError::UnsupportedOperation),
+            (
+                ErrorKind::PermissionDenied,
+                CaptureStreamError::PermissionDenied,
+            ),
+            (
+                ErrorKind::RealtimeDenied,
+                CaptureStreamError::RealtimeDenied,
+            ),
+            (
+                ErrorKind::ResourceExhausted,
+                CaptureStreamError::ResourceExhausted,
+            ),
+            (
+                ErrorKind::StreamInvalidated,
+                CaptureStreamError::StreamInvalidated,
+            ),
+            (
+                ErrorKind::UnsupportedConfig,
+                CaptureStreamError::UnsupportedConfiguration,
+            ),
+            (
+                ErrorKind::UnsupportedOperation,
+                CaptureStreamError::UnsupportedOperation,
+            ),
             (ErrorKind::Xrun, CaptureStreamError::Xrun),
             (ErrorKind::BackendError, CaptureStreamError::BackendFailure),
             (ErrorKind::Other, CaptureStreamError::Other),
@@ -858,7 +841,10 @@ mod tests {
                 DeviceDiscoveryError::BackendFailure,
             ),
             (ErrorKind::Xrun, DeviceDiscoveryError::BackendFailure),
-            (ErrorKind::BackendError, DeviceDiscoveryError::BackendFailure),
+            (
+                ErrorKind::BackendError,
+                DeviceDiscoveryError::BackendFailure,
+            ),
             (ErrorKind::Other, DeviceDiscoveryError::BackendFailure),
         ];
 
@@ -953,7 +939,11 @@ mod tests {
     fn open_test_capture(
         ring_capacity_samples: usize,
         sample_format: InputSampleFormat,
-    ) -> (CaptureSession<TestStream>, crate::spsc::SpscConsumer, TestBackend) {
+    ) -> (
+        CaptureSession<TestStream>,
+        crate::spsc::SpscConsumer,
+        TestBackend,
+    ) {
         open_test_capture_with_channels(ring_capacity_samples, sample_format, 1)
     }
 
@@ -961,7 +951,11 @@ mod tests {
         ring_capacity_samples: usize,
         sample_format: InputSampleFormat,
         channel_count: u16,
-    ) -> (CaptureSession<TestStream>, crate::spsc::SpscConsumer, TestBackend) {
+    ) -> (
+        CaptureSession<TestStream>,
+        crate::spsc::SpscConsumer,
+        TestBackend,
+    ) {
         let backend = TestBackend::new();
         let (capture, consumer) = CaptureSession::open(
             &backend,
@@ -991,15 +985,10 @@ mod tests {
 
     #[test]
     fn i16_callback_samples_reach_the_worker_ring_as_normalized_f32() {
-        let (mut capture, mut consumer, backend) =
-            open_test_capture(8, InputSampleFormat::I16);
+        let (mut capture, mut consumer, backend) = open_test_capture(8, InputSampleFormat::I16);
         capture.start().unwrap();
 
-        let result = backend.emit_i16(
-            capture.health(),
-            &[i16::MIN, 0, i16::MAX],
-            1,
-        );
+        let result = backend.emit_i16(capture.health(), &[i16::MIN, 0, i16::MAX], 1);
         assert_eq!(result, Ok(()));
 
         let mut output = [0.0; 3];
@@ -1030,11 +1019,7 @@ mod tests {
         capture.start().unwrap();
 
         assert_eq!(
-            backend.emit_i16(
-                capture.health(),
-                &[i16::MIN, i16::MAX, 0, 16_384],
-                2,
-            ),
+            backend.emit_i16(capture.health(), &[i16::MIN, i16::MAX, 0, 16_384], 2,),
             Ok(())
         );
 
@@ -1191,5 +1176,4 @@ mod tests {
         assert_eq!(health.state(), CaptureState::Stopped);
         assert_eq!(health.last_error(), None);
     }
-
 }

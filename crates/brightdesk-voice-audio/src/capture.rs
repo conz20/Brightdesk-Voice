@@ -195,11 +195,7 @@ pub struct CaptureHealth {
 impl CaptureHealth {
     fn new() -> Self {
         Self {
-            diagnostics: AtomicU32::new(Self::pack_diagnostics(
-                CaptureState::Prepared,
-                None,
-                None,
-            )),
+            diagnostics: AtomicU32::new(Self::pack_diagnostics(CaptureState::Prepared, None, None)),
             active_callbacks: AtomicUsize::new(0),
             dropped_samples: AtomicU64::new(0),
             xrun_count: AtomicU64::new(0),
@@ -236,19 +232,12 @@ impl CaptureHealth {
         (snapshot & !Self::STATE_MASK) | state as u32
     }
 
-    fn with_error(
-        snapshot: u32,
-        shift: u32,
-        error: CaptureStreamError,
-    ) -> u32 {
+    fn with_error(snapshot: u32, shift: u32, error: CaptureStreamError) -> u32 {
         let mask = Self::ERROR_MASK << shift;
         (snapshot & !mask) | ((error as u32) << shift)
     }
 
-    fn with_first_failure_error(
-        snapshot: u32,
-        error: CaptureStreamError,
-    ) -> u32 {
+    fn with_first_failure_error(snapshot: u32, error: CaptureStreamError) -> u32 {
         if Self::error_from_snapshot(snapshot, Self::FAILURE_ERROR_SHIFT).is_some() {
             snapshot
         } else {
@@ -319,12 +308,7 @@ impl CaptureHealth {
             );
             if self
                 .diagnostics
-                .compare_exchange_weak(
-                    snapshot,
-                    updated,
-                    Ordering::SeqCst,
-                    Ordering::SeqCst,
-                )
+                .compare_exchange_weak(snapshot, updated, Ordering::SeqCst, Ordering::SeqCst)
                 .is_ok()
             {
                 return;
@@ -369,12 +353,7 @@ impl CaptureHealth {
 
             if self
                 .diagnostics
-                .compare_exchange_weak(
-                    snapshot,
-                    updated,
-                    Ordering::SeqCst,
-                    Ordering::SeqCst,
-                )
+                .compare_exchange_weak(snapshot, updated, Ordering::SeqCst, Ordering::SeqCst)
                 .is_ok()
             {
                 if error == CaptureStreamError::Xrun {
@@ -424,12 +403,7 @@ impl CaptureHealth {
             let updated = Self::with_state(snapshot, next);
             if self
                 .diagnostics
-                .compare_exchange_weak(
-                    snapshot,
-                    updated,
-                    Ordering::SeqCst,
-                    Ordering::SeqCst,
-                )
+                .compare_exchange_weak(snapshot, updated, Ordering::SeqCst, Ordering::SeqCst)
                 .is_ok()
             {
                 return Ok(());
@@ -437,11 +411,7 @@ impl CaptureHealth {
         }
     }
 
-    fn transition_active_to(
-        &self,
-        next: CaptureState,
-        failure_error: Option<CaptureStreamError>,
-    ) {
+    fn transition_active_to(&self, next: CaptureState, failure_error: Option<CaptureStreamError>) {
         loop {
             let snapshot = self.diagnostics.load(Ordering::SeqCst);
             let current = Self::state_from_snapshot(snapshot);
@@ -458,12 +428,7 @@ impl CaptureHealth {
             }
             if self
                 .diagnostics
-                .compare_exchange_weak(
-                    snapshot,
-                    updated,
-                    Ordering::SeqCst,
-                    Ordering::SeqCst,
-                )
+                .compare_exchange_weak(snapshot, updated, Ordering::SeqCst, Ordering::SeqCst)
                 .is_ok()
             {
                 return;
@@ -984,11 +949,8 @@ mod tests {
         ];
 
         for error in errors {
-            let snapshot = CaptureHealth::pack_diagnostics(
-                CaptureState::Failed,
-                Some(error),
-                Some(error),
-            );
+            let snapshot =
+                CaptureHealth::pack_diagnostics(CaptureState::Failed, Some(error), Some(error));
 
             assert_eq!(
                 CaptureHealth::state_from_snapshot(snapshot),
@@ -999,10 +961,7 @@ mod tests {
                 Some(error)
             );
             assert_eq!(
-                CaptureHealth::error_from_snapshot(
-                    snapshot,
-                    CaptureHealth::FAILURE_ERROR_SHIFT
-                ),
+                CaptureHealth::error_from_snapshot(snapshot, CaptureHealth::FAILURE_ERROR_SHIFT),
                 Some(error)
             );
         }
@@ -1046,9 +1005,7 @@ mod tests {
         assert!(matches!(finished_rx.try_recv(), Err(TryRecvError::Empty)));
 
         drop(callback_lease);
-        finished_rx
-            .recv_timeout(Duration::from_secs(1))
-            .unwrap();
+        finished_rx.recv_timeout(Duration::from_secs(1)).unwrap();
         stopper.join().unwrap();
         assert!(stream_dropped.load(Ordering::SeqCst));
     }
@@ -1126,9 +1083,7 @@ mod tests {
         assert!(matches!(finished_rx.try_recv(), Err(TryRecvError::Empty)));
 
         drop(callback_lease);
-        finished_rx
-            .recv_timeout(Duration::from_secs(1))
-            .unwrap();
+        finished_rx.recv_timeout(Duration::from_secs(1)).unwrap();
         stopper.join().unwrap();
         assert!(stream_dropped.load(Ordering::SeqCst));
     }
@@ -1164,9 +1119,7 @@ mod tests {
         assert!(matches!(finished_rx.try_recv(), Err(TryRecvError::Empty)));
 
         drop(callback_lease);
-        finished_rx
-            .recv_timeout(Duration::from_secs(1))
-            .unwrap();
+        finished_rx.recv_timeout(Duration::from_secs(1)).unwrap();
         dropper.join().unwrap();
         assert!(stream_dropped.load(Ordering::SeqCst));
     }
@@ -1276,10 +1229,7 @@ mod tests {
                 health.failure_error(),
                 Some(CaptureStreamError::InvalidInput)
             );
-            assert_eq!(
-                health.last_error(),
-                Some(CaptureStreamError::InvalidInput)
-            );
+            assert_eq!(health.last_error(), Some(CaptureStreamError::InvalidInput));
             assert!(health.xrun_count() <= 1);
         }
     }
@@ -1295,10 +1245,7 @@ mod tests {
             health.failure_error(),
             Some(CaptureStreamError::InvalidInput)
         );
-        assert_eq!(
-            health.last_error(),
-            Some(CaptureStreamError::InvalidInput)
-        );
+        assert_eq!(health.last_error(), Some(CaptureStreamError::InvalidInput));
     }
 
     #[test]
