@@ -14,15 +14,15 @@ The product owns the dictation button, visible state, accessibility announcement
 
 Each product presents exactly one customer-facing **Dictation** button for microphone dictation. It is a single on/off toggle, not separate Start and Stop buttons and not a set of mode switches.
 
-- The button is OFF when no dictation session is active. A mouse click requests session start.
+- The button is OFF when no dictation session is active. A mouse click is the primary manual action that requests session start. Standard keyboard activation (Space/Enter) and assistive-technology activation of that same native button must invoke the identical action; they must not create a second control or a background start path.
 - While startup is pending, show a clear starting state and prevent repeated clicks from creating overlapping sessions.
 - Show the button ON/listening only after the trusted host confirms that microphone capture has actually started.
-- A mouse click on that same button while listening requests a normal stop and finalizes the current utterance.
+- A mouse click on that same button while listening requests a normal stop and finalizes the current utterance. Standard keyboard and assistive-technology activation of the same button request the same stop action.
 - While stopping is pending, show a stopping state and prevent duplicate stop requests.
 - After stop, cancellation, start failure, capture failure, target loss, or shutdown, return the same button to OFF.
 - The button's label, icon, active appearance, tooltip and accessible state must clearly communicate OFF, starting, listening and stopping. Use original Brightdesk artwork and wording while following familiar desktop dictation interaction conventions.
 - Do not add a second customer-facing voice-command-mode toggle. Spoken punctuation and any supported safe commands are part of the active dictation experience and follow the command-safety rules in `VOICE-COMMANDS-DESIGN.md`.
-- The button is a product-owned control. Its mouse click starts/stops the session; the Voice engine does not render product UI.
+- The button is a product-owned control. Mouse click is the primary start/stop interaction; standard keyboard and assistive-technology activation must call the same start/stop action. The Voice engine does not render product UI.
 
 ### Quiet normal operation and genuine errors
 
@@ -358,9 +358,9 @@ The renderer does not request permission by opening its own browser media stream
 
 ## 8. User experience and accessibility requirements
 
-- Each product exposes exactly one visible **Dictation** button for microphone dictation. It is a single manual on/off control: a mouse click while Off requests start; a mouse click on that same button while Listening requests stop and finalises the current utterance. Do not expose separate visible Start and Stop buttons or a second voice-command-mode switch.
+- Each product exposes exactly one visible **Dictation** button for microphone dictation. It is a single manual on/off control: a mouse click while Off requests start; a mouse click on that same button while Listening requests stop and finalises the current utterance. Standard keyboard activation (Space/Enter) and assistive-technology activation of that same native button must perform the identical transition. Do not expose separate visible Start and Stop buttons, a second voice-command-mode switch, or a global hotkey that starts listening.
 - Show clear **Off**, **Starting**, **Listening**, and **Stopping** states. Show Listening only after the trusted host confirms capture has started. Ignore repeated clicks during a pending transition. Return to Off after normal stop, cancellation, startup or runtime failure, capture failure, target loss, or application shutdown.
-- The user starts listening only by deliberately clicking the Dictation button with the mouse. Do not introduce a hotword, automatic start, background listening, or a global microphone shortcut.
+- The user starts listening only by deliberately activating the single Dictation button. Mouse click remains the primary interaction; the same button must also support its normal keyboard and assistive-technology activation. Do not introduce a hotword, automatic start, background listening, or a separate global microphone shortcut.
 - Give the button an accessible name and state, and announce meaningful state/error changes to assistive technology. Communicate microphone activity with text and an original Brightdesk icon/status, not colour or animation alone. Do not rely on sound cues; respect reduced-motion and text-scaling settings.
 - Cancellation is an internal safety/terminal path for target loss, failure, or shutdown; it is not a second normal customer-facing dictation button.
 - Keep focus predictable. Do not steal focus to another application or type into whichever window becomes active.
