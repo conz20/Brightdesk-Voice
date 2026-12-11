@@ -365,22 +365,16 @@ fn parse_linux_locale(value: &str) -> Option<LanguageTag> {
             "cyrillic" => Some("Cyrl"),
             _ => None,
         };
-        if let Some(script) = script {
-            if subtags.len() >= 2 {
-                let language = subtags.remove(0);
-                let region = subtags.pop();
-                subtags = vec![language, script.to_owned()];
-                if let Some(region) = region {
-                    subtags.push(region);
-                }
-            } else if let Some(language) = subtags.first().cloned() {
-                subtags = vec![language, script.to_owned()];
+        let script = script?;
+        if subtags.len() >= 2 {
+            let language = subtags.remove(0);
+            let region = subtags.pop();
+            subtags = vec![language, script.to_owned()];
+            if let Some(region) = region {
+                subtags.push(region);
             }
-        } else {
-            // Locale modifiers can change spelling/script conventions. Unknown
-            // modifiers are not discarded because doing so could pick the wrong
-            // model silently.
-            return None;
+        } else if let Some(language) = subtags.first().cloned() {
+            subtags = vec![language, script.to_owned()];
         }
     }
 
