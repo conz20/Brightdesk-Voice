@@ -1,4 +1,6 @@
-# Sherpa-ONNX 2.0.3 runtime and native-library candidate audit
+# Historical Sherpa-ONNX 2.0.3 runtime and native-library audit
+
+**Superseded:** 11 December 2026. Sherpa-ONNX 2.0.4 is now the current Rust runtime candidate for continued evaluation. Keep this page as the exact v2.0.3 research record only; use [the v2.0.4 candidate audit](SHERPA-ONNX-2.0.4-CANDIDATE-AUDIT.md) and [v2.0.4 integration design](SHERPA-ONNX-2.0.4-RUST-ASR-INTEGRATION-DESIGN.md) for current implementation decisions.
 
 **Review date:** 3 December 2026  
 **Status:** source and release-metadata review completed; dependency admission, native redistribution, offline build, and model approval remain blocked.  
@@ -6,7 +8,7 @@
 
 ## Decision
 
-Keep Sherpa-ONNX 2.0.3 as the current Rust ASR runtime candidate for continued evaluation. **Do not add it to the Brightdesk Cargo workspace or customer installers yet.** This audit reviews source manifests, the Rust API surface, the build script, and official release asset metadata. It does not add a dependency, download or independently hash the native archives, complete a Cargo.lock, run an offline build, approve a model, or prove microphone-to-transcript operation.
+This document records the former Sherpa-ONNX 2.0.3 candidate. It is no longer the current runtime direction; use v2.0.4 for new evaluation and integration work. **Do not add either version to the Brightdesk Cargo workspace or customer installers until the current v2.0.4 admission gates pass.** This audit reviews source manifests, the Rust API surface, the build script, and official release asset metadata. It does not add a dependency, download or independently hash the native archives, complete a Cargo.lock, run an offline build, approve a model, or prove microphone-to-transcript operation.
 
 The 2.0.1 audit, integration sketch, archive manifest, and verifier remain useful historical records only. They are not authoritative for 2.0.3.
 
