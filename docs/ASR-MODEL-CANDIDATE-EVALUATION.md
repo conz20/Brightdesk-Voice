@@ -4,7 +4,7 @@
 **Purpose:** choose a small number of lawful, practical models for prototype testing while keeping the engine open to the world's spoken languages.  
 **Status:** research findings only. No model weights or model pack are approved for Brightdesk distribution by this document.
 
-**Runtime version note (3 December 2026):** the version-specific API notes below refer to Sherpa-ONNX 2.0.1 and are retained as historical research. Sherpa-ONNX 2.0.3 is the current runtime candidate; see [its source and native-archive audit](SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md). No model candidate is approved by this version update.
+**Runtime version note (11 December 2026):** version-specific API notes for Sherpa-ONNX 2.0.1 and 2.0.3 are retained as historical research. Sherpa-ONNX 2.0.4 is the current Rust runtime candidate; see [its source and native-archive audit](SHERPA-ONNX-2.0.4-CANDIDATE-AUDIT.md). No model candidate is approved by this version update.
 
 ## Decision direction
 
