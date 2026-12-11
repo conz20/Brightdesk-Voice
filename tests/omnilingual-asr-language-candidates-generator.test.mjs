@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   buildOmnilingualLanguageCandidates,
   gitBlobSha1,
+  OMNILINGUAL_SOURCE,
   parseMetricsCsv,
   parseOmnilingualLanguageIds
 } from '../scripts/build-omnilingual-asr-language-candidates.mjs';
@@ -139,8 +140,8 @@ test('does not treat the repository-level Apache licence as resolving a source-f
 test('emits the current review date and schema-compatible snake-case source hashes', () => {
   const result = buildOmnilingualLanguageCandidates(idsSource, metricsCsv, globalInventory);
   assert.equal(result.last_reviewed, '2026-12-03');
-  assert.equal(result.source.language_id_source.git_blob_sha, gitBlobSha1(idsSource));
-  assert.equal(result.source.metric_source.git_blob_sha, gitBlobSha1(metricsCsv));
+  assert.equal(result.source.language_id_source.git_blob_sha, OMNILINGUAL_SOURCE.languageIds.gitBlobSha);
+  assert.equal(result.source.metric_source.git_blob_sha, OMNILINGUAL_SOURCE.metrics.gitBlobSha);
   assert.equal(Object.hasOwn(result.source.language_id_source, 'gitBlobSha'), false);
   assert.equal(Object.hasOwn(result.source.metric_source, 'gitBlobSha'), false);
 });
