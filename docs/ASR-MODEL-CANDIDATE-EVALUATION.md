@@ -70,7 +70,7 @@ These digests identify the hosted archive bytes. They do not prove the training-
 
 ## Historical Sherpa-ONNX 2.0.1 Rust API clarification
 
-This section records exact v2.0.1 source observations and is not a v2.0.3 API compatibility guarantee. The pinned Rust API has distinct native online and offline recognizer types. The Qwen3 path in v2.0.1 uses `OfflineQwen3ASRModelConfig` inside `OfflineRecognizerConfig`. The example named `qwen3_asr_simulate_streaming_microphone.rs` combines VAD with repeated offline Qwen decoding of speech prefixes/segments. That can provide experimental interim text, but it is not native online streaming through `OnlineRecognizer`.
+This section records exact v2.0.1 source observations and is not a v2.0.4 API compatibility guarantee. The pinned Rust API has distinct native online and offline recognizer types. The Qwen3 path in v2.0.1 uses `OfflineQwen3ASRModelConfig` inside `OfflineRecognizerConfig`. The example named `qwen3_asr_simulate_streaming_microphone.rs` combines VAD with repeated offline Qwen decoding of speech prefixes/segments. That can provide experimental interim text, but it is not native online streaming through `OnlineRecognizer`.
 
 Use the terminology consistently:
 
