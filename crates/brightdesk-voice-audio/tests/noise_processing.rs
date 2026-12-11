@@ -60,6 +60,43 @@ fn automatic_mode_keeps_quiet_silence_silent() {
 }
 
 #[test]
+fn automatic_mode_reduces_stationary_background_noise_without_changing_duration() {
+    let mut processor = NoiseProcessor::new(NoiseProcessingMode::Automatic, 16_000).unwrap();
+    let mut input_energy = 0.0_f64;
+    let mut output_energy = 0.0_f64;
+    let mut input_frame = [0.0_f32; NOISE_FRAME_SAMPLES];
+    let mut output_frame = [0.0_f32; NOISE_FRAME_SAMPLES];
+
+    // Deterministic multi-tone noise avoids random test data while exercising
+    // the estimator over a sustained changing waveform.
+    for frame_index in 0..500 {
+        for (sample_index, sample) in input_frame.iter_mut().enumerate() {
+            let t = (frame_index * NOISE_FRAME_SAMPLES + sample_index) as f32;
+            *sample = ((t * 0.073).sin() * 100.0
+                + (t * 0.137).sin() * 50.0
+                + (t * 0.291).sin() * 25.0)
+                / 32_768.0;
+            input_energy += f64::from(*sample) * f64::from(*sample);
+        }
+
+        let written = processor.process(&input_frame, &mut output_frame).unwrap();
+        assert_eq!(written, NOISE_FRAME_SAMPLES);
+        for sample in &output_frame[..written] {
+            assert!(sample.is_finite());
+            assert!(sample.abs() <= 1.0);
+            output_energy += f64::from(*sample) * f64::from(*sample);
+        }
+    }
+
+    assert_eq!(processor.finish(&mut output_frame).unwrap(), 0);
+    let energy_ratio = output_energy / input_energy;
+    assert!(
+        energy_ratio < 0.99,
+        "automatic noise suppression should measurably reduce stationary noise; energy ratio={energy_ratio}"
+    );
+}
+
+#[test]
 fn invalid_input_and_small_output_leave_the_processor_retryable() {
     let mut processor = NoiseProcessor::new(NoiseProcessingMode::Automatic, 16_000).unwrap();
     let input = [0.1_f32; NOISE_FRAME_SAMPLES];
