@@ -321,6 +321,7 @@ fn silence_with_no_queued_audio_keeps_dictation_listening_without_error() {
     let batch = session.process_next().unwrap();
 
     assert!(batch.session_event().is_none());
+    assert!(batch.audio_quality_issues().is_empty());
     assert_eq!(session.queued_input_samples(), 0);
     assert_eq!(session.capture_state(), CaptureState::Running);
     assert_eq!(
