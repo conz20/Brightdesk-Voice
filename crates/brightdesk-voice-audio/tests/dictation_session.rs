@@ -203,6 +203,46 @@ fn automatic_timeout_stops_capture_and_preserves_only_final_segments() {
 }
 
 #[test]
+fn automatic_timeout_preserves_final_text_when_capture_pause_reports_an_error() {
+    let backend = FakeBackend::default();
+    backend.state.pause_error.store(
+        CaptureStreamError::DeviceChanged as u8,
+        Ordering::Release,
+    );
+    let mut session =
+        DictationSession::open(&backend, config(), 64, request(), &timeout_recognizer(), 16)
+            .unwrap();
+    session.start().unwrap();
+
+    let batch = session.process_next().unwrap();
+    assert_eq!(
+        batch.session_event(),
+        Some(RecognitionSessionEvent::AutomaticTimeout)
+    );
+
+    let finalized = session.take_automatic_finalization().unwrap();
+
+    assert_eq!(
+        finalized.capture_stop_error(),
+        Some(CaptureControlError::Stream(CaptureStreamError::DeviceChanged))
+    );
+    assert_eq!(
+        finalized.capture_failure_error(),
+        Some(CaptureStreamError::DeviceChanged)
+    );
+    assert_eq!(
+        finalized
+            .segments()
+            .iter()
+            .map(|segment| segment.text())
+            .collect::<Vec<_>>(),
+        vec!["hello there"]
+    );
+    assert_eq!(session.dictation_button_state(), DictationButtonState::Off);
+    assert!(!backend.state.playing.load(Ordering::Acquire));
+}
+
+#[test]
 fn cancellation_after_automatic_timeout_discards_unclaimed_finalization() {
     let backend = FakeBackend::default();
     let mut session =
