@@ -10,8 +10,8 @@ use crate::resample::{LinearResampler, ResampleError};
 use crate::spsc::SpscConsumer;
 use brightdesk_voice_core::{
     AudioChunk, AudioFormat, LocalRecognitionSession, LocalRecognizer, PcmSampleFormat, PcmSamples,
-    RecognitionError, RecognitionRequest, RecognitionSessionEvent, SegmentFinality,
-    TranscriptSegment,
+    RecognitionAudioQualityIssue, RecognitionError, RecognitionRequest,
+    RecognitionSessionEvent, SegmentFinality, TranscriptSegment,
 };
 use std::error::Error;
 use std::fmt;
@@ -76,14 +76,16 @@ impl From<RecognitionError> for RecognitionWorkerError {
     }
 }
 
-/// One bounded unit of worker activity. It contains counts and transcript
-/// output only; it never exposes or retains the captured PCM samples.
+/// One bounded unit of worker activity. It contains counts, transcript output,
+/// and content-free recognition-quality findings; it never exposes or retains
+/// the captured PCM samples.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RecognitionWorkerBatch {
     input_samples: usize,
     output_samples: usize,
     segments: Vec<TranscriptSegment>,
     session_event: Option<RecognitionSessionEvent>,
+    audio_quality_issues: Vec<RecognitionAudioQualityIssue>,
 }
 
 impl RecognitionWorkerBatch {
@@ -93,6 +95,7 @@ impl RecognitionWorkerBatch {
             output_samples: 0,
             segments: Vec::new(),
             session_event: None,
+            audio_quality_issues: Vec::new(),
         }
     }
 
@@ -114,6 +117,14 @@ impl RecognitionWorkerBatch {
     /// Terminal recognition event reported while processing or polling.
     pub const fn session_event(&self) -> Option<RecognitionSessionEvent> {
         self.session_event
+    }
+
+    /// Current non-fatal audio-quality findings from the local recognizer.
+    ///
+    /// An empty slice means the provider currently reports no quality issue.
+    /// These findings never end the session or imply a recognizer failure.
+    pub fn audio_quality_issues(&self) -> &[RecognitionAudioQualityIssue] {
+        &self.audio_quality_issues
     }
 
     /// Consumes the batch and returns its transcript segments.
@@ -227,6 +238,18 @@ impl RecognitionWorker {
             }
         }
 
+        // A terminal session must not continue publishing quality hints after
+        // its accepted transcript has been finalized.
+        if self.session_event.is_none() {
+            match self.session.current_audio_quality_issues() {
+                Ok(issues) => batch.audio_quality_issues = issues,
+                Err(error) => {
+                    self.cancel_session();
+                    return Err(RecognitionWorkerError::Recognition(error));
+                }
+            }
+        }
+
         Ok(batch)
     }
 
@@ -265,6 +288,7 @@ impl RecognitionWorker {
             output_samples: output_count,
             segments,
             session_event: None,
+            audio_quality_issues: Vec::new(),
         })
     }
 
