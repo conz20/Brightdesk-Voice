@@ -442,6 +442,36 @@ fn changing_environment_quality_snapshots_update_and_clear_without_interrupting_
 }
 
 #[test]
+fn explicit_off_mode_bypasses_noise_processing_and_keeps_immediate_chunk_delivery() {
+    let backend = FakeBackend::default();
+    let mut session = DictationSession::open_with_noise_processing_mode(
+        &backend,
+        config(),
+        64,
+        request(),
+        &recognizer(),
+        16,
+        brightdesk_voice_audio::noise::NoiseProcessingMode::Off,
+    )
+    .unwrap();
+
+    assert!(!session.noise_processing_active());
+    session.start().unwrap();
+    backend.send(&[0.25; 12]);
+
+    let batch = session.process_next().unwrap();
+
+    assert_eq!(batch.input_samples(), 12);
+    assert_eq!(batch.output_samples(), 12);
+    assert_eq!(batch.segments()[0].text(), "hello");
+    assert_eq!(session.capture_state(), CaptureState::Running);
+    assert_eq!(
+        session.dictation_button_state(),
+        DictationButtonState::Listening
+    );
+    session.finish().unwrap();
+}
+#[test]
 fn opens_paused_starts_capture_processes_and_finishes_in_safe_order() {
     let backend = FakeBackend::default();
     let mut session =
