@@ -1084,7 +1084,7 @@ impl<T: recognizer_backend::RecognizerBackend + ?Sized> LocalRecognizer for T {}
 pub mod testing {
     use super::{
         AudioChunk, LocalRecognitionSession, RecognitionAudioQualityIssue, RecognitionError,
-        RecognitionRequest, RecognizerCapabilities, TranscriptSegment,
+        RecognitionRequest, RecognitionSessionEvent, RecognizerCapabilities, TranscriptSegment,
     };
     use std::collections::VecDeque;
     use std::sync::atomic::{AtomicU64, Ordering};
