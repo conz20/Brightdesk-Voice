@@ -27,6 +27,16 @@ process_next drains one bounded block. An empty ring does not produce an empty r
 
 If resampling or recognition fails after samples have been consumed, the worker cancels its session and becomes terminal rather than presenting the operation as safely retryable.
 
+## Local noise-processing stage
+
+The low-level `RecognitionWorker::new()` remains an explicit dry-input path. The high-level `DictationSession::open()` uses `new_with_noise_processing_mode(..., Automatic)` by default; callers may select `Off` with the session's explicit mode API.
+
+For the current PR #44 prototype, Automatic mode creates one persistent `sonora-ns` 0.3.0 `NoiseSuppressor` at Low 6 dB only when the recognizer requests mono f32 at 16 kHz. The worker resamples first, joins arbitrary chunks into 160-sample/10 ms frames, calls the noise estimator and suppressor, then forwards processed frames to the recognizer. Brightdesk's input is normalised f32 while Sonora uses FloatS16 units; the adapter scales by 32768 before processing and scales back afterwards.
+
+Noise processing occurs on this worker, never in the real-time capture callback. A bounded scratch buffer allows for the less-than-one-frame carry between worker blocks. Normal finish flushes the final partial frame without extending the original sample count. Cancel and terminal automatic timeout discard any unfinalised partial frame. The processor and scratch audio are cleared on worker termination.
+
+This is a low-level adaptive noise estimator at one fixed Low setting, not a sound-source classifier. It does not bypass clean input, switch suppression levels as the environment changes, or implement transient filtering, Voice Isolation, AGC or AEC. Non-16 kHz recognition formats currently bypass the suppressor unchanged. Measure clean-speech fidelity and noisy-speech quality before considering wider activation.
+
 ## Shutdown
 
 Stop and release the capture stream before calling finish. This prevents new samples from being published while the worker drains the remaining ring contents.
@@ -35,17 +45,15 @@ finish drains all queued blocks, flushes the resampler's final interval, and fin
 
 ## Verification status
 
-Seven integration tests (six using the feature-gated NoopRecognizer and one using a scripted test recognizer) plus seven worker-module unit tests cover capture-ring drainage, resampling, phase continuity across chunk boundaries, shutdown draining, empty polling, bounded output preflight, format rejection, explicit cancellation and queued-ring clearing, temporary scratch cleanup including the final resampler tail, unchanged partial/final native-script transcript passthrough, and clearing the resampler's previous sample and anti-alias filter history on finish/cancel.
+The PR #44 branch contains 20 dictation-session integration tests and seven dedicated noise-processor tests. They are written but have not been compiled or run.
 
-These tests exercise the bridge and transcript contract, not speech recognition accuracy. The no-op provider deliberately stores no audio and emits no transcript; the scripted provider returns predetermined text only to test unchanged transcript delivery.
+The `main` branch baseline contains **201 written Rust tests** across the audio and core crates. PR #44 adds the dictation/session changes, six dedicated noise-processor tests and one explicit-Off integration test; the branch's new tests have not been compiled or executed. The noise tests cover Off passthrough, 16 kHz frame validation, arbitrary chunk boundaries, silence, stationary-noise reduction, changing quiet/noisy/quiet conditions, finite bounded output and retryable buffer/input validation.
 
-The current `main` branch contains **163 written audio-crate tests**: 31 bounded-buffer unit tests; 17 device-catalogue tests; six discovery tests; 20 resampler tests; 13 SPSC tests (ten integration and three module-unit tests); 30 capture tests (28 fake-backend integration and two module-unit tests); eight input-configuration tests; 14 recognition-worker tests (seven integration and seven module-unit tests); 11 coordinated dictation-session integration tests; and 13 speaking-rate integration tests. The separate core contract adds **38 tests** (31 unit and seven no-op recognizer integration tests), giving **201 written Rust tests across the workspace**.
-
-These are written tests, not passing tests. No successful formatting, compile, Rust test, or Clippy result is available yet. Latest main workflow [43425315756](https://github.com/conz20/Brightdesk-Voice/actions/runs/43425315756) is pending and has not created a job record. The preceding main workflow [43424477877](https://github.com/conz20/Brightdesk-Voice/actions/runs/43424477877) has queued job `131882399548`, labelled `self-hosted, macOS, ARM64`, with `runner_id: 0`, an empty runner name, and zero executed steps. Therefore no CI step has run; this is a runner-allocation blocker, not a source/test failure. No physical microphone or model-inference pass is claimed.
+These tests exercise pipeline mechanics and a deterministic synthetic noise fixture, not human speech recognition quality. They are not evidence that a physical microphone or real room has passed acceptance. Cargo.lock has registry sources and checksums from the official crates.io index, including current `cpufeatures` 0.3.2, but it was edited without Cargo and must be regenerated/verified using pinned Rust 1.100.1. Formatting, compilation, focused tests, workspace tests and Clippy are **not verified**. There are no check runs on the current PR head.
 
 ## Remaining work
 
-- Verify this bridge with the pinned Rust 1.99.1 toolchain.
-- Implement the CPAL 0.18.2 input adapter and connect its callback producer to this worker.
+- Verify this bridge with pinned Rust 1.100.1 and regenerate/validate Cargo.lock.
+- Complete the CPAL 0.18.3 input adapter and connect its callback producer to this worker.
 - Verify device permissions, stream lifecycle, and real hardware on each supported operating system.
 - Add an approved offline recognizer and model-resource path, then verify real transcript output and multilingual quality.

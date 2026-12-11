@@ -124,19 +124,29 @@ jobs:
             crates/brightdesk-voice-audio/src/buffer.rs
             crates/brightdesk-voice-audio/src/capture.rs
             crates/brightdesk-voice-audio/src/dictation.rs
+            crates/brightdesk-voice-audio/src/noise.rs
             crates/brightdesk-voice-audio/src/device.rs
             crates/brightdesk-voice-audio/src/resample.rs
             crates/brightdesk-voice-audio/src/spsc.rs
             crates/brightdesk-voice-audio/src/worker.rs
+            crates/brightdesk-voice-audio/tests/dictation_session.rs
+            crates/brightdesk-voice-audio/tests/noise_processing.rs
             crates/brightdesk-voice-core/Cargo.toml
             crates/brightdesk-voice-core/src/lib.rs
+            crates/brightdesk-voice-core/src/commands.rs
+            crates/brightdesk-voice-core/src/dictation_button.rs
             crates/brightdesk-voice-core/tests/noop_recognizer.rs
+            crates/brightdesk-voice-core/tests/dictation_button.rs
+            crates/brightdesk-voice-core/tests/spoken_commands.rs
             docs/RECOGNITION-CONTRACT.md
             docs/AUDIO-BUFFER-CONTRACT.md
             docs/AUDIO-DEVICE-DISCOVERY.md
             docs/DEVICE-CATALOG-CONTRACT.md
             docs/RECOGNITION-WORKER.md
             docs/DICTATION-SESSION.md
+            docs/DICTATION-PRODUCT-API.md
+            docs/CROSS-PLATFORM-DICTATION-DESIGN.md
+            docs/NOISE-SUPPRESSION-CANDIDATE-RESEARCH.md
             docs/THREAT-MODEL.md
             docs/DEPENDENCY-AND-LICENCE-POLICY.md
             docs/ROADMAP.md

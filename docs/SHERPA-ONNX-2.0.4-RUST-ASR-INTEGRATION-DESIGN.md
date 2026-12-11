@@ -12,11 +12,30 @@ Keep Sherpa-ONNX 2.0.4 as the current Rust ASR runtime candidate. Do not add it 
 The first engineering prototype should exercise two deliberately separate paths:
 
 1. **Offline/utterance baseline:** official OpenAI Whisper `tiny.en` checkpoint, converted from the immutable official checkpoint and run through Sherpa's Rust `OfflineRecognizer`. This is a final-result baseline only. It is not native streaming and is not a multilingual solution.
-2. **Native streaming candidate:** a separately admitted Sherpa `OnlineRecognizer` model, with Nemotron 3.5 streaming ASR as the first research candidate. It remains blocked until model-weight, training-data, conversion/export and native-runtime rights are resolved and the exact model/runtime pair passes technical evaluation.
+2. **Native streaming candidate:** a separately admitted Sherpa `OnlineRecognizer` model, with Nemotron 3.5 streaming ASR as a concrete multilingual research candidate. The pinned Sherpa-ONNX v2.0.4 source contains a first-party ONNX exporter and a pre-exported-model package format for this model, so this is a viable engineering path to prototype after archive intake and dependency admission.
+
+**Coverage caveat:** NVIDIA describes 40 language-locales split into 19 transcription-ready, 13 broad-coverage (higher reported error) and 8 adaptation-ready (fine-tuning required). The Hugging Face model metadata separately shows 35 languages. Do not collapse these into a claim of 40 ready languages: only 32 locale entries are described as producing transcription out of the box, and the other 8 require adaptation. The published English entries are `en-US` and `en-GB`; **`en-AU` is not listed**. Nemotron therefore does not satisfy Brightdesk's first Australian-English quality requirement on published evidence. It may be tested as a separately labelled English/multilingual comparison, but do not silently alias en-AU to another locale or mark it supported without an en-AU corpus and native-speaker evaluation.
+
+The vendor lists the proprietary NVIDIA Riva multilingual ASR training set among a training mixture that also includes public corpora and synthetic labels. The model page declares OpenMDW-1.1, but training-data provenance, the conversion source, third-party tools, native runtime and every redistributed artifact remain separate review items. Preserve the OpenMDW licence and all applicable copyright/origin notices for the actual model materials being redistributed. Do not assume the model licence grants rights to redistribute separately listed datasets or tools.
+
+The pinned v2.0.4 exporter README exposes 80, 160, 320, 560 and 1,120 ms chunk sizes. Its current export instructions install NeMo from the moving Git `main` branch. Do not use that instruction for a reproducible Brightdesk export. Prefer the pre-exported Sherpa model archive after controlled intake and independent file hashing; if re-export is necessary, pin the exact NeMo commit and all Python/build dependencies first.
 
 Qwen3-ASR 0.6B is an offline multilingual comparison candidate. Its VAD-assisted repeated offline decoding example must not be presented as native streaming.
 
 A runtime licence does not approve the weights, training data, conversion scripts, native archives or model pack. No candidate in this design is a customer-ready resource or creates a verified language-support claim.
+
+## 1A. Evidence and admission note for Nemotron 3.5
+
+The current external evidence is a research lead, not model admission:
+
+- NVIDIA's [model card](https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b) lists the three locale tiers and model-reported FLEURS WER/CER. Japanese, Korean and Mandarin use CER; the vendor also notes that text normalization is imperfect across all locales. These numbers are not Brightdesk benchmark results.
+- The Hugging Face page header's "35 languages" and the model card's "40 language-locales" refer to different counting units. Keep exact BCP 47 locale entries, tier and task separately.
+- The supported-locale table does not list Australian English. No `en-AU` product claim or automatic language mapping may be made from this model.
+- The model's source metadata lists a proprietary NVIDIA Riva training set plus named public datasets and synthetic labels. This does not, by itself, establish rights to redistribute any source dataset. Preserve each material's own licence/provenance.
+- The exact Sherpa-ONNX v2.0.4 source tree includes [the Nemotron 3.5 exporter README](https://github.com/k2-fsa/sherpa-onnx/blob/v2.0.4/scripts/nemo/nemotron-3.5-asr-streaming-0.6b/README.md) and [export script](https://github.com/k2-fsa/sherpa-onnx/blob/v2.0.4/scripts/nemo/nemotron-3.5-asr-streaming-0.6b/export_onnx.py). Their blob SHAs were checked against the immutable `v2.0.4` tag during this review. The exporter instructions use an unpinned NeMo Git `main`; do not run it for a reproducible release. Use a verified pre-exported archive or pin the conversion source and dependency graph before exporting.
+- OpenMDW-1.1 permits use, modification and redistribution of the Model Materials that are provided under that licence, subject to its terms, including preserving the licence and applicable origin/copyright notices. It does not automatically relicense separate corpora, third-party software, or external native libraries.
+
+The model must remain disabled and unadmitted until the exact archive bytes are independently hashed, every extracted file and notice is inventoried, runtime/model compatibility is tested, the offline resource flow is proven, and per-locale Brightdesk quality is independently accepted.
 
 ## 2. Provider boundary and crate placement
 
@@ -98,6 +117,14 @@ The expected lifecycle is:
 6. When `is_endpoint(stream)` reports a completed utterance, finalise that utterance and reset the stream using the documented API. Do not treat an unchanged interim hypothesis as a new transcript event.
 7. On normal stop, call `input_finished()`, drain all remaining ready work, emit the final result once, and close the session.
 8. On cancel or fatal failure, stop accepting input, discard provisional output, close the stream and release transient buffers.
+
+### Phrase endpointing is not automatic session timeout
+
+Sherpa's `is_endpoint(stream)` is an utterance/phrase boundary. The adapter finalises that phrase and resets the online stream so the same dictation session can continue. It must **not** map every `is_endpoint` result to `RecognitionSessionEvent::AutomaticTimeout`; doing so would stop dictation at the end of each sentence.
+
+The provider-neutral `poll_event()` hook added in draft PR #44 is reserved for a terminal whole-session event. The current Sherpa design does not identify a native online API event equivalent to Microsoft's `TimeoutExceeded`. Until an exact upstream behavior is confirmed, the Sherpa adapter must not emit `AutomaticTimeout` based only on phrase endpointing or an invented number of silent seconds. Any separate VAD/session-idle policy needs a documented product decision, measured behavior and tests before it can emit the terminal event.
+
+The offline/utterance path has no continuous stream event to reuse: a completed offline decode is a phrase/utterance result, not proof that a longer product dictation session has timed out. Keep that distinction explicit.
 
 The exact method signatures and endpoint behaviour must be checked against the immutable v2.0.4 source in the [candidate audit](SHERPA-ONNX-2.0.4-CANDIDATE-AUDIT.md) and covered by tests. Do not infer online support from the existence of an offline example or model card.
 

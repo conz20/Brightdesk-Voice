@@ -1,13 +1,13 @@
 # Sherpa-ONNX 2.0.3 Rust recognition integration design
 
 **Review date:** 10 December 2026  
-**Status:** implementation design only; no Sherpa dependency, native archive, or model weights have been added to the workspace.  
-**Runtime candidate:** Sherpa-ONNX 2.0.3, exact upstream tag `38016c6e0622e90bf417c35e8b47e0eb805af417`.  
+**Status:** historical v2.0.3 implementation design, superseded by the [v2.0.4 integration design](SHERPA-ONNX-2.0.4-RUST-ASR-INTEGRATION-DESIGN.md). No Sherpa dependency, native archive, or model weights have been added to the workspace.  
+**Historical runtime reviewed:** Sherpa-ONNX 2.0.3, exact upstream tag `38016c6e0622e90bf417c35e8b47e0eb805af417`.  
 **Scope:** shared local ASR provider for Brightdesk-Voice and the ten existing products.
 
 ## 1. Decision and scope
 
-Keep Sherpa-ONNX 2.0.3 as the current Rust ASR runtime candidate. Do not add it to the Cargo workspace or a customer installer until the dependency, native archive, model, and offline-build gates in the [2.0.3 candidate audit](SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md) pass.
+This is the v2.0.3 implementation record only. New provider work must use the current [v2.0.4 candidate audit](SHERPA-ONNX-2.0.4-CANDIDATE-AUDIT.md) and [v2.0.4 integration design](SHERPA-ONNX-2.0.4-RUST-ASR-INTEGRATION-DESIGN.md), including their dependency, native-archive, model, and offline-build admission gates.
 
 The first engineering prototype should exercise two deliberately separate paths:
 
