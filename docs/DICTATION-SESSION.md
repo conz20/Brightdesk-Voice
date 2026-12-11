@@ -65,7 +65,7 @@ If pausing capture reports an error, `CaptureSession` still releases its stream.
 
 ## Verification status
 
-The PR #44 branch now contains 19 dictation-session integration tests and six focused noise-processing tests. The new coverage includes Automatic mode selection, quiet-silence passthrough, arbitrary input chunk boundaries, final partial-frame flushing, normalised-float/FloatS16 scaling bounds, measurable stationary-noise reduction, Off-mode passthrough, and keeping the Dictation lifecycle independent of quality changes. These tests are written but have **not** been compiled or executed.
+The PR #44 branch now contains 20 dictation-session integration tests and seven focused noise-processing tests. The new coverage includes Automatic mode selection, quiet-silence passthrough, arbitrary input chunk boundaries, final partial-frame flushing, normalised-float/FloatS16 scaling bounds, measurable stationary-noise reduction, changing quiet/noisy/quiet input without resetting the processor, Off-mode passthrough, explicit Dictation Off override, and keeping the Dictation lifecycle independent of quality changes. These tests are written but have **not** been compiled or executed.
 
 The Cargo.lock registry source/checksum entries were checked against the official crates.io index, including Sonora 0.3.0 and `cpufeatures` 0.3.2. The lockfile was edited without Cargo; it still needs regeneration/validation using the pinned Rust 1.100.1 toolchain. Formatting, compilation, focused tests, workspace tests and Clippy are **not verified**. No PR check runs are present on the latest head. No physical microphone, approved speech model, Windows/macOS/Linux noise-quality comparison, or customer-ready dictation result is claimed.
 
