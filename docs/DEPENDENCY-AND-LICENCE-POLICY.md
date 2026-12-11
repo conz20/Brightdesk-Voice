@@ -13,10 +13,10 @@ A package README badge or repository-level licence label is not enough. Review t
 | Dependency | Role | Current prototype direction |
 |---|---|---|
 | CPAL 0.18.2 | Cross-platform microphone/device I/O | Approved for engineering implementation; exact resolved tree and platform verification required |
-| Sherpa-ONNX 2.0.3 | Local ASR runtime and Rust API candidate | Source/API/build-script audit recorded; not admitted. Native licences, resolved dependencies, security, offline build, and packaging checks remain required; see the [2.0.3 audit](SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md). |
+| Sherpa-ONNX 2.0.4 | Local ASR runtime and Rust API candidate | Exact v2.0.4 source/API/build-script audit recorded; not admitted. Native licences, resolved dependencies, independent archive hashes, security, offline build, and packaging checks remain required; see the [2.0.4 audit](SHERPA-ONNX-2.0.4-CANDIDATE-AUDIT.md). |
 | Brightdesk bounded audio buffer | Bounded transfer between audio callback and worker | Internal implementation under review; tests have not yet executed |
 
-The Sherpa-ONNX 2.0.3 Rust wrapper defaults to static linking. Its build script can download a version-matched native archive through `ureq` when a usable local native input is not present. This is build-time acquisition, not runtime inference or audio upload, but Brightdesk must block that fallback. Use a fresh isolated Cargo target directory, a pre-provisioned archive supplied through `SHERPA_ONNX_ARCHIVE_DIR`, independent SHA-256 verification, and network-blocked compilation. The build script does not verify archive hashes or extracted library contents. See the [2.0.3 candidate audit](SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md).
+The Sherpa-ONNX 2.0.4 Rust wrapper defaults to static linking. Its build script can download a version-matched native archive through `ureq` when a usable local native input is not present. This is build-time acquisition, not runtime inference or audio upload, but Brightdesk must block that fallback. Use a fresh isolated Cargo target directory, a pre-provisioned archive supplied through `SHERPA_ONNX_ARCHIVE_DIR`, independent SHA-256 verification, and network-blocked compilation. The build script does not verify archive hashes or extracted library contents. See the [2.0.4 candidate audit](SHERPA-ONNX-2.0.4-CANDIDATE-AUDIT.md).
 
 CPAL's native backends and development requirements must be recorded per target OS. Do not enable optional backends such as ASIO, JACK, PipeWire, or PulseAudio unless a measured product requirement needs them and the relevant SDK/system-library obligations are documented.
 
@@ -48,11 +48,11 @@ Do not bundle or offer a model resource until the rights and complete artefact s
 
 ## Candidate register
 
-See [MODEL-AND-DEPENDENCY-PROVENANCE.md](MODEL-AND-DEPENDENCY-PROVENANCE.md) for exact evidence and decisions. CPAL 0.18.2 remains the audio-I/O candidate under review; Sherpa-ONNX 2.0.3 is the current ASR runtime candidate, not an admitted dependency. No speech model is approved for redistribution yet.
+See [MODEL-AND-DEPENDENCY-PROVENANCE.md](MODEL-AND-DEPENDENCY-PROVENANCE.md) for exact evidence and decisions. CPAL 0.18.2 remains the audio-I/O candidate under engineering verification; Sherpa-ONNX 2.0.4 is the current ASR runtime candidate, not an admitted dependency. No speech model is approved for redistribution yet.
 
 ## Toolchain
 
-Recheck the live Brightdesk toolchain contract before changing manifests or build jobs. The currently pinned Voice baseline is Node.js 26.14.0 LTS and Rust 1.100.1 stable (verified 2 December 2026 against the official release records). Keep package.json, rust-toolchain.toml, workflow setup actions, tests and engineering documentation aligned to those exact versions. Recheck official stable releases before each toolchain change. The Voice workspace must not downgrade the toolchain to satisfy a research dependency. Electron is not required by this engine repository.
+Recheck the live Brightdesk toolchain contract before changing manifests or build jobs. The currently pinned Voice baseline is Node.js 26.15.0 LTS and Rust 1.100.1 stable. Keep package.json, rust-toolchain.toml, workflow setup actions, tests and engineering documentation aligned to those exact versions. Recheck official stable releases before each toolchain change. The Voice workspace must not downgrade the toolchain to satisfy a research dependency. Electron is not required by this engine repository.
 
 ## Licence decision
 
