@@ -307,6 +307,7 @@ impl<S: CaptureStreamControl> DictationSession<S> {
     pub fn cancel(&mut self) {
         self.capture.cancel();
         self.worker.cancel();
+        self.automatic_finalization = None;
         self.button_state.on_terminal();
     }
 
