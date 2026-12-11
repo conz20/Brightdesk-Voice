@@ -49,6 +49,15 @@ This is a parity direction, not a claim that every command is implemented or ava
 
 Reference: [Microsoft Word Dictate guide](https://support.microsoft.com/en-us/word/dictate-your-documents-in-word-for-the-web).
 
+Microsoft publishes several related but different products; Brightdesk should borrow the right interaction patterns without confusing their architectures:
+
+- **Word Dictate** is the closest in-document UX reference: one Dictate control, live listening feedback, text appearing while speaking, and punctuation/editing/selection/formatting commands. Microsoft's Word for the web documentation describes a reliable internet connection and says speech utterances are sent to Microsoft. Brightdesk must not copy that cloud recognition path.
+- **Windows Voice Typing** is a separate system-level feature (for example, the Windows+H entry point) and Microsoft's current documentation says it uses online Azure Speech recognition. It is not an acceptable runtime model for Brightdesk.
+- **Windows Voice Access** combines dictation with broader PC control. Microsoft documents offline operation after initial setup, automatic punctuation, special-character entry, vocabulary assistance and voice editing. Brightdesk may learn from its offline and command-discoverability design, but its commands must remain restricted to the current Brightdesk product and the user's active insertion target. It must never control other apps or the operating system.
+
+References: [Microsoft Word Dictate](https://support.microsoft.com/en-us/word/dictate-your-documents-in-word-for-the-web), [Windows Voice Typing](https://support.microsoft.com/en-us/accessibility/windows/use-voice-typing-to-talk-instead-of-type-on-your-pc), [Windows Voice Access dictation](https://support.microsoft.com/en-us/accessibility/windows/voice-access/dictate-text-with-voice), and [Voice Access versus Voice Typing](https://support.microsoft.com/en-us/accessibility/windows/voice-access/voice-access-frequently-asked-questions-faqs).
+
+
 
 Spoken punctuation, formatting and the small safe command allowlist are dictation features within the active session, not a separate customer-facing mode switch. They must use deterministic locale-aware grammar, preserve ordinary dictated text when intent is ambiguous, and never execute broad or destructive application actions. If a phrase could be either ordinary speech or a command, prefer literal text or ask for confirmation.
 
@@ -97,7 +106,7 @@ A command is never allowed to change the active product, document, record, cell,
 2. The recognizer returns a phrase, selected language tag, segment identity and provider-supported confidence metadata. Do not invent confidence values when the model does not provide them.
 3. The command parser compares only against a reviewed, locale-specific grammar and an allowlisted command identifier. It does not execute arbitrary natural-language instructions.
 4. A command is eligible only when the selected model supports the command language and the phrase passes a language-specific confidence threshold established by evaluation.
-5. If multiple commands match, a phrase is incomplete, or a normal dictated sentence resembles a command, prefer literal text or ask the user to choose. Never guess a destructive edit.
+5. If multiple commands match, a phrase is incomplete, or a normal dictated sentence resembles a command, prefer literal text or ask the user to choose. Provide a clear literal-dictation escape phrase, such as “Type …”, for users who want to say command-like words as plain text. Never guess a destructive edit.
 6. The product validates the command against the current editor state and insertion lease before acting. The product, not the speech engine, performs undo, selection and document edits.
 7. A product acknowledges completion or rejection through its own accessible status message. The engine does not claim an action succeeded before the product confirms it.
 
