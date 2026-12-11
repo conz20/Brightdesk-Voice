@@ -849,6 +849,29 @@ pub enum RecognitionSessionEvent {
     AutomaticTimeout,
 }
 
+/// Non-fatal audio or speaking-quality findings reported by a local recognizer.
+///
+/// These findings help the product offer quiet, actionable guidance. They are
+/// not session errors, do not end dictation, and must never be inferred solely
+/// from silence or an empty transcript.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum RecognitionAudioQualityIssue {
+    /// Background or other speakers are interfering with speech recognition.
+    BackgroundNoise,
+    /// The recognizer detects no microphone signal (for example, mute or no input).
+    NoMicrophoneSignal,
+    /// Microphone input is clipping or otherwise too loud.
+    InputTooLoud,
+    /// Microphone input is below a useful recognition level.
+    InputTooQuiet,
+    /// The recognised speaking pace is too fast for reliable recognition.
+    SpeechTooFast,
+    /// The recognised speaking pace is unusually slow for the active model.
+    SpeechTooSlow,
+}
+
+/// Streaming or utterance recognition session owned by a local model adapter.
+
 /// Streaming or utterance recognition session owned by a local model adapter.
 ///
 /// Implementations must reject chunks whose format differs from the validated
@@ -870,6 +893,18 @@ pub trait LocalRecognitionSession: Send {
     /// that do not yet expose terminal session events.
     fn poll_event(&mut self) -> Result<Option<RecognitionSessionEvent>, RecognitionError> {
         Ok(None)
+    }
+    /// Returns the recognizer's current, content-free audio-quality findings.
+    ///
+    /// The snapshot may include background noise, no microphone signal, input
+    /// level, or speaking-pace findings. An empty vector clears previous hints.
+    /// Implementations must not turn ordinary silence/no-match results into
+    /// quality warnings, and the default keeps providers without this feature
+    /// source-compatible.
+    fn current_audio_quality_issues(
+        &mut self,
+    ) -> Result<Vec<RecognitionAudioQualityIssue>, RecognitionError> {
+        Ok(Vec::new())
     }
     /// Completes the session and returns remaining final segments.
     fn finish(&mut self) -> Result<Vec<TranscriptSegment>, RecognitionError>;
@@ -926,6 +961,18 @@ impl LocalRecognitionSession for ValidatedRecognitionSession {
             self.state = SessionState::TimedOut;
         }
         Ok(event)
+    }
+
+    fn current_audio_quality_issues(
+        &mut self,
+    ) -> Result<Vec<RecognitionAudioQualityIssue>, RecognitionError> {
+        match self.state {
+            SessionState::Active => self.inner.current_audio_quality_issues(),
+            SessionState::TimedOut | SessionState::Finishing | SessionState::Finished => {
+                Ok(Vec::new())
+            }
+            SessionState::Cancelled => Err(RecognitionError::Cancelled),
+        }
     }
 
     fn finish(&mut self) -> Result<Vec<TranscriptSegment>, RecognitionError> {
@@ -1185,6 +1232,7 @@ pub mod testing {
         push_segments: Vec<TranscriptSegment>,
         finish_segments: Vec<TranscriptSegment>,
         automatic_timeout: bool,
+        audio_quality_issues: Vec<RecognitionAudioQualityIssue>,
     }
 
     impl ScriptedRecognizer {
@@ -1200,6 +1248,7 @@ pub mod testing {
                 push_segments,
                 finish_segments,
                 automatic_timeout: false,
+                audio_quality_issues: Vec::new(),
             }
         }
 
@@ -1215,6 +1264,23 @@ pub mod testing {
                 push_segments,
                 finish_segments,
                 automatic_timeout: true,
+                audio_quality_issues: Vec::new(),
+            }
+        }
+        /// Creates a scripted recognizer that reports current content-free
+        /// audio-quality findings while keeping the dictation session active.
+        pub fn new_with_audio_quality_issues(
+            capabilities: RecognizerCapabilities,
+            push_segments: Vec<TranscriptSegment>,
+            finish_segments: Vec<TranscriptSegment>,
+            audio_quality_issues: Vec<RecognitionAudioQualityIssue>,
+        ) -> Self {
+            Self {
+                capabilities,
+                push_segments,
+                finish_segments,
+                automatic_timeout: false,
+                audio_quality_issues,
             }
         }
     }
@@ -1223,6 +1289,7 @@ pub mod testing {
         push_segments: Vec<TranscriptSegment>,
         finish_segments: Vec<TranscriptSegment>,
         automatic_timeout_pending: bool,
+        audio_quality_issues: Vec<RecognitionAudioQualityIssue>,
     }
 
     impl LocalRecognitionSession for ScriptedSession {
@@ -1242,6 +1309,12 @@ pub mod testing {
             } else {
                 Ok(None)
             }
+        }
+
+        fn current_audio_quality_issues(
+            &mut self,
+        ) -> Result<Vec<RecognitionAudioQualityIssue>, RecognitionError> {
+            Ok(self.audio_quality_issues.clone())
         }
 
         fn finish(&mut self) -> Result<Vec<TranscriptSegment>, RecognitionError> {
@@ -1267,6 +1340,7 @@ pub mod testing {
                 push_segments: self.push_segments.clone(),
                 finish_segments: self.finish_segments.clone(),
                 automatic_timeout_pending: self.automatic_timeout,
+                audio_quality_issues: self.audio_quality_issues.clone(),
             }))
         }
     }
