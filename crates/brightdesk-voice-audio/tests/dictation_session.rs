@@ -445,10 +445,11 @@ fn changing_environment_quality_snapshots_update_and_clear_without_interrupting_
 fn opens_paused_starts_capture_processes_and_finishes_in_safe_order() {
     let backend = FakeBackend::default();
     let mut session =
-        DictationSession::open(&backend, config(), 64, request(), &recognizer(), 16).unwrap();
+        DictationSession::open(&backend, config(), 256, request(), &recognizer(), 160).unwrap();
 
     assert_eq!(session.capture_state(), CaptureState::Prepared);
     assert_eq!(session.dictation_button_state(), DictationButtonState::Off);
+    assert!(session.noise_processing_active());
     assert!(!backend.state.playing.load(Ordering::Acquire));
 
     assert_eq!(
@@ -472,8 +473,9 @@ fn opens_paused_starts_capture_processes_and_finishes_in_safe_order() {
     );
     assert!(backend.state.playing.load(Ordering::Acquire));
 
-    backend.send(&[0.25; 12]);
+    backend.send(&[0.25; 160]);
     let partial = session.process_next().unwrap();
+    assert_eq!(partial.output_samples(), 160);
     assert_eq!(partial.segments()[0].text(), "hello");
 
     assert_eq!(
@@ -700,7 +702,7 @@ fn finish_before_capture_starts_is_rejected_without_closing_the_session() {
     let backend = FakeBackend::default();
     let recognizer = recognizer();
     let mut session =
-        DictationSession::open(&backend, config(), 64, request(), &recognizer, 16).unwrap();
+        DictationSession::open(&backend, config(), 256, request(), &recognizer, 160).unwrap();
 
     assert!(matches!(
         session.finish(),
@@ -717,8 +719,9 @@ fn finish_before_capture_starts_is_rejected_without_closing_the_session() {
     assert_eq!(session.dictation_button_state(), DictationButtonState::Listening);
     assert!(backend.state.playing.load(Ordering::Acquire));
 
-    backend.send(&[0.25; 12]);
+    backend.send(&[0.25; 160]);
     let partial = session.process_next().unwrap();
+    assert_eq!(partial.output_samples(), 160);
     assert_eq!(partial.segments()[0].text(), "hello");
 
     let finalized = session.finish().unwrap();
