@@ -87,6 +87,34 @@ Pinned v2.0.1 source evidence:
 - Qwen simulated-streaming example (VAD + offline recognizer): https://raw.githubusercontent.com/k2-fsa/sherpa-onnx/v2.0.1/rust-api-examples/examples/qwen3_asr_simulate_streaming_microphone.rs
 - Online model configuration and API: https://raw.githubusercontent.com/k2-fsa/sherpa-onnx/v2.0.1/sherpa-onnx/rust/sherpa-onnx/src/online_asr.rs
 
+## Updated Nemotron 3.5 evidence — 12 December 2026
+
+The vendor's current model card describes **40 language-locales**, while the Hugging Face model page metadata separately displays **35 languages**. These are different counts: use locale-level coverage records, not a single marketing language count. The vendor's tier table separates the 40 locales into:
+
+- **19 transcription-ready** locales.
+- **13 broad-coverage** locales that can transcribe out of the box but have materially higher reported error rates.
+- **8 adaptation-ready** locales that the tokenizer recognises but which require fine-tuning before full transcription.
+
+Therefore, "40 language-locales" must never be represented as 40 verified, production-ready Brightdesk languages. Track every locale and tier independently, then require Brightdesk's own test and platform evidence before changing its status.
+
+**Australian English is not listed.** The vendor lists English (en-US, en-GB), not en-AU. Nemotron 3.5 is therefore a research candidate for the broader streaming prototype, but it does not satisfy the first Australian-English acceptance requirement on published evidence. Do not silently map en-AU to en-US or en-GB, and do not preselect it as an en-AU pack. Any attempt to use it for Australian speakers must be an explicitly labelled research comparison with a lawful en-AU evaluation set, native-speaker review, and measured WER/CER and latency. The vendor's FLEURS results are model-reported benchmark data, not Brightdesk measurements; its own documentation notes normalization limitations across locales.
+
+The vendor's model card says its training mixture includes the proprietary NVIDIA Riva multilingual ASR training set alongside public corpora such as Granary, Multilingual LibriSpeech, Common Voice, FLEURS and VoxPopuli/Europarl-ASR, and that synthetic labels are also used. The model page declares OpenMDW-1.1. That licence grants rights in the Model Materials distributed under it and requires the licence text plus applicable copyright/origin notices when redistributing those materials; it does not turn every separately named training dataset, software tool or source artifact into an OpenMDW-licensed item. Keep the model weights, model notices, training-data provenance, converter/export tools, runtime and native libraries as separate evidence records. Do not redistribute training datasets or assume all upstream materials inherit the model's licence.
+
+### Exact Sherpa export path
+
+The immutable Sherpa-ONNX v2.0.4 source tree contains a first-party `scripts/nemo/nemotron-3.5-asr-streaming-0.6b` exporter and documents the ONNX package layout, per-stream language prompt and automatic-language mode. Its export script exposes 80, 160, 320, 560 and 1,120 ms chunk-size options. This confirms a concrete Sherpa integration path exists in the pinned source; it does not validate the export, Brightdesk Rust adapter, CPU footprint, or packaged Windows/macOS/Linux operation.
+
+The exporter instructions currently install NeMo from the moving Git `main` branch. **Do not run that command for a reproducible Brightdesk export.** Prefer a pre-exported official Sherpa model archive after its exact asset bytes are independently hashed and its contents/licences/notices are inventoried. If a Brightdesk-controlled re-export becomes necessary, first pin the exact NeMo source commit and every Python/build dependency, record conversion inputs/toolchain/output hashes, and reproduce the export in a network-blocked build after controlled intake.
+
+The Sherpa model files are optional resource-pack content, not application runtime binaries. Do not auto-download them from Sherpa, NVIDIA or Hugging Face while dictation starts. Deliver any model only through the separately approved Brightdesk-controlled, user-initiated resource flow, with explicit size, language, licence and storage information. Until archive hashes, native runtime linkage, model rights, offline installation and actual end-to-end tests pass, keep the model unadmitted and disabled.
+
+Sources reviewed on 12 December 2026:
+- NVIDIA [Nemotron 3.5 ASR model card](https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b) — locale tiers, model-reported quality, training/evaluation datasets and OpenMDW-1.1 declaration.
+- NVIDIA [Nemotron ASR model card](https://build.nvidia.com/nvidia/nemotron-asr-streaming/modelcard) — distinction between the English and multilingual profiles.
+- OpenMDW [1.1 FAQ](https://github.com/OpenMDW/OpenMDW/blob/main/1.1/FAQ-1.1.md) — Model Materials scope and redistribution notice requirements.
+- Sherpa-ONNX [v2.0.4 Nemotron exporter README](https://github.com/k2-fsa/sherpa-onnx/blob/v2.0.4/scripts/nemo/nemotron-3.5-asr-streaming-0.6b/README.md) and [exporter source](https://github.com/k2-fsa/sherpa-onnx/blob/v2.0.4/scripts/nemo/nemotron-3.5-asr-streaming-0.6b/export_onnx.py).
+
 ## Prototype test plan
 
 Before any model is marked usable:
