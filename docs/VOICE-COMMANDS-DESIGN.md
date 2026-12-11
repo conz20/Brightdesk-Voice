@@ -83,12 +83,29 @@ Formatting commands insert text or structural markers into the current insertion
 | Structure | new line | Insert a line break |
 | Structure | new paragraph | Insert a paragraph boundary |
 | Structure | start bullets / end bullets | Start or finish a product-supported list |
+| Editing | delete / delete that / insert space / undo | Apply only to the current dictated utterance or tracked insertion target |
+| Capitalization | capitalize / all caps / lowercase | Apply locale-aware casing to the requested next phrase or tracked text |
+| Symbols | at sign / ampersand / percentage / currency or locale-specific symbol name | Insert the intended Unicode symbol for the selected locale |
+| Formatting | bold / italic / underline / strikethrough [phrase] | Apply formatting only to an exact phrase or tracked range in the current surface |
+| Navigation | next / previous word, sentence, paragraph, bullet or table cell | Move the product-owned insertion caret within the active target |
+| Selection | select [word / phrase / sentence / paragraph] | Select only a uniquely identified range in the active target |
+| Comments | add comment [spoken text] | Available only when the current product surface supports comments; show the comment before committing if target or wording is ambiguous |
 
 The formatter must use the active locale's spacing, quotation marks, punctuation pairing and writing direction. It must preserve Unicode, combining marks, right-to-left text, emoji and the original words. It must not translate or transliterate text. If a product surface cannot safely create a requested structure, it returns a clear unsupported-command response rather than approximating the change.
+
+Keep the Word-like correction experience gentle: when the local recognizer supplies credible alternatives for a word, the product may underline or otherwise mark that exact word and offer replacement suggestions. Suggestions are reviewable; never silently rewrite already-finalised user text. A user may accept, reject or ignore a suggestion without restarting dictation.
+
+Provide a local command-help panel, accessible through a spoken help phrase such as “show commands”, that lists only commands supported by the active product and current language. Show the spoken-language choice, selected microphone, and automatic-punctuation option in a small Dictation settings area. Offer automatic punctuation only when the installed offline recognizer/model has verified support for the selected language.
+
+An optional sensitive-phrase filter may mask configured terms locally, but it must be a user-controlled preference, explain that it changes the inserted text, and never send words to an external filtering service. Do not enable filtering silently or alter words after the user has accepted them.
+
 
 ## 4. Safe editing commands
 
 The initial allowlist should be deliberately small and limited to the current uncommitted dictation or the active insertion target:
+
+The allowlist should grow toward the familiar Word Dictate command families, but each product adapter must explicitly advertise the subset it can safely perform. The examples below are design targets, not a claim that the parser is implemented.
+
 
 - **Undo last dictated segment** — revert only the most recent dictation operation owned by the current session.
 - **Redo last dictated segment** — redo only that same reversible operation when no later user edit has invalidated it.
