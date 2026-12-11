@@ -1,8 +1,8 @@
 # Dictation integration status
 
-**Review date:** 10 December 2026  
+**Review date:** 11 December 2026  
 **Branch:** `integration/dictation-consolidation-2026-12-10`  
-**Status:** draft integration candidate; not merged to `main`; exact-head tests not verified.
+**Status:** draft integration candidate; not merged to `main`; exact-head Node/Rust verification passed on 11 December 2026. Provenance, dependency admission and product/platform gates remain open.
 
 ## Included work
 
@@ -36,7 +36,7 @@ The candidate retains the current `main` foundation workflow:
 - No self-hosted runner, paid overage, public-repository workaround or personal-computer dependency.
 - Read-only repository permission.
 
-The workflow's required-file list includes the new language-selection, research-inventory, Unicode, spoken-command and integration-status files. The workflow has not been run for this candidate.
+The private repository foundation workflow remains manual-only and still requires the owner's explicit included-compute confirmation if used. This candidate was instead validated through the separate GitHub-hosted Brightdesk-Assets harness on 11 December 2026; no self-hosted runner or user computer was used.
 
 ## Current facts and limitations
 
@@ -53,11 +53,11 @@ A source review identified and corrected a preference-ordering gap in the metada
 
 Four additional regression tests cover exact-match precedence over an earlier generic fallback, first exact preference, first generic fallback preference, and ambiguity between multiple packs for the same first preference.
 
-The candidate contains **232 written Rust tests**: 201 already on `main` (163 audio-crate tests and 38 core-contract tests), plus 31 new language-preference and model-pack-selection tests. The new tests are written but **not executed** on this candidate.
+The exact PR #40 head `12414a31b27326c46db5a721e88efb8f1c2f96a0` passed the GitHub-hosted Node/Rust validation in [Brightdesk-Assets workflow run #10](https://github.com/conz20/Brightdesk-Assets/actions/runs/48786806360): **192 Node tests passed**, BCP 47 catalogue/schema validation passed, model-pack validation passed, Rust formatting passed, **234 Rust tests passed / 0 failed / 0 ignored across 16 suites**, and Clippy passed with warnings denied.
 
 ## Spoken-command and formatting design
 
-A separate [spoken-command design](VOICE-COMMANDS-DESIGN.md) defines default literal-dictation mode, explicitly enabled command mode, locale-specific punctuation and formatting, a restricted editing allowlist, ambiguity fallback, product-owned actions and acceptance tests. This is a design specification only; no spoken-command parser or product command adapter is implemented.
+A separate [spoken-command design](VOICE-COMMANDS-DESIGN.md) defines default literal-dictation mode, explicitly enabled command mode, locale-specific punctuation and formatting, a restricted editing allowlist, ambiguity fallback, product-owned actions and acceptance tests. The small deterministic parser prototype is in separate draft PR #44; it is limited to exact allow-listed `en-AU` phrases with explicit Commands mode and calibrated confidence. It is not connected to a production recognizer or product adapter.
 
 ## Product integration research — 10 December 2026
 
@@ -93,7 +93,7 @@ This was a bounded static JSON/structure cross-check only. It is **not** full JS
 
 A dedicated [v2.0.4 archive manifest](../data/sherpa-onnx-2.0.4-native-archives.json) records static and shared release metadata for six desktop targets (twelve assets). A separate [version-specific verifier](../scripts/verify-sherpa-onnx-2.0.4-native-archive.mjs) performs local-only file hashing; [20 regression tests](../tests/sherpa-onnx-2.0.4-native-archive.test.mjs) cover valid archives, target/linkage selection, malformed metadata, symlinks, path safety, missing/mismatched files and FIFO replacement, plus exact filename-to-target/linkage mapping.
 
-The digests in the manifest are still GitHub Releases API values and have not been independently recalculated from downloaded archive bytes. No archives have been downloaded or extracted, native contents/licences have not been reviewed, and Sherpa remains unadmitted. The historical v2.0.1 manifest/verifier are unchanged and separate. See [the verification guide](SHERPA-ONNX-2.0.4-NATIVE-ARCHIVE-VERIFICATION.md).
+The v2.0.4 archive verifier regression tests passed as part of the PR #40 Node suite. The digests in the manifest remain GitHub Releases API values and have not been independently recalculated from downloaded archive bytes. No archives have been downloaded or extracted, native contents/licences have not been reviewed, and Sherpa remains unadmitted. The historical v2.0.1/v2.0.3 manifest/verifiers remain version-specific and separate. See [the verification guide](SHERPA-ONNX-2.0.4-NATIVE-ARCHIVE-VERIFICATION.md).
 
 ## Local ASR integration handover
 
@@ -101,6 +101,6 @@ A version-specific [Sherpa-ONNX 2.0.4 Rust integration design](SHERPA-ONNX-2.0.4
 
 ## Verification status
 
-**Not verified:** Node.js regression tests, JSON Schema runtime validation, Rust formatting, Rust compilation, Cargo tests, Clippy, native builds, model inference, real microphone capture, language quality, and Windows/macOS/Linux hardware acceptance have not been demonstrated on this candidate head.
+**Verified on exact PR #40 head:** BCP 47 catalogue/schema validation, model-pack validation, all 192 Node tests, Rust formatting, all 234 Rust workspace tests (16 suites) and Clippy with warnings denied. **Still not verified:** Sherpa native builds/admission, model inference, independent archive hashes, redistribution/licence/security approval, language accuracy, real microphone capture, and Windows/macOS/Linux hardware acceptance.
 
-The next safe gates are to review the candidate diff, confirm the branch's file inventory and provenance notices, generate any required lockfile only with the pinned Cargo toolchain after a dependency is admitted, and run the manual GitHub-hosted workflow only after the owner confirms included compute is available. Do not merge or mark any test as passing before exact-head evidence exists.
+The next safe gates are to finish file-level Omnilingual licence/provenance reconciliation, review and approve model/runtime dependencies, independently verify Sherpa archive bytes and native notices, prove a network-blocked build using pre-provisioned native inputs, and then evaluate a real approved local model and physical microphone on Windows, macOS and Linux. PR #40, PR #42 and PR #44 remain draft/unmerged; their successful automated tests do not make dictation a finished customer feature.
