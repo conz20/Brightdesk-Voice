@@ -301,7 +301,7 @@ test("the checked-in 2.0.4 manifest records six targets and both linkage candida
     assert.deepEqual(Object.keys(manifest.assets[target]).sort(), ["shared", "static"]);
     for (const linkage of ["static", "shared"]) {
       const asset = manifest.assets[target][linkage];
-      assert.match(asset.file, /^sherpa-onnx-v2\.0\.3-/);
+      assert.match(asset.file, /^sherpa-onnx-v2\.0\.4-/);
       assert.match(asset.sha256, /^[a-f0-9]{64}$/);
       assert.ok(Number.isSafeInteger(asset.size_bytes) && asset.size_bytes > 0);
     }
