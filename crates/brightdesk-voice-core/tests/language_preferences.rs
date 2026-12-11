@@ -63,12 +63,8 @@ fn linux_lc_all_c_locale_disables_language_priority_list() {
 
 #[test]
 fn linux_locale_parser_handles_codesets_and_known_script_modifiers() {
-    let preferences = LanguagePreferences::from_linux_environment(
-        None,
-        None,
-        Some("sr_RS.UTF-8@latin"),
-        None,
-    );
+    let preferences =
+        LanguagePreferences::from_linux_environment(None, None, Some("sr_RS.UTF-8@latin"), None);
 
     assert_eq!(preferences.entries().len(), 1);
     assert_eq!(preferences.entries()[0].tag().as_str(), "sr-Latn-RS");
@@ -110,10 +106,8 @@ fn exact_match_is_selected_before_any_region_fallback() {
 
 #[test]
 fn locale_specific_preference_can_fall_back_to_a_generic_same_language_model() {
-    let preferences = LanguagePreferences::from_ordered_tags(
-        LanguagePreferenceSource::Windows,
-        ["en-AU"],
-    );
+    let preferences =
+        LanguagePreferences::from_ordered_tags(LanguagePreferenceSource::Windows, ["en-AU"]);
 
     assert_eq!(
         preferences.match_supported_languages(&[tag("en")]),
@@ -127,10 +121,8 @@ fn locale_specific_preference_can_fall_back_to_a_generic_same_language_model() {
 
 #[test]
 fn different_regional_model_requires_user_choice_instead_of_silent_substitution() {
-    let preferences = LanguagePreferences::from_ordered_tags(
-        LanguagePreferenceSource::Windows,
-        ["en-AU"],
-    );
+    let preferences =
+        LanguagePreferences::from_ordered_tags(LanguagePreferenceSource::Windows, ["en-AU"]);
 
     assert_eq!(
         preferences.match_supported_languages(&[tag("en-GB")]),
@@ -144,10 +136,8 @@ fn different_regional_model_requires_user_choice_instead_of_silent_substitution(
 
 #[test]
 fn script_mismatch_is_never_used_as_an_automatic_fallback() {
-    let preferences = LanguagePreferences::from_ordered_tags(
-        LanguagePreferenceSource::Windows,
-        ["zh-Hant-TW"],
-    );
+    let preferences =
+        LanguagePreferences::from_ordered_tags(LanguagePreferenceSource::Windows, ["zh-Hant-TW"]);
 
     assert_eq!(
         preferences.match_supported_languages(&[tag("zh-Hans")]),
@@ -157,10 +147,8 @@ fn script_mismatch_is_never_used_as_an_automatic_fallback() {
 
 #[test]
 fn language_families_are_not_collapsed_to_macrolanguages() {
-    let preferences = LanguagePreferences::from_ordered_tags(
-        LanguagePreferenceSource::Windows,
-        ["kmr"],
-    );
+    let preferences =
+        LanguagePreferences::from_ordered_tags(LanguagePreferenceSource::Windows, ["kmr"]);
 
     assert_eq!(
         preferences.match_supported_languages(&[tag("ku")]),
@@ -200,10 +188,8 @@ fn extlang_is_compared_as_part_of_a_specific_language_identity() {
 
 #[test]
 fn locale_with_a_variant_is_not_silently_reduced_to_a_generic_language() {
-    let preferences = LanguagePreferences::from_ordered_tags(
-        LanguagePreferenceSource::Electron,
-        ["sl-rozaj"],
-    );
+    let preferences =
+        LanguagePreferences::from_ordered_tags(LanguagePreferenceSource::Electron, ["sl-rozaj"]);
 
     assert_eq!(
         preferences.match_supported_languages(&[tag("sl")]),
@@ -234,10 +220,8 @@ fn locale_with_a_unicode_extension_is_not_silently_reduced_to_a_generic_language
 
 #[test]
 fn generic_locale_with_multiple_regional_models_requires_user_choice() {
-    let preferences = LanguagePreferences::from_ordered_tags(
-        LanguagePreferenceSource::MacOs,
-        ["en"],
-    );
+    let preferences =
+        LanguagePreferences::from_ordered_tags(LanguagePreferenceSource::MacOs, ["en"]);
 
     assert_eq!(
         preferences.match_supported_languages(&[tag("en-AU"), tag("en-GB")]),

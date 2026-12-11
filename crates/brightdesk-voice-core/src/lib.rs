@@ -4,6 +4,8 @@
 //! This crate defines types and boundaries only; it does not capture audio,
 //! load model weights, perform inference, translate speech, or access a network.
 
+pub mod commands;
+pub mod dictation_button;
 pub mod language_preferences;
 pub mod model_pack_selection;
 
@@ -834,17 +836,74 @@ impl fmt::Display for RecognitionError {
 
 impl std::error::Error for RecognitionError {}
 
-/// Streaming or utterance recognition session owned by a local model adapter.
+/// Terminal event reported by a local continuous-recognition session.
 ///
+/// Phrase/utterance endpointing is deliberately not represented here: a
+/// recognizer may emit a completed phrase and continue listening. Only a
+/// provider's terminal continuous-session timeout maps to this event.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RecognitionSessionEvent {
+    /// The recognizer has completed dictation after its own inactivity timeout.
+    ///
+    /// The provider must retain accepted final segments until `finish()` is
+    /// called. Incomplete provisional segments must not be returned as final.
+    AutomaticTimeout,
+}
+
+/// Non-fatal audio or speaking-quality findings reported by a local recognizer.
+///
+/// These findings help the product offer quiet, actionable guidance. They are
+/// not session errors, do not end dictation, and must never be inferred solely
+/// from silence or an empty transcript.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum RecognitionAudioQualityIssue {
+    /// Background or other speakers are interfering with speech recognition.
+    BackgroundNoise,
+    /// The recognizer detects no microphone signal (for example, mute or no input).
+    NoMicrophoneSignal,
+    /// Microphone input is clipping or otherwise too loud.
+    InputTooLoud,
+    /// Microphone input is below a useful recognition level.
+    InputTooQuiet,
+    /// The recognised speaking pace is too fast for reliable recognition.
+    SpeechTooFast,
+    /// The recognised speaking pace is unusually slow for the active model.
+    SpeechTooSlow,
+}
+
+/// Streaming or utterance recognition session owned by a local model adapter.
 /// Implementations must reject chunks whose format differs from the validated
 /// request, preserve native-script text, avoid all network access/persistence,
-/// and release transient audio state on finish or cancel. The validated wrapper\n/// calls `cancel` automatically when an active session is dropped.
+/// and release transient audio state on finish or cancel. The validated wrapper
+/// calls `cancel` automatically when an active session is dropped.
 pub trait LocalRecognitionSession: Send {
     /// Sends one borrowed PCM block to the local recognizer.
     fn push_audio(
         &mut self,
         chunk: AudioChunk<'_>,
     ) -> Result<Vec<TranscriptSegment>, RecognitionError>;
+    /// Polls for a terminal continuous-session event, including while no new
+    /// microphone samples are available.
+    ///
+    /// Implementations must report `AutomaticTimeout` only when the complete
+    /// dictation session has ended. A normal phrase boundary or short pause
+    /// must return `None`. The default preserves compatibility for providers
+    /// that do not yet expose terminal session events.
+    fn poll_event(&mut self) -> Result<Option<RecognitionSessionEvent>, RecognitionError> {
+        Ok(None)
+    }
+    /// Returns the recognizer's current, content-free audio-quality findings.
+    ///
+    /// The snapshot may include background noise, no microphone signal, input
+    /// level, or speaking-pace findings. An empty vector clears previous hints.
+    /// Implementations must not turn ordinary silence/no-match results into
+    /// quality warnings, and the default keeps providers without this feature
+    /// source-compatible.
+    fn current_audio_quality_issues(
+        &mut self,
+    ) -> Result<Vec<RecognitionAudioQualityIssue>, RecognitionError> {
+        Ok(Vec::new())
+    }
     /// Completes the session and returns remaining final segments.
     fn finish(&mut self) -> Result<Vec<TranscriptSegment>, RecognitionError>;
     /// Cancels the session and discards transient audio; repeated calls are safe.
@@ -856,6 +915,7 @@ pub trait LocalRecognitionSession: Send {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum SessionState {
     Active,
+    TimedOut,
     Finishing,
     Finished,
     Cancelled,
@@ -875,7 +935,7 @@ impl LocalRecognitionSession for ValidatedRecognitionSession {
     ) -> Result<Vec<TranscriptSegment>, RecognitionError> {
         match self.state {
             SessionState::Active => {}
-            SessionState::Finishing | SessionState::Finished => {
+            SessionState::TimedOut | SessionState::Finishing | SessionState::Finished => {
                 return Err(RecognitionError::SessionClosed)
             }
             SessionState::Cancelled => return Err(RecognitionError::Cancelled),
@@ -886,9 +946,36 @@ impl LocalRecognitionSession for ValidatedRecognitionSession {
         self.inner.push_audio(chunk)
     }
 
-    fn finish(&mut self) -> Result<Vec<TranscriptSegment>, RecognitionError> {
+    fn poll_event(&mut self) -> Result<Option<RecognitionSessionEvent>, RecognitionError> {
         match self.state {
             SessionState::Active => {}
+            SessionState::TimedOut => return Ok(None),
+            SessionState::Finishing | SessionState::Finished => return Ok(None),
+            SessionState::Cancelled => return Err(RecognitionError::Cancelled),
+        }
+
+        let event = self.inner.poll_event()?;
+        if event == Some(RecognitionSessionEvent::AutomaticTimeout) {
+            self.state = SessionState::TimedOut;
+        }
+        Ok(event)
+    }
+
+    fn current_audio_quality_issues(
+        &mut self,
+    ) -> Result<Vec<RecognitionAudioQualityIssue>, RecognitionError> {
+        match self.state {
+            SessionState::Active => self.inner.current_audio_quality_issues(),
+            SessionState::TimedOut | SessionState::Finishing | SessionState::Finished => {
+                Ok(Vec::new())
+            }
+            SessionState::Cancelled => Err(RecognitionError::Cancelled),
+        }
+    }
+
+    fn finish(&mut self) -> Result<Vec<TranscriptSegment>, RecognitionError> {
+        match self.state {
+            SessionState::Active | SessionState::TimedOut => {}
             SessionState::Finishing | SessionState::Finished => {
                 return Err(RecognitionError::SessionClosed)
             }
@@ -911,7 +998,10 @@ impl LocalRecognitionSession for ValidatedRecognitionSession {
     }
 
     fn cancel(&mut self) {
-        if matches!(self.state, SessionState::Active | SessionState::Finishing) {
+        if matches!(
+            self.state,
+            SessionState::Active | SessionState::TimedOut | SessionState::Finishing
+        ) {
             // Change state first so repeated or re-entrant cancellation is harmless.
             self.state = SessionState::Cancelled;
             self.inner.cancel();
@@ -921,7 +1011,10 @@ impl LocalRecognitionSession for ValidatedRecognitionSession {
 
 impl Drop for ValidatedRecognitionSession {
     fn drop(&mut self) {
-        if matches!(self.state, SessionState::Active | SessionState::Finishing) {
+        if matches!(
+            self.state,
+            SessionState::Active | SessionState::TimedOut | SessionState::Finishing
+        ) {
             // Signal cancellation before invoking provider code so cleanup is
             // exactly once even if the provider has re-entrant drop behavior.
             self.state = SessionState::Cancelled;
@@ -988,9 +1081,10 @@ impl<T: recognizer_backend::RecognizerBackend + ?Sized> LocalRecognizer for T {}
 #[cfg(feature = "test-support")]
 pub mod testing {
     use super::{
-        AudioChunk, LocalRecognitionSession, RecognitionError, RecognitionRequest,
-        RecognizerCapabilities, TranscriptSegment,
+        AudioChunk, LocalRecognitionSession, RecognitionAudioQualityIssue, RecognitionError,
+        RecognitionRequest, RecognitionSessionEvent, RecognizerCapabilities, TranscriptSegment,
     };
+    use std::collections::VecDeque;
     use std::sync::atomic::{AtomicU64, Ordering};
     use std::sync::Arc;
 
@@ -1136,6 +1230,9 @@ pub mod testing {
         capabilities: RecognizerCapabilities,
         push_segments: Vec<TranscriptSegment>,
         finish_segments: Vec<TranscriptSegment>,
+        automatic_timeout: bool,
+        audio_quality_issues: Vec<RecognitionAudioQualityIssue>,
+        audio_quality_snapshots: Vec<Vec<RecognitionAudioQualityIssue>>,
     }
 
     impl ScriptedRecognizer {
@@ -1150,6 +1247,64 @@ pub mod testing {
                 capabilities,
                 push_segments,
                 finish_segments,
+                automatic_timeout: false,
+                audio_quality_issues: Vec::new(),
+                audio_quality_snapshots: Vec::new(),
+            }
+        }
+
+        /// Creates a scripted recognizer that emits one terminal automatic
+        /// timeout event on its first poll.
+        pub fn new_with_automatic_timeout(
+            capabilities: RecognizerCapabilities,
+            push_segments: Vec<TranscriptSegment>,
+            finish_segments: Vec<TranscriptSegment>,
+        ) -> Self {
+            Self {
+                capabilities,
+                push_segments,
+                finish_segments,
+                automatic_timeout: true,
+                audio_quality_issues: Vec::new(),
+                audio_quality_snapshots: Vec::new(),
+            }
+        }
+        /// Creates a scripted recognizer that reports current content-free
+        /// audio-quality findings while keeping the dictation session active.
+        pub fn new_with_audio_quality_issues(
+            capabilities: RecognizerCapabilities,
+            push_segments: Vec<TranscriptSegment>,
+            finish_segments: Vec<TranscriptSegment>,
+            audio_quality_issues: Vec<RecognitionAudioQualityIssue>,
+        ) -> Self {
+            Self {
+                capabilities,
+                push_segments,
+                finish_segments,
+                automatic_timeout: false,
+                audio_quality_issues,
+                audio_quality_snapshots: Vec::new(),
+            }
+        }
+
+        /// Creates a scripted recognizer whose quality findings change on each poll.
+        ///
+        /// Each supplied vector is a complete current-state snapshot. An empty
+        /// snapshot clears prior findings. After the final snapshot, the last
+        /// snapshot remains active for subsequent polls.
+        pub fn new_with_audio_quality_snapshots(
+            capabilities: RecognizerCapabilities,
+            push_segments: Vec<TranscriptSegment>,
+            finish_segments: Vec<TranscriptSegment>,
+            audio_quality_snapshots: Vec<Vec<RecognitionAudioQualityIssue>>,
+        ) -> Self {
+            Self {
+                capabilities,
+                push_segments,
+                finish_segments,
+                automatic_timeout: false,
+                audio_quality_issues: Vec::new(),
+                audio_quality_snapshots,
             }
         }
     }
@@ -1157,6 +1312,9 @@ pub mod testing {
     struct ScriptedSession {
         push_segments: Vec<TranscriptSegment>,
         finish_segments: Vec<TranscriptSegment>,
+        automatic_timeout_pending: bool,
+        audio_quality_issues: Vec<RecognitionAudioQualityIssue>,
+        audio_quality_snapshots: VecDeque<Vec<RecognitionAudioQualityIssue>>,
     }
 
     impl LocalRecognitionSession for ScriptedSession {
@@ -1165,6 +1323,24 @@ pub mod testing {
             _chunk: AudioChunk<'_>,
         ) -> Result<Vec<TranscriptSegment>, RecognitionError> {
             Ok(self.push_segments.clone())
+        }
+
+        fn poll_event(&mut self) -> Result<Option<RecognitionSessionEvent>, RecognitionError> {
+            if self.automatic_timeout_pending {
+                self.automatic_timeout_pending = false;
+                Ok(Some(RecognitionSessionEvent::AutomaticTimeout))
+            } else {
+                Ok(None)
+            }
+        }
+
+        fn current_audio_quality_issues(
+            &mut self,
+        ) -> Result<Vec<RecognitionAudioQualityIssue>, RecognitionError> {
+            if let Some(snapshot) = self.audio_quality_snapshots.pop_front() {
+                self.audio_quality_issues = snapshot;
+            }
+            Ok(self.audio_quality_issues.clone())
         }
 
         fn finish(&mut self) -> Result<Vec<TranscriptSegment>, RecognitionError> {
@@ -1189,6 +1365,9 @@ pub mod testing {
             Ok(Box::new(ScriptedSession {
                 push_segments: self.push_segments.clone(),
                 finish_segments: self.finish_segments.clone(),
+                automatic_timeout_pending: self.automatic_timeout,
+                audio_quality_issues: self.audio_quality_issues.clone(),
+                audio_quality_snapshots: self.audio_quality_snapshots.clone().into(),
             }))
         }
     }

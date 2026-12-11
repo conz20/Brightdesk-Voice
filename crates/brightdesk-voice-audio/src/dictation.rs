@@ -9,8 +9,13 @@ use crate::capture::{
     CaptureBackend, CaptureConfig, CaptureControlError, CaptureHealth, CaptureOpenError,
     CaptureSession, CaptureState, CaptureStreamControl, CaptureStreamError,
 };
+use crate::noise::NoiseProcessingMode;
 use crate::worker::{RecognitionWorker, RecognitionWorkerBatch, RecognitionWorkerError};
-use brightdesk_voice_core::{LocalRecognizer, RecognitionRequest, TranscriptSegment};
+use brightdesk_voice_core::{
+    dictation_button::{DictationButtonAction, DictationButtonState},
+    LocalRecognizer, RecognitionRequest, RecognitionSessionEvent, SegmentFinality,
+    TranscriptSegment,
+};
 use std::error::Error;
 use std::fmt;
 
@@ -57,12 +62,14 @@ impl From<RecognitionWorkerError> for DictationSessionError {
     }
 }
 
-/// Final transcript data and capture errors observed while finalizing.
+/// Final transcript data and capture diagnostics observed while finalizing.
 ///
 /// CaptureSession releases its backend stream even when pause reports an
 /// error. The worker can therefore safely drain and finish; both the stop
-/// operation error and the original fatal capture reason are retained here so
-/// the product can report them without discarding the transcript.
+/// operation error and the original fatal capture reason are retained for
+/// host-side diagnostics and policy. They must not automatically become a
+/// modal customer-facing error when the session has stopped safely. Accepted
+/// transcript text remains available either way.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DictationFinalization {
     segments: Vec<TranscriptSegment>,
@@ -104,6 +111,8 @@ impl DictationFinalization {
 pub struct DictationSession<S: CaptureStreamControl> {
     capture: CaptureSession<S>,
     worker: RecognitionWorker,
+    button_state: DictationButtonState,
+    automatic_finalization: Option<DictationFinalization>,
 }
 
 impl<S: CaptureStreamControl> DictationSession<S> {
@@ -125,19 +134,58 @@ impl<S: CaptureStreamControl> DictationSession<S> {
         B: CaptureBackend<Stream = S>,
         R: LocalRecognizer + ?Sized,
     {
+        Self::open_with_noise_processing_mode(
+            backend,
+            config,
+            ring_capacity_samples,
+            request,
+            recognizer,
+            max_input_chunk_samples,
+            NoiseProcessingMode::Automatic,
+        )
+    }
+
+    /// Opens a session with an explicit local noise-processing policy.
+    ///
+    /// Automatic is the normal Dictation default. It uses the local adaptive
+    /// WebRTC noise estimator for 16 kHz recognition input. Unsupported
+    /// recognition sample rates safely use the unprocessed audio path.
+    pub fn open_with_noise_processing_mode<B, R>(
+        backend: &B,
+        config: CaptureConfig,
+        ring_capacity_samples: usize,
+        request: RecognitionRequest,
+        recognizer: &R,
+        max_input_chunk_samples: usize,
+        noise_mode: NoiseProcessingMode,
+    ) -> Result<Self, DictationSessionError>
+    where
+        B: CaptureBackend<Stream = S>,
+        R: LocalRecognizer + ?Sized,
+    {
         let (capture, consumer) = CaptureSession::open(backend, config, ring_capacity_samples)?;
-        let worker = RecognitionWorker::new(
+        let worker = RecognitionWorker::new_with_noise_processing_mode(
             consumer,
             config.sample_rate_hz,
             request,
             recognizer,
             max_input_chunk_samples,
+            noise_mode,
         )?;
 
-        Ok(Self { capture, worker })
+        Ok(Self {
+            capture,
+            worker,
+            button_state: DictationButtonState::Off,
+            automatic_finalization: None,
+        })
     }
 
     /// Starts microphone capture after both capture and recognizer are prepared.
+    ///
+    /// A product may call this after a Start action returned by
+    /// click_dictation_button(). Direct callers are also supported: an Off
+    /// button is moved through Starting automatically before capture begins.
     pub fn start(&mut self) -> Result<(), DictationSessionError> {
         let state = self.capture.health().state();
         if state != CaptureState::Prepared {
@@ -146,7 +194,17 @@ impl<S: CaptureStreamControl> DictationSession<S> {
                 // Release it before clearing the worker's bounded audio ring.
                 self.capture.cancel();
                 self.worker.cancel();
+                self.button_state.on_terminal();
             }
+            return Err(DictationSessionError::CaptureControl(
+                CaptureControlError::InvalidState(state),
+            ));
+        }
+
+        if self.button_state == DictationButtonState::Off {
+            let _ = self.button_state.click();
+        }
+        if self.button_state != DictationButtonState::Starting {
             return Err(DictationSessionError::CaptureControl(
                 CaptureControlError::InvalidState(state),
             ));
@@ -157,8 +215,10 @@ impl<S: CaptureStreamControl> DictationSession<S> {
             // both sides so a prepared recognizer and queued audio are released.
             self.capture.cancel();
             self.worker.cancel();
+            self.button_state.on_terminal();
             return Err(DictationSessionError::CaptureControl(error));
         }
+        let _ = self.button_state.on_started();
         Ok(())
     }
 
@@ -170,22 +230,50 @@ impl<S: CaptureStreamControl> DictationSession<S> {
             // the stream before the worker drains and clears any queued samples.
             self.capture.cancel();
             self.worker.cancel();
+            self.button_state.on_terminal();
             return Err(DictationSessionError::NotCapturing(state));
         }
         if !matches!(state, CaptureState::Running | CaptureState::RunningDegraded) {
             return Err(DictationSessionError::NotCapturing(state));
         }
 
-        match self.worker.process_next() {
-            Ok(batch) => Ok(batch),
+        let batch = match self.worker.process_next() {
+            Ok(batch) => batch,
             Err(error) => {
                 // Close capture before clearing the remaining ring. A live
                 // producer must never race an unbounded cancellation drain.
                 self.capture.cancel();
                 self.worker.cancel();
-                Err(DictationSessionError::Worker(error))
+                self.button_state.on_terminal();
+                return Err(DictationSessionError::Worker(error));
             }
+        };
+
+        if batch.session_event() == Some(RecognitionSessionEvent::AutomaticTimeout) {
+            // The local recognizer has ended the complete continuous session.
+            // Stop the microphone before the worker drains/discards any later
+            // queued audio and asks the recognizer for accepted final segments.
+            let capture_stop_error = self.capture.stop().err();
+            let capture_failure_error = self.capture.health().failure_error();
+            let segments = match self.worker.finish() {
+                Ok(segments) => segments
+                    .into_iter()
+                    .filter(|segment| segment.finality() == SegmentFinality::Final)
+                    .collect(),
+                Err(error) => {
+                    self.button_state.on_terminal();
+                    return Err(DictationSessionError::Worker(error));
+                }
+            };
+            self.button_state.on_terminal();
+            self.automatic_finalization = Some(DictationFinalization {
+                segments,
+                capture_stop_error,
+                capture_failure_error,
+            });
         }
+
+        Ok(batch)
     }
 
     /// Stops/releases capture, drains the ring and finalizes local recognition.
@@ -200,12 +288,34 @@ impl<S: CaptureStreamControl> DictationSession<S> {
             CaptureState::Prepared | CaptureState::Stopped | CaptureState::Cancelled
         ) || self.worker.is_closed()
         {
+            self.button_state.on_terminal();
+            return Err(DictationSessionError::NotCapturing(state));
+        }
+
+        // Direct finish callers and callers driven by the button's Stop action
+        // share the same transition. The active session can only move from
+        // Listening to Stopping once; repeated button clicks are handled as
+        // NoOp by DictationButtonState.
+        if self.button_state == DictationButtonState::Listening {
+            let _ = self.button_state.click();
+        }
+        if self.button_state != DictationButtonState::Stopping {
+            self.button_state.on_terminal();
             return Err(DictationSessionError::NotCapturing(state));
         }
 
         let capture_stop_error = self.capture.stop().err();
         let capture_failure_error = self.capture.health().failure_error();
-        let segments = self.worker.finish()?;
+        let segments = match self.worker.finish() {
+            Ok(segments) => segments,
+            Err(error) => {
+                self.button_state.on_terminal();
+                return Err(DictationSessionError::Worker(error));
+            }
+        };
+        if !self.button_state.on_stopped() {
+            self.button_state.on_terminal();
+        }
         Ok(DictationFinalization {
             segments,
             capture_stop_error,
@@ -213,15 +323,69 @@ impl<S: CaptureStreamControl> DictationSession<S> {
         })
     }
 
+    /// Takes the final transcript produced by recognizer-reported automatic
+    /// timeout completion. This returns `Some` only once.
+    ///
+    /// Products should call this after `process_next` returns a batch whose
+    /// session_event is `AutomaticTimeout`. The same Dictation button is
+    /// already Off and the microphone has been released.
+    pub fn take_automatic_finalization(&mut self) -> Option<DictationFinalization> {
+        self.automatic_finalization.take()
+    }
+
     /// Stops/releases capture before clearing queued audio and cancelling recognition.
+    ///
+    /// This is also the reset path for a product losing its valid insertion
+    /// target, so the shared Dictation button cannot remain ON.
     pub fn cancel(&mut self) {
         self.capture.cancel();
         self.worker.cancel();
+        self.automatic_finalization = None;
+        self.button_state.on_terminal();
+    }
+
+    /// Handles a click on the one customer-facing Dictation button.
+    ///
+    /// Call this from the product-owned mouse click handler. Start means
+    /// call start(); Stop means call finish(); NoOp means a transition is
+    /// already pending or this session is terminal.
+    pub fn click_dictation_button(&mut self) -> DictationButtonAction {
+        if matches!(
+            self.capture.health().state(),
+            CaptureState::Stopped | CaptureState::Cancelled | CaptureState::Failed
+        ) {
+            self.button_state.on_terminal();
+            return DictationButtonAction::NoOp;
+        }
+        self.button_state.click()
+    }
+
+    /// Returns the shared Dictation button state for the product UI.
+    ///
+    /// A fatal backend callback changes capture health immediately. Reflect
+    /// that terminal state as Off even before the worker next processes it.
+    pub fn dictation_button_state(&self) -> DictationButtonState {
+        if matches!(
+            self.capture.health().state(),
+            CaptureState::Stopped | CaptureState::Cancelled | CaptureState::Failed
+        ) {
+            DictationButtonState::Off
+        } else {
+            self.button_state
+        }
     }
 
     /// Returns the capture lifecycle state.
     pub fn capture_state(&self) -> CaptureState {
         self.capture.health().state()
+    }
+
+    /// Returns whether the local noise suppressor is active for this session.
+    ///
+    /// This is false when processing is explicitly Off or when the recognizer
+    /// sample rate is not currently supported by the suppressor.
+    pub const fn noise_processing_active(&self) -> bool {
+        self.worker.noise_processing_active()
     }
 
     /// Returns the number of mono samples currently queued for the worker.
@@ -247,5 +411,6 @@ impl<S: CaptureStreamControl> Drop for DictationSession<S> {
         // ownership and ensures pending microphone samples are discarded.
         self.capture.cancel();
         self.worker.cancel();
+        self.button_state.on_terminal();
     }
 }
