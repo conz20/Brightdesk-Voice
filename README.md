@@ -30,14 +30,14 @@ Each product will provide its own dictation controls, microphone-active indicati
 
 The repository contains two Rust workspace crates. The separate candidate integration branch `integration/dictation-consolidation-2026-12-10` adds first-install language selection and model-pack security work; it is a review branch, not part of `main`.
 
-- `brightdesk-voice-audio` — bounded audio storage, PCM conversion/downmixing, a preallocated single-producer/single-consumer (SPSC) hand-off ring, streaming resampling, backend-neutral device and capture contracts, recognition-worker plumbing, coordinated dictation-session lifecycle, and speaking-rate measurement for the guided English acceptance procedure.
+- `brightdesk-voice-audio` — bounded audio storage, PCM conversion/downmixing, a preallocated single-producer/single-consumer (SPSC) hand-off ring, streaming resampling, backend-neutral device and capture contracts, a local Sonora `sonora-ns` noise-suppression stage, recognition-worker plumbing, coordinated dictation-session lifecycle, and speaking-rate measurement for the guided English acceptance procedure.
 - `brightdesk-voice-core` — the provider-neutral local-recognition contract, including language tags, model capability checks, request and PCM validation, partial/final transcript segments, session completion and cancellation, and typed errors.
 
 The audio pipeline is structured so that microphone callbacks perform bounded hand-off work while resampling and recognition work happen outside the callback. The SPSC ring is a preallocated atomic hand-off primitive. The separate `BoundedSampleBuffer` uses a non-blocking mutex; it is not lock-free and has not been approved as a real-time callback implementation.
 
 The backend-neutral capture layer defines device discovery, supported input-configuration selection, explicit start/stop/cancel behavior, callback-state checks, error handling and capture-health diagnostics. Fake-backend tests exercise lifecycle and failure cases without opening real hardware. The original source PR #30 used CPAL 0.18.2 and targets an older capture-state interface; it remains preserved as history. The current-main port in draft PR #42 carries the CPAL 0.18.2 adapter and the callback-safety improvements onto the current capture/diagnostics design.
 
-The recognition worker connects queued PCM to the provider-neutral recognizer session and handles resampling, bounded scratch storage, finish and cancellation. The coordinated dictation session owns the capture and worker lifecycles together.
+The recognition worker connects queued PCM to the provider-neutral recognizer session and handles resampling, optional local noise suppression, bounded scratch storage, finish and cancellation. The high-level dictation-session default is `Automatic`: one persistent Sonora `sonora-ns` 0.3.0 suppressor at the Low 6 dB level for 16 kHz mono recognition. It assembles 10 ms frames outside the capture callback, converts normalised float samples to/from Sonora's FloatS16 scale, and flushes the final partial frame on normal stop. Other recognition rates safely keep the original audio path. This is a conservative prototype, not a noise classifier or a guarantee of accurate recognition in every environment.
 
 **These components are engineering foundations, not a working microphone-to-transcript feature yet.** The current tests use fake capture backends and test recognizers, including a no-op recognizer and scripted transcript fixtures. They do not demonstrate real speech recognition.
 
@@ -46,6 +46,8 @@ The recognition worker connects queued PCM to the provider-neutral recognizer se
 The following work remains outstanding:
 
 - A CPAL 0.18.2 adapter is in draft [PR #42](https://github.com/conz20/Brightdesk-Voice/pull/42). Its exact-head GitHub-hosted Ubuntu build, formatting, 234 workspace tests and Clippy have passed; no physical microphone capture or Windows/macOS/Linux hardware verification is available.
+- Broader noise-processing coverage for recognition rates other than 16 kHz, and measured clean/noisy speech quality on real microphones.
+- An environment classifier, dynamic suppression-strength selection, transient-specific suppression, Voice Isolation, automatic gain control and echo cancellation are not included in the current Sonora prototype.
 - A production local speech-recognition adapter and approved model weights.
 - Real microphone-permission, device enumeration, capture and shutdown tests on Windows, macOS and Linux.
 - Measured recognition quality, latency, CPU/memory use and language-by-language acceptance results.
@@ -85,7 +87,7 @@ Sign languages are a separate modality and are not microphone dictation. Missing
 
 The catalogue, schemas, attribution, source-refresh scripts and validation tests are maintained in the repository. Inventory refreshes are explicit repository-maintenance tasks. Customer software must not download corpus media or fetch language catalogues from third parties at runtime.
 
-See [Language coverage](docs/LANGUAGE-COVERAGE.md), [Global language inventory methodology](docs/GLOBAL-LANGUAGE-INVENTORY.md), and [Third-party notices](THIRD_PARTY_NOTICES.md).
+See [Language coverage](docs/LANGUAGE-COVERAGE.md), [Global language inventory methodology](docs/GLOBAL-LANGUAGE-INVENTORY.md), and [Third-party notices](THIRD_PARTY_NOTICES.md). See [noise-suppression candidate research](docs/NOISE-SUPPRESSION-CANDIDATE-RESEARCH.md) for prototype limits and acceptance gaps.
 
 ## Runtime and model candidates
 
@@ -133,7 +135,7 @@ These are product and engineering requirements; they are not a claim that the co
 
 The repository pins:
 
-- Rust toolchain: **1.100.1** (workspace minimum Rust version: 1.88).
+- Rust toolchain: **1.100.1** (workspace minimum Rust version: 1.91, required by the pinned `sonora-ns` 0.3.0 dependency).
 - Node.js: **26.15.0 LTS**.
 
 Run the checks with those exact toolchains:
@@ -158,7 +160,7 @@ Brightdesk-Voice is the single shared engineering home for dictation and voice-i
 - **Audio capture:** microphone discovery and selection, platform permissions, bounded capture, format conversion, resampling, device loss and safe shutdown.
 - **Speech recognition:** provider-neutral local recognition, model admission, partial/final transcripts, cancellation and resource limits.
 - **Language support:** language and locale selection, script preservation, dialect evaluation, confidence handling and evidence-based support status.
-- **Dictation experience:** punctuation and formatting commands, correction workflows, hands-free controls and accessible status/error messaging. The [spoken-command design](docs/VOICE-COMMANDS-DESIGN.md) defines safe command mode, locale-specific formatting and product-owned actions; implementation remains planned.
+- **Dictation experience:** one-button session lifecycle, safe literal-first dictation, punctuation/formatting and command prototypes, correction workflows and accessible status/error messaging. The [spoken-command design](docs/VOICE-COMMANDS-DESIGN.md) records the intended behavior; PR #44 contains a limited `en-AU` parser prototype only, not a shipped or recognizer-connected command feature.
 - **Product integration:** one stable shared API and thin adapters for Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do and Workspace.
 - **Trust and delivery:** offline operation, model/dependency provenance, licence and security review, reproducible builds, platform acceptance and documentation.
 
@@ -168,6 +170,8 @@ Two current-`main`-based draft pull requests separate the shared dictation work 
 
 - [PR #40 — language selection and model-pack security](https://github.com/conz20/Brightdesk-Voice/pull/40) consolidates first-install system-language preferences, metadata-only approved model selection, the variant-preserving research inventory, Unicode-safe model-pack paths and safe-integer validation. Its exact-head hosted checks passed in run #10: **192 Node tests and 234 Rust tests**, language/model-pack validation, rustfmt and Clippy. Licence/provenance and model admission gates remain open.
 - [PR #42 — CPAL microphone adapter and callback safety](https://github.com/conz20/Brightdesk-Voice/pull/42) carries the CPAL 0.18.2 adapter and callback-safety improvements from source [PR #30](https://github.com/conz20/Brightdesk-Voice/pull/30) onto current `main`, retaining main's counter updates while adding combined atomic diagnostics and in-flight callback shutdown safeguards. Its exact-head GitHub-hosted Ubuntu validation passed with a Cargo-generated lockfile, Rust formatting, 234 workspace tests (0 failures) and Clippy with warnings denied. This does not replace physical microphone, offline-build, dependency/licence/security or Windows/macOS/Linux hardware acceptance.
+
+- [PR #44 — one-button dictation session and local noise-suppression prototype](https://github.com/conz20/Brightdesk-Voice/pull/44) adds the shared Off/Starting/Listening/Stopping button lifecycle, recognizer-reported terminal-timeout plumbing, non-fatal audio-quality feedback and a constrained `en-AU` command-parser prototype. Its exact-head hosted run #16 passed formatting, 266 Rust tests across 19 suites and Clippy with warnings denied. Sonora `sonora-ns` 0.3.0 is a conservative 16 kHz mono noise-suppression prototype; real microphone quality and other sample rates remain unverified. No production recognizer emits the timeout event, and no product UI/bridge or transcript insertion is delivered.
 
 The original source PRs #30, #37 and #28 remain open/draft to preserve their work and history. Do not merge a source PR separately from its corresponding port PR. PRs #40, #42 and #44 have successful exact-head GitHub-hosted Linux verification. No microphone hardware, production local ASR model or product adapter is verified. See [Integration status](docs/INTEGRATION-STATUS.md).
 
@@ -183,7 +187,7 @@ The original source PRs #30, #37 and #28 remain open/draft to preserve their wor
 
 ### Current delivery position
 
-The shared audio and recognition contracts, bounded worker/session foundations, language research inventories and model-pack validation tools are present on `main`. Draft PR #40 has passed exact-head hosted validation (192 Node tests, 234 Rust tests, language/model-pack validators, formatting and Clippy); draft PR #42 has passed its CPAL 0.18.2 validation (234 Rust tests, formatting and Clippy); and draft PR #44 has passed its dictation lifecycle validation (266 Rust tests, formatting and Clippy). None has been merged. A production local recognizer/model, verified recognition languages, fully integrated voice-command implementation, native product bridge, all ten product adapters, and Windows/macOS/Linux physical microphone acceptance are **not yet verified as complete**.
+The shared audio and recognition contracts, bounded worker/session foundations, language research inventories and model-pack validation tools are present on `main`. Draft PR #40 has passed exact-head hosted validation (192 Node tests, 234 Rust tests, language/model-pack validators, formatting and Clippy); draft PR #42 has passed its CPAL 0.18.2 validation (234 Rust tests, formatting and Clippy); and draft PR #44 has passed its dictation lifecycle validation (266 Rust tests, formatting and Clippy). The PR also contains a limited Sonora noise-suppression prototype and an isolated `en-AU` command parser, neither of which has real microphone/recognizer/product acceptance. None has been merged. A production local recognizer/model, verified recognition languages, fully integrated voice-command implementation, native product bridge, all ten product adapters, and Windows/macOS/Linux physical microphone acceptance are **not yet verified as complete**.
 
 ## Repository guide
 
