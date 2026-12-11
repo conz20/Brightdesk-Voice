@@ -1,7 +1,7 @@
 # Spoken dictation commands and formatting design
 
 **Review date:** 11 December 2026  
-**Status:** proposed design only; no spoken-command parser or product command adapter is implemented.  
+**Status:** design plus a deterministic, provider-neutral parser prototype in draft PR #44. It recognises only an exact allowlist of `en-AU` punctuation/structure/stop phrases when command mode is explicitly selected and confidence is calibrated. It is not connected to a production recognizer, active dictation session, product UI, or editor adapter; no spoken command is shipped.  
 **Scope:** shared behavior for the ten Brightdesk products.
 
 ## 1. Purpose and boundaries
