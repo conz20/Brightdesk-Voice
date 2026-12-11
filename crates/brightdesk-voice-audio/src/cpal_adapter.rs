@@ -95,11 +95,7 @@ impl CpalDeviceSnapshot {
             .devices()
             .map_err(|error| CpalDeviceError::Discovery(map_discovery_error(error.kind())))?
             .collect::<Vec<_>>();
-        append_unseen_defaults(
-            &mut devices,
-            default_input_device,
-            audio_device_id,
-        )?;
+        append_unseen_defaults(&mut devices, default_input_device, audio_device_id)?;
 
         let mut enumerated = Vec::new();
         let mut probes = Vec::new();
