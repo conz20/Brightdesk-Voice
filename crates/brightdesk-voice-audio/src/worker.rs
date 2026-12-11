@@ -358,7 +358,9 @@ impl RecognitionWorker {
         // call. Clear consumed, resampled, and processed samples before polling.
         self.input_scratch[..input_count].fill(0.0);
         self.output_scratch[..resampled_count].fill(0.0);
-        self.processing_scratch[..recognition_count].fill(0.0);
+        if !self.processing_scratch.is_empty() {
+            self.processing_scratch[..recognition_count].fill(0.0);
+        }
 
         let segments = result?;
         Ok(RecognitionWorkerBatch {
