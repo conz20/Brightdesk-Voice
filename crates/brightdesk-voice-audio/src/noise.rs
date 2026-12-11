@@ -231,8 +231,17 @@ impl NoiseProcessor {
 
     fn process_complete_frame(&mut self) {
         if let Some(suppressor) = self.suppressor.as_mut() {
+            // Brightdesk's capture and recognizer contract uses normalised
+            // floating-point PCM (-1.0..=1.0). WebRTC's low-level suppressor
+            // uses FloatS16 units, so scale before analysis and restore after.
+            for sample in &mut self.frame {
+                *sample *= 32_768.0;
+            }
             suppressor.analyze(&self.frame);
             suppressor.process(&mut self.frame);
+            for sample in &mut self.frame {
+                *sample /= 32_768.0;
+            }
         }
     }
 }
