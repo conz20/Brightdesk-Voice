@@ -871,13 +871,10 @@ pub enum RecognitionAudioQualityIssue {
 }
 
 /// Streaming or utterance recognition session owned by a local model adapter.
-
-/// Streaming or utterance recognition session owned by a local model adapter.
-///
 /// Implementations must reject chunks whose format differs from the validated
 /// request, preserve native-script text, avoid all network access/persistence,
 /// and release transient audio state on finish or cancel. The validated wrapper
-    /// calls `cancel` automatically when an active session is dropped.
+/// calls `cancel` automatically when an active session is dropped.
 pub trait LocalRecognitionSession: Send {
     /// Sends one borrowed PCM block to the local recognizer.
     fn push_audio(
