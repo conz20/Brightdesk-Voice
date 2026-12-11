@@ -7,8 +7,8 @@ This register separates code/runtime dependencies from speech models and dataset
 | Item | Role | Source / exact version | Licence evidence | Decision and outstanding work |
 |---|---|---|---|---|
 | CPAL | Cross-platform audio capture and device access | https://github.com/RustAudio/cpal/tree/v0.18.2; release commit e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7 | Upstream release and tagged manifest; Apache-2.0 | Approved for engineering implementation. Resolve and lock every target-specific dependency; verify Windows, macOS, and Linux capture/device lifecycle; produce notices. |
-| Sherpa-ONNX Rust API | On-device streaming/offline ASR | https://github.com/k2-fsa/sherpa-onnx/tree/v2.0.3 | Wrapper and sys manifests declare Apache-2.0; the native library set and resolved dependencies require separate review | Candidate only; not integrated or admitted. See [the v2.0.3 audit](SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md). |
-| Sherpa-ONNX native runtime archives | Native ASR runtime libraries | Version-matched v2.0.3 candidate assets from https://github.com/k2-fsa/sherpa-onnx/releases/tag/v2.0.3 | GitHub release metadata exposes asset digests; native library licences and redistribution obligations remain unverified | Candidate metadata only. Do not use archives in a build until downloaded through controlled intake, independently hashed, and validated with a version-aware verifier. See [the v2.0.3 audit](SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md). |
+| Sherpa-ONNX Rust API | On-device streaming/offline ASR | https://github.com/k2-fsa/sherpa-onnx/tree/v2.0.4; exact tag commit `4d40f91e0ddedf4bc7937aee5a2ca5862785a745` | Wrapper and sys manifests declare Apache-2.0; the native library set and resolved dependencies require separate review | Current candidate only; not integrated or admitted. See [the v2.0.4 audit](SHERPA-ONNX-2.0.4-CANDIDATE-AUDIT.md). |
+| Sherpa-ONNX native runtime archives | Native ASR runtime libraries | Version-matched v2.0.4 candidate assets from https://github.com/k2-fsa/sherpa-onnx/releases/tag/v2.0.4 | GitHub release metadata exposes asset digests; native library licences and redistribution obligations remain unverified | Candidate metadata only. Do not use archives in a build until downloaded through controlled intake, independently hashed, and validated with the v2.0.4 version-specific verifier. See [the v2.0.4 audit](SHERPA-ONNX-2.0.4-CANDIDATE-AUDIT.md). |
 | Brightdesk bounded audio buffer | Bounded handoff between capture and worker threads | Internal Brightdesk-Voice feature branch feature/bounded-audio-buffer | Internal source; repository licence decision remains open | Under review. The buffer is now part of the main-branch audio pipeline. Required Rust workspace verification and target-hardware callback measurements remain outstanding; do not call it verified or real-time safe. |
 
 ### CPAL 0.18.2 evidence
@@ -22,7 +22,7 @@ This register separates code/runtime dependencies from speech models and dataset
 
 ### Historical Sherpa-ONNX 2.0.1 evidence (superseded)
 
-This section is retained for the exact 2.0.1 release only. The current Rust runtime candidate is 2.0.3; see [the v2.0.3 candidate audit](SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md).
+This section is retained for the exact 2.0.1 release only. The current Rust runtime candidate is 2.0.4; see [the v2.0.4 candidate audit](SHERPA-ONNX-2.0.4-CANDIDATE-AUDIT.md).
 
 - Upstream release v2.0.1 was published on 26 October 2026.
 - The Rust wrapper and sys crate declare Apache-2.0.
@@ -82,7 +82,7 @@ The language catalogue uses BCP 47/IANA identifiers and Unicode CLDR data for lo
 
 ## Historical Sherpa-ONNX 2.0.1 runtime admission audit — 13 November 2026
 
-The 2.0.1 runtime/native-library audit is retained as historical evidence. It is superseded for current candidate selection by the [Sherpa-ONNX 2.0.3 candidate audit](SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md). Neither version is admitted to the Brightdesk workspace.
+The 2.0.1 runtime/native-library audit is retained as historical evidence. It is superseded for current candidate selection by the [Sherpa-ONNX 2.0.4 candidate audit](SHERPA-ONNX-2.0.4-CANDIDATE-AUDIT.md). Neither version is admitted to the Brightdesk workspace.
 
 - Exact tag commit: \`af2d8d81dbfa61c4cea4c568da78f3982edca005\`.
 - Wrapper/sys crates both declare Apache-2.0; complete Rust, build, ONNX Runtime and bundled-native licences/notices still need resolution.
@@ -115,4 +115,4 @@ Optional local model packs use a versioned manifest, safe relative artifact path
 
 ## Native archive verification status
 
-The [2.0.1 archive record](../data/sherpa-onnx-2.0.1-native-archives.json) and [verifier](../scripts/verify-sherpa-native-archive.mjs) are version-specific: the script is hard-coded to Sherpa-ONNX 2.0.1 shared archives and must not be used for 2.0.3. The [2.0.3 candidate audit](SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md) records both static and shared release-asset metadata, but that metadata is not yet integrated into a machine-readable manifest or version-aware verifier. Extend the manifest and regression tests before using the verifier for 2.0.3. A digest match is still not a licence approval or application inference test.
+The [2.0.1 archive record](../data/sherpa-onnx-2.0.1-native-archives.json) and [verifier](../scripts/verify-sherpa-native-archive.mjs) are version-specific: the script is hard-coded to Sherpa-ONNX 2.0.1 shared archives and must not be used for later releases. The current [2.0.4 candidate audit](SHERPA-ONNX-2.0.4-CANDIDATE-AUDIT.md) and its separate twelve-record static/shared manifest and version-specific verifier are the applicable research record. Those manifest digests remain GitHub release metadata until Brightdesk independently hashes downloaded archive bytes. A digest match is still not a licence approval or application inference test.
