@@ -1083,8 +1083,8 @@ impl<T: recognizer_backend::RecognizerBackend + ?Sized> LocalRecognizer for T {}
 #[cfg(feature = "test-support")]
 pub mod testing {
     use super::{
-        AudioChunk, LocalRecognitionSession, RecognitionError, RecognitionRequest,
-        RecognizerCapabilities, TranscriptSegment,
+        AudioChunk, LocalRecognitionSession, RecognitionAudioQualityIssue, RecognitionError,
+        RecognitionRequest, RecognizerCapabilities, TranscriptSegment,
     };
     use std::sync::atomic::{AtomicU64, Ordering};
     use std::sync::Arc;
