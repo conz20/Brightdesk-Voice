@@ -6,6 +6,7 @@
 //! validated local-recognition session. No audio or transcript is persisted.
 
 use crate::buffer::MAX_CAPACITY_SAMPLES;
+use crate::noise::{NoiseProcessingError, NoiseProcessingMode, NoiseProcessor, NOISE_FRAME_SAMPLES, NOISE_SAMPLE_RATE_HZ};
 use crate::resample::{LinearResampler, ResampleError};
 use crate::spsc::SpscConsumer;
 use brightdesk_voice_core::{
@@ -33,6 +34,8 @@ pub enum RecognitionWorkerError {
     SessionClosed,
     /// Streaming sample-rate conversion failed.
     Resample(ResampleError),
+    /// Local noise processing failed.
+    NoiseProcessing(NoiseProcessingError),
     /// The validated local recognizer rejected the audio or session operation.
     Recognition(RecognitionError),
 }
@@ -57,6 +60,7 @@ impl fmt::Display for RecognitionWorkerError {
             }
             Self::SessionClosed => f.write_str("audio recognition worker is already closed"),
             Self::Resample(error) => write!(f, "audio resampling failed: {error}"),
+            Self::NoiseProcessing(error) => write!(f, "local noise processing failed: {error}"),
             Self::Recognition(error) => write!(f, "local recognition failed: {error}"),
         }
     }
@@ -67,6 +71,12 @@ impl Error for RecognitionWorkerError {}
 impl From<ResampleError> for RecognitionWorkerError {
     fn from(error: ResampleError) -> Self {
         Self::Resample(error)
+    }
+}
+
+impl From<NoiseProcessingError> for RecognitionWorkerError {
+    fn from(error: NoiseProcessingError) -> Self {
+        Self::NoiseProcessing(error)
     }
 }
 
@@ -145,6 +155,8 @@ pub struct RecognitionWorker {
     output_format: AudioFormat,
     input_scratch: Vec<f32>,
     output_scratch: Vec<f32>,
+    processing_scratch: Vec<f32>,
+    noise_processor: Option<NoiseProcessor>,
     session: Box<dyn LocalRecognitionSession>,
     session_event: Option<RecognitionSessionEvent>,
     closed: bool,
@@ -163,6 +175,32 @@ impl RecognitionWorker {
         request: RecognitionRequest,
         recognizer: &R,
         max_input_chunk_samples: usize,
+    ) -> Result<Self, RecognitionWorkerError>
+    where
+        R: LocalRecognizer + ?Sized,
+    {
+        Self::new_with_noise_processing_mode(
+            consumer,
+            input_sample_rate_hz,
+            request,
+            recognizer,
+            max_input_chunk_samples,
+            NoiseProcessingMode::Off,
+        )
+    }
+
+    /// Creates a worker with an explicit local noise-processing policy.
+    ///
+    /// Automatic mode currently activates the WebRTC estimator only for 16 kHz
+    /// mono f32 recognition input. Unsupported recognition rates safely retain
+    /// the original audio path without changing the recognition format.
+    pub fn new_with_noise_processing_mode<R>(
+        consumer: SpscConsumer,
+        input_sample_rate_hz: u32,
+        request: RecognitionRequest,
+        recognizer: &R,
+        max_input_chunk_samples: usize,
+        noise_mode: NoiseProcessingMode,
     ) -> Result<Self, RecognitionWorkerError>
     where
         R: LocalRecognizer + ?Sized,
@@ -189,6 +227,22 @@ impl RecognitionWorker {
         let resampler = LinearResampler::new(input_sample_rate_hz, output_format.sample_rate_hz())?;
         let input_scratch = allocate_scratch(max_input_chunk_samples)?;
         let output_scratch = allocate_scratch(output_capacity)?;
+        let noise_processor = if noise_mode == NoiseProcessingMode::Automatic
+            && output_format.sample_rate_hz() == NOISE_SAMPLE_RATE_HZ
+        {
+            Some(NoiseProcessor::new(noise_mode, output_format.sample_rate_hz())?)
+        } else {
+            None
+        };
+        let processing_scratch = if noise_processor.is_some() {
+            let capacity = output_capacity
+                .checked_add(NOISE_FRAME_SAMPLES - 1)
+                .filter(|capacity| *capacity <= MAX_CAPACITY_SAMPLES)
+                .ok_or(RecognitionWorkerError::OutputCapacityTooLarge)?;
+            allocate_scratch(capacity)?
+        } else {
+            Vec::new()
+        };
 
         // Start only after all local configuration and bounded allocations pass.
         let session = recognizer.start_session(request)?;
@@ -199,6 +253,8 @@ impl RecognitionWorker {
             output_format,
             input_scratch,
             output_scratch,
+            processing_scratch,
+            noise_processor,
             session,
             session_event: None,
             closed: false,
@@ -253,39 +309,56 @@ impl RecognitionWorker {
         Ok(batch)
     }
 
+    /// Returns whether the selected worker configuration has an active local suppressor.
+    pub const fn noise_processing_active(&self) -> bool {
+        self.noise_processor.is_some()
+    }
+
     fn process_next_inner(&mut self) -> Result<RecognitionWorkerBatch, RecognitionWorkerError> {
         let input_count = self.consumer.try_pop(&mut self.input_scratch);
         if input_count == 0 {
             return Ok(RecognitionWorkerBatch::empty());
         }
 
-        let mut output_count = 0;
+        let mut resampled_count = 0;
+        let mut recognition_count = 0;
         let result = (|| -> Result<Vec<TranscriptSegment>, RecognitionWorkerError> {
-            output_count = self
+            resampled_count = self
                 .resampler
                 .process(&self.input_scratch[..input_count], &mut self.output_scratch)?;
 
-            if output_count == 0 {
+            let recognition_samples = if let Some(processor) = self.noise_processor.as_mut() {
+                recognition_count = processor.process(
+                    &self.output_scratch[..resampled_count],
+                    &mut self.processing_scratch,
+                )?;
+                &self.processing_scratch[..recognition_count]
+            } else {
+                recognition_count = resampled_count;
+                &self.output_scratch[..recognition_count]
+            };
+
+            if recognition_count == 0 {
                 return Ok(Vec::new());
             }
 
             let chunk = AudioChunk::new(
                 self.output_format,
-                PcmSamples::F32(&self.output_scratch[..output_count]),
+                PcmSamples::F32(recognition_samples),
             )?;
             Ok(self.session.push_audio(chunk)?)
         })();
 
         // Audio is borrowed by the recognizer only for the duration of the
-        // call. Clear the consumed source and produced destination samples
-        // before the worker returns to its polling loop.
+        // call. Clear consumed, resampled, and processed samples before polling.
         self.input_scratch[..input_count].fill(0.0);
-        self.output_scratch[..output_count].fill(0.0);
+        self.output_scratch[..resampled_count].fill(0.0);
+        self.processing_scratch[..recognition_count].fill(0.0);
 
         let segments = result?;
         Ok(RecognitionWorkerBatch {
             input_samples: input_count,
-            output_samples: output_count,
+            output_samples: recognition_count,
             segments,
             session_event: None,
             audio_quality_issues: Vec::new(),
@@ -332,6 +405,8 @@ impl RecognitionWorker {
         }
 
         let mut tail_count = 0;
+        let mut processed_tail_count = 0;
+        let mut processor_flush_count = 0;
         let finish_result = (|| {
             if self.session_event == Some(RecognitionSessionEvent::AutomaticTimeout) {
                 return Ok(());
@@ -341,7 +416,32 @@ impl RecognitionWorker {
                 return Err(RecognitionWorkerError::OutputCapacityTooLarge);
             }
             tail_count = self.resampler.finish(&mut self.output_scratch)?;
-            if tail_count > 0 {
+
+            if let Some(processor) = self.noise_processor.as_mut() {
+                processed_tail_count = processor.process(
+                    &self.output_scratch[..tail_count],
+                    &mut self.processing_scratch,
+                )?;
+                if processed_tail_count > 0 {
+                    let chunk = AudioChunk::new(
+                        self.output_format,
+                        PcmSamples::F32(&self.processing_scratch[..processed_tail_count]),
+                    )?;
+                    segments.extend(self.session.push_audio(chunk)?);
+                }
+                processor_flush_count = processor.finish(
+                    &mut self.processing_scratch[processed_tail_count..],
+                )?;
+                if processor_flush_count > 0 {
+                    let start = processed_tail_count;
+                    let end = start + processor_flush_count;
+                    let chunk = AudioChunk::new(
+                        self.output_format,
+                        PcmSamples::F32(&self.processing_scratch[start..end]),
+                    )?;
+                    segments.extend(self.session.push_audio(chunk)?);
+                }
+            } else if tail_count > 0 {
                 let chunk = AudioChunk::new(
                     self.output_format,
                     PcmSamples::F32(&self.output_scratch[..tail_count]),
@@ -352,6 +452,7 @@ impl RecognitionWorker {
         })();
 
         self.output_scratch[..tail_count].fill(0.0);
+        self.processing_scratch[..processed_tail_count + processor_flush_count].fill(0.0);
         if let Err(error) = finish_result {
             self.cancel();
             return Err(error);
@@ -383,6 +484,9 @@ impl RecognitionWorker {
     fn clear_audio_scratch(&mut self) {
         self.input_scratch.fill(0.0);
         self.output_scratch.fill(0.0);
+        self.processing_scratch.fill(0.0);
+        // Drop the one-session processor state, including its adaptive noise estimate.
+        self.noise_processor = None;
         // The resampler retains its previous sample and anti-alias filter
         // history between blocks. Reset it on terminal cleanup as well.
         self.resampler.reset();
