@@ -24,8 +24,6 @@ Opening the session constructs the capture stream paused and starts a validated 
 5. **Finish:** stop and release capture first, drain remaining samples, flush the resampler tail, then finalize the recognizer. Return transcript segments and any capture pause error together, so a shutdown warning does not discard already captured text. Finish is terminal: another finish call after successful completion or cancellation returns the existing capture state without reusing the closed recognizer.
 6. **Cancel:** cancel/release capture first, then cancel recognition and clear queued ring samples, temporary worker scratch audio, and any automatic-timeout finalization the product has not yet collected. This prevents late text from being delivered to a replacement insertion target.
 7. **Drop:** performs the same safe capture-then-worker cancellation.
-6. **Cancel:** cancel/release capture first, then cancel recognition and clear queued ring samples and temporary worker scratch audio.
-7. **Drop:** performs the same safe capture-then-worker cancellation.
 
 
 A fatal stream state is handled by releasing capture before clearing the queued ring. This avoids racing a still-live producer against a consumer that is draining the entire ring for cleanup.
