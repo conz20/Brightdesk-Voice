@@ -97,6 +97,42 @@ fn automatic_mode_reduces_stationary_background_noise_without_changing_duration(
 }
 
 #[test]
+fn automatic_mode_keeps_one_processor_across_quiet_noise_and_quiet_transitions() {
+    let mut processor = NoiseProcessor::new(NoiseProcessingMode::Automatic, 16_000).unwrap();
+    let mut input = [0.0_f32; NOISE_FRAME_SAMPLES];
+    let mut output = [0.0_f32; NOISE_FRAME_SAMPLES];
+    let mut total_output = 0_usize;
+
+    // Quiet start: the processor must accept and preserve the frame count.
+    for _ in 0..8 {
+        input.fill(0.0);
+        total_output += processor.process(&input, &mut output).unwrap();
+        assert!(output.iter().all(|sample| sample.is_finite()));
+    }
+
+    // The surroundings become noisy; the same persistent estimator continues.
+    for frame_index in 0..120 {
+        for (sample_index, sample) in input.iter_mut().enumerate() {
+            let t = (frame_index * NOISE_FRAME_SAMPLES + sample_index) as f32;
+            *sample = ((t * 0.073).sin() * 80.0 + (t * 0.137).sin() * 35.0)
+                / 32_768.0;
+        }
+        total_output += processor.process(&input, &mut output).unwrap();
+        assert!(output.iter().all(|sample| sample.is_finite()));
+        assert!(output.iter().all(|sample| sample.abs() <= 1.0));
+    }
+
+    // The room quietens again; continue with the same processor, no reset/reopen.
+    for _ in 0..8 {
+        input.fill(0.0);
+        total_output += processor.process(&input, &mut output).unwrap();
+        assert!(output.iter().all(|sample| sample.is_finite()));
+    }
+
+    total_output += processor.finish(&mut output).unwrap();
+    assert_eq!(total_output, (8 + 120 + 8) * NOISE_FRAME_SAMPLES);
+}
+#[test]
 fn invalid_input_and_small_output_leave_the_processor_retryable() {
     let mut processor = NoiseProcessor::new(NoiseProcessingMode::Automatic, 16_000).unwrap();
     let input = [0.1_f32; NOISE_FRAME_SAMPLES];
