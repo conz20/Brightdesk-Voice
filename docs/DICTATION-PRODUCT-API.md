@@ -122,13 +122,30 @@ export interface DictationStartRequest {
 }
 
 export interface DictationStartAccepted {
+  accepted: true;
   /** Created by the trusted host; never supplied by the renderer. */
   sessionId: string;
 }
 
+export type DictationCommandRejectionCode =
+  | "session-already-active"
+  | "invalid-session"
+  | "invalid-command-state"
+  | "invalid-request";
+
+export interface DictationStartRejected {
+  accepted: false;
+  /** A quiet control-flow result, not a customer-facing dictation error. */
+  code: DictationCommandRejectionCode;
+}
+
+export type DictationStartResult =
+  | DictationStartAccepted
+  | DictationStartRejected;
+
 export interface BrightdeskDictationBridgeV1 {
   listInputDevices(): Promise<readonly DictationInputDevice[]>;
-  start(request: DictationStartRequest): Promise<DictationStartAccepted>;
+  start(request: DictationStartRequest): Promise<DictationStartResult>;
   stop(sessionId: string): Promise<void>;
   cancel(sessionId: string): Promise<void>;
   onEvent(listener: (event: DictationEvent) => void): () => void;
@@ -137,12 +154,13 @@ export interface BrightdeskDictationBridgeV1 {
 
 Contract requirements:
 
-1. Subscribe to events before calling `start`. The host creates the session ID when it accepts a valid request. The start promise means the request was accepted; it does **not** mean that the microphone has opened. A `started` event is emitted only after permission and capture startup succeed.
-2. A preflight failure rejects the start promise with a stable, content-free error code. A failure after session acceptance is delivered as a `failed` terminal event.
-3. The host permits one active or starting dictation session per product process. A second start returns `session-already-active`; it must not interrupt, replace, or share the first session.
-4. `stop` finalises the current utterance, stops capture, drains bounded queued audio, and waits for the terminal `stopped` event. It is not equivalent to cancellation.
+1. Subscribe to events before calling `start`. The host creates the session ID when it accepts a valid request. The start result means the request was accepted; it does **not** mean that the microphone has opened. A `started` event is emitted only after permission and capture startup succeed.
+2. Expected command rejections return `{ accepted: false, code }` and do not throw, emit a `failed` event, or show a customer-facing error. Examples are an already-active session, stale session ID, invalid command state, or malformed request.
+3. Once a request has been accepted, a genuine operational failure such as denied microphone permission, unavailable device, invalid model, or recognition-worker failure is delivered as a `failed` terminal event. These are actual problems that prevent dictation from starting or continuing; they are not ordinary silence/no-match/phrase-end results.
+4. The host permits one active or starting dictation session per product process. A second start returns `{ accepted: false, code: "session-already-active" }`; it must not interrupt, replace, share the first session, or display an error popup.
+5. `stop` finalises the current utterance, stops capture, drains bounded queued audio, and waits for the terminal `stopped` event. It is not equivalent to cancellation.
 5. `cancel` closes capture first, cancels recognition, clears provisional text and unconsumed audio, and waits for the terminal `cancelled` event.
-6. Stop and cancel are idempotent. The first terminal transition wins. A repeated or late command must not reopen a stream or emit a second terminal event.
+6. Stop and cancel are idempotent. The first terminal transition wins. A repeated or late command must not reopen a stream or emit a second terminal event. An unknown/stale session returns a quiet request rejection; it is not a session failure.
 7. The product must not provide document content, a selection, a target identifier, or dictated text as part of the engine request. The editor target remains product-owned.
 
 Device identifiers are opaque and may change after a device is removed, reconnected, or the application restarts. Persist the preference for **System default** where possible. If a user explicitly selected a device and it disappears, report the problem and ask the user to select again; never silently fall back to another microphone.
