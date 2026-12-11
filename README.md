@@ -45,7 +45,7 @@ The recognition worker connects queued PCM to the provider-neutral recognizer se
 
 The following work remains outstanding:
 
-- A CPAL adapter port is in draft [PR #42](https://github.com/conz20/Brightdesk-Voice/pull/42), but no physical microphone capture or Windows/macOS/Linux hardware verification is available.
+- A CPAL 0.18.2 adapter is in draft [PR #42](https://github.com/conz20/Brightdesk-Voice/pull/42). Its exact-head GitHub-hosted Ubuntu build, formatting, 234 workspace tests and Clippy have passed; no physical microphone capture or Windows/macOS/Linux hardware verification is available.
 - A production local speech-recognition adapter and approved model weights.
 - Real microphone-permission, device enumeration, capture and shutdown tests on Windows, macOS and Linux.
 - Measured recognition quality, latency, CPU/memory use and language-by-language acceptance results.
@@ -167,9 +167,9 @@ Brightdesk-Voice is the single shared engineering home for dictation and voice-i
 Two current-`main`-based draft pull requests separate the shared dictation work into reviewable areas:
 
 - [PR #40 — language selection and model-pack security](https://github.com/conz20/Brightdesk-Voice/pull/40) consolidates first-install system-language preferences, metadata-only approved model selection, the variant-preserving research inventory, Unicode-safe model-pack paths and safe-integer validation. It contains 232 written Rust tests (201 on `main` plus 31 new); the new tests have not been executed.
-- [PR #42 — CPAL microphone adapter and callback safety](https://github.com/conz20/Brightdesk-Voice/pull/42) carries the adapter and callback-safety improvements from source [PR #30](https://github.com/conz20/Brightdesk-Voice/pull/30) onto current `main`, retaining main's counter updates while adding combined atomic diagnostics and in-flight callback shutdown safeguards. It contains 231 written Rust tests (201 on `main` plus 30 new); the new tests have not been executed. Its Cargo.lock still needs a Cargo-generated CPAL resolution using Rust 1.100.1.
+- [PR #42 — CPAL microphone adapter and callback safety](https://github.com/conz20/Brightdesk-Voice/pull/42) carries the CPAL 0.18.2 adapter and callback-safety improvements from source [PR #30](https://github.com/conz20/Brightdesk-Voice/pull/30) onto current `main`, retaining main's counter updates while adding combined atomic diagnostics and in-flight callback shutdown safeguards. Its exact-head GitHub-hosted Ubuntu validation passed with a Cargo-generated lockfile, Rust formatting, 234 workspace tests (0 failures) and Clippy with warnings denied. This does not replace physical microphone, offline-build, dependency/licence/security or Windows/macOS/Linux hardware acceptance.
 
-The original source PRs #30, #37 and #28 remain open/draft to preserve their work and history. Do not merge a source PR separately from its corresponding port PR. Neither integration PR has exact-head test evidence; no microphone hardware, local ASR model or product adapter is verified. See [Integration status](docs/INTEGRATION-STATUS.md).
+The original source PRs #30, #37 and #28 remain open/draft to preserve their work and history. Do not merge a source PR separately from its corresponding port PR. PR #42 has exact-head Linux build/test evidence; PR #40 still needs exact-head verification. No microphone hardware, production local ASR model or product adapter is verified. See [Integration status](docs/INTEGRATION-STATUS.md).
 
 ### Contribution and acceptance rules
 
@@ -183,7 +183,7 @@ The original source PRs #30, #37 and #28 remain open/draft to preserve their wor
 
 ### Current delivery position
 
-The shared audio and recognition contracts, bounded worker/session foundations, language research inventories and model-pack validation tools are present on `main`. First-install language/model-pack work is in draft PR #40; the CPAL adapter and callback-safety port is in draft PR #42. Neither has been merged or tested on its exact head. A production local recognizer/model, verified recognition languages, finished voice-command implementation, native product bridge, all ten product adapters, successful CI and Windows/macOS/Linux hardware acceptance are **not yet verified as complete**.
+The shared audio and recognition contracts, bounded worker/session foundations, language research inventories and model-pack validation tools are present on `main`. First-install language/model-pack work remains in draft PR #40 and has not yet passed exact-head hosted verification; the CPAL adapter and callback-safety port in draft PR #42 has passed exact-head GitHub-hosted Linux checks (234 workspace tests, formatting and Clippy). Neither PR has been merged. A production local recognizer/model, verified recognition languages, fully integrated voice-command implementation, native product bridge, all ten product adapters, and Windows/macOS/Linux physical microphone acceptance are **not yet verified as complete**.
 
 ## Repository guide
 
