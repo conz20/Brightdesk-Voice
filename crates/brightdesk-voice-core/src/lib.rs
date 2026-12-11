@@ -1086,6 +1086,7 @@ pub mod testing {
         AudioChunk, LocalRecognitionSession, RecognitionAudioQualityIssue, RecognitionError,
         RecognitionRequest, RecognizerCapabilities, TranscriptSegment,
     };
+    use std::collections::VecDeque;
     use std::sync::atomic::{AtomicU64, Ordering};
     use std::sync::Arc;
 
@@ -1233,6 +1234,7 @@ pub mod testing {
         finish_segments: Vec<TranscriptSegment>,
         automatic_timeout: bool,
         audio_quality_issues: Vec<RecognitionAudioQualityIssue>,
+        audio_quality_snapshots: Vec<Vec<RecognitionAudioQualityIssue>>,
     }
 
     impl ScriptedRecognizer {
@@ -1249,6 +1251,7 @@ pub mod testing {
                 finish_segments,
                 automatic_timeout: false,
                 audio_quality_issues: Vec::new(),
+                audio_quality_snapshots: Vec::new(),
             }
         }
 
@@ -1265,6 +1268,7 @@ pub mod testing {
                 finish_segments,
                 automatic_timeout: true,
                 audio_quality_issues: Vec::new(),
+                audio_quality_snapshots: Vec::new(),
             }
         }
         /// Creates a scripted recognizer that reports current content-free
@@ -1281,6 +1285,28 @@ pub mod testing {
                 finish_segments,
                 automatic_timeout: false,
                 audio_quality_issues,
+                audio_quality_snapshots: Vec::new(),
+            }
+        }
+
+        /// Creates a scripted recognizer whose quality findings change on each poll.
+        ///
+        /// Each supplied vector is a complete current-state snapshot. An empty
+        /// snapshot clears prior findings. After the final snapshot, the last
+        /// snapshot remains active for subsequent polls.
+        pub fn new_with_audio_quality_snapshots(
+            capabilities: RecognizerCapabilities,
+            push_segments: Vec<TranscriptSegment>,
+            finish_segments: Vec<TranscriptSegment>,
+            audio_quality_snapshots: Vec<Vec<RecognitionAudioQualityIssue>>,
+        ) -> Self {
+            Self {
+                capabilities,
+                push_segments,
+                finish_segments,
+                automatic_timeout: false,
+                audio_quality_issues: Vec::new(),
+                audio_quality_snapshots,
             }
         }
     }
@@ -1290,6 +1316,7 @@ pub mod testing {
         finish_segments: Vec<TranscriptSegment>,
         automatic_timeout_pending: bool,
         audio_quality_issues: Vec<RecognitionAudioQualityIssue>,
+        audio_quality_snapshots: VecDeque<Vec<RecognitionAudioQualityIssue>>,
     }
 
     impl LocalRecognitionSession for ScriptedSession {
@@ -1314,6 +1341,9 @@ pub mod testing {
         fn current_audio_quality_issues(
             &mut self,
         ) -> Result<Vec<RecognitionAudioQualityIssue>, RecognitionError> {
+            if let Some(snapshot) = self.audio_quality_snapshots.pop_front() {
+                self.audio_quality_issues = snapshot;
+            }
             Ok(self.audio_quality_issues.clone())
         }
 
@@ -1341,6 +1371,7 @@ pub mod testing {
                 finish_segments: self.finish_segments.clone(),
                 automatic_timeout_pending: self.automatic_timeout,
                 audio_quality_issues: self.audio_quality_issues.clone(),
+                audio_quality_snapshots: self.audio_quality_snapshots.clone().into(),
             }))
         }
     }
