@@ -48,7 +48,7 @@ The complete `sonora` API and its optional AGC/AEC features are not used here. E
 
 ## Required processing design
 
-The processing layer belongs between bounded microphone capture and resampling/recognition, outside the real-time capture callback. It must process bounded frames and preserve sample timing.
+The current processing stage runs after worker-side resampling to mono 16 kHz and before the local recognizer, outside the real-time capture callback. It must process bounded 10 ms frames and preserve sample timing.
 
 1. **Quiet/clean room:** do not over-process. Avoid pumping, metallic artefacts, speech gating, clipped consonants and chopped word endings.
 2. **Steady background:** reduce fans, air conditioning, road noise and machinery using the lightest level that improves measured recognition.
@@ -63,7 +63,7 @@ The processing layer belongs between bounded microphone capture and resampling/r
 
 Do not choose numerical thresholds or automatic switching timers until the target models and hardware have been measured.
 
-## Acceptance matrix before enabling Automatic
+## Acceptance matrix before production approval of Automatic
 
 Run the same fixed, licence-cleared speech and noise test set through unfiltered audio, System default, each supported suppression level and the proposed Automatic policy. Include:
 
@@ -85,7 +85,6 @@ Measure transcription error/word preservation, missed/inserted words, speech nat
 - The prototype uses only the low 6 dB suppression stage. It does not provide AGC, AEC, a separate transient filter, a full voice-isolation feature, a speech/noise classifier, or automatic dry/processed switching. Keep these as separately audited and tested work.
 - Compare the integrated Sonora suppressor against dry audio and `nnnoiseless` on the same corpus and target devices. If the low-level processor alters clean or quiet speech, reconsider its default before production approval.
 - Keep echo cancellation disabled unless the owning product can supply matching render/reference samples; do not capture system audio as a workaround.
-- Compare Sonora with nnnoiseless on the same corpus and target devices. If neither preserves quiet speech while improving noisy conditions, evaluate a dedicated speech-enhancement model under a separate model-pack/licence audit.
 - Admit no candidate until all dependencies, source revisions, model weights, notices, build scripts, offline packaging and target tests are complete.
 
 ## References
