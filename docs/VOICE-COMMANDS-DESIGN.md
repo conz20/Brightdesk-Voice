@@ -34,6 +34,22 @@ Use Microsoft's documented continuous-dictation lifecycle for automatic completi
 
 The product owns the button's mouse interaction, visual states, accessibility description, active editor target and text insertion. Brightdesk-Voice owns microphone capture, local recognition and session lifecycle. The engine never reads or edits a product document.
 
+### Microsoft-style dictation coverage
+
+Use Microsoft Word Dictate as the behavioural reference for the breadth and discoverability of spoken input, not as a source of copied branding or cloud dependencies. The Brightdesk design should grow towards the same familiar command families, with each product enabling only actions its editor can safely perform:
+
+- Punctuation and structure: sentence punctuation, quotes, brackets, hyphens, ellipses, spaces, new lines and paragraphs.
+- Editing: backspace, delete the previous word/phrase/utterance, undo, and other bounded edits with a clear current-target rule.
+- Selection and navigation: select a word/phrase/sentence/paragraph, move by word or sentence, and move to safe structural boundaries where the product supports them.
+- Formatting: bold, italic, underline, strikethrough, capitalization, alignment, styles, and supported list/indent operations.
+- Symbols and special characters: locale-aware names for symbols and punctuation.
+- Recognition assistance: a discoverable “what can I say?” help list, language selection, microphone selection, and an automatic-punctuation preference when the local model supports it.
+
+This is a parity direction, not a claim that every command is implemented or available in every product. Keep the grammar local and versioned. Do not copy Microsoft labels, icons, illustrations, layout assets, or service implementation. Word's web dictation documents spoken-language and microphone selection, optional auto-punctuation, sensitive-phrase filtering, punctuation/editing/selection/formatting commands, and correction suggestions. Brightdesk equivalents must remain on-device; no dictated audio or text is sent to Microsoft or another service.
+
+Reference: [Microsoft Word Dictate guide](https://support.microsoft.com/en-us/word/dictate-your-documents-in-word-for-the-web).
+
+
 Spoken punctuation, formatting and the small safe command allowlist are dictation features within the active session, not a separate customer-facing mode switch. They must use deterministic locale-aware grammar, preserve ordinary dictated text when intent is ambiguous, and never execute broad or destructive application actions. If a phrase could be either ordinary speech or a command, prefer literal text or ask for confirmation.
 
 Use familiar desktop dictation conventions for the active microphone indication and start/stop behavior, but create original Brightdesk labels, icons, layout and artwork. Do not copy Microsoft's branding or assets.
@@ -77,7 +93,7 @@ A command is never allowed to change the active product, document, record, cell,
 
 ## 5. Recognition and ambiguity rules
 
-1. A product explicitly starts a dictation session; command mode is a separate explicit choice.
+1. A product explicitly starts one dictation session. Spoken punctuation and safe editing/formatting commands are available within that same session; there is no separate command-mode button, switch, or start action.
 2. The recognizer returns a phrase, selected language tag, segment identity and provider-supported confidence metadata. Do not invent confidence values when the model does not provide them.
 3. The command parser compares only against a reviewed, locale-specific grammar and an allowlisted command identifier. It does not execute arbitrary natural-language instructions.
 4. A command is eligible only when the selected model supports the command language and the phrase passes a language-specific confidence threshold established by evaluation.
@@ -86,6 +102,13 @@ A command is never allowed to change the active product, document, record, cell,
 7. A product acknowledges completion or rejection through its own accessible status message. The engine does not claim an action succeeded before the product confirms it.
 
 The first prototype should avoid free-form command interpretation. Use explicit grammar entries and deterministic action IDs so a model cannot turn unrelated speech into arbitrary application behavior.
+
+### No false error messages
+
+Normal pauses, silence, speech that produces no recognised words, phrase boundaries and ambiguous command-like speech are not application errors. Keep dictation listening when the session remains healthy, and treat ambiguous speech as literal text or leave it uncommitted for review. Never display an error simply because the user is quiet or the recognizer has no text to return.
+
+Only a confirmed operational failure, crash, or host-detected unresponsive component may produce an error state. The product should then stop safely, preserve accepted final text where possible, and show one brief, helpful message. Do not expose developer exceptions or technical diagnostics to the user. Automatic timeout is normal completion, not a failure.
+
 
 ## 6. Product integration responsibilities
 
@@ -106,7 +129,7 @@ A product may support fewer commands on a given surface. A capability must be de
 
 ## 7. Accessibility and user control
 
-- Start, Stop, Cancel and Voice commands on/off must be keyboard-operable and labelled for screen readers.
+- The single Dictation button and its Start/Stop action must be keyboard-operable and labelled for screen readers. Do not provide a separate Voice commands on/off control.
 - State is conveyed by text and an icon, not colour or sound alone.
 - The active microphone state remains visible while capture is running.
 - Provide a clear way to review, undo and correct the last dictated segment.
