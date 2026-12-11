@@ -294,6 +294,8 @@ Event invariants:
 - `degraded` is a content-free diagnostic signal only; it is not a terminal event or a user-facing error. Silence, no-match, low-confidence and ordinary phrase-end events do not emit `failed`.
 - `quality` is a non-terminal current-state snapshot. It may be updated while dictation is active, including when the audio ring is empty. An empty issue list clears prior hints. Quality issues do not stop capture, change the button state, or emit `failed`.
 - No-signal quality findings must come from an actual provider/analyser result; an empty transcript, an ordinary pause or no queued PCM samples alone is not proof that the microphone is muted.
+- The host compares each quality snapshot with the previous snapshot and emits a `quality` event only when the issue set changes. This prevents repeated status flicker or repeated announcements on each worker batch.
+- A quality issue must never activate a spoken command. Background sounds and uncertain sound classifications are not command input.
 - Emit `failed` only when a genuine fault prevents the session from starting or continuing, or a host-supervised component is confirmed crashed or unresponsive. API misuse/rejected commands are request results, not session failures.
 - A `failed` or `cancelled` terminal event invalidates the active provisional segment. It must not commit provisional words.
 
