@@ -10,7 +10,7 @@ path = "src/lib.rs"
 
 [dependencies]
 brightdesk-voice-core = { path = "../brightdesk-voice-core" }
-cpal = { version = "=0.18.3", default-features = false }
+cpal = { version = "=0.18.2", default-features = false }
 
 [dev-dependencies]
 brightdesk-voice-core = { path = "../brightdesk-voice-core", features = ["test-support"] }
