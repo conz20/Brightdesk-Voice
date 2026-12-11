@@ -61,12 +61,14 @@ impl From<RecognitionWorkerError> for DictationSessionError {
     }
 }
 
-/// Final transcript data and capture errors observed while finalizing.
+/// Final transcript data and capture diagnostics observed while finalizing.
 ///
 /// CaptureSession releases its backend stream even when pause reports an
 /// error. The worker can therefore safely drain and finish; both the stop
-/// operation error and the original fatal capture reason are retained here so
-/// the product can report them without discarding the transcript.
+/// operation error and the original fatal capture reason are retained for
+/// host-side diagnostics and policy. They must not automatically become a
+/// modal customer-facing error when the session has stopped safely. Accepted
+/// transcript text remains available either way.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DictationFinalization {
     segments: Vec<TranscriptSegment>,
