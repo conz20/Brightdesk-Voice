@@ -1,4 +1,6 @@
-# Sherpa-ONNX 2.0.3 native archive verification
+# Historical Sherpa-ONNX 2.0.3 native archive verification
+
+**Superseded:** 11 December 2026. This manifest and verifier apply only to the former v2.0.3 release. Do not use them for current provider integration. Use the separate [v2.0.4 native archive verification guide](SHERPA-ONNX-2.0.4-NATIVE-ARCHIVE-VERIFICATION.md).
 
 **Status:** a version-specific local archive verifier and metadata manifest are present on the draft language/ASR integration branch. No Sherpa archive has been downloaded or independently hashed by Brightdesk, and no runtime/native dependency is admitted.
 
