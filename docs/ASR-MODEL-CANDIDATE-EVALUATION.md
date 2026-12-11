@@ -115,6 +115,60 @@ Sources reviewed on 12 December 2026:
 - OpenMDW [1.1 FAQ](https://github.com/OpenMDW/OpenMDW/blob/main/1.1/FAQ-1.1.md) — Model Materials scope and redistribution notice requirements.
 - Sherpa-ONNX [v2.0.4 Nemotron exporter README](https://github.com/k2-fsa/sherpa-onnx/blob/v2.0.4/scripts/nemo/nemotron-3.5-asr-streaming-0.6b/README.md) and [exporter source](https://github.com/k2-fsa/sherpa-onnx/blob/v2.0.4/scripts/nemo/nemotron-3.5-asr-streaming-0.6b/export_onnx.py).
 
+## Secondary runtime comparison: NVIDIA NeMo-Speech.cpp v0.3.1 — 12 December 2026
+
+As of 12 December 2026, the official NVIDIA repository lists **NeMo-Speech.cpp v0.3.1** as its latest tagged release (published 2 December 2026; signed tag). This is a new comparison candidate for the native recognizer layer, not an approved dependency or a change to the current Sherpa-ONNX research decision.
+
+### Why it is worth a bounded proof of concept
+
+- The v0.3.1 tag exposes a documented **stable C ABI v1** under `include/nemo_speech/asr.h`. Opaque recognizer/stream/result handles keep C++ implementation types and exceptions behind the boundary.
+- The public C API directly maps to the existing Brightdesk provider-neutral recognizer contract: create a recognizer from a local model path; start a streaming recognizer; push mono float32 PCM; pull interim/final results; finish a stream; read transcript, finality, language and confidence; then release the stream/result/recognizer handles.
+- The SDK accepts mono float32 audio at 8–96 kHz and resamples internally. Brightdesk's worker already hands off bounded mono float32 audio outside the microphone callback, so a small isolated Rust FFI adapter is technically plausible.
+- The release supports CPU, CUDA, Vulkan and Metal backends. The official release page lists Linux and Windows x86-64/ARM64 targets and Apple Silicon macOS assets. The CMake package provides an ASR component target (`NeMoSpeech::ASR`); the project also documents native source builds for Windows, macOS and Linux.
+- The official `cpu-asr` preset is a narrower starting point than the full server profile. A Brightdesk build must explicitly disable unused CLI microphone capture, HTTP, gRPC, NMT, TTS, speech-LLM, examples and test/tool extras, then verify the actual resolved dependency graph. Do not link the vendor CLI, launch an HTTP server, or rely on its installer as the product's runtime.
+
+### Model, locale and resource limits
+
+The v0.3.1 model index pins the Nemotron 3.5 ASR checkpoint revision `1c8deaecc64b91f034d73e08dd8b64625eb3395d`, declares NVIDIA OpenMDW 1.1, and records a Q8_0 GGUF of **741,548,352 bytes** with upstream-published SHA-256 `a5c435f294eea8f88ce68dd27b8c3bfea7f777cb2fbba04fcd30eaa555f429ae`. That is about 707 MiB. This is upstream metadata, not an independently verified Brightdesk file hash.
+
+The model page describes 40+ language-locales and the runtime documentation gives `en-US` and `es-ES` as examples. The earlier locale-by-locale review still applies: published material does not list `en-AU`. A runtime wrapper cannot turn this into Australian-English support. Do not alias `en-AU` to `en-US` or `en-GB`, auto-select it for Australian users, or mark it supported without a separate en-AU corpus, native-speaker review and measured WER/CER/latency. The published 19/13/8 readiness tiers and their limitations remain applicable.
+
+The CLI and installer manage model discovery and can automatically download a missing indexed default. **Brightdesk must not use those download paths.** The native C API accepts a local model path supplied by the embedding application, so any future prototype should load only a previously admitted, Brightdesk-controlled model file. No model is downloaded when dictation starts. Model delivery, exact file hashes, OpenMDW notices, source provenance, offline install and removal remain separate resource gates.
+
+### C API fit and session semantics
+
+A prototype adapter would map:
+
+- `nemo_speech_asr_create` to model/session construction, using a local path and an explicitly selected CPU backend first.
+- `nemo_speech_asr_streaming_recognize`, `nemo_speech_asr_stream_push_f32` and `nemo_speech_asr_stream_next` to the existing worker's streaming recognition lifecycle.
+- `nemo_speech_asr_result_transcript`, `nemo_speech_asr_result_is_final`, `nemo_speech_asr_result_confidence` and language accessors to validated Brightdesk transcript segments and diagnostics.
+- `nemo_speech_asr_stream_finish` and `nemo_speech_asr_stream_close` to normal stop/cancel and resource cleanup.
+
+The C API documents a result queue where `stream_next` can return no result yet, and `interim_results` is a request option. Results carry a confidence value, but **no calibrated threshold for any Brightdesk model/locale pair is supplied**. Spoken commands must stay literal-only until their exact recognizer confidence is measured and calibrated.
+
+The public API exposes phrase/end-of-utterance handling (`stream_force_endpoint`) and explicit stream finish. It does **not** document a dedicated whole-session inactivity-timeout event matching Brightdesk's `RecognitionSessionEvent::AutomaticTimeout`. Do not map phrase endpointing or a short silence to turning the microphone off. If the runtime is selected, implement and test a separate, carefully defined session-inactivity policy in the Brightdesk adapter; do not invent a duration or treat ordinary phrase boundaries as terminal session completion.
+
+### Engineering and admission blockers
+
+- Pin the signed v0.3.1 source tag and all Git submodule commit IDs. The CMake build requires CMake 3.26+, Ninja and C++17; platform-specific compilers/SDKs are still required. Prove a network-blocked build using only pre-provisioned, integrity-verified source/dependency inputs.
+- Review the exact `cpu-asr` dependency graph, build flags and produced binaries per target. The project uses ggml/llama.cpp, SentencePiece and platform-specific support. Its third-party notice also lists optional KenLM/Flashlight, OpenSSL, normalization components and other code; do not include optional components by default, and review every dependency actually linked into each Brightdesk artifact.
+- Preserve the NVIDIA runtime Apache-2.0 license and all applicable third-party notices. The model's OpenMDW-1.1 licence is separate from the runtime licence and from any training-data/tool rights.
+- Independently download and hash the exact GGUF bytes against the upstream digest; inspect model contents, attribution and licence. Prove load and unload without network access.
+- Build and test the CPU ASR library and its C API wrapper on Windows, macOS and Linux. Then test a Metal build on Apple Silicon and evaluate Vulkan only where the relevant driver path is supported. Do not infer platform support merely from upstream release assets.
+- Measure first load, resident memory, streaming partial latency, sustained CPU/RAM, battery/thermal behaviour, pronunciation and transcription quality by locale. The README's CPU streaming benchmark is for the separate English Nemotron Speech Streaming model, not proof of equivalent Nemotron 3.5 multilingual performance.
+- Confirm thread ownership, buffer bounds, cancellation, result ownership, exception-free FFI behavior, and deterministic stream/recognizer destruction under capture failure, device loss and application shutdown.
+
+### Decision
+
+Keep **Sherpa-ONNX 2.0.4 as the current primary Rust integration design** and add NeMo-Speech.cpp v0.3.1 as a bounded secondary comparator. Do not add either runtime to the customer build, commit native binaries or model weights, or change language support claims yet. A CPU-only C API proof of concept should compare real-time partial latency, en-AU suitability, package size, memory and licence/offline burden using the same licensed fixtures and acceptance thresholds. Only evidence from that comparison can justify changing the primary runtime decision.
+
+Sources checked against the immutable v0.3.1 tag and official release page:
+- NVIDIA [NeMo-Speech.cpp v0.3.1 release](https://github.com/NVIDIA/NeMo-Speech.cpp/releases/tag/v0.3.1) — latest tagged release observed on 12 December 2026, platform assets and signed tag.
+- NVIDIA [native SDK guide](https://github.com/NVIDIA/NeMo-Speech.cpp/blob/v0.3.1/docs/sdk.md) and [stable ASR C header](https://github.com/NVIDIA/NeMo-Speech.cpp/blob/v0.3.1/include/nemo_speech/asr.h) — streaming C API, input format, result ownership and ABI.
+- NVIDIA [ASR model guide](https://github.com/NVIDIA/NeMo-Speech.cpp/blob/v0.3.1/docs/asr/models.md) and [pinned model index](https://github.com/NVIDIA/NeMo-Speech.cpp/blob/v0.3.1/models/index.json) — model selection, file size, revision and upstream hash.
+- NVIDIA [CMake presets](https://github.com/NVIDIA/NeMo-Speech.cpp/blob/v0.3.1/CMakePresets.json), [build guide](https://github.com/NVIDIA/NeMo-Speech.cpp/blob/v0.3.1/docs/build.md), and [third-party notices](https://github.com/NVIDIA/NeMo-Speech.cpp/blob/v0.3.1/THIRD_PARTY_NOTICES.md) — build targets, platform requirements and dependencies.
+- NVIDIA [runtime licence](https://github.com/NVIDIA/NeMo-Speech.cpp/blob/v0.3.1/LICENSE) — Apache-2.0; keep separate from the model's OpenMDW-1.1 licence.
+
 ## Prototype test plan
 
 Before any model is marked usable:
