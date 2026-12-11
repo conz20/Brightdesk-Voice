@@ -484,8 +484,8 @@ fn supported_input_ranges(device: &cpal::Device) -> Result<Vec<InputConfigRange>
             continue;
         };
         let input_range = InputConfigRange::new(
-            range.min_sample_rate(), 
-            range.max_sample_rate(), 
+            range.min_sample_rate(),
+            range.max_sample_rate(),
             range.channels(),
             sample_format,
         )
