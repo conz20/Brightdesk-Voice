@@ -9,6 +9,7 @@ use crate::capture::{
     CaptureBackend, CaptureConfig, CaptureControlError, CaptureHealth, CaptureOpenError,
     CaptureSession, CaptureState, CaptureStreamControl, CaptureStreamError,
 };
+use crate::noise::NoiseProcessingMode;
 use crate::worker::{RecognitionWorker, RecognitionWorkerBatch, RecognitionWorkerError};
 use brightdesk_voice_core::{
     dictation_button::{DictationButtonAction, DictationButtonState},
@@ -133,13 +134,43 @@ impl<S: CaptureStreamControl> DictationSession<S> {
         B: CaptureBackend<Stream = S>,
         R: LocalRecognizer + ?Sized,
     {
+        Self::open_with_noise_processing_mode(
+            backend,
+            config,
+            ring_capacity_samples,
+            request,
+            recognizer,
+            max_input_chunk_samples,
+            NoiseProcessingMode::Automatic,
+        )
+    }
+
+    /// Opens a session with an explicit local noise-processing policy.
+    ///
+    /// Automatic is the normal Dictation default. It uses the local adaptive
+    /// WebRTC noise estimator for 16 kHz recognition input. Unsupported
+    /// recognition sample rates safely use the unprocessed audio path.
+    pub fn open_with_noise_processing_mode<B, R>(
+        backend: &B,
+        config: CaptureConfig,
+        ring_capacity_samples: usize,
+        request: RecognitionRequest,
+        recognizer: &R,
+        max_input_chunk_samples: usize,
+        noise_mode: NoiseProcessingMode,
+    ) -> Result<Self, DictationSessionError>
+    where
+        B: CaptureBackend<Stream = S>,
+        R: LocalRecognizer + ?Sized,
+    {
         let (capture, consumer) = CaptureSession::open(backend, config, ring_capacity_samples)?;
-        let worker = RecognitionWorker::new(
+        let worker = RecognitionWorker::new_with_noise_processing_mode(
             consumer,
             config.sample_rate_hz,
             request,
             recognizer,
             max_input_chunk_samples,
+            noise_mode,
         )?;
 
         Ok(Self {
@@ -347,6 +378,14 @@ impl<S: CaptureStreamControl> DictationSession<S> {
     /// Returns the capture lifecycle state.
     pub fn capture_state(&self) -> CaptureState {
         self.capture.health().state()
+    }
+
+    /// Returns whether the local noise suppressor is active for this session.
+    ///
+    /// This is false when processing is explicitly Off or when the recognizer
+    /// sample rate is not currently supported by the suppressor.
+    pub const fn noise_processing_active(&self) -> bool {
+        self.worker.noise_processing_active()
     }
 
     /// Returns the number of mono samples currently queued for the worker.
