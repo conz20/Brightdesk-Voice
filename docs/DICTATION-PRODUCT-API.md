@@ -24,6 +24,20 @@ Each product presents exactly one customer-facing **Dictation** button for micro
 - Do not add a second customer-facing voice-command-mode toggle. Spoken punctuation and any supported safe commands are part of the active dictation experience and follow the command-safety rules in `VOICE-COMMANDS-DESIGN.md`.
 - The button is a product-owned control. Its mouse click starts/stops the session; the Voice engine does not render product UI.
 
+### Quiet normal operation and genuine errors
+
+Dictation must feel calm and stay out of the user's way. A normal recognition event is not an error.
+
+- Ordinary pauses, silence, a phrase boundary, an empty recognition result, an unrecognised phrase, or low-confidence speech do not open an error dialog, show an error banner, or emit a `failed` event. The session stays Listening while it is still active. Do not imply the microphone or application has failed just because no words appear.
+- A phrase/utterance final result is normal progress. It does not stop the continuous session and does not change the button to Off.
+- A user stop or recognizer-reported automatic timeout is a normal completion. Finish quietly, preserve accepted final text, return the button to Off, and use only a brief non-blocking completion status when useful.
+- A `degraded` event is diagnostic, not a generic error. Do not show a modal dialog for it. A product may show a subtle, non-blocking notice only when a confirmed audio interruption means some speech may have been missed.
+- Reserve the user-facing error treatment for a genuine failure that prevents a session from starting or continuing, or for a component that has actually stopped responding or crashed. Examples include microphone permission denied, no usable input device, device loss, model failure, recognition worker failure, or a confirmed frozen/unresponsive worker.
+- A slow but still progressing recognition operation is not a freeze. Freeze detection must use a host-side liveness/heartbeat check that is independent of speech activity. Do not treat silence or a quiet room as a stalled worker, and do not invent a watchdog duration before it has been measured and documented.
+- When a genuine failure occurs, stop safely, release the microphone, preserve already accepted final text where possible, return the Dictation button to Off, and show one short plain-language explanation with a practical next step. Never show stack traces, internal exception text, native backend messages, or dictated content.
+- Invalid or repeated API commands such as an already-active start are rejected to the caller as control-flow results. They are not user-facing dictation errors and must not create an error popup.
+
+
 ### Automatic timeout and session completion
 
 Use the documented Microsoft continuous-dictation completion pattern for this part of the experience. Do not invent a Brightdesk-only countdown or a user-facing timeout setting that Microsoft does not document.
@@ -208,10 +222,10 @@ export type DictationErrorCode =
   | "model-unavailable"
   | "model-invalid"
   | "resource-limit"
-  | "session-already-active"
-  | "invalid-session"
   | "capture-failed"
   | "recognition-failed"
+  | "worker-unresponsive"
+  | "host-bridge-failed"
   | "shutdown-failed";
 ```
 
@@ -224,7 +238,9 @@ Event invariants:
 - A final-only model emits no partial events. Do not invent interim words or call repeated offline decoding native streaming.
 - Timing offsets, when present, are relative to the session audio timeline, not inference time or wall-clock time. Omit unavailable timings.
 - `languageTag` is included only when supported by the admitted model/runtime pair and validated against its reviewed capabilities. Do not guess a tag or silently change the user's explicit language selection.
-- Exactly one terminal event is emitted. All final events produced by a normal stop or automatic timeout precede `stopped`. `reason: "user"` identifies the user's second click; `reason: "automatic-timeout"` identifies the recognizer's terminal timeout and triggers the non-blocking automatic-timeout status. Previously finalised segments remain valid if a later segment fails.
+- Exactly one terminal event is emitted. All final events produced by a normal stop or automatic timeout precede `stopped`. `reason: "user"` identifies the user's second click; `reason: "automatic-timeout"` identifies the recognizer's terminal timeout and is normal completion, never an error. Previously finalised segments remain valid if a later segment fails.
+- `degraded` is a content-free diagnostic signal only; it is not a terminal event or a user-facing error. Silence, no-match, low-confidence and ordinary phrase-end events do not emit `failed`.
+- Emit `failed` only when a genuine fault prevents the session from starting or continuing, or a host-supervised component is confirmed crashed or unresponsive. API misuse/rejected commands are request results, not session failures.
 - A `failed` or `cancelled` terminal event invalidates the active provisional segment. It must not commit provisional words.
 
 Only verified, content-free diagnostic state may accompany these events. No audio samples, phonemes, embeddings, raw recognizer output objects, or diagnostic text containing dictated words may be sent.
