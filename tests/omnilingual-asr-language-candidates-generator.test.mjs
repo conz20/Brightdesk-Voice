@@ -58,7 +58,7 @@ const metricsCsv = [
   'Language,Training Hours,CER',
   'aaa_Latn,12.5,8.1',
   'bbb_Cyrl,3.0,',
-  'extra_Latn,1.0,2.0'
+  'ddd_Latn,1.0,2.0'
 ].join('\n');
 
 test('parses source language identifiers without changing their source labels', () => {
@@ -81,7 +81,7 @@ test('rejects duplicate or malformed source language identifiers', () => {
 test('preserves missing CSV metrics and reports unlisted metric rows', () => {
   const parsed = parseMetricsCsv(metricsCsv);
   assert.deepEqual(parsed.get('bbb_Cyrl'), { trainingHours: 3, cerPercent: null });
-  assert.ok(parsed.has('extra_Latn'));
+  assert.ok(parsed.has('ddd_Latn'));
 });
 
 test('rejects duplicate and malformed metrics rows', () => {
