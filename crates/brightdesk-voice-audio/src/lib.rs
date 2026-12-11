@@ -11,6 +11,7 @@ pub mod capture;
 pub mod device;
 pub mod dictation;
 pub mod resample;
+pub mod noise;
 pub mod speech_rate;
 pub mod spsc;
 pub mod worker;
