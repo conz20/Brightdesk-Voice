@@ -316,22 +316,51 @@ impl CaptureHealth {
         }
     }
 
+    fn record_xrun(&self) {
+        let mut current = self.xrun_count.load(Ordering::Relaxed);
+        loop {
+            let next = current.saturating_add(1);
+            match self.xrun_count.compare_exchange_weak(
+                current,
+                next,
+                Ordering::Relaxed,
+                Ordering::Relaxed,
+            ) {
+                Ok(_) => break,
+                Err(observed) => current = observed,
+            }
+        }
+    }
+
     /// Records a stream error without retaining platform text or audio content.
     ///
-    /// DeviceChanged, RealtimeDenied, and Xrun are non-fatal notifications:
-    /// capture remains active but becomes visibly degraded. Each Xrun is also
-    /// counted without retaining audio. State and diagnostics share one atomic
-    /// snapshot, so a racing callback or terminal transition cannot overwrite
-    /// the error belonging to the winning state transition.
+    /// DeviceChanged, RealtimeDenied, and Xrun are non-fatal notifications
+    /// while capture is active. An XRUN is counted even when it arrives after
+    /// stop/cancel/failure, but it never reopens a terminal session. After a
+    /// fatal failure, later notifications may update last_error while the
+    /// original failure_error and Failed state remain unchanged.
     pub fn report_stream_error(&self, error: CaptureStreamError) {
+        if error == CaptureStreamError::Xrun {
+            self.record_xrun();
+        }
+
         loop {
             let snapshot = self.diagnostics.load(Ordering::SeqCst);
             let current = Self::state_from_snapshot(snapshot);
-            if matches!(
-                current,
-                CaptureState::Stopped | CaptureState::Cancelled | CaptureState::Failed
-            ) {
+            if matches!(current, CaptureState::Stopped | CaptureState::Cancelled) {
                 return;
+            }
+
+            if current == CaptureState::Failed {
+                let updated = Self::with_error(snapshot, Self::LAST_ERROR_SHIFT, error);
+                if self
+                    .diagnostics
+                    .compare_exchange_weak(snapshot, updated, Ordering::SeqCst, Ordering::SeqCst)
+                    .is_ok()
+                {
+                    return;
+                }
+                continue;
             }
 
             let next = match (current, error.is_non_fatal()) {
@@ -356,21 +385,6 @@ impl CaptureHealth {
                 .compare_exchange_weak(snapshot, updated, Ordering::SeqCst, Ordering::SeqCst)
                 .is_ok()
             {
-                if error == CaptureStreamError::Xrun {
-                    let mut current = self.xrun_count.load(Ordering::Relaxed);
-                    loop {
-                        let next = current.saturating_add(1);
-                        match self.xrun_count.compare_exchange_weak(
-                            current,
-                            next,
-                            Ordering::Relaxed,
-                            Ordering::Relaxed,
-                        ) {
-                            Ok(_) => break,
-                            Err(observed) => current = observed,
-                        }
-                    }
-                }
                 return;
             }
         }
