@@ -47,6 +47,10 @@ This roadmap records the owner-approved direction: Brightdesk-Voice will become 
 - [ ] Evaluate multilingual Whisper checkpoints alongside the English-only baseline; keep the model-card figure of 98 training languages separate from the 100 tokenizer language codes.
 - [ ] Use the Common Voice v27 scripted (295 locales) and v5 spontaneous (80 locales) inventories to prioritise evaluation gaps, without treating corpus presence as ASR support.
 - [ ] Add user language selection, optional confidence-aware language detection, and a way to lock/correct the language.
+- [ ] Connect the existing Automatic/LanguageDetection core contract to an admitted production local recognizer with measured language-identification confidence; see [issue #48](https://github.com/conz20/Brightdesk-Voice/issues/48).
+- [ ] Offer verified language-pack choices during first-install/first-run, with explicit customer consent, official Brightdesk delivery, skip/add-later behavior and shared resource reuse.
+- [ ] Add independent Settings → Dictation → Language preferences and pack management to each of the ten products; per-product preferences remain separate while model files are shared once.
+- [ ] Verify every advertised language/locale, including Australian English (en-AU), for the exact model, recognition mode and platform before marking it supported.
 - [x] Establish an in-progress 363-entry BCP 47 research inventory, with 340 Common Voice locale identifiers, separate model-claim vs untested statuses, CLDR display-name coverage where available, and explicit IANA/macrolanguage distinctions.
 - [x] Add a separate, source-attributed Glottolog 5.4 discovery index (7,685 spoken L1 category records and 228 sign-language category records); do not infer BCP 47 tags or ASR support from discovery records.
 - [ ] Expand the inventory beyond current ASR tokenizer and Common Voice locale sources toward a reviewed, fuller inventory of living spoken languages, regional variants, scripts, and platform/mode support using BCP 47/IANA, CLDR, native names, and community review.

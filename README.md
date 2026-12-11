@@ -72,6 +72,16 @@ The audio crate includes:
 
 The core crate defines the boundary a real local recognizer must implement. Its feature-gated no-op recognizer is test support only: it retains no audio, loads no model and emits no transcript. Scripted recognizers in tests return predetermined text to verify Unicode and transcript hand-off; they do not perform inference.
 
+## Spoken-language identification and per-product settings
+
+The first-install locale path and spoken-language identification solve different problems. The operating system's preferred language is only a setup suggestion; identifying the language a customer is actually speaking requires a production local recognizer or an approved local language-identification model.
+
+The shared core contract already supports Automatic or explicitly Selected language, confidence-aware detection results and model-declared language-identification capabilities. No production recognizer/model is currently admitted or connected, so this API must not be described as working automatic speech detection yet.
+
+The intended customer experience is to offer verified language-pack choices during first-install or first-run setup, allow the customer to install or skip, and reuse shared pack files across Brightdesk products. Each of the ten products must also have its own Settings → Dictation → Language controls. A customer's language preference in one product must not silently change the other nine, while approved pack files are shared and downloaded only once.
+
+See [spoken-language identification and per-product settings](docs/SPEECH-LANGUAGE-IDENTIFICATION-AND-PER-PRODUCT-SETTINGS.md) and [implementation issue #48](https://github.com/conz20/Brightdesk-Voice/issues/48). The current research catalogue is not proof of working language support; no language is advertised until the exact model, locale, mode and platform pass acceptance.
+
 ## Language coverage and research data
 
 Brightdesk-Voice is intended to support a broad range of spoken languages, locales, scripts and regional variants. Coverage is an active research and evaluation programme, not a current support claim.
