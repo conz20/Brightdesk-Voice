@@ -40,6 +40,17 @@ Use the documented Microsoft continuous-dictation completion pattern for this pa
 - The production local recognizer adapter must still implement and verify the native terminal-timeout signal. Until then, this is supported session plumbing, not proof that customer dictation automatically times out on any platform.
 - If the product loses or invalidates its insertion target before collecting the automatic finalization, it must cancel the session. Cancellation clears any unclaimed timeout finalization; it must never be delivered to a replacement editor, document or field.
 
+#### Windows API compatibility note
+
+- Microsoft's `Windows.Media.SpeechRecognition` exposes `SpeechRecognitionResultStatus.TimeoutExceeded`, but requires MSIX package identity. It is therefore not an allowed runtime dependency for Brightdesk's NSIS installers.
+- Microsoft's in-process `System.Speech.Recognition.SpeechRecognitionEngine` can use installed recognizers and supports continuous `RecognizeAsync(RecognizeMode.Multiple)`. Its documented controls include initial-silence, end-silence and babble timeouts; its documented multiple-mode example continues until the caller stops recognition or closes the app. The published API does not document a matching terminal whole-session `TimeoutExceeded` event.
+- Neither API is currently selected as the shared cross-platform solution. The provider-neutral timeout event remains the contract; a Windows-only API must not be presented as proof of macOS/Linux behavior.
+
+References:
+- [Windows.Media.SpeechRecognition timeout requirements and timeout types](https://learn.microsoft.com/en-us/windows/apps/develop/input/set-speech-recognition-timeouts)
+- [System.Speech in-process recognizer and continuous mode](https://learn.microsoft.com/en-us/dotnet/api/system.speech.recognition.speechrecognitionengine?view=net-10.0-pp)
+- [System.Speech recognition timeout properties](https://learn.microsoft.com/en-us/dotnet/api/system.speech.recognition.speechrecognitionengine?view=net-10.0-pp#properties)
+
 The same contract and familiar Microsoft-like interaction apply to Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do, and Workspace on Windows, macOS and Linux. Microsoft Dictation is a user-experience reference only; Brightdesk uses original names, icons, artwork and implementation. Voice remains internal infrastructure, not a separate customer application or an eleventh product.
 
 ## 2. Trust and process boundaries
