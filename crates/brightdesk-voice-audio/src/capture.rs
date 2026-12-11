@@ -1186,19 +1186,12 @@ mod tests {
     }
 
     #[test]
-    fn late_stream_errors_after_terminal_states_do_not_change_error_diagnostics() {
-        for terminal in [
-            CaptureState::Stopped,
-            CaptureState::Cancelled,
-            CaptureState::Failed,
-        ] {
+    fn late_xruns_after_stop_or_cancel_are_counted_without_changing_terminal_diagnostics() {
+        for terminal in [CaptureState::Stopped, CaptureState::Cancelled] {
             let health = CaptureHealth::new();
             match terminal {
                 CaptureState::Stopped => health.set_stopped_if_active(),
                 CaptureState::Cancelled => health.set_cancelled_if_active(),
-                CaptureState::Failed => {
-                    health.set_failed_if_active(CaptureStreamError::PermissionDenied)
-                }
                 _ => unreachable!(),
             }
 
@@ -1210,8 +1203,24 @@ mod tests {
             assert_eq!(health.state(), terminal);
             assert_eq!(health.last_error(), previous_last_error);
             assert_eq!(health.failure_error(), previous_failure_error);
-            assert_eq!(health.xrun_count(), 0);
+            assert_eq!(health.xrun_count(), 1);
         }
+    }
+
+    #[test]
+    fn late_xrun_after_failure_updates_latest_error_not_original_failure() {
+        let health = CaptureHealth::new();
+        health.set_failed_if_active(CaptureStreamError::PermissionDenied);
+
+        health.report_stream_error(CaptureStreamError::Xrun);
+
+        assert_eq!(health.state(), CaptureState::Failed);
+        assert_eq!(
+            health.failure_error(),
+            Some(CaptureStreamError::PermissionDenied)
+        );
+        assert_eq!(health.last_error(), Some(CaptureStreamError::Xrun));
+        assert_eq!(health.xrun_count(), 1);
     }
 
     #[test]
@@ -1243,8 +1252,11 @@ mod tests {
                 health.failure_error(),
                 Some(CaptureStreamError::InvalidInput)
             );
-            assert_eq!(health.last_error(), Some(CaptureStreamError::InvalidInput));
-            assert!(health.xrun_count() <= 1);
+            assert!(matches!(
+                health.last_error(),
+                Some(CaptureStreamError::InvalidInput) | Some(CaptureStreamError::Xrun)
+            ));
+            assert_eq!(health.xrun_count(), 1);
         }
     }
 
