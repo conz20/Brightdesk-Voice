@@ -38,6 +38,21 @@ Dictation must feel calm and stay out of the user's way. A normal recognition ev
 - Invalid or repeated API commands such as an already-active start are rejected to the caller as control-flow results. They are not user-facing dictation errors and must not create an error popup.
 
 
+### Microphone quality, background noise and sound feedback
+
+Microsoft's speech API exposes audio-quality findings for background noise, no signal, input too loud/quiet, and speaking too fast/slow. Its Voice Access feature also provides distinct processing choices: no filtering, background-noise removal for non-speech sounds such as keyboard taps/knocks/door slams, and Voice Isolation for competing speakers/background noise. Brightdesk adopts the concepts, not Microsoft's Windows-only API or cloud service.
+
+- The local recognizer may publish a typed `quality` snapshot with zero or more issues. This event is non-terminal and never means `failed`. An empty list clears earlier quality hints.
+- Report only issues the selected local recognizer or an independently verified local audio analyser can actually detect. Do not infer background noise, a muted microphone, or speech pace solely because no words were returned.
+- Map Microsoft's known categories to Brightdesk's stable codes: `background-noise`, `no-microphone-signal`, `input-too-loud`, `input-too-quiet`, `speech-too-fast`, and `speech-too-slow`. Keep raw platform messages and audio samples inside the native process; never send audio or diagnostic recordings to the renderer.
+- Present a brief, non-blocking visual hint only when the issue is actionable. Examples: “Background noise may affect accuracy”, “Check that your microphone is not muted”, “Microphone input is too quiet”, or “Try speaking at a steadier pace”. Do not interrupt dictation or turn these findings into error dialogs.
+- Do not play a beep, warning tone, chime, or other sound for background noise, silence, clipping, speech pace, or a no-match result. Microsoft documents an audio cue for start/stop in specific screen-reader flows; Brightdesk may offer an optional, user-controlled start/stop accessibility cue, but it must never be the only state signal and must not play for noise warnings.
+- Keep the active microphone state visible in text and icon. A small local input-level meter and a user-invoked microphone check may help users find mute/level problems. The check must not save or play back audio, and it must stop when the user closes it.
+- Add optional local filtering choices where the platform/model supports them: **System default**, **No filtering**, **Background-noise reduction**, and, only with an approved offline model, **Voice Isolation**. Default to the system's selected processing until the user changes it. Voice Isolation must not create a remote voice profile or download a third-party model at runtime.
+- If the local model does not support a filter or quality warning, hide or clearly mark that choice as unavailable; never imply a control is active when it is not.
+- Avoid repeated prompts. Keep a current quality snapshot and show a hint only when a meaningful issue is first detected or materially changes. Clear the hint when the recognizer reports normal quality. No arbitrary noise threshold or minimum duration is selected without model/device testing.
+
+
 ### Automatic timeout and session completion
 
 Use the documented Microsoft continuous-dictation completion pattern for this part of the experience. Do not invent a Brightdesk-only countdown or a user-facing timeout setting that Microsoft does not document.
@@ -64,6 +79,10 @@ References:
 - [Windows.Media.SpeechRecognition timeout requirements and timeout types](https://learn.microsoft.com/en-us/windows/apps/develop/input/set-speech-recognition-timeouts)
 - [System.Speech in-process recognizer and continuous mode](https://learn.microsoft.com/en-us/dotnet/api/system.speech.recognition.speechrecognitionengine?view=net-10.0-pp)
 - [System.Speech recognition timeout properties](https://learn.microsoft.com/en-us/dotnet/api/system.speech.recognition.speechrecognitionengine?view=net-10.0-pp#properties)
+- [Microsoft speech-recognition audio-quality problems](https://learn.microsoft.com/en-us/uwp/api/windows.media.speechrecognition.speechrecognitionaudioproblem?view=winrt-26100)
+- [Microsoft guidance for handling audio-input quality issues](https://learn.microsoft.com/en-us/windows/uwp/ui-input/manage-issues-with-audio-input)
+- [Voice Access background-noise removal and Voice Isolation](https://support.microsoft.com/en-us/accessibility/windows/voice-access/improve-speech-recognition-with-voice-access)
+- [Word screen-reader dictation audio cues](https://support.microsoft.com/en-us/accessibility/word/use-a-screen-reader-to-dictate-a-document-in-word)
 
 The same contract and familiar Microsoft-like interaction apply to Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do, and Workspace on Windows, macOS and Linux. Microsoft Dictation is a user-experience reference only; Brightdesk uses original names, icons, artwork and implementation. Voice remains internal infrastructure, not a separate customer application or an eleventh product.
 
@@ -213,6 +232,13 @@ export type DictationEvent =
       version: 1;
       sessionId: string;
       eventSequence: number;
+      type: "quality";
+      issues: DictationAudioQualityIssue[];
+    }
+  | {
+      version: 1;
+      sessionId: string;
+      eventSequence: number;
       type: "stopped";
       reason: "user" | "automatic-timeout";
     }
@@ -229,6 +255,14 @@ export type DictationEvent =
       type: "failed";
       code: DictationErrorCode;
     };
+
+export type DictationAudioQualityIssue =
+  | "background-noise"
+  | "no-microphone-signal"
+  | "input-too-loud"
+  | "input-too-quiet"
+  | "speech-too-fast"
+  | "speech-too-slow";
 
 export type DictationErrorCode =
   | "permission-denied"
@@ -258,6 +292,8 @@ Event invariants:
 - `languageTag` is included only when supported by the admitted model/runtime pair and validated against its reviewed capabilities. Do not guess a tag or silently change the user's explicit language selection.
 - Exactly one terminal event is emitted. All final events produced by a normal stop or automatic timeout precede `stopped`. `reason: "user"` identifies the user's second click; `reason: "automatic-timeout"` identifies the recognizer's terminal timeout and is normal completion, never an error. Previously finalised segments remain valid if a later segment fails.
 - `degraded` is a content-free diagnostic signal only; it is not a terminal event or a user-facing error. Silence, no-match, low-confidence and ordinary phrase-end events do not emit `failed`.
+- `quality` is a non-terminal current-state snapshot. It may be updated while dictation is active, including when the audio ring is empty. An empty issue list clears prior hints. Quality issues do not stop capture, change the button state, or emit `failed`.
+- No-signal quality findings must come from an actual provider/analyser result; an empty transcript, an ordinary pause or no queued PCM samples alone is not proof that the microphone is muted.
 - Emit `failed` only when a genuine fault prevents the session from starting or continuing, or a host-supervised component is confirmed crashed or unresponsive. API misuse/rejected commands are request results, not session failures.
 - A `failed` or `cancelled` terminal event invalidates the active provisional segment. It must not commit provisional words.
 
