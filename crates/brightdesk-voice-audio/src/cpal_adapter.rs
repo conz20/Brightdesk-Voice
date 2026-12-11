@@ -277,7 +277,7 @@ impl CaptureBackend for CpalCaptureBackend {
 
         let stream_config = StreamConfig {
             channels: config.channel_count,
-            sample_rate: cpal::SampleRate(config.sample_rate_hz),
+            sample_rate: config.sample_rate_hz,
             buffer_size: cpal::BufferSize::Default,
         };
         let channel_count = usize::from(config.channel_count);
@@ -484,8 +484,8 @@ fn supported_input_ranges(device: &cpal::Device) -> Result<Vec<InputConfigRange>
             continue;
         };
         let input_range = InputConfigRange::new(
-            range.min_sample_rate().0,
-            range.max_sample_rate().0,
+            range.min_sample_rate(), 
+            range.max_sample_rate(), 
             range.channels(),
             sample_format,
         )
