@@ -97,7 +97,7 @@ impl CpalDeviceSnapshot {
             .collect::<Vec<_>>();
         append_unseen_defaults(
             &mut devices,
-            default_input_device.into_iter(),
+            default_input_device,
             audio_device_id,
         )?;
 
