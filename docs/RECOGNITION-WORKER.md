@@ -45,6 +45,8 @@ finish drains all queued blocks, flushes the resampler's final interval, and fin
 
 ## Verification status
 
+The PR #44 branch contains 20 dictation-session integration tests and seven dedicated noise-processor tests. They are written but have not been compiled or run.
+
 The `main` branch baseline contains **201 written Rust tests** across the audio and core crates. PR #44 adds the dictation/session changes, six dedicated noise-processor tests and one explicit-Off integration test; the branch's new tests have not been compiled or executed. The noise tests cover Off passthrough, 16 kHz frame validation, arbitrary chunk boundaries, silence, stationary-noise reduction, changing quiet/noisy/quiet conditions, finite bounded output and retryable buffer/input validation.
 
 These tests exercise pipeline mechanics and a deterministic synthetic noise fixture, not human speech recognition quality. They are not evidence that a physical microphone or real room has passed acceptance. Cargo.lock has registry sources and checksums from the official crates.io index, including current `cpufeatures` 0.3.2, but it was edited without Cargo and must be regenerated/verified using pinned Rust 1.100.1. Formatting, compilation, focused tests, workspace tests and Clippy are **not verified**. There are no check runs on the current PR head.
