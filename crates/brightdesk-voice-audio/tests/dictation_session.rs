@@ -311,6 +311,27 @@ fn phrase_results_without_terminal_timeout_keep_dictation_listening() {
 }
 
 #[test]
+fn silence_with_no_queued_audio_keeps_dictation_listening_without_error() {
+    let backend = FakeBackend::default();
+    let mut session =
+        DictationSession::open(&backend, config(), 64, request(), &recognizer(), 16).unwrap();
+    session.start().unwrap();
+
+    // Silence is a normal input condition, not a failed recognition session.
+    let batch = session.process_next().unwrap();
+
+    assert!(batch.session_event().is_none());
+    assert_eq!(session.queued_input_samples(), 0);
+    assert_eq!(session.capture_state(), CaptureState::Running);
+    assert_eq!(
+        session.dictation_button_state(),
+        DictationButtonState::Listening
+    );
+    assert!(backend.state.playing.load(Ordering::Acquire));
+}
+
+
+#[test]
 fn opens_paused_starts_capture_processes_and_finishes_in_safe_order() {
     let backend = FakeBackend::default();
     let mut session =
