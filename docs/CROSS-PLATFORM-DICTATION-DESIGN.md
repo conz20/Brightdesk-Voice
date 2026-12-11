@@ -89,6 +89,35 @@ All buffers and queues have explicit finite capacities. Overflow is observable t
 
 The callback must be prevented from writing into a ring after the session has been closed. Stop/cancel/failure cleanup must wait for in-flight callback writes to finish before the worker drains or releases the ring. Preserve the first fatal capture failure even when later cleanup operations also fail.
 
+### Environment-aware local input processing
+
+The intended customer default is **Automatic** local noise handling. The current PR #44 implementation is the first working processing stage in that direction, not the complete environment-adaptive design.
+
+**Current implementation in PR #44**
+
+- Use the pinned standalone `sonora-ns` 0.3.0 WebRTC noise suppressor for mono 16 kHz f32 recognition input.
+- Create one persistent processor for each high-level Dictation session with the Low 6 dB suppression level. Its internal noise estimator adapts over the stream; Brightdesk does not change the configured suppression level from frame to frame.
+- Convert normalised [-1, 1] microphone samples to Sonora FloatS16 units for analysis/processing and scale output back to normalised f32.
+- Assemble 10 ms (160-sample) frames across arbitrary worker chunk boundaries. Process outside the real-time capture callback. On normal stop, flush the final partial frame while preserving the original sample count; on cancellation or terminal automatic timeout, discard unfinalised partial data.
+- Keep the microphone capture callback and the one-button dictation lifecycle independent of noise processing. Noise processing never plays warning sounds or changes the listening state.
+- The high-level session defaults to Automatic; the explicit session API can select Off. Recognition rates other than 16 kHz currently pass through unchanged.
+
+**Not implemented by this prototype**
+
+- A clean-room detector or automatic bypass of the suppressor. The fixed Low suppressor is currently applied to every 16 kHz session, so clean-speech fidelity must be measured.
+- Environment/source classification for typing, impacts, fans, wind, reverberation, radio/TV or competing speakers.
+- Automatic switching between suppression strengths, transient-specific filtering, voice isolation, automatic gain control or acoustic echo cancellation.
+- A guarantee that overlapping speech, clipping, wind or every sudden noise can be removed. Clipped audio cannot be reconstructed after capture.
+
+**Required next acceptance work**
+
+Test the same licensed speech corpus through dry input and the current Low processor in quiet rooms, soft/quiet speech, steady fans/air-conditioning/traffic, keyboard and impact transients, doors/dishes, TV and overlapping speakers, wind/handling, room echo/reverberation, and transitions between conditions during one session. Measure transcription errors, missing/inserted words, clean-speech degradation, latency, CPU/memory and dropouts. Keep the processor disabled on sample rates or formats not tested. Add other strengths or processing stages only after they pass quiet-speech and word-boundary tests.
+
+All processing must remain local over transient, bounded PCM outside the capture callback. Never upload, record, persist, replay or log customer audio. Do not capture system audio just to provide an echo-cancellation reference. Voice Isolation remains a future explicit user choice backed by a separately approved offline model and licence audit.
+
+Microsoft Voice Access offers no filtering, background-noise removal and voice-isolation choices; it also acknowledges that isolation can struggle in noisy or overlapping-speaker environments. Brightdesk uses these behaviours as design references, not as a claim that the current prototype provides the same set of features.
+
+
 ### Formats and errors
 
 - Negotiate only formats and sample rates actually advertised by the selected device.
@@ -244,7 +273,7 @@ This document consolidates the design and acceptance expectations. It does not c
 
 ## 10. Reference material
 
-### Brightdesk source of truth
+### Microsoft noise-handling references\n\n- [Voice Access noise filtering and environment guidance](https://support.microsoft.com/en-us/accessibility/windows/voice-access/improve-speech-recognition-with-voice-access)\n- [Teams noise suppression levels](https://support.microsoft.com/en-gb/teams/meetings/reduce-background-noise-in-microsoft-teams-meetings)\n- [Windows speech-recognition audio-quality issues](https://learn.microsoft.com/en-us/uwp/api/windows.media.speechrecognition.speechrecognitionaudioproblem?view=winrt-26100)\n\n### Brightdesk source of truth
 
 - [Repository README](../README.md)
 - [Architecture](../ARCHITECTURE.md)
