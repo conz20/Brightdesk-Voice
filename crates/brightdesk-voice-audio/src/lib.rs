@@ -10,6 +10,7 @@ pub mod buffer;
 pub mod capture;
 pub mod device;
 pub mod dictation;
+pub mod noise;
 pub mod resample;
 pub mod speech_rate;
 pub mod spsc;
