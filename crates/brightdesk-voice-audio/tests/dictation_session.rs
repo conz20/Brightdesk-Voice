@@ -226,10 +226,8 @@ fn automatic_timeout_preserves_final_text_when_capture_pause_reports_an_error() 
         finalized.capture_stop_error(),
         Some(CaptureControlError::Stream(CaptureStreamError::DeviceChanged))
     );
-    assert_eq!(
-        finalized.capture_failure_error(),
-        Some(CaptureStreamError::DeviceChanged)
-    );
+    // DeviceChanged is a recoverable pause notification, not a fatal capture failure.
+    assert_eq!(finalized.capture_failure_error(), None);
     assert_eq!(
         finalized
             .segments()
