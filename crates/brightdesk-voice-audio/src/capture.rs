@@ -47,7 +47,9 @@ pub enum CaptureState {
     /// Audio stream is actively capturing.
     Running = 1,
     /// Capture continues, but the backend reported a non-fatal route change,
-    /// scheduling change, or audio dropout that the product should surface.
+    /// scheduling change, or audio dropout. The product may provide a subtle,
+    /// non-blocking status when it helps the user; this is not a failed session
+    /// and must never trigger a modal error dialog.
     RunningDegraded = 2,
     /// Capture was stopped normally and the stream handle released.
     Stopped = 3,
