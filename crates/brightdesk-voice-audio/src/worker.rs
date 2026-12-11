@@ -2,11 +2,15 @@
 //!
 //! Call this type from a dedicated worker thread, never from an audio callback.
 //! It drains a fixed-size number of mono samples, resamples into the exact
-//! format requested by the recognizer, and passes borrowed chunks to the
-//! validated local-recognition session. No audio or transcript is persisted.
+//! format requested by the recognizer, optionally applies bounded local noise
+//! suppression, and passes borrowed chunks to the validated local-recognition
+//! session. No audio or transcript is persisted.
 
 use crate::buffer::MAX_CAPACITY_SAMPLES;
-use crate::noise::{NoiseProcessingError, NoiseProcessingMode, NoiseProcessor, NOISE_FRAME_SAMPLES, NOISE_SAMPLE_RATE_HZ};
+use crate::noise::{
+    NoiseProcessingError, NoiseProcessingMode, NoiseProcessor, NOISE_FRAME_SAMPLES,
+    NOISE_SAMPLE_RATE_HZ,
+};
 use crate::resample::{LinearResampler, ResampleError};
 use crate::spsc::SpscConsumer;
 use brightdesk_voice_core::{
@@ -17,7 +21,7 @@ use brightdesk_voice_core::{
 use std::error::Error;
 use std::fmt;
 
-/// Configuration, resampling, or local-recognizer failure from the worker.
+/// Configuration, audio-processing, resampling, or local-recognizer failure from the worker.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RecognitionWorkerError {
     /// The microphone's source sample rate must be non-zero.
@@ -114,7 +118,7 @@ impl RecognitionWorkerBatch {
         self.input_samples
     }
 
-    /// Number of resampled mono samples accepted by the recognizer.
+    /// Number of mono samples passed to the recognizer after resampling and optional noise processing.
     pub const fn output_samples(&self) -> usize {
         self.output_samples
     }
@@ -164,7 +168,7 @@ pub struct RecognitionWorker {
 
 impl RecognitionWorker {
     /// Creates a worker and starts a capability-validated local recognizer
-    /// session. Both scratch buffers are allocated once, before processing.
+    /// session. All required bounded scratch buffers are allocated once before processing.
     ///
     /// The SPSC consumer supplies mono f32 samples at input_sample_rate_hz.
     /// The request must ask the recognizer for mono f32 PCM; the worker performs
@@ -192,8 +196,9 @@ impl RecognitionWorker {
     /// Creates a worker with an explicit local noise-processing policy.
     ///
     /// Automatic mode currently activates the WebRTC estimator only for 16 kHz
-    /// mono f32 recognition input. Unsupported recognition rates safely retain
-    /// the original audio path without changing the recognition format.
+    /// mono f32 recognition input. It buffers less than one 10 ms frame between
+    /// calls and runs outside the real-time capture callback. Unsupported
+    /// recognition rates safely retain the original audio path.
     pub fn new_with_noise_processing_mode<R>(
         consumer: SpscConsumer,
         input_sample_rate_hz: u32,
@@ -309,7 +314,7 @@ impl RecognitionWorker {
         Ok(batch)
     }
 
-    /// Returns whether the selected worker configuration has an active local suppressor.
+    /// Returns whether this worker has an active local noise suppressor.
     pub const fn noise_processing_active(&self) -> bool {
         self.noise_processor.is_some()
     }
