@@ -30,9 +30,18 @@ A fatal stream state is handled by releasing capture before clearing the queued 
 
 ## Errors and transcript handling
 
-The session preserves typed capture and recognition errors. Normal transcript batches are returned unchanged from the local recognizer; this layer does not translate, normalize, rewrite, persist, or transmit the returned text. The automatic-timeout finalization accessor returns only segments marked final, so provisional words cannot be committed by mistake.
+The engine keeps typed failures for engineering and host handling, but they must not be confused with ordinary dictation outcomes.
 
-If pausing capture reports an error, `CaptureSession` still releases its stream. The worker drains the already captured samples and finalizes recognition; `DictationFinalization` contains both the transcript segments and the pause error.
+- Silence, a pause, an empty result, an unrecognised phrase, a low-confidence phrase, and a normal phrase boundary are expected runtime conditions. They do not become an error, do not open an error dialog, and do not stop a healthy session.
+- Normal user stop and recognizer-reported automatic timeout are successful completion. The same button returns to Off. Automatic timeout may produce a brief, non-blocking completion status; it is never reported as a failure.
+- Capture or recognition degradation is a diagnostic condition. It should not create a modal error. The product may provide a quiet notice only when the fault has a confirmed impact on captured speech.
+- A user-facing error is reserved for a genuine failure that prevents the session from starting or continuing, or for a host-supervised component confirmed crashed or unresponsive. A slow but progressing worker and an empty audio queue are not proof of a freeze.
+- The trusted host must supervise worker liveness independently of audio activity. Do not infer a freeze from silence and do not choose an arbitrary freeze duration; establish the watchdog policy through measured tests and document it before implementation.
+- For a genuine failure, release capture, stop recognition safely, preserve accepted final segments where possible, clear only provisional/uncommitted output, and return the button to Off. The product shows one plain-language explanation and a useful next step; raw exception text and stack traces remain in diagnostics, never in customer UI.
+
+Normal transcript batches are returned unchanged from the local recognizer; this layer does not translate, normalize, rewrite, persist, or transmit the returned text. The automatic-timeout finalization accessor returns only segments marked final, so provisional words cannot be committed by mistake.
+
+If pausing capture reports an error, `CaptureSession` still releases its stream. The worker drains the already captured samples and finalizes recognition; `DictationFinalization` contains both the transcript segments and the pause error. This shutdown problem is retained for engineering/host handling, but must not discard already accepted text.
 
 ## Verification status
 
