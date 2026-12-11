@@ -36,7 +36,7 @@ If pausing capture reports an error, `CaptureSession` still releases its stream.
 
 ## Verification status
 
-The integration tests now also cover recognizer-reported timeout while audio is queued, timeout polling when no new audio is available, provisional-text exclusion, and ordinary phrase results that leave dictation listening. These tests are written but have not been compiled or executed.
+The integration tests now also cover recognizer-reported timeout while audio is queued, timeout polling when no new audio is available, provisional-text exclusion, ordinary phrase results that leave dictation listening, cancellation that clears an unclaimed timeout finalization after target loss, and preserving accepted final text when capture pause reports an error. These tests are written but have not been compiled or executed.
 
 The current `main` branch contains 163 written audio-crate tests and 38 core-contract tests, for **201 written Rust tests across the workspace**. These tests have not been compiled or executed successfully. Latest main workflow [43425315756](https://github.com/conz20/Brightdesk-Voice/actions/runs/43425315756) is pending with no job record yet. The preceding main run [43424477877](https://github.com/conz20/Brightdesk-Voice/actions/runs/43424477877) has a queued `self-hosted, macOS, ARM64` job (`131882399548`) with `runner_id: 0`, an empty runner name, and no executed steps. The owner previously confirmed there are zero runners registered to Brightdesk-Voice. No Rust workflow step or test outcome is available. No physical microphone, offline-model inference, or customer-ready dictation result is claimed.
 
