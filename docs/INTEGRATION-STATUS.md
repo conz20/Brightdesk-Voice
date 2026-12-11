@@ -45,7 +45,7 @@ The workflow's required-file list includes the new language-selection, research-
 - The 1,672 Omnilingual entries are source-specific language/script identifiers and 7B LLM-ASR evaluation metadata. They are not canonical BCP 47 tags, do not establish recognition support, and are not eligible for first-install model selection.
 - First-install OS language is a convenience default, not proof of the language being spoken. Model selection is metadata-only and accepts only an already-approved local model pack.
 - The pinned upstream `lang_ids.py` file carries a BSD-style header while the upstream repository-level licence is Apache-2.0. This remains `requires-reconciliation`; no redistribution permission is inferred.
-- The CPAL dependency and microphone adapter are not included in PR #40; they are tracked separately in draft PR #42. CPAL Cargo.lock regeneration and native dependency/licence review remain outstanding there.
+- The CPAL dependency and microphone adapter are not included in PR #40; they are tracked separately in draft PR #42. Its Cargo lockfile and exact-head Linux build/tests, formatting and Clippy have passed; CPAL transitive/native dependency, licence/security, network-blocked offline-build and hardware acceptance remain outstanding.
 
 ## Selector review and regression coverage
 
