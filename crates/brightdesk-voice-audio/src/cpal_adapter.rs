@@ -570,7 +570,7 @@ mod tests {
     };
     use crate::device::{AudioDeviceId, DeviceDiscoveryError, DeviceSelection};
     use crate::dictation::DictationSession;
-    use crate::spsc::{SpscProducer, SpscSampleBuffer};
+    use crate::spsc::SpscProducer;
     use brightdesk_voice_core::{
         testing::NoopRecognizer, AudioFormat, Confidence, LanguageSelection, LanguageTag,
         PcmSampleFormat, RecognitionMode, RecognitionRequest, RecognizerCapabilities,
