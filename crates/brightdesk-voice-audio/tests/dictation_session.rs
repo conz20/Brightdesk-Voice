@@ -203,6 +203,27 @@ fn automatic_timeout_stops_capture_and_preserves_only_final_segments() {
 }
 
 #[test]
+fn cancellation_after_automatic_timeout_discards_unclaimed_finalization() {
+    let backend = FakeBackend::default();
+    let mut session =
+        DictationSession::open(&backend, config(), 64, request(), &timeout_recognizer(), 16)
+            .unwrap();
+    session.start().unwrap();
+
+    let batch = session.process_next().unwrap();
+    assert_eq!(
+        batch.session_event(),
+        Some(RecognitionSessionEvent::AutomaticTimeout)
+    );
+
+    session.cancel();
+
+    assert!(session.take_automatic_finalization().is_none());
+    assert_eq!(session.dictation_button_state(), DictationButtonState::Off);
+    assert!(!backend.state.playing.load(Ordering::Acquire));
+}
+
+#[test]
 fn automatic_timeout_is_polled_even_when_no_new_audio_is_queued() {
     let backend = FakeBackend::default();
     let mut session =
