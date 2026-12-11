@@ -10,6 +10,7 @@ path = "src/lib.rs"
 
 [dependencies]
 brightdesk-voice-core = { path = "../brightdesk-voice-core" }
+sonora-ns = "=0.3.0"
 
 [dev-dependencies]
 brightdesk-voice-core = { path = "../brightdesk-voice-core", features = ["test-support"] }
