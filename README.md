@@ -9,6 +9,10 @@ Brightdesk-Voice is the shared speech foundation for the ten approved Brightdesk
 
 Voice is engineering infrastructure, not an eleventh Brightdesk product.
 
+## Shared local-work boundary
+
+Voice remains the owner of microphone capture, bounded audio buffers, recognition sessions and speech-worker cancellation. The Suite's [local media and background-work architecture](https://github.com/conz20/Brightdesk-suite/blob/main/docs/architecture/LOCAL_MEDIA_AND_BACKGROUND_WORK.md) provides the portfolio-level job and privacy boundary; it does not replace Voice's audio-specific contracts or authorise remote audio generation/provider code. See the [repository hand-off map](https://github.com/conz20/Brightdesk-suite/blob/main/docs/architecture/REPOSITORY_HANDOFF_MAP.md).
+
 ## Brightdesk products
 
 The shared engine is intended to integrate with exactly these ten products:
