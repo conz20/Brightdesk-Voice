@@ -31,7 +31,7 @@ jobs:
       - name: Install the Brightdesk Node.js LTS toolchain
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 26.14.0
+          node-version: 26.15.0
           check-latest: false
 
       - name: Validate BCP 47 language coverage and discovery inventories
@@ -81,6 +81,16 @@ jobs:
             data/glottolog-languoid-inventory.json
             data/model-pack.example.json
             data/sherpa-onnx-2.0.1-native-archives.json
+            docs/SHERPA-ONNX-2.0.4-NATIVE-ARCHIVE-VERIFICATION.md
+            tests/sherpa-onnx-2.0.4-native-archive.test.mjs
+            scripts/verify-sherpa-onnx-2.0.4-native-archive.mjs
+            data/sherpa-onnx-2.0.4-native-archives.json
+            docs/SHERPA-ONNX-2.0.4-CANDIDATE-AUDIT.md
+            docs/SHERPA-ONNX-2.0.4-RUST-ASR-INTEGRATION-DESIGN.md
+            docs/SHERPA-ONNX-2.0.3-NATIVE-ARCHIVE-VERIFICATION.md
+            tests/sherpa-onnx-2.0.3-native-archive.test.mjs
+            scripts/verify-sherpa-onnx-2.0.3-native-archive.mjs
+            data/sherpa-onnx-2.0.3-native-archives.json
             schemas/language-coverage.schema.json
             schemas/global-language-inventory.schema.json
             schemas/glottolog-languoid-inventory.schema.json
@@ -106,6 +116,8 @@ jobs:
             docs/ASR-MODEL-CANDIDATE-EVALUATION.md
             docs/SHERPA-NATIVE-ARCHIVE-VERIFICATION.md
             docs/SHERPA-ONNX-2.0.1-CANDIDATE-AUDIT.md
+            docs/SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md
+            docs/SHERPA-ONNX-2.0.3-RUST-ASR-INTEGRATION-DESIGN.md
             docs/SHERPA-ONNX-RUST-ASR-INTEGRATION-DESIGN.md
             crates/brightdesk-voice-audio/Cargo.toml
             crates/brightdesk-voice-audio/src/lib.rs
@@ -128,7 +140,23 @@ jobs:
             docs/THREAT-MODEL.md
             docs/DEPENDENCY-AND-LICENCE-POLICY.md
             docs/ROADMAP.md
-          )
+            docs/INTEGRATION-STATUS.md
+            docs/VOICE-COMMANDS-DESIGN.md
+            adapters/electron/system-language-preferences.mjs
+            crates/brightdesk-voice-core/src/language_preferences.rs
+            crates/brightdesk-voice-core/src/model_pack_selection.rs
+            crates/brightdesk-voice-core/tests/language_preferences.rs
+            crates/brightdesk-voice-core/tests/model_pack_selection.rs
+            data/omnilingual-asr-language-candidates.json
+            docs/FIRST-INSTALL-LANGUAGE-DETECTION.md
+            docs/OMNILINGUAL-ASR-CANDIDATE-INVENTORY.md
+            schemas/omnilingual-asr-language-candidates.schema.json
+            scripts/build-omnilingual-asr-language-candidates.mjs
+            tests/electron-system-language-preferences.test.mjs
+            tests/omnilingual-asr-language-candidates-data.test.mjs
+            tests/omnilingual-asr-language-candidates-generator.test.mjs
+            scripts/data/case-folding-15.1.0.txt
+            scripts/unicode-case-fold.mjs
           for file in "${required[@]}"; do
             test -s "$file"
           done

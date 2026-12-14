@@ -35,14 +35,14 @@ Each product will provide its own dictation controls, microphone-active indicati
 
 ## Current implementation
 
-The repository contains two Rust workspace crates:
+The repository contains two Rust workspace crates. The separate candidate integration branch `integration/dictation-consolidation-2026-12-10` adds first-install language selection and model-pack security work; it is a review branch, not part of `main`.
 
 - `brightdesk-voice-audio` — bounded audio storage, PCM conversion/downmixing, a preallocated single-producer/single-consumer (SPSC) hand-off ring, streaming resampling, backend-neutral device and capture contracts, recognition-worker plumbing, coordinated dictation-session lifecycle, and speaking-rate measurement for the guided English acceptance procedure.
 - `brightdesk-voice-core` — the provider-neutral local-recognition contract, including language tags, model capability checks, request and PCM validation, partial/final transcript segments, session completion and cancellation, and typed errors.
 
 The audio pipeline is structured so that microphone callbacks perform bounded hand-off work while resampling and recognition work happen outside the callback. The SPSC ring is a preallocated atomic hand-off primitive. The separate `BoundedSampleBuffer` uses a non-blocking mutex; it is not lock-free and has not been approved as a real-time callback implementation.
 
-The backend-neutral capture layer defines device discovery, supported input-configuration selection, explicit start/stop/cancel behavior, callback-state checks, error handling and capture-health diagnostics. Fake-backend tests exercise lifecycle and failure cases without opening real hardware.
+The backend-neutral capture layer defines device discovery, supported input-configuration selection, explicit start/stop/cancel behavior, callback-state checks, error handling and capture-health diagnostics. Fake-backend tests exercise lifecycle and failure cases without opening real hardware. The original source PR #30 used CPAL 0.18.2 and targets an older capture-state interface; it remains preserved as history. The current-main port in draft PR #42 carries the CPAL 0.18.2 adapter and the callback-safety improvements onto the current capture/diagnostics design.
 
 The recognition worker connects queued PCM to the provider-neutral recognizer session and handles resampling, bounded scratch storage, finish and cancellation. The coordinated dictation session owns the capture and worker lifecycles together.
 
@@ -52,7 +52,7 @@ The recognition worker connects queued PCM to the provider-neutral recognizer se
 
 The following work remains outstanding:
 
-- A real CPAL microphone/device adapter and physical microphone capture.
+- A CPAL 0.18.2 adapter is in draft [PR #42](https://github.com/conz20/Brightdesk-Voice/pull/42). Its exact-head GitHub-hosted Ubuntu build, formatting, 234 workspace tests and Clippy have passed; no physical microphone capture or Windows/macOS/Linux hardware verification is available.
 - A production local speech-recognition adapter and approved model weights.
 - Real microphone-permission, device enumeration, capture and shutdown tests on Windows, macOS and Linux.
 - Measured recognition quality, latency, CPU/memory use and language-by-language acceptance results.
@@ -86,6 +86,7 @@ The repository keeps three kinds of data separate:
 - **Recognition catalogue:** `data/language-coverage.json` contains 363 distinct BCP 47 language-tag entries. 101 have upstream model-language claims and 262 are awaiting model evaluation. Model claims are not verified Brightdesk support.
 - **Speech-corpus inventory:** `data/speech-corpus-inventory.json` records metadata for 340 distinct Common Voice locale identifiers across Scripted Speech v27.0 (295 locales) and Spontaneous Speech v5.0 (80 locales); 35 locale identifiers occur in both. The repository contains inventory metadata only, not recordings or transcripts.
 - **Glottolog discovery data:** `data/glottolog-languoid-inventory.json` records the full 27,275-row Glottolog 5.4 languoid snapshot. The separate `data/global-language-inventory.json` is a focused projection containing 7,685 source-classified Spoken L1 Language records and 228 Sign Language records. These figures overlap and must not be added together. They are not an exhaustive world census or a recognition-support list.
+- **Omnilingual research inventory:** `data/omnilingual-asr-language-candidates.json` records 1,672 source-specific language/script identifiers and model-specific research metrics. It does not contain assigned BCP 47 tags and does not establish Brightdesk recognition support. Keep it separate from the 363-entry BCP 47 catalogue.
 
 Sign languages are a separate modality and are not microphone dictation. Missing identifiers are not invented, and no BCP 47 tag or recognition capability is inferred solely from a Glottolog record.
 
@@ -97,12 +98,12 @@ See [Language coverage](docs/LANGUAGE-COVERAGE.md), [Global language inventory m
 
 The following are engineering candidates, not integrated dependencies or approved customer resources:
 
-- **CPAL 0.18.2** — the reviewed direction for cross-platform microphone and audio-device access. The CPAL crate is not currently in the Cargo workspace; the platform adapter, exact resolved dependency set, full licence/security review, offline build and hardware tests remain outstanding.
-- **Sherpa-ONNX 2.0.3** — the current Rust ASR candidate has a source, API, build-script and release-archive metadata review in [the v2.0.3 candidate audit](docs/SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md). Its Rust wrapper and sys crate declare Apache-2.0, but native-library licences, resolved dependencies, offline builds, packaging and model rights remain open. It is not integrated or admitted as a Brightdesk dependency. The 2.0.1 integration sketch is historical, not the current implementation specification.
+- **CPAL 0.18.2** — the microphone/audio-device version selected for the engineering adapter. Draft PR #42 pins CPAL 0.18.2 with optional features disabled. Its Cargo-generated lockfile, Linux build, formatting, all 234 workspace tests and Clippy with warnings denied passed on GitHub-hosted Ubuntu in [workflow run #18](https://github.com/conz20/Brightdesk-Assets/actions/runs/48784462839). Full transitive/native dependency, licence/security, offline-build and physical-hardware checks remain outstanding. See the [CPAL 0.18.2 audit](docs/CPAL-0.18.2-CANDIDATE-AUDIT.md).
+- **Sherpa-ONNX 2.0.4** — the current Rust ASR candidate, reviewed against the immutable 9 December release and exact source tag. The [2.0.4 candidate audit](docs/SHERPA-ONNX-2.0.4-CANDIDATE-AUDIT.md) records its Windows ARM64 static-link improvement and streaming punctuation option. Native-library licences, resolved dependencies, offline builds, packaging and model rights remain open. It is not integrated or admitted as a Brightdesk dependency. Sherpa 2.0.3 and 2.0.1 materials remain version-specific historical records.
 
 Whisper `tiny.en`, multilingual Whisper, Qwen3-ASR and streaming model families are research candidates. Their language claims, model rights, conversion provenance, resource requirements, measured quality and offline delivery must be reviewed independently. The English-only `tiny.en` candidate is not a multilingual solution. A runtime's licence does not automatically grant rights to model weights or training data.
 
-The [Sherpa-ONNX 2.0.3 candidate audit](docs/SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md), [historical 2.0.1 integration sketch](docs/SHERPA-ONNX-RUST-ASR-INTEGRATION-DESIGN.md), and [model evaluation](docs/ASR-MODEL-CANDIDATE-EVALUATION.md) record the runtime, model, and admission evidence. The [cross-platform dictation design](docs/CROSS-PLATFORM-DICTATION-DESIGN.md) records the shared implementation and platform acceptance plan.
+The [Sherpa-ONNX 2.0.4 candidate audit](docs/SHERPA-ONNX-2.0.4-CANDIDATE-AUDIT.md) and [2.0.4 Rust integration design](docs/SHERPA-ONNX-2.0.4-RUST-ASR-INTEGRATION-DESIGN.md), historical 2.0.3/2.0.1 records, and [model evaluation](docs/ASR-MODEL-CANDIDATE-EVALUATION.md) record the runtime, model, and admission evidence. The [cross-platform dictation design](docs/CROSS-PLATFORM-DICTATION-DESIGN.md) records the shared implementation and platform acceptance plan.
 
 ## Model-pack safety and native archives
 
@@ -114,9 +115,9 @@ Optional local model packs have a versioned manifest contract, schema and exampl
 - [Trusted Ed25519 keyring schema](schemas/model-pack-trusted-keyring.schema.json)
 - [Model-pack validator](scripts/validate-model-pack.mjs)
 
-The validator checks language claims, safe relative paths, duplicate paths, declared sizes, SHA-256 digests, provenance, licence gates, file-path safety and detached Ed25519 signatures against an explicitly trusted keyring. Packs are optional and disabled by default. The checked-in example is metadata only and contains no model artifacts.
+The validator checks language claims, safe relative paths, duplicate paths, declared sizes, SHA-256 digests, provenance, licence gates, portable path safety and detached Ed25519 signatures against an explicitly trusted keyring. The candidate security work adds Unicode 15.1 full case-fold comparisons and safe-integer bounds to reduce cross-platform path collisions and JSON number ambiguity. Packs are optional and disabled by default. The checked-in example is metadata only and contains no model artifacts.
 
-The [Sherpa native archive inventory](data/sherpa-onnx-2.0.1-native-archives.json) records six desktop target candidates and their upstream release sizes and SHA-256 digests. The [archive verifier](scripts/verify-sherpa-native-archive.mjs) checks a pre-provisioned local archive against that metadata. It does not download, extract or install archives. These records do not by themselves approve redistribution or clear the licences of the native libraries inside an archive.
+The historical [Sherpa 2.0.1 archive inventory](data/sherpa-onnx-2.0.1-native-archives.json) and [2.0.1 verifier](scripts/verify-sherpa-native-archive.mjs) remain version-specific and unchanged. For Sherpa 2.0.4, a separate [twelve-record static/shared archive manifest](data/sherpa-onnx-2.0.4-native-archives.json) and [version-specific verifier](scripts/verify-sherpa-onnx-2.0.4-native-archive.mjs) cover six desktop targets, with 20 focused regression tests. All twelve filename, size and SHA-256 records were cross-checked against the official GitHub Releases API metadata. Brightdesk has not independently downloaded and hashed the archives, reviewed their extracted native contents/licences, or admitted the runtime. The [2.0.4 verification guide](docs/SHERPA-ONNX-2.0.4-NATIVE-ARCHIVE-VERIFICATION.md) explains the local-only check. The v2.0.3 and v2.0.1 manifests/verifiers remain version-specific historical records. Neither verifier downloads, extracts or installs archives, and a digest match is not licence or redistribution approval.
 
 No speech-model weights or Sherpa native archive binaries are committed to this repository. Runtime model delivery must remain Brightdesk-controlled and local; evidence URLs in manifests are not download instructions.
 
@@ -140,7 +141,7 @@ These are product and engineering requirements; they are not a claim that the co
 The repository pins:
 
 - Rust toolchain: **1.100.1** (workspace minimum Rust version: 1.88).
-- Node.js: **26.14.0 LTS**.
+- Node.js: **26.15.0 LTS**.
 
 Run the checks with those exact toolchains:
 
@@ -153,7 +154,7 @@ cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 
 The repository's private GitHub Actions workflow uses standard GitHub-hosted Ubuntu, read-only permissions and pinned actions. It is manual-only, defaults to no execution, and requires owner confirmation that included Actions compute is available. The public Brightdesk Assets validation harness can run the exact PR revision on public hosted runners without using private Actions compute. Linux checks do not prove macOS hardware, microphone capture or cross-platform acceptance.
 
-**Verification status — reviewed 2 December 2026:** the latest recorded main-branch workflow [run 46682259851](https://github.com/conz20/Brightdesk-Voice/actions/runs/46682259851) targets commit `dda58965faeb41e6340aa9fbdd345b181a86620a` and remains queued. Its job has `runner_id: 0` and has not executed any steps. The current `main` head `0efcaea8176ebe9ddc027106011530089ba2a4ea` includes a later docs-only addition of the shared engineering skill files, so this queued run is not exact-current-head evidence. No successful current-main run has verified Node.js 26.14.0 or Rust 1.100.1 yet. The current source contains **201 written Rust tests** (163 audio-crate tests and 38 core-contract tests); they still require a successful exact-head execution. The CPAL microphone adapter, physical microphone stream, real-model inference, language accuracy and cross-platform hardware acceptance are not verified. Draft [PR #30](https://github.com/conz20/Brightdesk-Voice/pull/30) proposes a CPAL capture adapter and is not part of `main`.
+**Verification status — 11 December 2026:** current `main` contains shared audio/recognition foundations, but the dictation integrations remain unmerged. Draft PR #40 adds first-install language preferences, model-pack selection/security and research inventory. Its exact head `12414a31b27326c46db5a721e88efb8f1c2f96a0` passed [GitHub-hosted workflow run #10](https://github.com/conz20/Brightdesk-Assets/actions/runs/48786806360): BCP 47 and model-pack validators, **192 Node tests**, Rust formatting, **234 Rust tests across 16 suites**, and Clippy with warnings denied. Draft PR #42 carries the CPAL 0.18.2 adapter and callback-safety safeguards from source PR #30. Its exact head `11239f6ce9bf3b8ccaedfe439d29added41ccd4d` passed GitHub-hosted Ubuntu validation in [workflow run #18](https://github.com/conz20/Brightdesk-Assets/actions/runs/48784462839): Cargo-generated CPAL 0.18.2 lockfile, Rust formatting, **234 passed / 0 failed / 0 ignored across 14 test suites**, and Clippy with warnings denied. Full transitive/native dependency, licence/security and offline-build review, plus physical microphone acceptance, remain outstanding. Draft PR #44 adds the shared single-button state/session lifecycle and a constrained spoken-command parser prototype. Current PR #44 head `bdf38695748ba71b3faebb437612a8746c58833b` passed [exact-head hosted workflow run #16](https://github.com/conz20/Brightdesk-Assets/actions/runs/48785053028): formatting, **266 Rust tests passed / 0 failed / 0 ignored across 19 suites**, and Clippy with warnings denied. PR #44 still has no production recognizer emitting the terminal automatic-timeout event, no approved production speech model, no real microphone-to-transcript path, and no product adapter. The 363-entry recognition catalogue has zero `verified` and zero `usable-with-limitations` languages; the 1,672-entry Omnilingual file is research metadata only. All three integration PRs remain draft and unmerged. No physical microphone acceptance is verified on Windows, macOS or Linux.
 
 ## Contributing and shared-product integration
 
@@ -164,19 +165,18 @@ Brightdesk-Voice is the single shared engineering home for dictation and voice-i
 - **Audio capture:** microphone discovery and selection, platform permissions, bounded capture, format conversion, resampling, device loss and safe shutdown.
 - **Speech recognition:** provider-neutral local recognition, model admission, partial/final transcripts, cancellation and resource limits.
 - **Language support:** language and locale selection, script preservation, dialect evaluation, confidence handling and evidence-based support status.
-- **Dictation experience:** punctuation and formatting commands, correction workflows, hands-free controls and accessible status/error messaging. These remain planned until implemented and tested.
+- **Dictation experience:** punctuation and formatting commands, correction workflows, hands-free controls and accessible status/error messaging. The [spoken-command design](docs/VOICE-COMMANDS-DESIGN.md) defines safe command mode, locale-specific formatting and product-owned actions; implementation remains planned.
 - **Product integration:** one stable shared API and thin adapters for Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do and Workspace.
 - **Trust and delivery:** offline operation, model/dependency provenance, licence and security review, reproducible builds, platform acceptance and documentation.
 
 ### Active integration work — 10 December 2026
 
-The following draft pull requests contain substantial work that must be preserved and reconciled with one another before integration:
+Two current-`main`-based draft pull requests separate the shared dictation work into reviewable areas:
 
-- [PR #30 — CPAL microphone capture adapter](https://github.com/conz20/Brightdesk-Voice/pull/30): cross-platform microphone/device adapter and capture lifecycle. Source and tests are present on its branch; the branch is not compiled or hardware-verified, and its Cargo lockfile still needs a genuine Cargo-generated resolution.
-- [PR #37 — first-install language selection and language inventory](https://github.com/conz20/Brightdesk-Voice/pull/37): system-language preference handling, safe local model selection and the variant-preserving language candidate inventory. Its branch records zero verified recognition languages; automatic model selection must therefore remain unavailable until evidence changes.
-- [PR #28 — model-pack and numeric validation hardening](https://github.com/conz20/Brightdesk-Voice/pull/28): portable path validation, Unicode case-folding and safe-integer checks.
+- [PR #40 — language selection and model-pack security](https://github.com/conz20/Brightdesk-Voice/pull/40) consolidates first-install system-language preferences, metadata-only approved model selection, the variant-preserving research inventory, Unicode-safe model-pack paths and safe-integer validation. Its exact-head hosted checks passed in run #10: **192 Node tests and 234 Rust tests**, language/model-pack validation, rustfmt and Clippy. Licence/provenance and model admission gates remain open.
+- [PR #42 — CPAL microphone adapter and callback safety](https://github.com/conz20/Brightdesk-Voice/pull/42) carries the CPAL 0.18.2 adapter and callback-safety improvements from source [PR #30](https://github.com/conz20/Brightdesk-Voice/pull/30) onto current `main`, retaining main's counter updates while adding combined atomic diagnostics and in-flight callback shutdown safeguards. Its exact-head GitHub-hosted Ubuntu validation passed with a Cargo-generated lockfile, Rust formatting, 234 workspace tests (0 failures) and Clippy with warnings denied. This does not replace physical microphone, offline-build, dependency/licence/security or Windows/macOS/Linux hardware acceptance.
 
-All three are draft and unmerged. GitHub currently reports them as not mergeable. Do not treat their separate branch histories as already integrated into `main`, and do not close or discard their work as duplicates without reconciling the combined changes. Exact-head automated test results are not available for these branches. Keep them under review until compatible branch integration, successful no-cost CI and the required dependency/licence checks are demonstrated.
+The original source PRs #30, #37 and #28 remain open/draft to preserve their work and history. Do not merge a source PR separately from its corresponding port PR. PRs #40, #42 and #44 have successful exact-head GitHub-hosted Linux verification. No microphone hardware, production local ASR model or product adapter is verified. See [Integration status](docs/INTEGRATION-STATUS.md).
 
 ### Contribution and acceptance rules
 
@@ -190,14 +190,17 @@ All three are draft and unmerged. GitHub currently reports them as not mergeable
 
 ### Current delivery position
 
-The shared audio and recognition contracts, bounded worker/session foundations, language research inventories and model-pack validation tools are present in the repository. The CPAL adapter and first-install language work are on draft branches. A production local recognizer/model, verified recognition languages, finished voice-command behavior, native product bridge, all ten product adapters, successful exact-head CI and Windows/macOS/Linux hardware acceptance are **not yet verified as complete**.
+The shared audio and recognition contracts, bounded worker/session foundations, language research inventories and model-pack validation tools are present on `main`. Draft PR #40 has passed exact-head hosted validation (192 Node tests, 234 Rust tests, language/model-pack validators, formatting and Clippy); draft PR #42 has passed its CPAL 0.18.2 validation (234 Rust tests, formatting and Clippy); and draft PR #44 has passed its dictation lifecycle validation (266 Rust tests, formatting and Clippy). None has been merged. A production local recognizer/model, verified recognition languages, fully integrated voice-command implementation, native product bridge, all ten product adapters, and Windows/macOS/Linux physical microphone acceptance are **not yet verified as complete**.
 
 ## Repository guide
 
 - [Architecture](ARCHITECTURE.md)
 - [Cross-platform dictation design and acceptance](docs/CROSS-PLATFORM-DICTATION-DESIGN.md)
 - [Shared product-facing dictation API](docs/DICTATION-PRODUCT-API.md)
-- [Sherpa-ONNX 2.0.3 candidate audit](docs/SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md)
+- [Spoken-command and formatting design](docs/VOICE-COMMANDS-DESIGN.md)
+- [Sherpa-ONNX 2.0.4 candidate audit](docs/SHERPA-ONNX-2.0.4-CANDIDATE-AUDIT.md)
+- [Sherpa-ONNX 2.0.4 Rust integration design](docs/SHERPA-ONNX-2.0.4-RUST-ASR-INTEGRATION-DESIGN.md)
+- [Sherpa-ONNX 2.0.4 native archive verification](docs/SHERPA-ONNX-2.0.4-NATIVE-ARCHIVE-VERIFICATION.md)
 - [Threat model](docs/THREAT-MODEL.md)
 - [Dependency and licence policy](docs/DEPENDENCY-AND-LICENCE-POLICY.md)
 - [Model and dependency provenance](docs/MODEL-AND-DEPENDENCY-PROVENANCE.md)
@@ -210,9 +213,12 @@ The shared audio and recognition contracts, bounded worker/session foundations, 
 - [Recognition worker](docs/RECOGNITION-WORKER.md)
 - [Dictation-session lifecycle](docs/DICTATION-SESSION.md)
 - [English microphone acceptance procedure](docs/ENGLISH-MICROPHONE-ACCEPTANCE.md)
-- [CPAL candidate audit](docs/CPAL-0.18.2-CANDIDATE-AUDIT.md)
+- [CPAL 0.18.2 candidate audit](docs/CPAL-0.18.2-CANDIDATE-AUDIT.md)
 - [Sherpa native archive verification](docs/SHERPA-NATIVE-ARCHIVE-VERIFICATION.md)
 - [Third-party notices](THIRD_PARTY_NOTICES.md)
+- [First-install language detection](docs/FIRST-INSTALL-LANGUAGE-DETECTION.md)
+- [Omnilingual ASR candidate inventory](docs/OMNILINGUAL-ASR-CANDIDATE-INVENTORY.md)
+- [Integration status](docs/INTEGRATION-STATUS.md)
 
 ## Release status
 

@@ -19,7 +19,7 @@ grep -Fxq '  cancel-in-progress: false' "$workflow"
 grep -Fxq '  queue: max' "$workflow"
 grep -Eq 'actions/checkout@[0-9a-f]{40}' "$workflow"
 grep -Eq 'actions/setup-node@[0-9a-f]{40}' "$workflow"
-grep -Eq 'node-version: 26\.14\.0' "$workflow"
+grep -Eq 'node-version: 26\.15\.0' "$workflow"
 grep -Eq 'toolchain: 1\.100\.1' "$workflow"
 grep -Eq 'dtolnay/rust-toolchain@[0-9a-f]{40}' "$workflow"
 

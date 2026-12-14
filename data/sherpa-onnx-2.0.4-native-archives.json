@@ -1,0 +1,96 @@
+{
+  "schema_version": "1.0.0",
+  "runtime": "sherpa-onnx",
+  "version": "2.0.4",
+  "tag_commit": "4d40f91e0ddedf4bc7937aee5a2ca5862785a745",
+  "reviewed_at": "2026-12-10",
+  "release_published_at": "2026-12-09T09:38:11Z",
+  "release_url": "https://github.com/k2-fsa/sherpa-onnx/releases/tag/v2.0.4",
+  "digest_source": "GitHub Releases API asset digest (sha256)",
+  "digest_status": "upstream_metadata_only_not_independently_recalculated",
+  "runtime_admission_status": "not_admitted",
+  "licence_review_status": "not_reviewed",
+  "redistribution_status": "not_reviewed",
+  "redistribution_approved": false,
+  "notes": [
+    "These twelve records are exact GitHub Releases API metadata for the immutable v2.0.4 release. Brightdesk has not independently recalculated the digests from downloaded archive bytes.",
+    "The verifier hashes an already-provisioned local file and compares it with the recorded digest. It never downloads, extracts, installs, or contacts a network service.",
+    "A byte match does not approve the licences or redistribution rights of native libraries inside an archive and does not admit Sherpa-ONNX into the Brightdesk runtime.",
+    "v2.0.4's Windows ARM64 static archive is built/tested against the MSVC 14.44 toolset and includes a Rust static-link compatibility check. The v2.0.3 Windows ARM64 static archive has a documented newer-toolset compatibility issue.",
+    "The v2.0.4 C API adds the keep_leading_punct per-stream option. The safe Rust OnlineStream wrapper exposes generic set_option; the option defaults off and should be explicitly enabled only for transcript segment joining that needs leading punctuation preserved."
+  ],
+  "assets": {
+    "x86_64-unknown-linux-gnu": {
+      "static": {
+        "file": "sherpa-onnx-v2.0.4-linux-x64-static-lib.tar.bz2",
+        "size_bytes": 25417761,
+        "sha256": "26b2dcc7d07885bf3d0662c656bd6f8bdd24f83dad024fead68b1571aba052ed"
+      },
+      "shared": {
+        "file": "sherpa-onnx-v2.0.4-linux-x64-shared-lib.tar.bz2",
+        "size_bytes": 10803890,
+        "sha256": "aa6c181dc00285bb56ad0c9d7dcce77e536d44e265f96cb87da29cc8761ab242"
+      }
+    },
+    "aarch64-unknown-linux-gnu": {
+      "static": {
+        "file": "sherpa-onnx-v2.0.4-linux-aarch64-static-lib.tar.bz2",
+        "size_bytes": 23947180,
+        "sha256": "c0bf26fb6bee71201992fed8b331d5788041f95c5a38697f10d4926787502916"
+      },
+      "shared": {
+        "file": "sherpa-onnx-v2.0.4-linux-aarch64-shared-cpu-lib.tar.bz2",
+        "size_bytes": 13572156,
+        "sha256": "1d2aa0aa974438cca101bb7cbf54995bf305ac0f6992d058f2b3fe29b5c2008c"
+      }
+    },
+    "x86_64-apple-darwin": {
+      "static": {
+        "file": "sherpa-onnx-v2.0.4-osx-x64-static-lib.tar.bz2",
+        "size_bytes": 22672069,
+        "sha256": "70a47de34c8a1708d80720940b3f197fefef690fd6837e1cbb1772527041a9a2"
+      },
+      "shared": {
+        "file": "sherpa-onnx-v2.0.4-osx-x64-shared-lib.tar.bz2",
+        "size_bytes": 11005587,
+        "sha256": "eeec93f462987619adfa83799fecf81c7a919566909948f2bbfc241fba706397"
+      }
+    },
+    "aarch64-apple-darwin": {
+      "static": {
+        "file": "sherpa-onnx-v2.0.4-osx-arm64-static-lib.tar.bz2",
+        "size_bytes": 23021987,
+        "sha256": "9ad41dac6b0dec78a6750a494eb596c9eadce91e0f232bfe1b361b1ced7cd25e"
+      },
+      "shared": {
+        "file": "sherpa-onnx-v2.0.4-osx-arm64-shared-lib.tar.bz2",
+        "size_bytes": 9616335,
+        "sha256": "9a4eed2cc5315d1de1edd5bba8c826605f1c2e319410c50c900f1b5df172751c"
+      }
+    },
+    "x86_64-pc-windows-msvc": {
+      "static": {
+        "file": "sherpa-onnx-v2.0.4-win-x64-static-MT-Release-lib.tar.bz2",
+        "size_bytes": 130405260,
+        "sha256": "e20324f24f74efd6977b7b17bd21f0304e019c49f57f03fc81b40302c29a2be3"
+      },
+      "shared": {
+        "file": "sherpa-onnx-v2.0.4-win-x64-shared-MT-Release-lib.tar.bz2",
+        "size_bytes": 8720908,
+        "sha256": "895a0160132486804490370626028fc97eac9c2fa3fcf6284b838ebbe4d15050"
+      }
+    },
+    "aarch64-pc-windows-msvc": {
+      "static": {
+        "file": "sherpa-onnx-v2.0.4-win-arm64-static-MT-Release-lib.tar.bz2",
+        "size_bytes": 155040583,
+        "sha256": "dac9004b09269b4f529e011a3db311b0d4305a72468d764d817a43b2ac8f5a2a"
+      },
+      "shared": {
+        "file": "sherpa-onnx-v2.0.4-win-arm64-shared-MT-Release-lib.tar.bz2",
+        "size_bytes": 8283983,
+        "sha256": "e8da283ed187faa322fe2037822e1cb91f37a78d83e31adb1d1961b8ab52a528"
+      }
+    }
+  }
+}

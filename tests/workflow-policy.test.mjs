@@ -30,11 +30,11 @@ test('private Voice CI is manual-only and requires confirmation of included comp
 });
 
 test('Node.js and Rust pins match the latest approved stable baselines', () => {
-  assert.equal(packageJson.engines.node, '26.14.0');
-  assert.match(workflow, /node-version:\s*26\.14\.0/);
+  assert.equal(packageJson.engines.node, '26.15.0');
+  assert.match(workflow, /node-version:\s*26\.15\.0/);
   assert.match(rustToolchain, /^channel = "1\.100\.1"$/m);
   assert.match(workflow, /toolchain:\s*1\.100\.1/);
-  assert.ok(policyScript.includes('node-version: 26\\.14\\.0'));
+  assert.ok(policyScript.includes('node-version: 26\\.15\\.0'));
   assert.ok(policyScript.includes('toolchain: 1\\.100\\.1'));
 });
 

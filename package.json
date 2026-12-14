@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": "26.14.0"
+    "node": "26.15.0"
   },
   "scripts": {
     "validate:languages": "node scripts/validate-language-coverage.mjs",
@@ -13,6 +13,8 @@
     "check": "npm run validate:languages && npm run validate:model-packs && npm test",
     "build:global-language-inventory": "node scripts/build-global-language-inventory.mjs",
     "import:glottolog": "node scripts/import-glottolog-inventory.mjs",
-    "publish:glottolog": "node scripts/publish-glottolog-snapshot.mjs"
+    "publish:glottolog": "node scripts/publish-glottolog-snapshot.mjs",
+    "verify:sherpa-onnx-2.0.3-archive": "node scripts/verify-sherpa-onnx-2.0.3-native-archive.mjs",
+    "verify:sherpa-onnx-2.0.4-archive": "node scripts/verify-sherpa-onnx-2.0.4-native-archive.mjs"
   }
 }

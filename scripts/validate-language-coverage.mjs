@@ -26,7 +26,7 @@ function matchesType(value, expected) {
       case "array": return Array.isArray(value);
       case "string": return typeof value === "string";
       case "boolean": return typeof value === "boolean";
-      case "integer": return Number.isInteger(value);
+      case "integer": return Number.isSafeInteger(value);
       case "number": return typeof value === "number" && Number.isFinite(value);
       case "null": return value === null;
       default: return false;

@@ -1,0 +1,407 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/conz20/Brightdesk-Voice/blob/main/schemas/omnilingual-asr-language-candidates.schema.json",
+  "title": "Brightdesk Omnilingual ASR source language candidate inventory",
+  "description": "Pinned upstream language/script identifiers with optional Glottolog enrichment and upstream 7B LLM metrics. Not canonical BCP 47 tags or Brightdesk verified support.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "last_reviewed",
+    "inventory_scope",
+    "source",
+    "counts",
+    "mapping_policy",
+    "limitations",
+    "entries"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "last_reviewed": {
+      "type": "string",
+      "format": "date"
+    },
+    "inventory_scope": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "project",
+        "repository",
+        "commit",
+        "commit_date",
+        "license",
+        "language_id_source",
+        "metric_source",
+        "enrichment_source",
+        "license_review_status",
+        "license_review_note"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "project": {
+          "type": "string",
+          "const": "Meta Omnilingual ASR"
+        },
+        "repository": {
+          "type": "string",
+          "format": "uri"
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40}$"
+        },
+        "commit_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "license": {
+          "type": "string",
+          "const": "Apache-2.0"
+        },
+        "language_id_source": {
+          "$ref": "#/$defs/upstreamSource"
+        },
+        "metric_source": {
+          "type": "object",
+          "required": [
+            "path",
+            "git_blob_sha",
+            "evaluated_model",
+            "metric",
+            "training_hours_definition"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "path": {
+              "type": "string"
+            },
+            "evaluated_model": {
+              "type": "string"
+            },
+            "metric": {
+              "type": "string"
+            },
+            "training_hours_definition": {
+              "type": "string"
+            },
+            "git_blob_sha": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{40}$"
+            }
+          }
+        },
+        "enrichment_source": {
+          "type": "object",
+          "required": [
+            "name",
+            "version",
+            "release_date",
+            "license",
+            "citation"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string",
+              "const": "Glottolog"
+            },
+            "version": {
+              "type": "string",
+              "const": "5.4"
+            },
+            "release_date": {
+              "type": "string",
+              "format": "date"
+            },
+            "license": {
+              "type": "string",
+              "const": "CC-BY-4.0"
+            },
+            "citation": {
+              "type": "string"
+            }
+          }
+        },
+        "license_review_status": {
+          "type": "string",
+          "const": "requires-reconciliation",
+          "description": "Repository-level licence claim is provisional because the pinned language-ID source has a conflicting file-level notice."
+        },
+        "license_review_note": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Explains the unresolved upstream licence notice conflict; must not imply redistribution approval."
+        }
+      }
+    },
+    "counts": {
+      "type": "object",
+      "required": [
+        "upstream_model_language_ids",
+        "distinct_source_language_codes",
+        "distinct_source_language_script_pairs",
+        "identifiers_with_model_variant_suffix",
+        "exact_unique_glottolog_matches",
+        "no_exact_glottolog_match",
+        "ambiguous_glottolog_matches",
+        "entries_without_7b_llm_metric_row",
+        "total_7b_llm_metric_rows",
+        "seven_b_llm_metric_rows_not_in_language_id_list"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "upstream_model_language_ids": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "distinct_source_language_codes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "distinct_source_language_script_pairs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "identifiers_with_model_variant_suffix": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "exact_unique_glottolog_matches": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "no_exact_glottolog_match": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ambiguous_glottolog_matches": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "entries_without_7b_llm_metric_row": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_7b_llm_metric_rows": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "seven_b_llm_metric_rows_not_in_language_id_list": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "mapping_policy": {
+      "type": "object",
+      "required": [
+        "source_identifier_format",
+        "bcp47_tags_assigned",
+        "reason",
+        "automatic_installation_allowed",
+        "recognition_status"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "source_identifier_format": {
+          "type": "string"
+        },
+        "bcp47_tags_assigned": {
+          "type": "boolean",
+          "const": false
+        },
+        "reason": {
+          "type": "string"
+        },
+        "automatic_installation_allowed": {
+          "type": "boolean",
+          "const": false
+        },
+        "recognition_status": {
+          "type": "string"
+        }
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "entries": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "model_language_id",
+          "source_language_code",
+          "source_script_code",
+          "source_variant_suffix",
+          "glottolog_match_status",
+          "glottolog_language",
+          "omnilingual_7b_llm_results",
+          "bcp47_tag",
+          "bcp47_mapping_status",
+          "brightdesk_recognition_status",
+          "eligible_for_first_install_auto_selection"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "model_language_id": {
+            "type": "string",
+            "pattern": "^[a-z]{3}_[A-Za-z]{4}(?:_[a-z0-9]{1,8})?$"
+          },
+          "source_language_code": {
+            "type": "string",
+            "pattern": "^[a-z]{3}$"
+          },
+          "source_script_code": {
+            "type": "string",
+            "pattern": "^[A-Za-z]{4}$"
+          },
+          "source_variant_suffix": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[a-z0-9]{1,8}$"
+          },
+          "glottolog_match_status": {
+            "type": "string",
+            "enum": [
+              "exact-unique-iso-639-3-match",
+              "no-exact-glottolog-match",
+              "ambiguous-iso-639-3-match"
+            ]
+          },
+          "glottolog_language": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "required": [
+              "glottocode",
+              "name",
+              "endangerment_status",
+              "macroareas",
+              "countries",
+              "is_isolate"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "glottocode": {
+                "type": "string",
+                "pattern": "^[a-z0-9]{4}[1-9][0-9]{3}$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "endangerment_status": {
+                "type": "string",
+                "enum": [
+                  "not_endangered",
+                  "threatened",
+                  "shifting",
+                  "moribund",
+                  "nearly_extinct",
+                  "extinct",
+                  "not-classified"
+                ]
+              },
+              "macroareas": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "countries": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Z]{2}$"
+                }
+              },
+              "is_isolate": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              }
+            }
+          },
+          "omnilingual_7b_llm_results": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "required": [
+              "training_hours",
+              "character_error_rate_percent"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "training_hours": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "character_error_rate_percent": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0
+              }
+            }
+          },
+          "bcp47_tag": {
+            "type": "null"
+          },
+          "bcp47_mapping_status": {
+            "type": "string",
+            "const": "not-yet-mapped"
+          },
+          "brightdesk_recognition_status": {
+            "type": "string",
+            "const": "upstream-claim-not-brightdesk-verified"
+          },
+          "eligible_for_first_install_auto_selection": {
+            "type": "boolean",
+            "const": false
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "upstreamSource": {
+      "type": "object",
+      "required": [
+        "path",
+        "git_blob_sha"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "git_blob_sha": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40}$"
+        }
+      }
+    }
+  }
+}

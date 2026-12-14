@@ -20,6 +20,8 @@ The 2.0.1 audit, integration sketch, archive manifest, and verifier remain usefu
 
 The Rust wrapper and FFI source reviewed for this note are pinned to the v2.0.3 tag, not the moving upstream default branch.
 
+**Implementation handover:** use the companion [Sherpa-ONNX 2.0.3 Rust ASR integration design](SHERPA-ONNX-2.0.3-RUST-ASR-INTEGRATION-DESIGN.md) for the mapping to Brightdesk's provider-neutral contract, streaming/offline lifecycle, resource bounds and acceptance tests. This audit remains the source for exact dependency, API and native-build findings.
+
 ## Rust package and API review
 
 The wrapper manifest declares:
@@ -124,7 +126,7 @@ Do not make Windows system speech APIs a required production recognizer for the 
 - [ ] Pin wrapper and sys crates to the reviewed version, generate Cargo.lock with the approved toolchain, and review the full direct/transitive/build dependency graph.
 - [ ] Decide static versus shared linkage after a packaged prototype; shared is the first candidate to test, not a final decision.
 - [ ] Download only the exact six target archives required for the supported platform matrix; independently hash every archive and compare the bytes.
-- [ ] Update the machine-readable native archive manifest and verifier to support the new version and chosen linkage. The existing manifest/verifier are hard-coded to v2.0.1 shared archives and **must not** be used to validate 2.0.3.
+- [x] Add a separate twelve-record static/shared v2.0.3 metadata manifest and version-specific verifier with regression tests. The upstream digest values remain metadata-only until Brightdesk independently hashes downloaded bytes; see [the v2.0.3 verification guide](SHERPA-ONNX-2.0.3-NATIVE-ARCHIVE-VERIFICATION.md). The v2.0.1 verifier remains separate and unchanged.
 - [ ] Review every native library, dynamic dependency, licence, attribution, NOTICE, and redistribution obligation in the selected archives.
 - [ ] Run dependency and native-binary security checks; preserve exact versions, hashes, source URLs, and tool versions.
 - [ ] Prove an offline build using a clean target directory, pre-provisioned verified archives, and outbound network blocked.
@@ -134,7 +136,7 @@ Do not make Windows system speech APIs a required production recognizer for the 
 
 ## Brightdesk evidence boundary
 
-The Brightdesk Cargo workspace still contains only its existing audio and core crates; Sherpa 2.0.3 has not been added and no native archives or model weights have been committed. The current verifier and data manifest are tied to v2.0.1 shared libraries. PR #30's CPAL adapter is still separate and uncompiled. No successful local recognizer, physical microphone-to-transcript path, platform hardware pass, or customer release is claimed by this audit.
+The Brightdesk Cargo workspace still contains only its existing audio and core crates; Sherpa 2.0.3 has not been added and no native archives or model weights have been committed. The historical verifier and manifest remain tied to v2.0.1 shared libraries. A separate v2.0.3 manifest now contains twelve static/shared GitHub release metadata records, and a version-specific local verifier plus 20 regression tests are present. No 2.0.3 archive has been downloaded or independently hashed; the manifest digests remain upstream metadata. PR #42 carries the CPAL adapter separately and remains uncompiled. No successful local recognizer, physical microphone-to-transcript path, platform hardware pass, or customer release is claimed by this audit.
 
 ## Sources
 
