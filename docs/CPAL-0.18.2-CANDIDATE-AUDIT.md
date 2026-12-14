@@ -29,7 +29,7 @@ CPAL 0.18.2 declares `default = []`. Its default backend is selected by target; 
 
 All three targets also include the unconditional Rust dependency `dasp_sample = 0.11`.
 
-This table is the direct dependency declaration from CPAL's exact tagged manifest. It is **not** the resolved transitive dependency tree. Version ranges are not exact pins; Brightdesk must generate and review its own committed `Cargo.lock` before considering adoption.
+This table is the direct dependency declaration from CPAL's exact tagged manifest. It is **not** the resolved transitive dependency tree. Version ranges are not exact pins; PR #42 now contains a Cargo-generated `Cargo.lock` for CPAL 0.18.2, but Brightdesk must review the complete resolved tree before dependency admission.
 
 ## Native build and runtime requirements
 
@@ -86,7 +86,35 @@ An Xrun is a potential audio glitch, not a guarantee that every backend will con
 A stream-start failure is distinct from an asynchronous notification on a running stream. When `StreamTrait::play()` returns an error, `CaptureSession::start()` releases the stream and makes the attempted start terminal (`Failed`), even when that error category is normally non-fatal for an already-running callback. This avoids reporting a released stream as `RunningDegraded`. A fake-backend regression covers `RealtimeDenied` returned directly from `play()`.
 
 
-These mappings are provider-neutral capture policy only. The CPAL dependency, stream callback, and physical-device behavior have not yet been implemented or verified.
+The CPAL implementation is carried forward from source work in [PR #30](https://github.com/conz20/Brightdesk-Voice/pull/30) into current-main-based draft [PR #42](https://github.com/conz20/Brightdesk-Voice/pull/42). The port retains current-main counter updates and includes the CPAL adapter plus callback-safety safeguards. The branch now contains a Cargo-generated lockfile and passed GitHub-hosted Ubuntu validation on 11 December 2026: 234 workspace tests passed across 14 suites, Rust formatting passed, and Clippy passed with warnings denied. This is not a completed dependency admission or platform verification: the full resolved transitive/native dependency, licence/security and offline-build reviews remain open, and no physical device has been opened or tested. See [CPAL microphone adapter](CPAL-0.18.2-MICROPHONE-ADAPTER.md).
+
+## Default-device handle and enumeration cross-check
+
+CPAL exposes `HostTrait::default_input_device()` and `default_output_device()` separately from `HostTrait::devices()`. The exact v0.18.2 ALSA implementation makes the distinction explicit: its default methods construct a virtual `Device` for PCM ID `default`, while `devices()` delegates to an enumerator that combines ALSA hints and physical-device names. The adapter must not assume that a host's separately returned default handle is also yielded by its enumeration iterator.
+
+The adapter now retrieves both default handles, includes any missing handle in the same short-lived device snapshot, and deduplicates by opaque `AudioDeviceId` before probing capabilities. The default is still exposed to Brightdesk only if that exact handle advertises a supported input/output direction; this does not silently select a different device.
+
+The exact source references are [CPAL v0.18.2 ALSA host implementation](https://github.com/RustAudio/cpal/blob/e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7/src/host/alsa/mod.rs) and [ALSA device enumerator](https://github.com/RustAudio/cpal/blob/e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7/src/host/alsa/enumerate.rs). This is a source-derived robustness fix; only target-platform enumeration tests can prove each OS backend's actual runtime behavior.
+
+## Direction-aware capability probes
+
+CPAL's `DeviceTrait::supports_input()` and `supports_output()` default to calling the corresponding supported-configuration iterator. The exact ALSA backend overrides those methods using the device's stored direction metadata. CPAL's source comment explains why: opening an ALSA plugin that rejects a direction can fail without transactional cleanup and leave file descriptors open, causing later opens to fail with `EBUSY`.
+
+The CPAL adapter is microphone-capture-only. It reads `DeviceDescription::direction()`, skips known output-only devices, and queries supported input configurations only. It does not call `supported_output_configs()` or probe speaker/playback capability at all. This matters for ALSA's virtual `default` handle, whose direction is `Unknown`: the adapter still probes the input direction so it can find the configured default microphone, but avoids the unnecessary second output open. Device-description errors are propagated as discovery errors instead of being converted into an empty device name.
+
+The exact upstream evidence is in [CPAL v0.18.2 ALSA host source](https://github.com/RustAudio/cpal/blob/e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7/src/host/alsa/mod.rs), [ALSA device enumerator](https://github.com/RustAudio/cpal/blob/e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7/src/host/alsa/enumerate.rs), and [CPAL device description type](https://github.com/RustAudio/cpal/blob/e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7/src/device_description.rs). The adapter test checks Input, Output, Duplex, and Unknown input-probe policy. Output probing is excluded by construction. This is source/test evidence only; no Linux hardware discovery or ALSA plugin behavior has run.
+
+## Backend-specific system-default input semantics
+
+A default-input handle is not interchangeable with an enumerated handle even when both report the same opaque device ID. CPAL exposes default-input handles separately from its device iterator, but the handle's behaviour after stream creation differs by platform.
+
+- **Windows WASAPI:** CPAL represents default input as `DeviceHandle::DefaultInput`. Its `immdevice()` resolves the current capture endpoint, and its default-device monitor tracks subsequent default changes. An enumerated `Specific` handle is fixed to the selected endpoint.
+- **macOS CoreAudio:** CPAL's `default_input_device()` reads `kAudioHardwarePropertyDefaultInputDevice` and constructs a `Device` containing that `AudioDeviceID`. Its input-stream implementation explicitly states that input is not automatically rerouted. The default handle is therefore bound to the ID read when it was created. (CoreAudio's special `is_default_output` flag and default-output monitor apply to output, not microphone input.)
+- **Linux ALSA:** CPAL returns a virtual PCM device with ID `default`, described in its source as redirecting to the configured default. That alias is opened through ALSA when configurations/streams are requested; it is not the WASAPI-style endpoint monitor.
+
+During discovery Brightdesk merges separately returned default handles into the short-lived device snapshot when their ID is absent from the enumeration iterator. It records the resulting default ID in the catalogue. When resolving `DeviceSelection::SystemDefault` configuration and again when constructing the capture backend, Brightdesk calls `HostTrait::default_input_device()` afresh and compares the returned ID with the snapshot ID. A changed ID produces `CpalDeviceError::DefaultDeviceChanged`; callers must rediscover rather than display or apply stale sample-rate/channel settings. The selected default ID is retained on the backend. Inside `build_input_stream`, the adapter queries `HostTrait::default_input_device()` once more, compares the newly returned ID with the expected configuration ID, and uses that fresh handle only when they still match. This host-level query matters on CoreAudio, where a Device handle's ID is a snapshot and does not change when the system default changes. A changed ID at stream construction returns `CaptureStreamError::DeviceChanged`; explicit `Device(id)` selection continues to use the exact enumerated handle.
+
+Exact CPAL v0.18.2 source references: [WASAPI device implementation](https://github.com/RustAudio/cpal/blob/e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7/src/host/wasapi/device.rs), [CoreAudio default-device enumeration](https://github.com/RustAudio/cpal/blob/e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7/src/host/coreaudio/macos/enumerate.rs), [CoreAudio input-stream implementation](https://github.com/RustAudio/cpal/blob/e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7/src/host/coreaudio/macos/device.rs), and [ALSA default device implementation](https://github.com/RustAudio/cpal/blob/e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7/src/host/alsa/mod.rs). The tests exercise the selection/ID rules with fake handles; they do not replace Windows, macOS, or Linux route-change tests on hardware.
 
 ## Preliminary licence evidence
 
@@ -118,7 +146,7 @@ The Brightdesk runtime must stay local-first. No audio, transcript, embeddings, 
 
 **Owner-approved for engineering implementation; not yet verified for release.**
 
-Use only the exact pin `cpal = "=0.18.2"` and keep optional features disabled for the first desktop proof of concept. The remaining gates are still mandatory: generate the exact workspace lockfile with Rust 1.100.1, review every resolved direct/transitive/build/target-specific dependency and native notice, check security advisories, prove offline builds with network access blocked, and test device enumeration/capture/shutdown on Windows, macOS and Linux. The owner has approved this engineering direction, so the next feature branch may add the dependency once the lockfile and offline-build evidence are available. No production, installer, or platform-support claim is approved by this static audit.
+Use only the exact pin `cpal = "=0.18.2"` and keep optional features disabled for the first desktop proof of concept. The PR #42 branch now contains the Cargo-generated workspace lockfile and has passed Rust formatting, compilation, 234 workspace tests and Clippy with warnings denied on GitHub-hosted Ubuntu (run #18, 11 December 2026). The remaining gates are mandatory: review every resolved direct/transitive/build/target-specific dependency and native notice, check security advisories, prove offline builds with network access blocked, and test device enumeration/capture/shutdown on Windows, macOS and Linux. The owner has approved this engineering direction, but no production, installer, or platform-support claim is approved by this static audit.
 
 ## Version and Windows compatibility re-check — 13 November 2026
 
@@ -130,21 +158,35 @@ The approved version was checked again against the upstream release and manifest
 - CPAL 0.18.2 declares `default = []`. The first prototype must leave ASIO, JACK, PipeWire, PulseAudio, realtime scheduling, and other optional features disabled unless a documented platform requirement justifies a later review.
 - The published docs.rs builds are documentation/build evidence using Rust nightly toolchains. They do not prove Brightdesk's pinned Rust 1.100.1 workspace, offline dependency resolution, target-native compilation, microphone access, or real-device operation.
 
-### Brightdesk admission gate — still blocked (14 November 2026)
+### Brightdesk adapter port — draft PR #42
 
-The backend-neutral device catalogue, capability-probe policy, supported-input selector, capture lifecycle, SPSC callback-to-worker ring, bounded recognition worker, coordinated dictation-session owner, and speaking-rate helper are now present on `main`. The owner-approved CPAL adapter boundary is ready to implement against these interfaces, but **no CPAL adapter or physical microphone stream has been added**.
+The source implementation from PR #30 is carried onto current `main` in [draft PR #42](https://github.com/conz20/Brightdesk-Voice/pull/42). The port adds the exact `cpal = "=0.18.2"` dependency declaration, the `cpal_adapter.rs` implementation, its public module export, twenty adapter unit tests, ten additional capture-health/lifecycle regression tests, the hardware acceptance guide and CPAL notice. It enumerates the current default host, merges missing default handles by opaque ID, selects advertised F32/I16 configurations, builds a paused stream, and forwards samples to the existing bounded SPSC ring. The port retains the main-branch saturating compare-exchange counter updates.
 
-The current `Cargo.lock` still contains only the two local Brightdesk crates; CPAL has not been added. The current execution environment does not have `cargo`, `rustc`, or `rustfmt`. The current `main` branch contains 163 written audio-crate tests and 38 written recognition-core tests (201 total), but none has yet been confirmed by a successful Rust formatting, compilation, test, or Clippy run.
+The branch has since added atomic capture-health publication and an in-flight callback lease around both F32 and I16 ring-ingest paths. Stop, cancel, start-failure cleanup, failed-session cleanup, pause-failure cleanup, and implicit `Drop` cleanup wait for already-held ring-ingest leases before releasing the stream or allowing the worker to drain the ring. The lifecycle module has twelve written tests (two baseline plus ten PR #30 regression tests), including a round-trip check for every packed capture-error code and an implicit `Drop` cleanup barrier test; the adapter module has twenty written tests, including backend-default versus explicit-device handle selection, stale-default checks before configuration, backend creation and stream construction, and direction-aware capability-probe regressions.
 
-Current CI evidence:
-- Main head: `ee738b79772d9b8ecdcdd67f0671af2e30de71d1`.
-- Latest main workflow [43425315756](https://github.com/conz20/Brightdesk-Voice/actions/runs/43425315756) is pending and has not returned a job record.
-- The preceding main workflow [43424477877](https://github.com/conz20/Brightdesk-Voice/actions/runs/43424477877) has queued job `131882399548` with labels `self-hosted, macOS, ARM64`, `runner_id: 0`, an empty runner name, and no executed steps.
-- Documentation review PR [#26](https://github.com/conz20/Brightdesk-Voice/pull/26) is draft. Its exact-head workflow [43524159679](https://github.com/conz20/Brightdesk-Voice/actions/runs/43524159679) has job `132225633286` queued with no runner assignment and no executed steps.
+The adapter and its automated tests are now compiled and run on GitHub-hosted Ubuntu. Exact PR #42 head `11239f6ce9bf3b8ccaedfe439d29added41ccd4d` passed formatting, 234 workspace tests (0 failures) and Clippy with warnings denied in [run #18](https://github.com/conz20/Brightdesk-Assets/actions/runs/48784462839). No physical microphone has been opened. PR #42 remains draft and unmerged; `main` does not contain the CPAL dependency or adapter.
 
-No CPAL dependency graph, generated lockfile, complete transitive licence/security report, offline build, native load test, physical microphone test, or Rust compile/test result has been produced. The runner-allocation issue is tracked in [issue #3](https://github.com/conz20/Brightdesk-Voice/issues/3); the implementation scope is tracked in [issue #5](https://github.com/conz20/Brightdesk-Voice/issues/5).
+The PR #42 branch now has a Cargo-generated `Cargo.lock` containing CPAL 0.18.2. It must not be hand-edited or fabricated. The source port contains twenty adapter tests and the capture lifecycle/concurrency regression tests; the full workspace suite passed on hosted Ubuntu (234 passed, 0 failed, 0 ignored across 14 suites), alongside formatting and Clippy with warnings denied. The run used the pinned Rust/Cargo 1.100.1 toolchain and standard GitHub-hosted `ubuntu-latest`; it did not use the private Voice workflow or a self-hosted runner. The private foundation workflow remains manual-only and requires explicit included-compute confirmation if used. Physical microphone acceptance and full dependency/licence/security/offline-build review remain outstanding.
 
-**Decision:** retain the exact `cpal = "=0.18.2"` candidate and do not edit `Cargo.toml` or `Cargo.lock` until the pinned Rust 1.100.1 toolchain is available to resolve and verify it. Then inspect the complete platform-specific dependency graphs and native build scripts, review every licence and security advisory, and prove a network-blocked build from pre-provisioned sources. This is a deliberate admission gate, not a permanent dependency rejection.
+**Decision:** keep PR #30 open as the original adapter source/history and use current-main-based draft PR #42 as the integration candidate; do not merge both independently. Dependency admission remains blocked until Cargo generates the exact workspace lockfile with Rust 1.100.1. Then inspect the complete Windows, macOS and Linux dependency graphs/native requirements, review every licence and security advisory, and prove a network-blocked build from pre-provisioned sources. This is a verification gate, not a rejection of the approved CPAL direction.
+
+## Tagged API conformance cross-check — 19 November 2026
+
+The adapter source was compared against the **exact CPAL `v0.18.2` tag**, resolved to commit `e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7`. This is a source/API inspection, not a compile result.
+
+- `DeviceTrait` requires `Display` and exposes `id() -> Result<DeviceId, Error>`, `supported_input_configs()`, and `supported_output_configs()`. The tagged dynamic `Device` wrapper is `Clone` and implements `Display`, matching the adapter's device-handle cloning and `to_string()` usage.
+- `DeviceTrait::build_input_stream<T>` accepts the borrowed sample-slice callback and error callback used by the adapter, requires the callback closures to be `Send + 'static`, and returns `Result<Stream, Error>`.
+- CPAL documents newly built streams as paused. `StreamTrait::play()` and `pause()` use the same result shape handled by Brightdesk's lifecycle adapter.
+- The tagged `ErrorKind` is non-exhaustive and contains the fourteen currently published variants: `DeviceBusy`, `DeviceChanged`, `DeviceNotAvailable`, `HostUnavailable`, `InvalidInput`, `PermissionDenied`, `RealtimeDenied`, `ResourceExhausted`, `StreamInvalidated`, `UnsupportedConfig`, `UnsupportedOperation`, `Xrun`, `BackendError`, and `Other`. The adapter maps each explicitly and retains a wildcard fallback to Brightdesk `Other`.
+
+Exact tagged source references and fetched blob identities:
+
+- [`src/traits.rs`](https://github.com/RustAudio/cpal/blob/e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7/src/traits.rs) — blob `cb796efdbfc2882fa9d950d703650a40f9209bdd`
+- [`src/error.rs`](https://github.com/RustAudio/cpal/blob/e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7/src/error.rs) — blob `ffff4fb9c75d70ba2933d12e0574ff2c8dbebb3a`
+- [`src/platform/mod.rs`](https://github.com/RustAudio/cpal/blob/e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7/src/platform/mod.rs) — blob `eb6a482f66d70125794d1fcf6a806dcd438c2a9e`
+
+No undocumented API, target-platform build behavior or real-device behavior is inferred from this source check. The locked CPAL 0.18.2 dependency graph and Rust 1.100.1 Linux build have now been verified by the hosted run, but the full native dependency/licence/security/offline-build review, other target-platform checks and microphone hardware tests remain outstanding.
+
 ## CPAL forward-compatibility watch
 
 See [CPAL 0.19 migration watch](CPAL-0.19-MIGRATION-WATCH.md) for the inspected upstream development snapshot and API differences to review before any future dependency upgrade. This does not change Brightdesk's exact CPAL 0.18.2 implementation decision.

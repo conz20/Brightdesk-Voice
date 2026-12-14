@@ -52,7 +52,7 @@ The recognition worker connects queued PCM to the provider-neutral recognizer se
 
 The following work remains outstanding:
 
-- A real CPAL microphone/device adapter and physical microphone capture.
+- A CPAL microphone/device adapter source and callback-safety port are in draft [PR #42](https://github.com/conz20/Brightdesk-Voice/pull/42); they are not in `main`, have no Cargo-generated CPAL lockfile, and have not been compiled or tested against physical hardware.
 - A production local speech-recognition adapter and approved model weights.
 - Real microphone-permission, device enumeration, capture and shutdown tests on Windows, macOS and Linux.
 - Measured recognition quality, latency, CPU/memory use and language-by-language acceptance results.
@@ -97,7 +97,7 @@ See [Language coverage](docs/LANGUAGE-COVERAGE.md), [Global language inventory m
 
 The following are engineering candidates, not integrated dependencies or approved customer resources:
 
-- **CPAL 0.18.2** — the reviewed direction for cross-platform microphone and audio-device access. The CPAL crate is not currently in the Cargo workspace; the platform adapter, exact resolved dependency set, full licence/security review, offline build and hardware tests remain outstanding.
+- **CPAL 0.18.2** — the reviewed cross-platform microphone/audio-device candidate. The adapter and callback-safety code are in draft [PR #42](https://github.com/conz20/Brightdesk-Voice/pull/42), not `main`. The Cargo lockfile resolution, complete dependency/licence/security review, network-blocked build and hardware tests remain outstanding.
 - **Sherpa-ONNX 2.0.3** — the current Rust ASR candidate has a source, API, build-script and release-archive metadata review in [the v2.0.3 candidate audit](docs/SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md). Its Rust wrapper and sys crate declare Apache-2.0, but native-library licences, resolved dependencies, offline builds, packaging and model rights remain open. It is not integrated or admitted as a Brightdesk dependency. The 2.0.1 integration sketch is historical, not the current implementation specification.
 
 Whisper `tiny.en`, multilingual Whisper, Qwen3-ASR and streaming model families are research candidates. Their language claims, model rights, conversion provenance, resource requirements, measured quality and offline delivery must be reviewed independently. The English-only `tiny.en` candidate is not a multilingual solution. A runtime's licence does not automatically grant rights to model weights or training data.
@@ -140,7 +140,7 @@ These are product and engineering requirements; they are not a claim that the co
 The repository pins:
 
 - Rust toolchain: **1.100.1** (workspace minimum Rust version: 1.88).
-- Node.js: **26.14.0 LTS**.
+- Node.js: **26.15.0 LTS**.
 
 Run the checks with those exact toolchains:
 
@@ -153,7 +153,7 @@ cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 
 The repository's private GitHub Actions workflow uses standard GitHub-hosted Ubuntu, read-only permissions and pinned actions. It is manual-only, defaults to no execution, and requires owner confirmation that included Actions compute is available. The public Brightdesk Assets validation harness can run the exact PR revision on public hosted runners without using private Actions compute. Linux checks do not prove macOS hardware, microphone capture or cross-platform acceptance.
 
-**Verification status — reviewed 2 December 2026:** the latest recorded main-branch workflow [run 46682259851](https://github.com/conz20/Brightdesk-Voice/actions/runs/46682259851) targets commit `dda58965faeb41e6340aa9fbdd345b181a86620a` and remains queued. Its job has `runner_id: 0` and has not executed any steps. The current `main` head `0efcaea8176ebe9ddc027106011530089ba2a4ea` includes a later docs-only addition of the shared engineering skill files, so this queued run is not exact-current-head evidence. No successful current-main run has verified Node.js 26.14.0 or Rust 1.100.1 yet. The current source contains **201 written Rust tests** (163 audio-crate tests and 38 core-contract tests); they still require a successful exact-head execution. The CPAL microphone adapter, physical microphone stream, real-model inference, language accuracy and cross-platform hardware acceptance are not verified. Draft [PR #30](https://github.com/conz20/Brightdesk-Voice/pull/30) proposes a CPAL capture adapter and is not part of `main`.
+**Verification status — reviewed 10 December 2026:** the latest recorded main-branch workflow [run 46682259851](https://github.com/conz20/Brightdesk-Voice/actions/runs/46682259851) targets commit `dda58965faeb41e6340aa9fbdd345b181a86620a` and remains queued. Its job has `runner_id: 0` and has not executed any steps. The current `main` head `0efcaea8176ebe9ddc027106011530089ba2a4ea` includes a later docs-only addition of the shared engineering skill files, so this queued run is not exact-current-head evidence. No successful current-main run has verified Node.js 26.15.0 or Rust 1.100.1 yet. The current source contains **201 written Rust tests** (163 audio-crate tests and 38 core-contract tests); they still require a successful exact-head execution. The CPAL adapter and callback-safety safeguards are proposed in draft [PR #42](https://github.com/conz20/Brightdesk-Voice/pull/42), not part of `main`. Its twenty adapter tests and ten new capture-health/lifecycle regression tests are written but not run. The Cargo lockfile, physical microphone stream, real-model inference, language accuracy and cross-platform hardware acceptance are not verified.
 
 ## Contributing and shared-product integration
 
@@ -170,13 +170,12 @@ Brightdesk-Voice is the single shared engineering home for dictation and voice-i
 
 ### Active integration work — 10 December 2026
 
-The following draft pull requests contain substantial work that must be preserved and reconciled with one another before integration:
+Two current-`main`-based draft pull requests separate the shared dictation work into reviewable areas:
 
-- [PR #30 — CPAL microphone capture adapter](https://github.com/conz20/Brightdesk-Voice/pull/30): cross-platform microphone/device adapter and capture lifecycle. Source and tests are present on its branch; the branch is not compiled or hardware-verified, and its Cargo lockfile still needs a genuine Cargo-generated resolution.
-- [PR #37 — first-install language selection and language inventory](https://github.com/conz20/Brightdesk-Voice/pull/37): system-language preference handling, safe local model selection and the variant-preserving language candidate inventory. Its branch records zero verified recognition languages; automatic model selection must therefore remain unavailable until evidence changes.
-- [PR #28 — model-pack and numeric validation hardening](https://github.com/conz20/Brightdesk-Voice/pull/28): portable path validation, Unicode case-folding and safe-integer checks.
+- [PR #40 — language selection and model-pack security](https://github.com/conz20/Brightdesk-Voice/pull/40) consolidates first-install system-language preferences, metadata-only approved model selection, the variant-preserving language research inventory, Unicode-safe model-pack paths and safe-integer validation. It includes 31 new Rust tests beyond the 201 already on `main`; those tests are written but not executed. The recognition catalogue has zero verified languages, so it must not claim support or auto-select a model.
+- [PR #42 — CPAL microphone adapter and callback safety](https://github.com/conz20/Brightdesk-Voice/pull/42) carries the microphone adapter from source [PR #30](https://github.com/conz20/Brightdesk-Voice/pull/30) onto current `main`, preserving the main-branch counter changes while adding combined atomic diagnostics and in-flight callback shutdown safeguards. It contains 20 adapter test cases and 10 new capture-lifecycle regression cases, all written but not executed. Its Cargo lockfile still needs a genuine Rust 1.100.1 Cargo-generated CPAL resolution.
 
-All three are draft and unmerged. GitHub currently reports them as not mergeable. Do not treat their separate branch histories as already integrated into `main`, and do not close or discard their work as duplicates without reconciling the combined changes. Exact-head automated test results are not available for these branches. Keep them under review until compatible branch integration, successful no-cost CI and the required dependency/licence checks are demonstrated.
+The original source PRs #30, #37 and #28 remain open and draft to preserve their work and history. Do not merge a source PR separately from its corresponding integration port. Neither integration PR has exact-head test evidence; no microphone hardware, speech-recognition model or customer-facing product adapter is verified.
 
 ### Contribution and acceptance rules
 
@@ -190,7 +189,7 @@ All three are draft and unmerged. GitHub currently reports them as not mergeable
 
 ### Current delivery position
 
-The shared audio and recognition contracts, bounded worker/session foundations, language research inventories and model-pack validation tools are present in the repository. The CPAL adapter and first-install language work are on draft branches. A production local recognizer/model, verified recognition languages, finished voice-command behavior, native product bridge, all ten product adapters, successful exact-head CI and Windows/macOS/Linux hardware acceptance are **not yet verified as complete**.
+The shared audio and recognition contracts, bounded worker/session foundations, language research inventories and model-pack validation tools are present in the repository. The CPAL adapter/callback-safety port is in draft PR #42, and the first-install language/model-pack work is in draft PR #40. A production local recognizer/model, verified recognition languages, finished voice-command behavior, native product bridge, all ten product adapters, successful exact-head CI and Windows/macOS/Linux hardware acceptance are **not yet verified as complete**.
 
 ## Repository guide
 

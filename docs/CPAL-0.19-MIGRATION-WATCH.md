@@ -4,7 +4,7 @@
 
 ## Current Brightdesk decision
 
-Brightdesk's approved microphone I/O candidate remains the exact CPAL 0.18.2 release. Its source, dependency graph, licences, offline build, and platform behavior still have to pass the admission gates in [the 0.18.2 candidate audit](CPAL-0.18.2-CANDIDATE-AUDIT.md).
+Brightdesk's current microphone I/O candidate is the exact CPAL 0.18.2 release. Its source, dependency graph, licences, offline build, and platform behavior still have to pass the admission gates in [the 0.18.2 candidate audit](CPAL-0.18.2-CANDIDATE-AUDIT.md).
 
 Do not depend on CPAL master or a 0.19 development snapshot. Revisit this note only when a specific 0.19 release/tag is published and the owner-approved dependency review is repeated against that immutable source.
 
@@ -19,7 +19,7 @@ On 13 November 2026, the CPAL upstream master ref resolved to:
 - Manifest source: https://github.com/RustAudio/cpal/blob/40ff3adea81757326debba6b2befb747a6699d50/Cargo.toml
 - Migration guide: https://github.com/RustAudio/cpal/blob/40ff3adea81757326debba6b2befb747a6699d50/UPGRADING.md
 
-The upstream Releases page inspected on the same date still listed CPAL 0.18.2 as the latest release. Therefore the 0.19.0 manifest above is a development snapshot, not evidence of a published release.
+The upstream Releases page on 10 December 2026 lists CPAL 0.18.2 as the latest published stable release. The 0.19.0 manifest above remains a development snapshot, not evidence of a published release.
 
 ## API differences that affect Brightdesk-Voice
 
