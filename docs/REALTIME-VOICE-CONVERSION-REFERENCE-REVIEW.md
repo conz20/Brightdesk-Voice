@@ -16,6 +16,16 @@ The repository page identifies the project as archived on 10 October 2026. The r
 
 The project also relies on an obsolete stack for Brightdesk's current direction: CPAL 0.10.0, older Prost/ZeroMQ dependencies, a Python model sidecar, and a machine-specific absolute path dependency (`/home/bt/dev/world-sys`). These are not suitable to import into the current Rust workspace.
 
+## Brightdesk licensing boundary
+
+Brightdesk-Voice now has an MIT licence for original Brightdesk-authored work;
+see the repository root [LICENSE](../LICENSE). That licence does **not** apply
+to or relicense any material from this reference project. The upstream
+repository remains archived and no licence declaration was found in the
+reviewed root. No upstream source, models, assets, data, protocol files or
+dependencies have been imported. Any future reuse still requires permission
+for the exact upstream material.
+
 ## Useful engineering observations for Brightdesk
 
 These are general design observations, not copied implementation:
