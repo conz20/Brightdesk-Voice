@@ -69,7 +69,7 @@ This is a narrow API: `window.brightdeskDictation`. Do not expose `ipcRenderer` 
 
 The package also contains `electron/native-engine`, a bounded JSON-lines process adapter for a packaged Rust executable. It launches only an explicit absolute executable path with `shell: false`, uses an allow-listed environment, caps line size and outstanding requests, correlates request IDs, validates V1 events and handles process failure/cancellation. It transports control requests and text/state events, never audio or document content.
 
-The required Rust side is specified by [the V1 native-host JSON-lines protocol](../../docs/NATIVE-HOST-JSONL-PROTOCOL.md). The Rust executable, CPAL-to-recognizer runtime wiring and production ASR provider are not yet implemented. Until that executable is built, packaged and tested, this process adapter cannot capture or transcribe speech.
+The required Rust side is specified by [the V1 native-host JSON-lines protocol](../../docs/NATIVE-HOST-JSONL-PROTOCOL.md). The separate `native-host` Rust prototype now emits the V1 ready message and lists real CPAL input devices. It deliberately returns `model-unavailable` for Start until a local recognizer/model is approved; it does not open a microphone yet. Its Cargo.lock has not been generated and it has not been compiled or packaged.
 
 ## Current integration state
 
