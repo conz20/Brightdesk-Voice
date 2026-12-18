@@ -4,7 +4,7 @@
 **Purpose:** choose a small number of lawful, practical models for prototype testing while keeping the engine open to the world's spoken languages.  
 **Status:** research findings only. No model weights or model pack are approved for Brightdesk distribution by this document.
 
-**Runtime version note (3 December 2026):** the version-specific API notes below refer to Sherpa-ONNX 2.0.1 and are retained as historical research. Sherpa-ONNX 2.0.3 is the current runtime candidate; see [its source and native-archive audit](SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md). No model candidate is approved by this version update.
+**Runtime version note (18 December 2026):** the version-specific API notes below refer to Sherpa-ONNX 2.0.1 and are retained as historical research. Sherpa-ONNX 2.0.3 is also superseded as the current runtime candidate. Sherpa-ONNX 2.0.4 is the current Rust runtime candidate; see [its source and native-archive audit](SHERPA-ONNX-2.0.4-CANDIDATE-AUDIT.md). No model candidate or runtime dependency is approved by this version update.
 
 ## Decision direction
 
@@ -17,6 +17,10 @@ The best next prototype comparison is:
 3. **Whisper multilingual** as an established comparison baseline; retain the existing official \`tiny.en\` checkpoint only as an English baseline.
 
 This is an evaluation order, not a production selection. Keep model packs optional and installable through a future Brightdesk-controlled resource process. Do not add a model to every Suite/product installer by default.
+
+## First English utterance baseline candidate
+
+The current Pages proof-of-concept records **Moonshine Tiny English** in its local model manifest. Voice has a separate [artifact-level candidate review](MOONSHINE-TINY-EN-MODEL-CANDIDATE-REVIEW.md) containing the archive and per-file hashes recorded by Pages, its MIT licensing basis, and the remaining independent-verification gates. It is an English-only offline/utterance candidate, not a native streaming model or a multilingual solution. Evaluate it on the initial Australian-English (`en-AU`) quality baseline, but do not claim support until the exact model files, rights, accuracy, latency and packaged offline behavior have passed Brightdesk acceptance.
 
 ## Candidate comparison
 
