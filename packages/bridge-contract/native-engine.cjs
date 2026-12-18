@@ -316,10 +316,10 @@ function createNativeVoiceEngineAdapter({
 
     async dispose() {
       if (disposed) return;
-      disposed = true;
       for (const sessionId of [...sessions.keys()]) {
-        try { await sendRequest("cancel", { sessionId }); } catch { /* shutdown continues */ }
+        try { await this.cancel(sessionId); } catch { /* shutdown continues */ }
       }
+      disposed = true;
       failProcess("shutdown-failure");
       try { child?.stdin?.end(); } catch { /* shutdown continues */ }
       try { child?.kill(); } catch { /* process already closed */ }
