@@ -14,7 +14,7 @@ The example at data/model-pack.example.json is deliberately metadata-only. It ha
 - Delivery is through the Brightdesk-controlled local resource process. The manifest cannot request a third-party runtime download.
 - Runtime network access is not required. Provenance and evidence URLs are references for human review only; they are not fetch instructions.
 - Audio, transcripts, voice samples, and document content remain local.
-- The schema pins Sherpa-ONNX to version 2.0.1 for this prototype contract. Any runtime change requires an explicit reviewed schema/compatibility change.
+- The checked-in schema/example remains a historical Sherpa-ONNX 2.0.1 prototype contract. It is not yet admitted or declared compatible with the 2.0.4 runtime candidate. Any future model pack using Sherpa-ONNX 2.0.4 requires a reviewed schema/compatibility update and separate native/runtime admission.
 - No language claim in a manifest can be labelled verified. Upstream model claims remain claims until the separate Brightdesk evaluation and human-review requirements are met.
 
 ## Artifact integrity
