@@ -29,7 +29,7 @@ export type DictationErrorCode =
 
 export declare function validateDictationStartRequest(
   request: unknown,
-  options?: { readonly approvedLanguageTags?: ReadonlySet<string> }
+  options?: { readonly approvedLanguageTags?: Set<string> }
 ): string[];
 
 export declare function validateDictationEvent(event: unknown): string[];
