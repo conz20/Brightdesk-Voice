@@ -81,29 +81,13 @@
     "model_profile": {
       "type": "object",
       "required": [
-        "model_id",
-        "size",
+        "model_family",
+        "model_size",
         "parameter_count",
         "upstream_language"
       ],
       "additionalProperties": false,
       "properties": {
-        "model_id": {
-          "type": "string",
-          "enum": [
-            "moonshine-streaming-tiny",
-            "moonshine-streaming-small",
-            "moonshine-streaming-medium"
-          ]
-        },
-        "size": {
-          "type": "string",
-          "enum": [
-            "tiny",
-            "small",
-            "medium"
-          ]
-        },
         "parameter_count": {
           "type": "integer",
           "minimum": 1,
@@ -112,6 +96,18 @@
         "upstream_language": {
           "type": "string",
           "pattern": "^[a-zA-Z]{2,8}(-[a-zA-Z0-9]{1,8})*$"
+        },
+        "model_family": {
+          "type": "string",
+          "const": "moonshine-streaming"
+        },
+        "model_size": {
+          "type": "string",
+          "enum": [
+            "tiny",
+            "small",
+            "medium"
+          ]
         }
       }
     },
