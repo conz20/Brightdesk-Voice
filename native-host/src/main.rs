@@ -1,9 +1,7 @@
 #![forbid(unsafe_code)]
 
 use brightdesk_voice_audio::cpal_adapter::{CpalDeviceError, CpalDeviceSnapshot};
-use brightdesk_voice_audio::device::{
-    AudioDeviceId, DeviceDiscoveryError, DeviceSelection, DeviceSelectionError,
-};
+use brightdesk_voice_audio::device::DeviceDiscoveryError;
 use brightdesk_voice_core::LanguageTag;
 use serde_json::{json, Value};
 use std::io::{self, BufRead, BufReader, Read, Write};
@@ -151,33 +149,6 @@ fn validate_start_payload(payload: &Value) -> Result<(), &'static str> {
     }
 }
 
-fn validate_device_available(payload: &Value) -> Result<(), &'static str> {
-    let snapshot = CpalDeviceSnapshot::enumerate_default_host().map_err(map_device_error)?;
-    let device = payload.get("device").ok_or("capture-failed")?;
-    let selection = match device.get("kind").and_then(Value::as_str) {
-        Some("system-default") => DeviceSelection::SystemDefault,
-        Some("explicit") => {
-            let id = device
-                .get("deviceId")
-                .and_then(Value::as_str)
-                .ok_or("device-disappeared")?;
-            let id = AudioDeviceId::new(id.to_owned()).map_err(|_| "device-disappeared")?;
-            DeviceSelection::Device(id)
-        }
-        _ => return Err("capture-failed"),
-    };
-    snapshot
-        .catalogue()
-        .select_input_device(&selection)
-        .map(|_| ())
-        .map_err(|error| match error {
-            DeviceSelectionError::DefaultInputUnavailable => "no-input-device",
-            DeviceSelectionError::DeviceNotFound => "device-disappeared",
-            DeviceSelectionError::DeviceDoesNotSupportInput => "unsupported-device-format",
-            _ => "capture-failed",
-        })
-}
-
 fn validate_session_payload(payload: &Value) -> Result<(), &'static str> {
     if !exact_keys(payload, &["sessionId"]) {
         return Err("invalid-session");
@@ -203,7 +174,6 @@ fn handle_request(method: &str, payload: &Value) -> Result<Value, &'static str> 
         }
         "start" => {
             validate_start_payload(payload)?;
-            validate_device_available(payload)?;
             // Deliberately refuse capture until a reviewed, offline recognizer
             // and its exact model artifacts are admitted into this executable.
             // Never open a microphone stream when no transcription provider is
