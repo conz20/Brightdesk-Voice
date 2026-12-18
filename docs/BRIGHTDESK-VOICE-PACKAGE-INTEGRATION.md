@@ -1,6 +1,6 @@
 # Brightdesk Voice package and ten-product consumption
 
-**Status:** package entry points are prepared in the current native-host review branch. No consumer product has been changed to depend on this unmerged branch.
+**Status:** the shared package and native host are implemented in the current review branch. Exact-head Linux CI passed in run [#50390960147](https://github.com/conz20/Brightdesk-Voice/actions/runs/50390960147). No consumer product has been changed to depend on this unmerged branch.
 
 ## Package contract
 
@@ -35,7 +35,7 @@ Each product's trusted Electron main process:
 1. Creates its own packaged absolute native-host executable path.
 2. Creates an engine adapter with `createNativeVoiceEngineAdapter({ executablePath })`.
 3. Registers `registerDictationIpcHost` with the product's exact `BrowserWindow.webContents` identity and exact trusted application URL.
-4. Cancels the session when the owner window is destroyed or navigates away; calls `dispose()` during application shutdown.
+4. Calls `ownerDestroyed(webContents.id)` when the owner window is destroyed and `ownerNavigated(webContents.id)` when its main frame leaves the trusted editor document; calls `dispose()` during application shutdown.
 
 Each product's preload:
 1. Imports `exposeDictationBridge` via CommonJS.
@@ -48,8 +48,8 @@ Each product then owns an editor-target adapter. The shared engine never receive
 
 The package is not ready for a product dependency yet:
 - The native host prototype can enumerate input devices, but Start returns `model-unavailable`.
-- There is no admitted offline ASR runtime/model or microphone-to-transcript implementation.
-- The native-host Cargo.lock/build and exact-head validation are pending.
+- There is no admitted offline ASR runtime/model or microphone-to-transcript implementation. Start intentionally returns `model-unavailable` and the native host does not open the microphone.
+- Exact-head Linux validation passed: 155 Node checks/tests, formatting, shared Rust workspace tests, native-host tests, Clippy with warnings denied and offline native-host release build. The generated lockfile and executable are in the CI evidence artifact; the native-host lockfile is not yet committed as a product build input.
 - No product repository currently consumes this package.
 - Pages and Sheets still contain their older separate dictation prototypes.
 
