@@ -11,8 +11,8 @@
     "recognition_mode": "online-streaming"
   },
   "model_profile": {
-    "model_id": "moonshine-streaming-tiny",
-    "size": "tiny",
+    "model_family": "moonshine-streaming",
+    "model_size": "tiny",
     "parameter_count": 34000000,
     "upstream_language": "en"
   },
