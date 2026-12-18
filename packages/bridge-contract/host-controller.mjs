@@ -172,7 +172,9 @@ export function createDictationHostController({
       return false;
     }
 
-    if (["stopped", "cancelled", "failed"].includes(type)) detach(record);
+    if (["stopped", "cancelled", "failed"].includes(type)) {
+      detach(record, { cancelSession: type === "failed" });
+    }
     return true;
   }
 
@@ -251,11 +253,11 @@ export function createDictationHostController({
         }
         return { ok: false, error: "session-closed" };
       }
+      record.session = session;
       if (!session || typeof session.start !== "function" ||
           typeof session.stop !== "function" || typeof session.cancel !== "function") {
         throw new TypeError("session adapter is missing a required lifecycle method");
       }
-      record.session = session;
 
       const started = await session.start();
       if (record.closed || record.state !== "starting") {
@@ -284,9 +286,12 @@ export function createDictationHostController({
         ? { ok: false, error: "session-closed" }
         : { ok: true, sessionId };
     } catch {
+      if (!record.closed && record.state === "cancelling") {
+        return { ok: false, error: "session-closed" };
+      }
       if (!record.closed) {
         publish(record, "failed", { code: "capture-failed" });
-        detach(record);
+        detach(record, { cancelSession: true });
       }
       return { ok: false, error: "capture-failed" };
     }
