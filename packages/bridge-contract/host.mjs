@@ -5,6 +5,7 @@ import { DICTATION_IPC } from "./channels.mjs";
 
 const MAX_DEVICE_LABEL = 160;
 const MAX_SETTLED_SESSIONS = 64;
+const HOST_ERROR_CODES = new Set(["permission-denied","no-input-device","device-busy","device-disappeared","unsupported-device-format","unsupported-language","model-unavailable","model-invalid","resource-limit","session-already-active","invalid-session","capture-failed","recognition-failed","shutdown-failed"]);
 
 function isRecord(value) {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
@@ -239,13 +240,14 @@ export function registerDictationIpcHost({
         });
         if (active !== entry || entry.terminal) throw safeError("capture-failed");
         return Object.freeze({ sessionId });
-      } catch {
+      } catch (error) {
+        const code = HOST_ERROR_CODES.has(error?.code) ? error.code : "capture-failed";
         if (active === entry && !entry.terminal && entry.stream.lastSequence > 0) {
-          emitFailure(entry, "capture-failed");
+          emitFailure(entry, code);
         } else if (active === entry) {
           terminateEntry(entry, "failed");
         }
-        throw safeError("capture-failed");
+        throw safeError(code);
       }
     },
 
