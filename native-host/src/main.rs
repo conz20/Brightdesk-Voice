@@ -65,11 +65,17 @@ fn map_device_error(error: CpalDeviceError) -> &'static str {
         | CpalDeviceError::Selection(DeviceSelectionError::DeviceNotFound) => {
             "device-disappeared"
         }
-        CpalDeviceError::Discovery(DeviceDiscoveryError::HostUnavailable) => "no-input-device",
+        CpalDeviceError::Discovery(DeviceDiscoveryError::HostUnavailable)
+        | CpalDeviceError::Selection(DeviceSelectionError::DefaultInputUnavailable) => "no-input-device",
         CpalDeviceError::Discovery(DeviceDiscoveryError::DeviceBusy) => "device-busy",
         CpalDeviceError::Discovery(DeviceDiscoveryError::UnsupportedConfiguration)
-        | CpalDeviceError::InputConfiguration(_) => "unsupported-device-format",
-        CpalDeviceError::Selection(_) => "device-disappeared",
+        | CpalDeviceError::InputConfiguration(_)
+        | CpalDeviceError::Selection(DeviceSelectionError::DeviceDoesNotSupportInput) => {
+            "unsupported-device-format"
+        }
+        CpalDeviceError::Selection(DeviceSelectionError::DeviceNotFound) => "device-disappeared",
+        CpalDeviceError::DeviceHandleUnavailable
+        | CpalDeviceError::DefaultDeviceChanged => "device-disappeared",
         _ => "capture-failed",
     }
 }
