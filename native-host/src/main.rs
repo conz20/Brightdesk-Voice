@@ -1,10 +1,7 @@
 #![forbid(unsafe_code)]
 
 use brightdesk_voice_audio::cpal_adapter::{CpalDeviceError, CpalDeviceSnapshot};
-use brightdesk_voice_audio::device::{
-    AudioDeviceCatalog, AudioDeviceDescriptor, AudioDeviceId, DeviceDiscoveryError,
-    DeviceSelectionError,
-};
+use brightdesk_voice_audio::device::{AudioDeviceCatalog, DeviceDiscoveryError, DeviceSelectionError};
 use brightdesk_voice_core::LanguageTag;
 use serde_json::{json, Value};
 use std::io::{self, BufRead, BufReader, Read, Write};
@@ -317,6 +314,7 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use brightdesk_voice_audio::device::{AudioDeviceDescriptor, AudioDeviceId};
     use std::io::Cursor;
 
     #[test]
