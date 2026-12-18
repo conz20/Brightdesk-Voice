@@ -1,6 +1,6 @@
 # Brightdesk Voice native-host JSON-lines protocol V1
 
-**Status:** Electron-side transport is implemented in `packages/bridge-contract/native-engine.cjs`. A Rust executable prototype now exists in `native-host/src/main.rs`: it emits the V1 ready message, parses bounded JSON-lines requests, and performs CPAL input-device enumeration. Its Start handler validates the language/device request and fresh device selection, then deliberately returns `model-unavailable`; microphone capture, DictationSession wiring and ASR remain unimplemented. The native-host Cargo.lock is not generated and the Rust crate has not been compiled/tested. This document is the normative wire contract.
+**Status:** Electron-side transport is implemented in `packages/bridge-contract/native-engine.cjs`. A Rust executable prototype exists in `native-host/src/main.rs`: it emits the V1 ready message, parses bounded JSON-lines requests, and performs CPAL input-device enumeration. Its Start handler validates BCP 47 syntax and device-choice shape, then deliberately returns `model-unavailable`; it does not re-resolve a selected device, open a microphone, create a `DictationSession` or run ASR. Exact-head Linux formatting, tests, Clippy and offline release build passed on commit `e2975ce6b9526ac3eddd005e15f112a14cbd1fbd`; see [CI evidence](NATIVE-HOST-CI-VERIFICATION.md). The generated Cargo.lock is present in the CI artifact but is not yet committed. Later source changes need fresh exact-head checks. This document is the normative wire contract.
 
 ## Process model
 
@@ -78,7 +78,7 @@ or:
 {"sessionId":"host-created-session-id","languageTag":"en-AU","device":{"kind":"explicit","deviceId":"opaque-device-id"}}
 ```
 
-The current Rust prototype validates BCP 47 syntax and the device-choice shape, then checks the selected input device against a fresh CPAL enumeration snapshot. It deliberately does not reserve a session, open a microphone, or pretend to recognise speech: because no production recognizer/model is admitted, it returns `model-unavailable`. A later admitted implementation must reserve the one active session, prepare the recognizer, open capture only after the trusted user-start request, and emit `started` only after microphone startup succeeds.
+The current Rust prototype validates BCP 47 syntax and the device-choice shape, but does not yet compare an explicit device ID against a fresh CPAL enumeration snapshot. It deliberately does not reserve a session, open a microphone, or pretend to recognise speech: because no production recognizer/model is admitted, it returns `model-unavailable`. A later admitted implementation must re-enumerate and resolve the selected input, reserve the one active session, prepare the recognizer, open capture only after the trusted user-start request, and emit `started` only after microphone startup succeeds.
 
 Success response payload:
 
@@ -147,8 +147,7 @@ Events are emitted in session order. Sequence numbers strictly increase but need
 
 ## Required Rust implementation
 
-The native-host prototype now has a separate 
-[`native-host`](../native-host/README.md) Cargo package using `serde_json = 1.0.157` and a bounded stdin/stdout command loop. The direct crate declares MIT OR Apache-2.0; the complete transitive licence/security audit and generated native-host Cargo.lock remain outstanding. Generate the lockfile with Rust/Cargo 1.100.1 (never hand-edit it), review the resolved graph and then compile/test the package. The JSON parser must remain a reviewed dependency; do not hand-roll a JSON parser.
+The native-host prototype has a separate [`native-host`](../native-host/README.md) Cargo package using `serde_json = 1.0.157` and a bounded stdin/stdout command loop. The direct crate declares MIT OR Apache-2.0. CI generated an 859-line Cargo.lock and a 91-package Cargo metadata snapshot; see [the exact-head CI evidence and dependency review](NATIVE-HOST-CI-VERIFICATION.md). The lockfile is still not committed, and complete source-level third-party notices, native-library and security review remain outstanding. Keep the JSON parser as a reviewed dependency; do not hand-roll a JSON parser.
 
 Its command handlers must map to the already-defined Rust audio API and provider-neutral core contracts. The ASR handler remains unavailable until a local recognizer and exact model assets pass the independent runtime/model license, offline-build, hash and accuracy gates.
 
