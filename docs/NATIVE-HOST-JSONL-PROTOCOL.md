@@ -1,6 +1,6 @@
 # Brightdesk Voice native-host JSON-lines protocol V1
 
-**Status:** Electron-side transport is implemented in `packages/bridge-contract/native-engine.cjs`. A Rust executable prototype now exists in `native-host/src/main.rs`: it emits the V1 ready message, parses bounded JSON-lines requests, and performs CPAL input-device enumeration. Its Start handler deliberately returns `model-unavailable` after validating the language/device request; microphone capture, DictationSession wiring and ASR remain unimplemented. The native-host Cargo.lock is not generated and the Rust crate has not been compiled/tested. This document is the normative wire contract.
+**Status:** Electron-side transport is implemented in `packages/bridge-contract/native-engine.cjs`. A Rust executable prototype now exists in `native-host/src/main.rs`: it emits the V1 ready message, parses bounded JSON-lines requests, and performs CPAL input-device enumeration. Its Start handler validates the language/device request and fresh device selection, then deliberately returns `model-unavailable`; microphone capture, DictationSession wiring and ASR remain unimplemented. The native-host Cargo.lock is not generated and the Rust crate has not been compiled/tested. This document is the normative wire contract.
 
 ## Process model
 
