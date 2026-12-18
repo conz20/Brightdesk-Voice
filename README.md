@@ -60,6 +60,10 @@ The following work remains outstanding:
 
 Do not treat a backend-neutral capture contract, a test recognizer, a language inventory entry or a candidate model as proof that dictation works.
 
+## Dictation control prototypes
+
+The shared core also contains a single-button lifecycle state model and a literal-first, allowlisted `en-AU` spoken-command proposal parser. These are provider-neutral Rust prototypes with focused tests, not product UI or a working microphone-to-text feature. They cannot operate the microphone or edit product content. See [Dictation control prototypes](docs/DICTATION-CONTROL-PROTOTYPES.md).
+
 ## Audio and recognition design
 
 The audio crate includes:
