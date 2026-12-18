@@ -220,6 +220,7 @@ The MIT licence does not grant rights to the archived
 - [Cross-platform dictation design and acceptance](docs/CROSS-PLATFORM-DICTATION-DESIGN.md)
 - [Shared product-facing dictation API](docs/DICTATION-PRODUCT-API.md)
 - [Trusted Electron V1 bridge package](packages/bridge-contract/README.md)
+- [Ten-product package consumption guide](docs/BRIGHTDESK-VOICE-PACKAGE-INTEGRATION.md)
 - [Native-host JSON-lines protocol](docs/NATIVE-HOST-JSONL-PROTOCOL.md)
 - [V1 bridge contract validator](packages/bridge-contract/README.md)
 - [Sherpa-ONNX 2.0.4 candidate audit](docs/SHERPA-ONNX-2.0.4-CANDIDATE-AUDIT.md)
