@@ -43,3 +43,55 @@ work within the scope defined in [LICENSE-SCOPE.md](LICENSE-SCOPE.md). It does n
 any material in the Storytold repository. Do not copy, adapt or redistribute
 that project's material unless its rights holder provides clear permission
 covering the exact material and intended use.
+
+
+## Mozilla Common Voice corpus inventory metadata
+
+**Repository file:** `data/speech-corpus-inventory.json`  
+**Sources:** Mozilla Common Voice Scripted Speech v27.0 and Spontaneous Speech v5.0 dataset listings and their published locale metadata.  
+**Dataset licence:** Creative Commons CC0 1.0 Universal (CC0-1.0).  
+**Official sources:** https://commonvoice.mozilla.org/lss/datasets and https://common-voice.github.io/common-voice-docs/en/datasets/
+
+The Brightdesk file is a research-only inventory of corpus identifiers, locale
+names, and published aggregate metadata. It contains no Common Voice audio,
+recordings, clip-level transcripts, or speaker data. The Common Voice dataset
+licence and the separate source-code licence of the `cv-dataset` repository
+must not be conflated. Any future use of corpus media requires a separate
+rights, consent, and privacy review.
+
+## Unicode Common Locale Data & Rules (CLDR) 49
+
+**Used in:** language and speech-corpus catalogue display-name and locale metadata sourced from Unicode CLDR 49.  
+**Licence:** Unicode License v3 (SPDX: `Unicode-3.0`).  
+**Sources:** https://unicode.org/Public/cldr/49/ and https://www.unicode.org/license.txt
+
+Copyright © 1991-2026 Unicode, Inc. The Unicode License v3 applies to the
+CLDR data files identified above. The official copyright and permission
+notice is published at https://www.unicode.org/license.txt and must accompany
+copies or associated documentation for the covered Unicode data. Unicode
+names and marks are not Brightdesk branding.
+
+## IANA Language Subtag Registry
+
+**Used in:** BCP 47 language-tag identifiers and selected registry descriptions in the language catalogue.  
+**Source:** https://www.iana.org/assignments/language-subtag-registry  
+**Licence:** CC0 1.0 dedication for IANA/IETF protocol registry data, as described at https://www.iana.org/help/licensing-terms and linked from https://www.iana.org/protocols.
+
+The IANA/IETF licensing statement identifies the protocol registries as
+available for use and dedicates applicable rights they own under CC0 1.0.
+Brightdesk uses registry identifiers and selected factual descriptions; it
+does not claim ownership of the registry. RFC 5646 defines the language-tag
+registry format and reference framework.
+
+## Runtime dependencies and model resources
+
+At the current reviewed `main` state, the Cargo workspace declares only the
+two internal Brightdesk crates and has no third-party Rust runtime dependency
+in its lockfile. CPAL and Sherpa-ONNX are documented engineering candidates,
+not integrated runtime dependencies. No speech-model weights or native
+Sherpa-ONNX libraries are committed. Candidate library, model-weight, native
+archive, and training-data licences must be reviewed independently before
+integration or redistribution.
+
+The Storytold realtime-voice-conversion repository remains reference-only as
+described above; no unlicensed material from it is included.
