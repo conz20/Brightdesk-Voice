@@ -211,6 +211,7 @@ The MIT licence does not grant rights to the archived
 `storytold/realtime-voice-conversion` project or its contents.
 
 - [Brightdesk integration compatibility review](docs/BRIGHTDESK-INTEGRATION-COMPATIBILITY-REVIEW.md)
+- [Ten-product shared Voice integration audit](docs/TEN-PRODUCT-INTEGRATION-AUDIT.md)
 
 ## Repository guide
 
