@@ -58,8 +58,8 @@ Recheck the live Brightdesk toolchain contract before changing manifests or buil
 
 The repository owner approved the **MIT License** for original Brightdesk-authored
 source code, tests, build and validation scripts, schemas, and project
-documentation on 18 December 2026. The scope and exclusions are stated in the
-root [LICENSE](../LICENSE).
+documentation on 18 December 2026. The standard terms are in the root [LICENSE](../LICENSE); the covered
+Brightdesk materials and exclusions are defined in [LICENSE-SCOPE.md](../LICENSE-SCOPE.md).
 
 This grant does not cover third-party source, datasets, pretrained model
 weights, native libraries, assets, or other material with separate notices.
