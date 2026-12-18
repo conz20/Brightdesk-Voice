@@ -105,16 +105,18 @@ described above; no unlicensed material from it is included.
 
 **Declared package licence:** Apache License 2.0, as declared by the tagged CPAL `Cargo.toml`.
 
-**Status:** The direct crate is pinned and Cargo.lock was generated with Cargo 1.100.1. This notice records only CPAL's own declared licence; it is not a completed third-party notice for CPAL's target-specific/transitive dependencies or native system libraries. Those remain separate admission gates.
+**Status:** The direct crate is pinned and the native-host CI baseline generated a Cargo.lock with Cargo 1.100.1. This notice records only CPAL's own declared licence; it is not a completed third-party notice for CPAL's target-specific/transitive dependencies or native system libraries. Those remain separate admission gates.
 
 Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
 
 
-## Rust native-host JSON protocol dependency candidate
+## Rust native-host JSON protocol dependency
 
 **Package:** `serde_json 1.0.157`  
 **Source:** https://crates.io/crates/serde_json/1.0.157  
 **Declared licence:** MIT OR Apache-2.0.  
 **Use:** JSON parsing and serialization for the isolated `native-host` executable's bounded V1 JSON-lines protocol.
 
-The native-host manifest pins `serde_json = 1.0.157`, but its Cargo.lock has **not yet been generated** with Rust/Cargo 1.100.1. Therefore the complete resolved dependency tree, transitive licence notices and security advisory review remain open. Do not package or redistribute the native host until the generated lockfile and all resolved dependency/native library notices are reviewed. See [the native-host protocol implementation](../native-host/README.md).
+The native-host manifest pins `serde_json = 1.0.157`. GitHub-hosted CI on commit `e2975ce6b9526ac3eddd005e15f112a14cbd1fbd` generated an 859-line Cargo.lock and metadata for 91 packages: the three Brightdesk workspace packages and 88 registry packages. Every package in that metadata snapshot had a non-empty declared licence expression. Expressions include MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, Zlib, Unlicense and Unicode-3.0 combinations.
+
+This is only a declared-metadata inventory. The generated lockfile is available in CI artifact 17267063841 but has not yet been committed to the repository. Source-level licence text, copyright/notice obligations, vulnerabilities, target-specific native libraries and system-library redistribution requirements still require review. In particular, the Linux build used system ALSA development headers; Linux runtime packaging and macOS/Windows audio frameworks must be assessed separately. Do not treat this metadata snapshot as completed legal/security approval or package the native host for customers yet. See [native-host CI and dependency evidence](docs/NATIVE-HOST-CI-VERIFICATION.md) and [the native-host protocol implementation](native-host/README.md).
