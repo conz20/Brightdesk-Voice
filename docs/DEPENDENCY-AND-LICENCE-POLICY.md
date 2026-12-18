@@ -13,10 +13,10 @@ A package README badge or repository-level licence label is not enough. Review t
 | Dependency | Role | Current prototype direction |
 |---|---|---|
 | CPAL 0.18.2 | Cross-platform microphone/device I/O | Approved for engineering implementation; exact resolved tree and platform verification required |
-| Sherpa-ONNX 2.0.3 | Local ASR runtime and Rust API candidate | Source/API/build-script audit recorded; not admitted. Native licences, resolved dependencies, security, offline build, and packaging checks remain required; see the [2.0.3 audit](SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md). |
+| Sherpa-ONNX 2.0.4 | Local ASR runtime and Rust API candidate | Exact tag/API/build-script review recorded; not admitted. Wrapper/sys declare Apache-2.0. Native licences, resolved dependencies, security, verified archives, offline build and packaging remain required; see the [2.0.4 audit](SHERPA-ONNX-2.0.4-CANDIDATE-AUDIT.md). |
 | Brightdesk bounded audio buffer | Bounded transfer between audio callback and worker | Internal implementation under review; tests have not yet executed |
 
-The Sherpa-ONNX 2.0.3 Rust wrapper defaults to static linking. Its build script can download a version-matched native archive through `ureq` when a usable local native input is not present. This is build-time acquisition, not runtime inference or audio upload, but Brightdesk must block that fallback. Use a fresh isolated Cargo target directory, a pre-provisioned archive supplied through `SHERPA_ONNX_ARCHIVE_DIR`, independent SHA-256 verification, and network-blocked compilation. The build script does not verify archive hashes or extracted library contents. See the [2.0.3 candidate audit](SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md).
+The Sherpa-ONNX 2.0.4 Rust wrapper defaults to static linking; shared linking is an explicit alternative. Its sys build script can download a version-matched native archive through `ureq` when a usable local input is not present. This is build-time acquisition, not runtime inference or audio upload, but Brightdesk must block that fallback. Use a fresh isolated Cargo target directory, a pre-provisioned archive supplied through `SHERPA_ONNX_ARCHIVE_DIR` or `SHERPA_ONNX_LIB_DIR`, independent SHA-256 verification, and network-blocked compilation. `CARGO_NET_OFFLINE=true` alone does not stop the custom build-script download. The build process does not itself establish archive provenance or licence compliance. See the [2.0.4 candidate audit](SHERPA-ONNX-2.0.4-CANDIDATE-AUDIT.md).
 
 CPAL's native backends and development requirements must be recorded per target OS. Do not enable optional backends such as ASIO, JACK, PipeWire, or PulseAudio unless a measured product requirement needs them and the relevant SDK/system-library obligations are documented.
 
@@ -48,7 +48,7 @@ Do not bundle or offer a model resource until the rights and complete artefact s
 
 ## Candidate register
 
-See [MODEL-AND-DEPENDENCY-PROVENANCE.md](MODEL-AND-DEPENDENCY-PROVENANCE.md) for exact evidence and decisions. CPAL 0.18.2 remains the audio-I/O candidate under review; Sherpa-ONNX 2.0.3 is the current ASR runtime candidate, not an admitted dependency. No speech model is approved for redistribution yet.
+See [MODEL-AND-DEPENDENCY-PROVENANCE.md](MODEL-AND-DEPENDENCY-PROVENANCE.md) for exact evidence and decisions. CPAL 0.18.2 is the current audio-I/O implementation candidate in draft PR #55; physical-device acceptance and full native dependency review remain open. Sherpa-ONNX 2.0.4 is the current ASR runtime candidate, not an admitted dependency. Moonshine Tiny English is an English utterance-model candidate only. No speech model is approved for redistribution yet.
 
 ## Toolchain
 
