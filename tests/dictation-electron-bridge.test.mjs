@@ -31,19 +31,16 @@ class FakeEngine {
   async listInputDevices() { return this.devices; }
   async start({ sessionId, request, emit }) {
     this.starts.push({ sessionId, request });
+    this.activeEmit = emit;
     emit({ version: 1, sessionId, eventSequence: 1, type: "started", recognitionMode: "utterance" });
   }
   async stop(sessionId) {
     this.stops.push(sessionId);
-    this.activeEmit?.({
-      version: 1, sessionId, eventSequence: 2, type: "stopped"
-    });
+    this.activeEmit?.({ version: 1, sessionId, eventSequence: 2, type: "stopped" });
   }
   async cancel(sessionId) {
     this.cancels.push(sessionId);
-    this.activeEmit?.({
-      version: 1, sessionId, eventSequence: 2, type: "cancelled"
-    });
+    this.activeEmit?.({ version: 1, sessionId, eventSequence: 2, type: "cancelled" });
   }
 }
 
@@ -108,19 +105,9 @@ test("main host sends only validated text/state events to the owning renderer", 
 test("main host makes stop idempotent after a terminal event", async () => {
   const { ipcMain, event, engine } = setup();
   const accepted = await ipcMain.invoke(DICTATION_IPC.start, event, request);
-  engine.activeEmit = (e) => event.sender.send(DICTATION_IPC.event, e);
-  // FakeEngine is updated below by this per-session stop override.
-  const originalStop = engine.stop.bind(engine);
-  engine.stop = async (sessionId) => {
-    engine.stops.push(sessionId);
-    event.sender.send(DICTATION_IPC.event, {
-      version: 1, sessionId, eventSequence: 2, type: "stopped"
-    });
-  };
   await ipcMain.invoke(DICTATION_IPC.stop, event, { sessionId: accepted.sessionId });
   await ipcMain.invoke(DICTATION_IPC.stop, event, { sessionId: accepted.sessionId });
   assert.equal(engine.stops.length, 1);
-  engine.stop = originalStop;
 });
 
 test("main host cancels when the owning renderer is destroyed", async () => {
