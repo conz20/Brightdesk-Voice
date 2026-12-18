@@ -154,7 +154,7 @@ Migrate Decks, Notes, Database, Forms, Lists, Planner, To Do and Workspace one p
 | One-button/session prototypes | On stacked draft branches; exact-head validation remains open |
 | Production local ASR provider/model | Not admitted |
 | Trusted Electron main/preload V1 adapter | Implemented as reusable ESM/CommonJS package on a draft Voice integration branch; not installed in product repositories |
-| Rust native-host JSON-lines executable / CPAL adapter | Protocol and JS process client are present; Rust executable is not implemented |
+| Rust native-host JSON-lines executable / CPAL adapter | Rust prototype enumerates input devices and validates protocol; Start safely returns `model-unavailable`. No capture/session/ASR yet. Cargo lock/test pending |
 | Production local ASR provider/model | Not admitted |
 | Pages shared-engine adapter | Not implemented; legacy prototype only |
 | Sheets shared-engine adapter | Not implemented; legacy prototype only |
