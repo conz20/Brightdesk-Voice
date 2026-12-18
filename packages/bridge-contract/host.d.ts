@@ -37,6 +37,7 @@ export interface DictationIpcHostOptions {
 
 export interface DictationIpcHost {
   ownerDestroyed(webContentsId: number): Promise<void>;
+  ownerNavigated(webContentsId: number): Promise<void>;
   dispose(): Promise<void>;
 }
 
