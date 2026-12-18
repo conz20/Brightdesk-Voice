@@ -77,10 +77,13 @@ fn map_device_error(error: CpalDeviceError) -> &'static str {
 fn bounded_label(name: &str) -> String {
     name.chars()
         .filter(|character| !character.is_control())
-        .take(MAX_DEVICE_LABEL_CHARS)
         .collect::<String>()
-        .trim()
-        .to_owned()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .chars()
+        .take(MAX_DEVICE_LABEL_CHARS)
+        .collect()
 }
 
 fn input_devices_payload(catalogue: &AudioDeviceCatalog) -> Value {
