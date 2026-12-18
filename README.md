@@ -52,7 +52,7 @@ The recognition worker connects queued PCM to the provider-neutral recognizer se
 
 The following work remains outstanding:
 
-- A real CPAL microphone/device adapter and physical microphone capture.
+- Physical microphone permission, device enumeration, capture and shutdown acceptance on Windows, macOS and Linux.
 - A production local speech-recognition adapter and approved model weights.
 - Real microphone-permission, device enumeration, capture and shutdown tests on Windows, macOS and Linux.
 - Measured recognition quality, latency, CPU/memory use and language-by-language acceptance results.
@@ -97,7 +97,7 @@ See [Language coverage](docs/LANGUAGE-COVERAGE.md), [Global language inventory m
 
 The following are engineering candidates, not integrated dependencies or approved customer resources:
 
-- **CPAL 0.18.2** — the reviewed direction for cross-platform microphone and audio-device access. The CPAL crate is not currently in the Cargo workspace; the platform adapter, exact resolved dependency set, full licence/security review, offline build and hardware tests remain outstanding.
+- **CPAL 0.18.2** — pinned in `brightdesk-voice-audio` and connected to the existing bounded capture/SPSC lifecycle in the current integration change. Its Cargo lockfile was generated with Rust/Cargo 1.100.1. The same adapter source passed Linux GitHub-hosted formatting, 234 Rust tests and Clippy with warnings denied (Brightdesk-Assets run [#19](https://github.com/conz20/Brightdesk-Assets/actions/runs/48787408828)). That run verified the source branch, not this current-main port. The full transitive/native licence and security review, network-blocked build, exact-head rerun, and physical Windows/macOS/Linux microphone acceptance remain outstanding. See the [CPAL adapter guide](docs/CPAL-0.18.2-MICROPHONE-ADAPTER.md).
 - **Sherpa-ONNX 2.0.3** — the current Rust ASR candidate has a source, API, build-script and release-archive metadata review in [the v2.0.3 candidate audit](docs/SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md). Its Rust wrapper and sys crate declare Apache-2.0, but native-library licences, resolved dependencies, offline builds, packaging and model rights remain open. It is not integrated or admitted as a Brightdesk dependency. The 2.0.1 integration sketch is historical, not the current implementation specification.
 
 Whisper `tiny.en`, multilingual Whisper, Qwen3-ASR and streaming model families are research candidates. Their language claims, model rights, conversion provenance, resource requirements, measured quality and offline delivery must be reviewed independently. The English-only `tiny.en` candidate is not a multilingual solution. A runtime's licence does not automatically grant rights to model weights or training data.
