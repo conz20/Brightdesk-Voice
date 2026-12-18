@@ -108,3 +108,13 @@ described above; no unlicensed material from it is included.
 **Status:** The direct crate is pinned and Cargo.lock was generated with Cargo 1.100.1. This notice records only CPAL's own declared licence; it is not a completed third-party notice for CPAL's target-specific/transitive dependencies or native system libraries. Those remain separate admission gates.
 
 Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
+
+
+## Rust native-host JSON protocol dependency candidate
+
+**Package:** `serde_json 1.0.157`  
+**Source:** https://crates.io/crates/serde_json/1.0.157  
+**Declared licence:** MIT OR Apache-2.0.  
+**Use:** JSON parsing and serialization for the isolated `native-host` executable's bounded V1 JSON-lines protocol.
+
+The native-host manifest pins `serde_json = 1.0.157`, but its Cargo.lock has **not yet been generated** with Rust/Cargo 1.100.1. Therefore the complete resolved dependency tree, transitive licence notices and security advisory review remain open. Do not package or redistribute the native host until the generated lockfile and all resolved dependency/native library notices are reviewed. See [the native-host protocol implementation](../native-host/README.md).
