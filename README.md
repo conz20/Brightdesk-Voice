@@ -54,7 +54,6 @@ The following work remains outstanding:
 
 - Physical microphone permission, device enumeration, capture and shutdown acceptance on Windows, macOS and Linux.
 - A production local speech-recognition adapter and approved model weights.
-- Real microphone-permission, device enumeration, capture and shutdown tests on Windows, macOS and Linux.
 - Measured recognition quality, latency, CPU/memory use and language-by-language acceptance results.
 - Product adapters and user-interface integration in the ten Brightdesk products.
 - Complete native dependency, licence, security, offline-build, installer and cross-platform release verification.
@@ -168,15 +167,16 @@ Brightdesk-Voice is the single shared engineering home for dictation and voice-i
 - **Product integration:** one stable shared API and thin adapters for Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do and Workspace.
 - **Trust and delivery:** offline operation, model/dependency provenance, licence and security review, reproducible builds, platform acceptance and documentation.
 
-### Active integration work — 10 December 2026
+### Active integration work — 18 December 2026
 
-The following draft pull requests contain substantial work that must be preserved and reconciled with one another before integration:
+The current CPAL port is being reviewed in a fresh branch based directly on the latest `main`:
 
-- [PR #30 — CPAL microphone capture adapter](https://github.com/conz20/Brightdesk-Voice/pull/30): cross-platform microphone/device adapter and capture lifecycle. Source and tests are present on its branch; the branch is not compiled or hardware-verified, and its Cargo lockfile still needs a genuine Cargo-generated resolution.
+- [Current-main CPAL 0.18.2 integration branch](https://github.com/conz20/Brightdesk-Voice/tree/integration/cpal-0182-on-current-main-2026-12-18): carries the CPAL source, exact Cargo-generated lockfile and callback-safety changes from the tested PR #42 onto the current baseline. The current-main port preserves MIT package metadata and the approved Node.js 26.14.0 / Rust 1.100.1 toolchain. It requires its own exact-head test rerun.
+- [PR #42 — original current-main CPAL source port](https://github.com/conz20/Brightdesk-Voice/pull/42): retained as source/history. Its exact source head passed hosted Linux formatting, 234 Rust tests and Clippy with warnings denied; it did not receive physical microphone testing.
 - [PR #37 — first-install language selection and language inventory](https://github.com/conz20/Brightdesk-Voice/pull/37): system-language preference handling, safe local model selection and the variant-preserving language candidate inventory. Its branch records zero verified recognition languages; automatic model selection must therefore remain unavailable until evidence changes.
-- [PR #28 — model-pack and numeric validation hardening](https://github.com/conz20/Brightdesk-Voice/pull/28): portable path validation, Unicode case-folding and safe-integer checks.
+- [PR #28 — model-pack and numeric validation hardening](https://github.com/conz20/Brightdesk-Voice/pull/28): portable path validation, Unicode case-folding and safe-integer validation.
 
-All three are draft and unmerged. GitHub currently reports them as not mergeable. Do not treat their separate branch histories as already integrated into `main`, and do not close or discard their work as duplicates without reconciling the combined changes. Exact-head automated test results are not available for these branches. Keep them under review until compatible branch integration, successful no-cost CI and the required dependency/licence checks are demonstrated.
+Do not merge PR #30 or PR #42 separately from the new current-main port. The language and model-pack branches also remain separate review work; do not merge stale branches wholesale. The current CPAL port is not yet customer-ready: full transitive/native licence and security review, a network-blocked build, Windows/macOS/Linux microphone hardware acceptance, a production local recognizer/model and all ten product adapters remain outstanding.
 
 ### Contribution and acceptance rules
 
