@@ -81,3 +81,8 @@ This package is a reusable bridge adapter, not a completed app integration:
 - Both ESM (`.mjs`) and CommonJS (`.cjs`) entry points are provided. All ten current Brightdesk products use CommonJS main/preload entry points, so they should use the `require` exports unless their build configuration is deliberately migrated.
 
 Do not display a working microphone button until the trusted native engine adapter is installed and the product's end-to-end tests pass.
+
+
+## Product-owned transcript insertion lease
+
+The package also exports `TranscriptInsertionSession` from `@brightdesk/voice/insertion`. It binds transcript segments to one product-owned insertion lease, applies provisional updates only at that fixed target, commits final segments, and rolls back unfinished provisional text on Cancel/failure. It stores only segment IDs/revisions—not transcript text or document content—and never chooses or retargets a product editor. Each product must implement the lease callbacks using its own editor/cell/record/task API and undo model.
