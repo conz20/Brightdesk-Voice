@@ -1,6 +1,6 @@
 # Model-pack manifest and local integrity checks
 
-**Status:** metadata contract and validator prototype. No model weights are included or approved by this document.
+**Status:** signed offline model-pack metadata and integrity validator. The Sherpa example remains a historical 2.0.1 prototype; a separate Moonshine Voice v0.1.6 streaming schema and metadata-only sample are available. No model weights are included or approved by this document.
 
 ## Purpose
 
@@ -14,7 +14,8 @@ The example at data/model-pack.example.json is deliberately metadata-only. It ha
 - Delivery is through the Brightdesk-controlled local resource process. The manifest cannot request a third-party runtime download.
 - Runtime network access is not required. Provenance and evidence URLs are references for human review only; they are not fetch instructions.
 - Audio, transcripts, voice samples, and document content remain local.
-- The checked-in schema/example remains a historical Sherpa-ONNX 2.0.1 prototype contract. It is not yet admitted or declared compatible with the 2.0.4 runtime candidate. Any future model pack using Sherpa-ONNX 2.0.4 requires a reviewed schema/compatibility update and separate native/runtime admission.
+- `schemas/model-pack-manifest.schema.json` and `data/model-pack.example.json` retain the legacy Sherpa-ONNX 2.0.1 contract; they are not approved for Sherpa 2.0.4.
+- `schemas/moonshine-streaming-model-pack.schema.json` and `data/moonshine-streaming-model-pack.example.json` define a separate Moonshine Voice 0.1.6 C-API streaming contract. The sample has no artifact bytes, remains `research-candidate`, declares MIT only as `upstream-declared`, and makes only an upstream English claim. It is not an approved pack and cannot enable microphone capture.
 - No language claim in a manifest can be labelled verified. Upstream model claims remain claims until the separate Brightdesk evaluation and human-review requirements are met.
 
 ## Artifact integrity
@@ -33,13 +34,15 @@ A pack cannot be marked approved for local delivery unless it has at least one a
 
 ## Validation
 
-Use the repository's pinned Node.js version, 24.22.2.
+Use the repository's pinned Node.js version, 26.14.0.
 
-- Validate the example manifest: npm run validate:model-packs
+- Validate the legacy Sherpa metadata example: `npm run validate:model-packs`
+- Validate the Moonshine Voice streaming metadata example: `npm run validate:moonshine-model-packs`
+- Select a reviewed schema explicitly for another pack: `node scripts/validate-model-pack.mjs path/to/manifest.json --schema path/to/schema.json`
 - Run all regression tests: npm test
 - Validate an installed pack, its files, and its detached signature: npm run validate:model-packs -- path/to/manifest.json --files-root path/to/pack-directory --trusted-keyring path/to/brightdesk-trusted-keyring.json
 
-The CLI accepts one manifest path and each supported option at most once. Unknown options, missing option values, and multiple manifest paths are rejected rather than ignored. Manifest and trusted-keyring JSON files are limited to 1 MiB and are size-checked before parsing. The validator reads them through file descriptors, checks that the file remains unchanged during the bounded read, and confirms that opened files still resolve to their expected trusted directory boundary. Artifact hashes are also calculated through the opened descriptor; the verifier counts streamed bytes and requires the count to match the original file size. File identity, size, and nanosecond modification/change timestamps are checked again after hashing so truncated reads or mutation during digest calculation fail verification.
+The CLI accepts one manifest path and each supported option (`--schema`, `--files-root`, and `--trusted-keyring`) at most once. Unknown options, missing option values, and multiple manifest paths are rejected rather than ignored. Manifest and trusted-keyring JSON files are limited to 1 MiB and are size-checked before parsing. The validator reads them through file descriptors, checks that the file remains unchanged during the bounded read, and confirms that opened files still resolve to their expected trusted directory boundary. Artifact hashes are also calculated through the opened descriptor; the verifier counts streamed bytes and requires the count to match the original file size. File identity, size, and nanosecond modification/change timestamps are checked again after hashing so truncated reads or mutation during digest calculation fail verification.
 
 The optional file-verification argument checks the paths listed in the selected manifest. The default example contains no artifacts, so it verifies metadata only.
 
