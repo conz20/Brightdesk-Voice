@@ -230,9 +230,15 @@ mod tests {
     fn revisions_keep_segment_identity_and_assign_a_separate_event_sequence() {
         let mut mapper = StreamingTranscriptMapper::new();
 
-        let first = mapper.ingest(&[update(77, "good", true, true, false)], false).unwrap();
-        let second = mapper.ingest(&[update(77, "good morning", false, true, false)], false).unwrap();
-        let final_update = mapper.ingest(&[update(77, "good morning", false, true, true)], false).unwrap();
+        let first = mapper
+            .ingest(&[update(77, "good", true, true, false)], false)
+            .unwrap();
+        let second = mapper
+            .ingest(&[update(77, "good morning", false, true, false)], false)
+            .unwrap();
+        let final_update = mapper
+            .ingest(&[update(77, "good morning", false, true, true)], false)
+            .unwrap();
 
         assert_eq!(first.len(), 1);
         assert_eq!(second.len(), 1);
@@ -240,8 +246,22 @@ mod tests {
         assert_eq!(first[0].segment_id(), "line-000000000000004d");
         assert_eq!(second[0].segment_id(), first[0].segment_id());
         assert_eq!(final_update[0].segment_id(), first[0].segment_id());
-        assert_eq!((first[0].revision(), second[0].revision(), final_update[0].revision()), (1, 2, 3));
-        assert_eq!((first[0].sequence_number(), second[0].sequence_number(), final_update[0].sequence_number()), (1, 2, 3));
+        assert_eq!(
+            (
+                first[0].revision(),
+                second[0].revision(),
+                final_update[0].revision()
+            ),
+            (1, 2, 3)
+        );
+        assert_eq!(
+            (
+                first[0].sequence_number(),
+                second[0].sequence_number(),
+                final_update[0].sequence_number()
+            ),
+            (1, 2, 3)
+        );
         assert_eq!(first[0].finality(), SegmentFinality::Partial);
         assert_eq!(final_update[0].finality(), SegmentFinality::Final);
         assert_eq!(mapper.last_sequence(), 3);
@@ -250,10 +270,15 @@ mod tests {
     #[test]
     fn independent_lines_get_independent_ids_and_global_sequence_order() {
         let mut mapper = StreamingTranscriptMapper::new();
-        let segments = mapper.ingest(&[
-            update(10, "first", true, true, false),
-            update(20, "second", true, true, false),
-        ], false).unwrap();
+        let segments = mapper
+            .ingest(
+                &[
+                    update(10, "first", true, true, false),
+                    update(20, "second", true, true, false),
+                ],
+                false,
+            )
+            .unwrap();
 
         assert_eq!(segments.len(), 2);
         assert_ne!(segments[0].segment_id(), segments[1].segment_id());
@@ -264,19 +289,26 @@ mod tests {
     #[test]
     fn clean_unchanged_updates_are_suppressed() {
         let mut mapper = StreamingTranscriptMapper::new();
-        mapper.ingest(&[update(5, "one", true, true, false)], false).unwrap();
-        let unchanged = mapper.ingest(&[update(5, "one", false, false, false)], false).unwrap();
+        mapper
+            .ingest(&[update(5, "one", true, true, false)], false)
+            .unwrap();
+        let unchanged = mapper
+            .ingest(&[update(5, "one", false, false, false)], false)
+            .unwrap();
         assert!(unchanged.is_empty());
         assert_eq!(mapper.last_sequence(), 1);
     }
 
-
     #[test]
     fn completion_is_emitted_even_when_text_dirty_flag_is_false() {
         let mut mapper = StreamingTranscriptMapper::new();
-        mapper.ingest(&[update(8, "complete me", true, true, false)], false).unwrap();
+        mapper
+            .ingest(&[update(8, "complete me", true, true, false)], false)
+            .unwrap();
 
-        let final_update = mapper.ingest(&[update(8, "complete me", false, false, true)], false).unwrap();
+        let final_update = mapper
+            .ingest(&[update(8, "complete me", false, false, true)], false)
+            .unwrap();
         assert_eq!(final_update.len(), 1);
         assert_eq!(final_update[0].revision(), 2);
         assert_eq!(final_update[0].finality(), SegmentFinality::Final);
@@ -285,9 +317,13 @@ mod tests {
     #[test]
     fn final_pass_commits_incomplete_lines_even_without_dirty_flags() {
         let mut mapper = StreamingTranscriptMapper::new();
-        mapper.ingest(&[update(9, "ready", true, true, false)], false).unwrap();
+        mapper
+            .ingest(&[update(9, "ready", true, true, false)], false)
+            .unwrap();
 
-        let final_update = mapper.ingest(&[update(9, "ready", false, false, false)], true).unwrap();
+        let final_update = mapper
+            .ingest(&[update(9, "ready", false, false, false)], true)
+            .unwrap();
         assert_eq!(final_update.len(), 1);
         assert_eq!(final_update[0].revision(), 2);
         assert_eq!(final_update[0].finality(), SegmentFinality::Final);
@@ -296,19 +332,27 @@ mod tests {
     #[test]
     fn finalized_lines_cannot_be_revised() {
         let mut mapper = StreamingTranscriptMapper::new();
-        mapper.ingest(&[update(4, "done", true, true, true)], false).unwrap();
+        mapper
+            .ingest(&[update(4, "done", true, true, true)], false)
+            .unwrap();
 
-        let error = mapper.ingest(&[update(4, "changed", false, true, false)], false).unwrap_err();
+        let error = mapper
+            .ingest(&[update(4, "changed", false, true, false)], false)
+            .unwrap_err();
         assert_eq!(error, RecognitionError::TranscriptAfterFinality);
     }
 
     #[test]
     fn empty_final_lines_close_without_inserting_empty_text() {
         let mut mapper = StreamingTranscriptMapper::new();
-        let empty = mapper.ingest(&[update(2, "", true, true, true)], false).unwrap();
+        let empty = mapper
+            .ingest(&[update(2, "", true, true, true)], false)
+            .unwrap();
         assert!(empty.is_empty());
         assert_eq!(mapper.line_count(), 1);
-        assert!(mapper.ingest(&[update(2, "late", false, true, false)], false).is_err());
+        assert!(mapper
+            .ingest(&[update(2, "late", false, true, false)], false)
+            .is_err());
     }
 
     #[test]
@@ -332,8 +376,11 @@ mod tests {
 
     #[test]
     fn rejects_invalid_transcript_timing() {
-        let invalid = StreamingLineUpdate::new(1, "bad", true, true, false, None, Some(10), Some(2));
-        let error = StreamingTranscriptMapper::new().ingest(&[invalid], false).unwrap_err();
+        let invalid =
+            StreamingLineUpdate::new(1, "bad", true, true, false, None, Some(10), Some(2));
+        let error = StreamingTranscriptMapper::new()
+            .ingest(&[invalid], false)
+            .unwrap_err();
         assert_eq!(error, RecognitionError::InvalidSegmentTiming);
     }
 }
