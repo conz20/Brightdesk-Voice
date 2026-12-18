@@ -162,3 +162,52 @@ test("owner destruction cancels and removes its session without emitting to a de
   assert.equal(f.sent.length, 1);
   assert.equal(await f.controller.stop(f.sender, started.sessionId).then((value) => value.error), "invalid-session");
 });
+
+
+test("does not publish started when cancellation wins a startup race", async () => {
+  let resolveStart;
+  let resolveCancel;
+  const startGate = new Promise((resolve) => { resolveStart = resolve; });
+  const cancelGate = new Promise((resolve) => { resolveCancel = resolve; });
+  const f = fixture({
+    session: {
+      start: () => startGate,
+      cancel: () => cancelGate
+    }
+  });
+
+  const pendingStart = f.controller.start(f.sender, request);
+  await Promise.resolve();
+  await Promise.resolve();
+  const pendingCancel = f.controller.cancel(f.sender, "session-1");
+  await Promise.resolve();
+  resolveStart({ recognitionMode: "streaming" });
+  await pendingStart;
+
+  assert.deepEqual(f.sent.map((entry) => entry.event.type), []);
+  resolveCancel();
+  assert.deepEqual(await pendingCancel, { ok: true });
+  assert.deepEqual(f.sent.map((entry) => entry.event.type), ["cancelled"]);
+});
+
+test("rejects provider-supplied envelope fields as well as raw audio", async () => {
+  const f = fixture({
+    session: {
+      start: async function () {
+        const accepted = this.options.onEvent({
+          type: "partial",
+          sessionId: "attacker-selected-session",
+          eventSequence: 1,
+          segmentId: "s",
+          revision: 1,
+          text: "not accepted"
+        });
+        assert.equal(accepted, false);
+        return { recognitionMode: "streaming" };
+      }
+    }
+  });
+  const started = await f.controller.start(f.sender, request);
+  assert.equal(started.ok, true);
+  assert.deepEqual(f.sent.map((entry) => entry.event.type), ["started"]);
+});
