@@ -194,9 +194,11 @@ The shared audio and recognition contracts, bounded worker/session foundations, 
 
 ## Licensing
 
-Original Brightdesk-authored source code, tests, scripts, schemas and project
-documentation in this repository are licensed under the MIT License, subject
-to the scope and exclusions in [LICENSE-SCOPE.md](LICENSE-SCOPE.md) and the standard terms in [LICENSE](LICENSE). Third-party datasets,
+Original Brightdesk-authored source code, tests, scripts, schemas, configuration
+and project documentation in this repository are licensed under the MIT License,
+subject to [LICENSE-SCOPE.md](LICENSE-SCOPE.md) and the standard terms in
+[LICENSE](LICENSE). The Rust crates and private Node catalogue-tools package
+also declare MIT package metadata. Third-party datasets,
 dependencies, models, native libraries and other separately noticed material
 retain their own terms; see [licence scope](LICENSE-SCOPE.md), [Third-party notices](THIRD_PARTY_NOTICES.md) and
 the [dependency and licence policy](docs/DEPENDENCY-AND-LICENCE-POLICY.md).

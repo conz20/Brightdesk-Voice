@@ -3,6 +3,7 @@ name = "brightdesk-voice-core"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
 description = "Provider-neutral local speech recognition contract for Brightdesk-Voice"
 
 [lib]

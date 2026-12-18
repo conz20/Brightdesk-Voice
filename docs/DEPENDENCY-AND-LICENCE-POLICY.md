@@ -57,9 +57,12 @@ Recheck the live Brightdesk toolchain contract before changing manifests or buil
 ## Licence decision
 
 The repository owner approved the **MIT License** for original Brightdesk-authored
-source code, tests, build and validation scripts, schemas, and project
-documentation on 18 December 2026. The standard terms are in the root [LICENSE](../LICENSE); the covered
-Brightdesk materials and exclusions are defined in [LICENSE-SCOPE.md](../LICENSE-SCOPE.md).
+material on 18 December 2026. Cargo workspace packages and the private Node
+catalogue-tools package declare `MIT` metadata. The standard terms are in the
+root [LICENSE](../LICENSE); the covered Brightdesk materials and exclusions
+are defined in [LICENSE-SCOPE.md](../LICENSE-SCOPE.md). Third-party data and
+runtime/model candidates retain their separate terms in
+[THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
 
 This grant does not cover third-party source, datasets, pretrained model
 weights, native libraries, assets, or other material with separate notices.
