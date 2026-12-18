@@ -55,3 +55,5 @@ declare global {
     readonly brightdeskDictation: BrightdeskDictationBridgeV1;
   }
 }
+
+export declare const MAX_TRANSCRIPT_SEGMENTS: 4096;

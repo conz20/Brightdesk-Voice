@@ -1,6 +1,6 @@
 "use strict";
 
-const { validateDictationEvent } = require("./index.cjs");
+const { validateDictationEvent, MAX_TRANSCRIPT_SEGMENTS } = require("./index.cjs");
 
 const LEASE_METHODS = [
   "isValid",
@@ -124,6 +124,7 @@ class TranscriptInsertionSession {
 
     if (event.type === "partial" || event.type === "final") {
       const previous = this.#segments.get(event.segmentId);
+      if (!previous && this.#segments.size >= MAX_TRANSCRIPT_SEGMENTS) return this.#abort("segment-limit");
       if (previous?.final) return { accepted: false, reason: "segment-final" };
       if (previous && event.revision <= previous.revision) {
         return { accepted: false, reason: "stale-revision" };

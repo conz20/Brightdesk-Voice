@@ -111,3 +111,28 @@ test("rejects transcript events before Started and closes the lease once",()=>{
   session.cancel();
   assert.deepEqual(calls.map(x=>x[0]),["close"]);
 });
+
+
+test("aborts and rolls back when a session exceeds the bounded segment count", () => {
+  const { lease, calls } = makeLease();
+  const session = new TranscriptInsertionSession({ sessionId: "insertion-session", lease });
+  session.apply(started());
+  for (let index = 0; index < 4096; index += 1) {
+    const result = session.apply(e("partial", index + 2, {
+      segmentId: `segment-${index}`,
+      revision: 1,
+      text: "x"
+    }));
+    assert.equal(result.accepted, true, `segment ${index} should fit within the limit`);
+  }
+  const rejected = session.apply(e("partial", 4098, {
+    segmentId: "one-too-many",
+    revision: 1,
+    text: "x"
+  }));
+  assert.deepEqual(rejected, { accepted: false, reason: "segment-limit" });
+  assert.equal(session.isClosed, true);
+  assert.equal(calls.filter(([name]) => name === "insertProvisional").length, 4096);
+  assert.equal(calls.filter(([name]) => name === "rollbackProvisional").length, 4096);
+  assert.equal(calls.filter(([name]) => name === "close").length, 1);
+});

@@ -9,6 +9,7 @@ const RECOGNITION_MODES = new Set(["streaming", "utterance"]);
 const MAX_SESSION_ID_LENGTH = 128;
 const MAX_SEGMENT_ID_LENGTH = 128;
 const MAX_TRANSCRIPT_LENGTH = 16_384;
+export const MAX_TRANSCRIPT_SEGMENTS = 4096;
 
 function isRecord(value) {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
@@ -149,6 +150,9 @@ export class DictationEventStream {
       if (!this.#started) return { accepted: false, errors: ["transcript event arrived before started"] };
       const previous = this.#segments.get(event.segmentId);
       if (previous?.final) return { accepted: false, errors: ["a finalised segment cannot be revised"] };
+      if (!previous && this.#segments.size >= MAX_TRANSCRIPT_SEGMENTS) {
+        return { accepted: false, errors: ["transcript segment limit exceeded"] };
+      }
       if (previous && event.revision <= previous.revision) {
         return { accepted: false, errors: ["segment revision must increase"] };
       }

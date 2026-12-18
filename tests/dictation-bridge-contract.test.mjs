@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   DictationEventStream,
+  MAX_TRANSCRIPT_SEGMENTS,
   validateDictationEvent,
   validateDictationStartRequest
 } from "../packages/bridge-contract/index.mjs";
@@ -85,4 +86,26 @@ test("requires strictly increasing event sequence numbers while allowing transpo
   assert.equal(stream.accept(event("started", 1, { recognitionMode: "utterance" })).accepted, true);
   assert.equal(stream.accept(event("stopped", 3)).accepted, true);
   assert.equal(stream.lastSequence, 3);
+});
+
+
+test("bounds transcript segment tracking for a long-lived stream", () => {
+  const stream = new DictationEventStream("bounded-session");
+  assert.equal(stream.accept(event("started", 1, { recognitionMode: "streaming" })).accepted, true);
+  for (let index = 0; index < MAX_TRANSCRIPT_SEGMENTS; index += 1) {
+    const accepted = stream.accept(event("partial", index + 2, {
+      segmentId: `segment-${index}`,
+      revision: 1,
+      text: "x"
+    }));
+    assert.equal(accepted.accepted, true, `segment ${index} should fit within the limit`);
+  }
+  const rejected = stream.accept(event("partial", MAX_TRANSCRIPT_SEGMENTS + 2, {
+    segmentId: "one-too-many",
+    revision: 1,
+    text: "x"
+  }));
+  assert.equal(rejected.accepted, false);
+  assert.ok(rejected.errors.some(error => error.includes("segment limit")));
+  assert.equal(stream.lastSequence, MAX_TRANSCRIPT_SEGMENTS + 1);
 });
