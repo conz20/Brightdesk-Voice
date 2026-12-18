@@ -72,7 +72,8 @@ This roadmap records the owner-approved direction: Brightdesk-Voice will become 
 The owner has authorised integration into the existing ten products. No separate product-creation decision is needed.
 
 - [x] Define and document the shared product-facing API in [the version-1 product dictation contract](DICTATION-PRODUCT-API.md).
-- [ ] Implement shared TypeScript command/event types and runtime payload validation.
+- [x] Add a dependency-free shared JavaScript V1 command/event validator and ordered per-session event-stream guard in `packages/bridge-contract/index.mjs`, with focused Node regression tests. Exact-head Node 26.14.0 execution remains pending.
+- [ ] Integrate the shared contract package into the trusted host and all ten product preloads/renderers.
 - [ ] Implement the trusted host/preload/native bridge with sender validation and session ownership.
 - [ ] Prove one reference product adapter, including stable insertion targets, partial/final replacement, cancellation, undo/redo, and accessibility.
 - [ ] Add a product adapter for Pages.
