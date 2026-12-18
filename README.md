@@ -219,6 +219,8 @@ The MIT licence does not grant rights to the archived
 - [Realtime voice-conversion reference review](docs/REALTIME-VOICE-CONVERSION-REFERENCE-REVIEW.md)
 - [Cross-platform dictation design and acceptance](docs/CROSS-PLATFORM-DICTATION-DESIGN.md)
 - [Shared product-facing dictation API](docs/DICTATION-PRODUCT-API.md)
+- [Trusted Electron V1 bridge package](packages/bridge-contract/README.md)
+- [Native-host JSON-lines protocol](docs/NATIVE-HOST-JSONL-PROTOCOL.md)
 - [V1 bridge contract validator](packages/bridge-contract/README.md)
 - [Sherpa-ONNX 2.0.4 candidate audit](docs/SHERPA-ONNX-2.0.4-CANDIDATE-AUDIT.md)
 - [Moonshine Tiny English model candidate review](docs/MOONSHINE-TINY-EN-MODEL-CANDIDATE-REVIEW.md)
