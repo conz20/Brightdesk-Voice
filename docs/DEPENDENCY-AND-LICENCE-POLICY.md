@@ -56,9 +56,23 @@ Recheck the live Brightdesk toolchain contract before changing manifests or buil
 
 ## Licence decision
 
-No open-source licence is selected for Brightdesk-Voice. Do not add a licence file or publish releases under an assumed licence. The owner must approve the repository's licence and contribution terms before public release or external redistribution.
+The repository owner approved the **MIT License** for original Brightdesk-authored
+source code, tests, build and validation scripts, schemas, and project
+documentation on 18 December 2026. The scope and exclusions are stated in the
+root [LICENSE](../LICENSE).
 
-Third-party dependencies may be used under their own licences, with complete source/attribution notices and compliance with their redistribution conditions.
+This grant does not cover third-party source, datasets, pretrained model
+weights, native libraries, assets, or other material with separate notices.
+Those items retain their own terms and must pass their own provenance,
+security, attribution and redistribution review. A runtime-library licence
+does not clear model weights or training data.
+
+The archived Storytold realtime-voice-conversion project remains reference-only:
+no code, models, assets or dependencies from it are included, and the
+Brightdesk MIT licence does not extend to that upstream repository.
+
+Third-party dependencies may be used under their own licences, with complete
+source/attribution notices and compliance with their redistribution conditions.
 
 
 ## Provider-neutral recognition contract
