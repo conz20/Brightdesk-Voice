@@ -86,3 +86,8 @@ Do not display a working microphone button until the trusted native engine adapt
 ## Product-owned transcript insertion lease
 
 The package also exports `TranscriptInsertionSession` from `@brightdesk/voice/insertion`. It binds transcript segments to one product-owned insertion lease, applies provisional updates only at that fixed target, commits final segments, and rolls back unfinished provisional text on Cancel/failure. It stores only segment IDs/revisions—not transcript text or document content—and never chooses or retargets a product editor. Each product must implement the lease callbacks using its own editor/cell/record/task API and undo model.
+
+
+## Editor insertion lease
+
+The `@brightdesk/voice/insertion` export provides `TranscriptInsertionSession`. Each product constructs it with its own stable editor-target lease. Provisional transcript revisions are updated in place, final segments are committed through the product's normal insertion/undo path, and uncommitted provisional segments are rolled back on Cancel or failure. The controller never stores transcript text or receives a document/editor object. Eight fake-lease tests cover stable target use, revisions, finalization, cancellation, invalid targets and callback failure.
