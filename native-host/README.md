@@ -1,6 +1,6 @@
 # Brightdesk Voice native host prototype
 
-**Status:** Linux source prototype; exact-head Linux compilation, tests, formatting, Clippy and offline release build passed at commit `e2975ce6b9526ac3eddd005e15f112a14cbd1fbd` in GitHub-hosted CI. It has not been hardware-validated or cross-platform packaged and is not release-ready.
+**Status:** Linux source prototype; exact-head Linux compilation, tests, formatting, Clippy and offline release build passed at commit `a75fd6aeef724100d7deaf5b9d73892964fe6daf` in [GitHub-hosted run #50390960147](https://github.com/conz20/Brightdesk-Voice/actions/runs/50390960147). It has not been hardware-validated or cross-platform packaged and is not release-ready.
 
 ## What it currently does
 
@@ -21,7 +21,7 @@ The workflow at `.github/workflows/native-host-validation.yml` runs on the nativ
 - fetches dependencies once, then runs formatting, tests, Clippy and release build with Cargo network access disabled;
 - uploads the generated lockfile, Cargo metadata/tree, binary and SHA-256 receipt for seven days.
 
-**Verified baseline:** pull-request run [#50388200215](https://github.com/conz20/Brightdesk-Voice/actions/runs/50388200215) and push run [#50388192469](https://github.com/conz20/Brightdesk-Voice/actions/runs/50388192469) both completed every step successfully for commit `e2975ce6b9526ac3eddd005e15f112a14cbd1fbd`. The exact steps and artifact hashes are recorded in [native-host CI verification](../docs/NATIVE-HOST-CI-VERIFICATION.md). The generated Cargo.lock is currently retained in the CI artifact rather than committed to this branch. Later source changes require new exact-head runs.
+**Current exact-head verification:** run [#50390960147](https://github.com/conz20/Brightdesk-Voice/actions/runs/50390960147) passed all steps for commit `a75fd6aeef724100d7deaf5b9d73892964fe6daf`, including 155 Node tests, formatting, shared Rust workspace tests, native-host tests, Clippy with warnings denied and offline release build. The generated Cargo.lock and build evidence are retained in the CI artifact rather than committed to this branch. See [native-host CI verification](../docs/NATIVE-HOST-CI-VERIFICATION.md).
 
 ## Build
 
