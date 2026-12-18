@@ -135,7 +135,22 @@ export function registerDictationIpcHost({
     if (active !== entry || entry.terminal) return false;
     const result = entry.stream.accept(event);
     if (!result.accepted) {
+      const safeFailure = {
+        version: 1,
+        sessionId: entry.sessionId,
+        eventSequence: entry.stream.lastSequence + 1,
+        type: "failed",
+        code: "recognition-failed"
+      };
+      const failureAccepted = entry.stream.accept(safeFailure).accepted;
       terminateEntry(entry, "failed");
+      if (failureAccepted) {
+        try {
+          if (!entry.sender.isDestroyed?.()) {
+            entry.sender.send(DICTATION_IPC.event, Object.freeze(safeFailure));
+          }
+        } catch { /* owner is already unavailable */ }
+      }
       void Promise.resolve(engine.cancel(entry.sessionId)).catch(() => {});
       return false;
     }
