@@ -153,7 +153,9 @@ Migrate Decks, Notes, Database, Forms, Lists, Planner, To Do and Workspace one p
 | CPAL capture adapter | On draft review branch; exact-head and hardware validation remain open |
 | One-button/session prototypes | On stacked draft branches; exact-head validation remains open |
 | Production local ASR provider/model | Not admitted |
-| Trusted native host / Electron bridge | Not implemented |
+| Trusted Electron main/preload V1 adapter | Implemented as reusable ESM/CommonJS package on a draft Voice integration branch; not installed in product repositories |
+| Rust native-host JSON-lines executable / CPAL adapter | Protocol and JS process client are present; Rust executable is not implemented |
+| Production local ASR provider/model | Not admitted |
 | Pages shared-engine adapter | Not implemented; legacy prototype only |
 | Sheets shared-engine adapter | Not implemented; legacy prototype only |
 | Other eight product adapters | Not implemented |
