@@ -56,7 +56,7 @@ function setup() {
     isTrustedSender: (event) => event.senderFrame?.url === "app://brightdesk/index.html",
     createSessionId: () => "session-test-01"
   });
-  const event = { sender, senderFrame: { url: "app://brightdesk/index.html" } };
+  const event = { sender, senderFrame: { url: "app://brightdesk/index.html", isMainFrame: true } };
   return { ipcMain, engine, sender, host, event };
 }
 
@@ -180,3 +180,34 @@ test("preload accepts terminal startup failures before a started event", () => {
   assert.deepEqual(received.map(e => e.type), ["failed"]);
   unsubscribe();
 });
+
+test("main host rejects subframes even when they use the trusted application URL", async () => {
+  const { ipcMain, event } = setup();
+  const subframe = {
+    ...event,
+    senderFrame: { url: "app://brightdesk/index.html", isMainFrame: false }
+  };
+  await assert.rejects(
+    ipcMain.invoke(DICTATION_IPC.listInputDevices, subframe),
+    error => error.code === "invalid-session"
+  );
+});
+
+test("preload ignores events for a session after its terminal event", () => {
+  let listener;
+  let exposed;
+  const ipcRenderer = {
+    invoke: async () => [],
+    on: (_channel, callback) => { listener = callback; },
+    removeListener: () => { listener = null; }
+  };
+  const contextBridge = { exposeInMainWorld: (_name, value) => { exposed = value; } };
+  exposeDictationBridge({ contextBridge, ipcRenderer, approvedLanguageTags: new Set(["en-AU"]) });
+  const received = [];
+  const unsubscribe = exposed.onEvent(event => received.push(event));
+  listener({}, { version: 1, sessionId: "terminal-session", eventSequence: 1, type: "failed", code: "capture-failed" });
+  listener({}, { version: 1, sessionId: "terminal-session", eventSequence: 2, type: "started", recognitionMode: "utterance" });
+  assert.deepEqual(received.map(event => event.type), ["failed"]);
+  unsubscribe();
+});
+
