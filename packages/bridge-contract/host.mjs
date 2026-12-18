@@ -1,9 +1,5 @@
 import { randomUUID } from "node:crypto";
-import {
-  DictationEventStream,
-  validateDictationEvent,
-  validateDictationStartRequest
-} from "./index.mjs";
+import { DictationEventStream, validateDictationStartRequest } from "./index.mjs";
 
 export const DICTATION_IPC = Object.freeze({
   listInputDevices: "brightdesk:dictation:v1:list-input-devices",
@@ -14,6 +10,7 @@ export const DICTATION_IPC = Object.freeze({
 });
 
 const MAX_DEVICE_LABEL = 160;
+const MAX_SETTLED_SESSIONS = 64;
 
 function isRecord(value) {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
@@ -27,26 +24,32 @@ function safeError(code) {
   return error;
 }
 
-function requireTrustedSender(event, isTrustedSender) {
-  if (!event || !event.sender || !Number.isSafeInteger(event.sender.id) ||
-      event.sender.id <= 0 || !isTrustedSender(event)) {
+function canonicalLanguageTag(value) {
+  if (typeof value !== "string" || value.length === 0 || value.length > 255) return null;
+  try { return Intl.getCanonicalLocales(value)[0] ?? null; }
+  catch { return null; }
+}
+
+function requireTrustedSender(event, predicate) {
+  if (!event?.sender || !Number.isSafeInteger(event.sender.id) ||
+      event.sender.id <= 0 || !predicate(event) || event.sender.isDestroyed?.()) {
     throw safeError("invalid-session");
   }
-  if (event.sender.isDestroyed?.()) throw safeError("invalid-session");
   return event.sender;
 }
 
 function cleanDevices(devices) {
   if (!Array.isArray(devices)) throw safeError("no-input-device");
+  const seen = new Set();
   return devices.map((device) => {
     if (!isRecord(device) ||
-        typeof device.deviceId !== "string" ||
-        device.deviceId.length === 0 || device.deviceId.length > 256 ||
-        typeof device.label !== "string" ||
-        device.label.length > MAX_DEVICE_LABEL ||
+        typeof device.deviceId !== "string" || device.deviceId.length === 0 ||
+        device.deviceId.length > 256 || seen.has(device.deviceId) ||
+        typeof device.label !== "string" || device.label.length > MAX_DEVICE_LABEL ||
         typeof device.isSystemDefault !== "boolean") {
       throw safeError("capture-failed");
     }
+    seen.add(device.deviceId);
     return Object.freeze({
       deviceId: device.deviceId,
       label: device.label,
@@ -56,29 +59,26 @@ function cleanDevices(devices) {
 }
 
 function parseSessionCommand(command) {
-  if (!isRecord(command) ||
-      Object.keys(command).length !== 1 ||
+  if (!isRecord(command) || Object.keys(command).length !== 1 ||
       !Object.hasOwn(command, "sessionId") ||
-      typeof command.sessionId !== "string" ||
-      command.sessionId.length === 0 ||
-      command.sessionId.length > 128 ||
-      /[\u0000-\u001f\u007f]/u.test(command.sessionId)) {
+      typeof command.sessionId !== "string" || command.sessionId.length === 0 ||
+      command.sessionId.length > 128 || /[\u0000-\u001f\u007f]/u.test(command.sessionId)) {
     throw safeError("invalid-session");
   }
   return command.sessionId;
 }
 
 /**
- * Register a strict main-process bridge.
+ * Register the trusted Electron main-process bridge.
  *
- * engine contract:
+ * The injected engine is the only adapter allowed to touch the Rust/native
+ * runtime. It must implement:
  *   listInputDevices(): Promise<Device[]>
  *   start({ sessionId, request, emit }): Promise<void>
  *   stop(sessionId): Promise<void>
  *   cancel(sessionId): Promise<void>
  *
- * engine.start/stop/cancel must emit the corresponding validated V1 events.
- * This adapter never transports PCM or document content.
+ * No raw audio, native handle, model path or document data crosses this API.
  */
 export function registerDictationIpcHost({
   ipcMain,
@@ -107,75 +107,95 @@ export function registerDictationIpcHost({
   let disposed = false;
   const settled = new Map();
 
-  const rememberTerminal = (entry, terminalType) => {
-    settled.set(entry.sessionId, { ownerId: entry.ownerId, sender: entry.sender, terminalType });
-    while (settled.size > 64) settled.delete(settled.keys().next().value);
-  };
-
-  const wasAlreadySettled = (sender, sessionId) => {
-    const previous = settled.get(sessionId);
-    if (!previous) return false;
-    if (previous.ownerId !== sender.id || previous.sender !== sender) throw safeError("invalid-session");
-    return true;
-  };
-
   const assertAvailable = () => {
     if (disposed) throw safeError("shutdown-failed");
   };
-
-  const assertOwner = (event, entry) => {
-    const sender = assertTrusted(event);
-    if (!entry || entry.terminal || entry.ownerId !== sender.id ||
-        entry.sender !== sender || active !== entry) {
-      throw safeError("invalid-session");
-    }
-    return sender;
-  };
-
-  const assertTrusted = (event) => {
+  const trustedSender = (event) => {
     assertAvailable();
     return requireTrustedSender(event, isTrustedSender);
   };
-
+  const rememberTerminal = (entry, terminalType) => {
+    settled.set(entry.sessionId, {
+      ownerId: entry.ownerId,
+      sender: entry.sender,
+      terminalType
+    });
+    while (settled.size > MAX_SETTLED_SESSIONS) {
+      settled.delete(settled.keys().next().value);
+    }
+  };
+  const wasAlreadySettled = (sender, sessionId) => {
+    const prior = settled.get(sessionId);
+    if (!prior) return false;
+    if (prior.ownerId !== sender.id || prior.sender !== sender) {
+      throw safeError("invalid-session");
+    }
+    return true;
+  };
+  const terminateEntry = (entry, terminalType = "failed") => {
+    entry.terminal = true;
+    rememberTerminal(entry, terminalType);
+    if (active === entry) active = null;
+  };
   const sendEvent = (entry, event) => {
     if (active !== entry || entry.terminal) return false;
-    const validation = entry.stream.accept(event);
-    if (!validation.accepted) {
-      terminateEntry(entry);
+    const result = entry.stream.accept(event);
+    if (!result.accepted) {
+      terminateEntry(entry, "failed");
       void Promise.resolve(engine.cancel(entry.sessionId)).catch(() => {});
       return false;
     }
-    if (event.type === "stopped" || event.type === "cancelled" || event.type === "failed") {
+    if (["stopped", "cancelled", "failed"].includes(event.type)) {
       entry.terminal = true;
       rememberTerminal(entry, event.type);
     }
-    if (!entry.sender.isDestroyed?.()) {
-      entry.sender.send(DICTATION_IPC.event, event);
+    try {
+      if (!entry.sender.isDestroyed?.()) {
+        entry.sender.send(DICTATION_IPC.event, Object.freeze({ ...event }));
+      }
+    } catch {
+      terminateEntry(entry, "cancelled");
+      void Promise.resolve(engine.cancel(entry.sessionId)).catch(() => {});
+      return false;
     }
     if (entry.terminal && active === entry) active = null;
     return true;
   };
-
-  const terminateEntry = (entry) => {
-    entry.terminal = true;
-    if (active === entry) active = null;
+  const assertOwner = (sender, entry, sessionId) => {
+    if (!entry || entry.terminal || active !== entry ||
+        entry.ownerId !== sender.id || entry.sender !== sender ||
+        entry.sessionId !== sessionId) {
+      throw safeError("invalid-session");
+    }
+    return entry;
+  };
+  const emitFailure = (entry, code) => {
+    if (active !== entry || entry.terminal) return;
+    sendEvent(entry, {
+      version: 1,
+      sessionId: entry.sessionId,
+      eventSequence: entry.stream.lastSequence + 1,
+      type: "failed",
+      code
+    });
   };
 
   const handlers = {
     [DICTATION_IPC.listInputDevices]: async (event) => {
-      assertTrusted(event);
-      try {
-        return cleanDevices(await engine.listInputDevices());
-      } catch {
+      trustedSender(event);
+      try { return cleanDevices(await engine.listInputDevices()); }
+      catch (error) {
+        if (error?.code === "no-input-device") throw safeError("no-input-device");
         throw safeError("capture-failed");
       }
     },
 
     [DICTATION_IPC.start]: async (event, request) => {
-      const sender = assertTrusted(event);
+      const sender = trustedSender(event);
       const errors = validateDictationStartRequest(request, { approvedLanguageTags });
       if (errors.length) {
-        if (typeof request?.languageTag === "string" && !approvedLanguageTags.has(request.languageTag)) {
+        const canonical = canonicalLanguageTag(request?.languageTag);
+        if (canonical && !approvedLanguageTags.has(canonical)) {
           throw safeError("unsupported-language");
         }
         throw safeError("capture-failed");
@@ -183,23 +203,27 @@ export function registerDictationIpcHost({
       if (active && !active.terminal) throw safeError("session-already-active");
 
       const sessionId = createSessionId();
-      if (typeof sessionId !== "string" || sessionId.length === 0 || sessionId.length > 128) {
+      if (typeof sessionId !== "string" || sessionId.length === 0 ||
+          sessionId.length > 128 || /[\u0000-\u001f\u007f]/u.test(sessionId)) {
         throw safeError("capture-failed");
       }
+      if (settled.has(sessionId)) throw safeError("capture-failed");
+
       const entry = {
         sessionId,
         ownerId: sender.id,
         sender,
         stream: new DictationEventStream(sessionId),
-        terminal: false
+        terminal: false,
+        stopping: false,
+        cancelling: false
       };
       active = entry;
-
       try {
         await engine.start({
           sessionId,
           request: Object.freeze({
-            languageTag: request.languageTag,
+            languageTag: canonicalLanguageTag(request.languageTag),
             device: Object.freeze({ ...request.device })
           }),
           emit: (nextEvent) => sendEvent(entry, nextEvent)
@@ -207,94 +231,78 @@ export function registerDictationIpcHost({
         if (active !== entry || entry.terminal) throw safeError("capture-failed");
         return Object.freeze({ sessionId });
       } catch {
-        if (active === entry && entry.stream.lastSequence > 0 && !entry.terminal) {
-          sendEvent(entry, {
-            version: 1, sessionId, eventSequence: entry.stream.lastSequence + 1,
-            type: "failed", code: "capture-failed"
-          });
-        } else {
-          terminateEntry(entry);
+        if (active === entry && !entry.terminal && entry.stream.lastSequence > 0) {
+          emitFailure(entry, "capture-failed");
+        } else if (active === entry) {
+          terminateEntry(entry, "failed");
         }
         throw safeError("capture-failed");
       }
     },
 
     [DICTATION_IPC.stop]: async (event, command) => {
-      assertTrusted(event);
+      const sender = trustedSender(event);
       const sessionId = parseSessionCommand(command);
-      const sender = assertTrusted(event);
       if (wasAlreadySettled(sender, sessionId)) return;
-      const sender = assertTrusted(event);
-      if (wasAlreadySettled(sender, sessionId)) return;
-      const entry = active;
-      assertOwner(event, entry);
-      if (entry.sessionId !== sessionId) throw safeError("invalid-session");
-      if (entry.stopping) return;
+      const entry = assertOwner(sender, active, sessionId);
+      if (entry.stopping || entry.cancelling) return;
       entry.stopping = true;
       try {
         await engine.stop(sessionId);
+        if (active === entry && !entry.terminal) emitFailure(entry, "shutdown-failed");
         if (active === entry && !entry.terminal) throw safeError("shutdown-failed");
       } catch {
-        if (active === entry && !entry.terminal) {
-          sendEvent(entry, {
-            version: 1, sessionId, eventSequence: entry.stream.lastSequence + 1,
-            type: "failed", code: "shutdown-failed"
-          });
-        }
+        if (active === entry && !entry.terminal) emitFailure(entry, "shutdown-failed");
         throw safeError("shutdown-failed");
       }
     },
 
     [DICTATION_IPC.cancel]: async (event, command) => {
-      assertTrusted(event);
+      const sender = trustedSender(event);
       const sessionId = parseSessionCommand(command);
-      const entry = active;
-      assertOwner(event, entry);
-      if (entry.sessionId !== sessionId) throw safeError("invalid-session");
-      if (entry.cancelling) return;
+      if (wasAlreadySettled(sender, sessionId)) return;
+      const entry = assertOwner(sender, active, sessionId);
+      if (entry.cancelling || entry.stopping) return;
       entry.cancelling = true;
       try {
         await engine.cancel(sessionId);
         if (active === entry && !entry.terminal) {
           sendEvent(entry, {
-            version: 1, sessionId, eventSequence: entry.stream.lastSequence + 1,
+            version: 1,
+            sessionId,
+            eventSequence: entry.stream.lastSequence + 1,
             type: "cancelled"
           });
         }
       } catch {
-        if (active === entry && !entry.terminal) {
-          sendEvent(entry, {
-            version: 1, sessionId, eventSequence: entry.stream.lastSequence + 1,
-            type: "failed", code: "shutdown-failed"
-          });
-        }
+        emitFailure(entry, "shutdown-failed");
         throw safeError("shutdown-failed");
       }
     }
   };
 
-  for (const [channel, handler] of Object.entries(handlers)) ipcMain.handle(channel, handler);
+  for (const [channel, handler] of Object.entries(handlers)) {
+    ipcMain.handle(channel, handler);
+  }
 
   return Object.freeze({
-    /** Cancel the active session if the owning BrowserWindow/WebContents closes or navigates away. */
+    /** Cancel the session when its owning BrowserWindow/WebContents is destroyed. */
     async ownerDestroyed(webContentsId) {
       const entry = active;
       if (!entry || entry.ownerId !== webContentsId || entry.terminal) return;
-      terminateEntry(entry);
-      rememberTerminal(entry, "cancelled");
-      try { await engine.cancel(entry.sessionId); } catch { /* host is already tearing down */ }
+      terminateEntry(entry, "cancelled");
+      try { await engine.cancel(entry.sessionId); } catch { /* window teardown */ }
     },
 
-    /** Remove handlers and cancel the active session during host shutdown. */
+    /** Remove handlers and cancel the session during trusted host shutdown. */
     async dispose() {
       if (disposed) return;
       disposed = true;
       for (const channel of Object.keys(handlers)) ipcMain.removeHandler(channel);
       const entry = active;
-      terminateEntry(entry);
-      if (entry) {
-        rememberTerminal(entry, "cancelled");
-        try { await engine.cancel(entry.sessionId); } catch { /* shutdown remains best-effort */ }
+      if (entry && !entry.terminal) {
+        terminateEntry(entry, "cancelled");
+        try { await engine.cancel(entry.sessionId); } catch { /* best-effort shutdown */ }
       }
     }
   });
