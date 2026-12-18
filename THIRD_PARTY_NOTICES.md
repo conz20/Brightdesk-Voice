@@ -95,3 +95,14 @@ integration or redistribution.
 
 The Storytold realtime-voice-conversion repository remains reference-only as
 described above; no unlicensed material from it is included.
+
+
+## CPAL 0.18.2 — microphone adapter dependency
+
+**Source:** RustAudio CPAL, tag `v0.18.2`, resolved tag commit `e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7`: https://github.com/RustAudio/cpal/tree/e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7
+
+**Declared package licence:** Apache License 2.0, as declared by the tagged CPAL `Cargo.toml`.
+
+**Status:** The direct crate is pinned and Cargo.lock was generated with Cargo 1.100.1. This notice records only CPAL's own declared licence; it is not a completed third-party notice for CPAL's target-specific/transitive dependencies or native system libraries. Those remain separate admission gates.
+
+Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
