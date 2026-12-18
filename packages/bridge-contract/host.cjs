@@ -9,7 +9,7 @@ const HOST_ERROR_CODES = new Set(["permission-denied","no-input-device","device-
 function isRecord(value){if(value===null||typeof value!=="object"||Array.isArray(value))return false;const prototype=Object.getPrototypeOf(value);return prototype===Object.prototype||prototype===null;}
 function safeError(code){const error=new Error(code);error.code=code;return error;}
 function canonicalLanguageTag(value){if(typeof value!=="string"||value.length===0||value.length>255)return null;try{return Intl.getCanonicalLocales(value)[0]??null;}catch{return null;}}
-function requireTrustedSender(event,predicate){if(!event?.sender||!Number.isSafeInteger(event.sender.id)||event.sender.id<=0||!predicate(event)||event.sender.isDestroyed?.())throw safeError("invalid-session");return event.sender;}
+function requireTrustedSender(event,predicate){const sender=event?.sender,frame=event?.senderFrame;if(!sender||!Number.isSafeInteger(sender.id)||sender.id<=0||!frame||frame.isMainFrame!==true)throw safeError("invalid-session");let trusted=false;try{trusted=predicate(event)===true;}catch{}if(!trusted||sender.isDestroyed?.())throw safeError("invalid-session");return sender;}
 function cleanDevices(devices){if(!Array.isArray(devices))throw safeError("no-input-device");const seen=new Set();return devices.map(device=>{if(!isRecord(device)||typeof device.deviceId!=="string"||device.deviceId.length===0||device.deviceId.length>256||seen.has(device.deviceId)||typeof device.label!=="string"||device.label.length>MAX_DEVICE_LABEL||typeof device.isSystemDefault!=="boolean")throw safeError("capture-failed");seen.add(device.deviceId);return Object.freeze({deviceId:device.deviceId,label:device.label,isSystemDefault:device.isSystemDefault});});}
 function parseSessionCommand(command){if(!isRecord(command)||Object.keys(command).length!==1||!Object.hasOwn(command,"sessionId")||typeof command.sessionId!=="string"||command.sessionId.length===0||command.sessionId.length>128||/[\u0000-\u001f\u007f]/u.test(command.sessionId))throw safeError("invalid-session");return command.sessionId;}
 function registerDictationIpcHost({ipcMain,engine,isTrustedSender,approvedLanguageTags,createSessionId=randomUUID}){
@@ -18,7 +18,7 @@ function registerDictationIpcHost({ipcMain,engine,isTrustedSender,approvedLangua
  if(typeof isTrustedSender!=="function")throw new TypeError("isTrustedSender is required; never trust renderer IPC by default");
  if(!(approvedLanguageTags instanceof Set)||approvedLanguageTags.size===0)throw new TypeError("a non-empty, locally approved language Set is required");
  let active=null,disposed=false;const settled=new Map();
- const assertAvailable=()=>{if(disposed)throw safeError("shutdown-failure");};
+ const assertAvailable=()=>{if(disposed)throw safeError("shutdown-failed");};
  const trustedSender=event=>{assertAvailable();return requireTrustedSender(event,isTrustedSender);};
  const rememberTerminal=(entry,terminalType)=>{settled.set(entry.sessionId,{ownerId:entry.ownerId,sender:entry.sender,terminalType});while(settled.size>MAX_SETTLED_SESSIONS)settled.delete(settled.keys().next().value);};
  const wasAlreadySettled=(sender,sessionId)=>{const prior=settled.get(sessionId);if(!prior)return false;if(prior.ownerId!==sender.id||prior.sender!==sender)throw safeError("invalid-session");return true;};
