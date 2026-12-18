@@ -85,13 +85,15 @@ registry format and reference framework.
 
 ## Runtime dependencies and model resources
 
-At the current reviewed `main` state, the Cargo workspace declares only the
-two internal Brightdesk crates and has no third-party Rust runtime dependency
-in its lockfile. CPAL and Sherpa-ONNX are documented engineering candidates,
-not integrated runtime dependencies. No speech-model weights or native
-Sherpa-ONNX libraries are committed. Candidate library, model-weight, native
-archive, and training-data licences must be reviewed independently before
-integration or redistribution.
+The current `main` baseline has no third-party Rust runtime dependency.
+The CPAL 0.18.2 integration branch adds the exact CPAL crate pin and a
+Cargo-generated lockfile, with the direct CPAL Apache-2.0 notice recorded
+below. This does not complete the licence review for CPAL's transitive,
+target-specific or native system dependencies; each still needs review before
+dependency admission and redistribution. Sherpa-ONNX remains a candidate,
+not an integrated recognizer runtime. No speech-model weights or native
+Sherpa-ONNX libraries are committed. Model-weight licences and training-data
+rights remain separate from runtime-library licences.
 
 The Storytold realtime-voice-conversion repository remains reference-only as
 described above; no unlicensed material from it is included.
