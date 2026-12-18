@@ -12,7 +12,7 @@ This roadmap records the owner-approved direction: Brightdesk-Voice will become 
 
 ## Phase 1 — Audio device I/O
 
-- [ ] Integrate and verify the draft CPAL 0.18.2 microphone adapter in [PR #30](https://github.com/conz20/Brightdesk-Voice/pull/30); generate the exact Cargo.lock with the pinned toolchain and complete dependency/licence review.
+- [ ] Complete CPAL 0.18.2 dependency admission and physical microphone acceptance. The adapter, exact Cargo.lock and callback-safety tests are now implemented in the current-main integration branch; Linux hosted verification passed on the same source (234 tests, formatting and Clippy). Full target-specific/transitive licence/security review, a network-blocked build and Windows/macOS/Linux hardware tests remain open.
 - [ ] Build device enumeration and input-device selection.
 - [ ] Implement microphone capture for supported sample formats using bounded, preallocated buffers.
 - [ ] Add channel conversion and resampling where required.
@@ -72,7 +72,8 @@ This roadmap records the owner-approved direction: Brightdesk-Voice will become 
 The owner has authorised integration into the existing ten products. No separate product-creation decision is needed.
 
 - [x] Define and document the shared product-facing API in [the version-1 product dictation contract](DICTATION-PRODUCT-API.md).
-- [ ] Implement shared TypeScript command/event types and runtime payload validation.
+- [x] Add a dependency-free shared JavaScript V1 command/event validator and ordered per-session event-stream guard in `packages/bridge-contract/index.mjs`, with focused Node regression tests. Exact-head Node 26.14.0 execution remains pending.
+- [ ] Integrate the shared contract package into the trusted host and all ten product preloads/renderers.
 - [ ] Implement the trusted host/preload/native bridge with sender validation and session ownership.
 - [ ] Prove one reference product adapter, including stable insertion targets, partial/final replacement, cancellation, undo/redo, and accessibility.
 - [ ] Add a product adapter for Pages.

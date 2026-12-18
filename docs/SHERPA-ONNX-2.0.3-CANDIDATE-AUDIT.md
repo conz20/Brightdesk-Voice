@@ -1,12 +1,12 @@
 # Sherpa-ONNX 2.0.3 runtime and native-library candidate audit
 
 **Review date:** 3 December 2026  
-**Status:** source and release-metadata review completed; dependency admission, native redistribution, offline build, and model approval remain blocked.  
+**Status:** historical version-specific audit. Sherpa-ONNX 2.0.4 supersedes this v2.0.3 candidate for current evaluation; see [the v2.0.4 candidate audit](SHERPA-ONNX-2.0.4-CANDIDATE-AUDIT.md). Version 2.0.3 was never admitted.  
 **Repository:** `conz20/Brightdesk-Voice`
 
 ## Decision
 
-Keep Sherpa-ONNX 2.0.3 as the current Rust ASR runtime candidate for continued evaluation. **Do not add it to the Brightdesk Cargo workspace or customer installers yet.** This audit reviews source manifests, the Rust API surface, the build script, and official release asset metadata. It does not add a dependency, download or independently hash the native archives, complete a Cargo.lock, run an offline build, approve a model, or prove microphone-to-transcript operation.
+Retain this audit as evidence for Sherpa-ONNX 2.0.3 only. It is no longer the current runtime candidate. **Do not add version 2.0.3 to the Brightdesk Cargo workspace or customer installers.** This audit reviews source manifests, the Rust API surface, the build script, and official release asset metadata. It does not add a dependency, download or independently hash the native archives, complete a Cargo.lock, run an offline build, approve a model, or prove microphone-to-transcript operation.
 
 The 2.0.1 audit, integration sketch, archive manifest, and verifier remain useful historical records only. They are not authoritative for 2.0.3.
 

@@ -85,13 +85,38 @@ registry format and reference framework.
 
 ## Runtime dependencies and model resources
 
-At the current reviewed `main` state, the Cargo workspace declares only the
-two internal Brightdesk crates and has no third-party Rust runtime dependency
-in its lockfile. CPAL and Sherpa-ONNX are documented engineering candidates,
-not integrated runtime dependencies. No speech-model weights or native
-Sherpa-ONNX libraries are committed. Candidate library, model-weight, native
-archive, and training-data licences must be reviewed independently before
-integration or redistribution.
+The current `main` baseline has no third-party Rust runtime dependency.
+The CPAL 0.18.2 integration branch adds the exact CPAL crate pin and a
+Cargo-generated lockfile, with the direct CPAL Apache-2.0 notice recorded
+below. This does not complete the licence review for CPAL's transitive,
+target-specific or native system dependencies; each still needs review before
+dependency admission and redistribution. Sherpa-ONNX remains a candidate,
+not an integrated recognizer runtime. No speech-model weights or native
+Sherpa-ONNX libraries are committed. Model-weight licences and training-data
+rights remain separate from runtime-library licences.
 
 The Storytold realtime-voice-conversion repository remains reference-only as
 described above; no unlicensed material from it is included.
+
+
+## CPAL 0.18.2 — microphone adapter dependency
+
+**Source:** RustAudio CPAL, tag `v0.18.2`, resolved tag commit `e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7`: https://github.com/RustAudio/cpal/tree/e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7
+
+**Declared package licence:** Apache License 2.0, as declared by the tagged CPAL `Cargo.toml`.
+
+**Status:** The direct crate is pinned and the native-host CI baseline generated a Cargo.lock with Cargo 1.100.1. This notice records only CPAL's own declared licence; it is not a completed third-party notice for CPAL's target-specific/transitive dependencies or native system libraries. Those remain separate admission gates.
+
+Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
+
+
+## Rust native-host JSON protocol dependency
+
+**Package:** `serde_json 1.0.157`  
+**Source:** https://crates.io/crates/serde_json/1.0.157  
+**Declared licence:** MIT OR Apache-2.0.  
+**Use:** JSON parsing and serialization for the isolated `native-host` executable's bounded V1 JSON-lines protocol.
+
+The native-host manifest pins `serde_json = 1.0.157`. GitHub-hosted CI on commit `e2975ce6b9526ac3eddd005e15f112a14cbd1fbd` generated an 859-line Cargo.lock and metadata for 91 packages: the three Brightdesk workspace packages and 88 registry packages. Every package in that metadata snapshot had a non-empty declared licence expression. Expressions include MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, Zlib, Unlicense and Unicode-3.0 combinations.
+
+This is only a declared-metadata inventory. The generated lockfile is available in CI artifact 17267063841 but has not yet been committed to the repository. Source-level licence text, copyright/notice obligations, vulnerabilities, target-specific native libraries and system-library redistribution requirements still require review. In particular, the Linux build used system ALSA development headers; Linux runtime packaging and macOS/Windows audio frameworks must be assessed separately. Do not treat this metadata snapshot as completed legal/security approval or package the native host for customers yet. See [native-host CI and dependency evidence](docs/NATIVE-HOST-CI-VERIFICATION.md) and [the native-host protocol implementation](native-host/README.md).

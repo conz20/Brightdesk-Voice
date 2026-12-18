@@ -406,3 +406,96 @@ fn finish_after_fatal_capture_error_drains_already_captured_audio() {
         vec!["hello", "hello there"]
     );
 }
+
+#[test]
+fn prepared_session_starts_with_the_shared_dictation_button_off() {
+    use brightdesk_voice_core::dictation_button::DictationButtonState;
+
+    let backend = FakeBackend::default();
+    let session =
+        DictationSession::open(&backend, config(), 64, request(), &recognizer(), 16).unwrap();
+
+    assert_eq!(session.button_state(), DictationButtonState::Off);
+}
+
+#[test]
+fn one_button_activation_starts_capture_and_confirms_listening() {
+    use brightdesk_voice_audio::dictation::DictationButtonResult;
+    use brightdesk_voice_core::dictation_button::DictationButtonState;
+
+    let backend = FakeBackend::default();
+    let mut session =
+        DictationSession::open(&backend, config(), 64, request(), &recognizer(), 16).unwrap();
+
+    assert!(matches!(
+        session.activate_button().unwrap(),
+        DictationButtonResult::Started
+    ));
+    assert_eq!(session.button_state(), DictationButtonState::Listening);
+    assert!(backend.state.playing.load(Ordering::Acquire));
+}
+
+#[test]
+fn clicking_the_same_button_stops_and_returns_final_transcript() {
+    use brightdesk_voice_audio::dictation::DictationButtonResult;
+    use brightdesk_voice_core::dictation_button::DictationButtonState;
+
+    let backend = FakeBackend::default();
+    let mut session =
+        DictationSession::open(&backend, config(), 64, request(), &recognizer(), 16).unwrap();
+    assert!(matches!(
+        session.activate_button().unwrap(),
+        DictationButtonResult::Started
+    ));
+
+    backend.send(&[0.25; 12]);
+    session.process_next().unwrap();
+
+    let outcome = session.activate_button().unwrap();
+    let DictationButtonResult::Stopped(finalized) = outcome else {
+        panic!("the same button should stop an active session");
+    };
+
+    assert_eq!(finalized.segments()[0].text(), "hello there");
+    assert_eq!(session.button_state(), DictationButtonState::Off);
+    assert!(!backend.state.playing.load(Ordering::Acquire));
+}
+
+#[test]
+fn failed_button_start_returns_to_off_and_releases_capture() {
+    use brightdesk_voice_core::dictation_button::DictationButtonState;
+
+    let backend = FakeBackend::default();
+    backend
+        .state
+        .play_error
+        .store(CaptureStreamError::DeviceBusy as u8, Ordering::Release);
+
+    let mut session =
+        DictationSession::open(&backend, config(), 64, request(), &recognizer(), 16).unwrap();
+
+    assert!(session.activate_button().is_err());
+    assert_eq!(session.button_state(), DictationButtonState::Off);
+    assert!(!backend.state.playing.load(Ordering::Acquire));
+}
+
+#[test]
+fn cancel_resets_the_button_and_a_later_activation_cannot_reopen_capture() {
+    use brightdesk_voice_audio::dictation::DictationButtonResult;
+    use brightdesk_voice_core::dictation_button::DictationButtonState;
+
+    let backend = FakeBackend::default();
+    let mut session =
+        DictationSession::open(&backend, config(), 64, request(), &recognizer(), 16).unwrap();
+    assert!(matches!(
+        session.activate_button().unwrap(),
+        DictationButtonResult::Started
+    ));
+
+    session.cancel();
+
+    assert_eq!(session.button_state(), DictationButtonState::Off);
+    assert!(!backend.state.playing.load(Ordering::Acquire));
+    assert!(session.activate_button().is_err());
+    assert_eq!(session.button_state(), DictationButtonState::Off);
+}

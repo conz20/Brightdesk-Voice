@@ -1,0 +1,33 @@
+{
+  "name": "@brightdesk/voice-bridge-contract",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "import": "./index.mjs",
+      "require": "./index.cjs"
+    },
+    "./channels": {
+      "import": "./channels.mjs",
+      "require": "./channels.cjs"
+    },
+    "./electron/main": {
+      "import": "./host.mjs",
+      "require": "./host.cjs"
+    },
+    "./electron/preload": {
+      "import": "./preload.mjs",
+      "require": "./preload.cjs"
+    },
+    "./electron/native-engine": {
+      "import": "./native-engine.mjs",
+      "require": "./native-engine.cjs"
+    },
+    "./insertion": {
+      "import": "./insertion.mjs",
+      "require": "./insertion.cjs"
+    }
+  }
+}
