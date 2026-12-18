@@ -1,3 +1,5 @@
+import type { DictationEvent } from "./index";
+
 export interface DictationInsertionLease {
   isValid(): boolean;
   insertProvisional(input: { segmentId: string; revision: number; text: string }): void;
