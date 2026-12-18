@@ -12,6 +12,18 @@
 - Deliberately returns `model-unavailable` for valid Start requests. It does not open the microphone or create an audio session until a local recognition provider and exact model assets have passed approval.
 - Returns `invalid-session` for Stop/Cancel because this prototype cannot yet accept sessions.
 
+## GitHub-hosted verification
+
+A manual workflow is provided at `.github/workflows/native-host-validation.yml`. It:
+- requires explicit confirmation that GitHub Actions included compute is available (do not run on paid overage);
+- uses Rust/Cargo 1.100.1;
+- installs the Linux ALSA development headers;
+- generates the native-host Cargo.lock (never hand-edit this file);
+- fetches dependencies once, then runs formatting, tests, Clippy and release build with Cargo network access disabled;
+- uploads the generated lockfile, Cargo metadata/tree, binary and SHA-256 receipt for seven days.
+
+The workflow is manual-only and has not yet been run for this branch. Until its exact-head run passes and its generated lockfile and dependency evidence are reviewed, this Rust prototype is not build-verified.
+
 ## Build
 
 The package is a separate Cargo workspace to avoid changing the currently locked shared library workspace while the native protocol is being reviewed:
