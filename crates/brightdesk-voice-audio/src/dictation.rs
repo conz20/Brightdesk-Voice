@@ -273,7 +273,9 @@ impl<S: CaptureStreamControl> DictationSession<S> {
         self.finish_after_button_click()
     }
 
-    fn finish_after_button_click(&mut self) -> Result<DictationFinalization, DictationSessionError> {
+    fn finish_after_button_click(
+        &mut self,
+    ) -> Result<DictationFinalization, DictationSessionError> {
         let state = self.capture.health().state();
         if matches!(
             state,
