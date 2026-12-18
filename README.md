@@ -205,6 +205,8 @@ the [dependency and licence policy](docs/DEPENDENCY-AND-LICENCE-POLICY.md).
 The MIT licence does not grant rights to the archived
 `storytold/realtime-voice-conversion` project or its contents.
 
+- [Brightdesk integration compatibility review](docs/BRIGHTDESK-INTEGRATION-COMPATIBILITY-REVIEW.md)
+
 ## Repository guide
 
 - [Architecture](ARCHITECTURE.md)
