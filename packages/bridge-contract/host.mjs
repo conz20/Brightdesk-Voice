@@ -313,6 +313,7 @@ export function registerDictationIpcHost({
         terminateEntry(entry, "cancelled");
         try { await engine.cancel(entry.sessionId); } catch { /* best-effort shutdown */ }
       }
+      try { await engine.dispose?.(); } catch { /* best-effort native process shutdown */ }
     }
   });
 }
