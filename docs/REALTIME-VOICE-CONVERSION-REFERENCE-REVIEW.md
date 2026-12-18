@@ -19,7 +19,7 @@ The project also relies on an obsolete stack for Brightdesk's current direction:
 ## Brightdesk licensing boundary
 
 Brightdesk-Voice now has an MIT licence for original Brightdesk-authored work;
-see the repository root [LICENSE](../LICENSE). That licence does **not** apply
+see the repository root [LICENSE](../LICENSE) and [licence scope](../LICENSE-SCOPE.md). That licence does **not** apply
 to or relicense any material from this reference project. The upstream
 repository remains archived and no licence declaration was found in the
 reviewed root. No upstream source, models, assets, data, protocol files or
