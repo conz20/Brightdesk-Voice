@@ -121,46 +121,43 @@ test("native adapter fails closed when a control request times out", async () =>
   await engine.dispose();
 });
 
-test("native adapter rejects transcript events before Started and emits a safe failure", async () => {
+test("native adapter rejects duplicate transcript revisions and emits a safe failure", async () => {
   const { engine, child } = setup();
-  child.stdin.write = (line) => {
-    const request = JSON.parse(line);
-    if (request.method === "start") {
-      child.stdout.emit("data", Buffer.from(JSON.stringify({
-        protocol: 1,
-        type: "event",
-        event: {
-          version: 1,
-          sessionId: request.payload.sessionId,
-          eventSequence: 1,
-          type: "partial",
-          segmentId: "segment-1",
-          revision: 1,
-          text: "must not be accepted"
-        }
-      }) + "\n"));
-      child.stdout.emit("data", Buffer.from(JSON.stringify({
-        protocol: 1,
-        type: "response",
-        requestId: request.requestId,
-        ok: true,
-        payload: { accepted: true }
-      }) + "\\n"));
-    }
-    return true;
-  };
-
   const received = [];
-  await assert.rejects(
-    engine.start({
-      sessionId: "local-session-invalid",
-      request: { languageTag: "en-AU", device: { kind: "system-default" } },
-      emit: (event) => received.push(event)
-    }),
-    (error) => error.code === "recognition-failed"
-  );
-  assert.deepEqual(received.map((event) => event.type), ["failed"]);
+  await engine.start({
+    sessionId: "local-session-invalid",
+    request: { languageTag: "en-AU", device: { kind: "system-default" } },
+    emit: (event) => received.push(event)
+  });
+
+  const emit = (event) => child.stdout.emit("data", Buffer.from(JSON.stringify({
+    protocol: 1,
+    type: "event",
+    event
+  }) + "\n"));
+  emit({
+    version: 1,
+    sessionId: "local-session-invalid",
+    eventSequence: 2,
+    type: "partial",
+    segmentId: "segment-1",
+    revision: 1,
+    text: "first revision"
+  });
+  emit({
+    version: 1,
+    sessionId: "local-session-invalid",
+    eventSequence: 3,
+    type: "partial",
+    segmentId: "segment-1",
+    revision: 1,
+    text: "duplicate revision"
+  });
+
+  assert.deepEqual(received.map((event) => event.type), ["started", "partial", "failed"]);
+  assert.equal(received.at(-1).code, "recognition-failed");
   assert.equal(child.killed, true);
+  await engine.dispose();
 });
 
 
