@@ -45,7 +45,7 @@ export function exposeDictationBridge({
     if (validateDictationEvent(event).length !== 0) return;
     let stream = streams.get(event.sessionId);
     if (!stream) {
-      if (event.type !== "started" || streams.size >= 8) return;
+      if (!["started", "failed", "cancelled"].includes(event.type) || streams.size >= 8) return;
       stream = new DictationEventStream(event.sessionId);
       streams.set(event.sessionId, stream);
     }
