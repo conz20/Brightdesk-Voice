@@ -1,6 +1,6 @@
 # Brightdesk Voice V1 Electron bridge
 
-This package provides a narrow Electron main/preload adapter for the Brightdesk Voice V1 dictation contract.
+This package provides a narrow Electron main/preload adapter and local native-process transport for the Brightdesk Voice V1 dictation contract. ESM and CommonJS entry points are provided so current Brightdesk CommonJS Electron applications can integrate without changing their module system.
 
 ## Security boundary
 
@@ -26,7 +26,7 @@ The adapter is the only boundary allowed to connect to the native Rust host. Its
 Example (adapt the origin check to the product's registered secure protocol; never use a broad wildcard):
 
 ```js
-import { registerDictationIpcHost } from "@brightdesk/voice-bridge-contract/electron/main";
+const { registerDictationIpcHost } = require("@brightdesk/voice-bridge-contract/electron/main");
 
 const bridge = registerDictationIpcHost({
   ipcMain,
@@ -53,8 +53,8 @@ The product must also cancel the session before any in-app navigation that leave
 Bundle the preload helper and its contract dependencies into each product's preload build. Do not import the main-process host module from the preload.
 
 ```js
-import { contextBridge, ipcRenderer } from "electron";
-import { exposeDictationBridge } from "@brightdesk/voice-bridge-contract/electron/preload";
+const { contextBridge, ipcRenderer } = require("electron");
+const { exposeDictationBridge } = require("@brightdesk/voice-bridge-contract/electron/preload");
 
 exposeDictationBridge({
   contextBridge,
