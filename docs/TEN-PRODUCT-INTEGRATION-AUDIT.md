@@ -15,6 +15,12 @@ The ten product repositories are reachable and use `main` as their default branc
 
 This is a repository/code audit, not a runtime test. Absence of a matching source file or code-search result is not proof that no experimental work exists on an unindexed branch.
 
+## Shared host-controller prototype status
+
+Draft PR #58 adds `packages/bridge-contract/host-controller.mjs` and focused tests. The prototype introduces per-window session ownership, approved-language request validation, bounded startup event buffering, ordered event delivery, stop/cancel handling and owner-destruction cleanup.
+
+This does **not** change the audit result above: no product repository is verified as a consumer. The controller is not wired to Electron IPC or a preload, has no Rust/native transport, opens no microphone and has no production recognizer. Its exact-head Node.js 26.14.0 tests remain unverified. The ten product repositories remain unmodified by this Voice-only PR.
+
 ## Repository baseline
 
 | Product | Default branch | Current repository evidence | Shared Voice status |
