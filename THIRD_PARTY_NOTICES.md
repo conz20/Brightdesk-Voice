@@ -39,7 +39,7 @@ data, audio assets, protocol definition files, generated files or dependencies
 from that project have been copied or redistributed in Brightdesk-Voice.
 
 The Brightdesk-Voice MIT licence applies only to original Brightdesk-authored
-work within its stated scope. It does not grant, replace or imply a licence for
+work within the scope defined in [LICENSE-SCOPE.md](LICENSE-SCOPE.md). It does not grant, replace or imply a licence for
 any material in the Storytold repository. Do not copy, adapt or redistribute
 that project's material unless its rights holder provides clear permission
 covering the exact material and intended use.
