@@ -72,6 +72,9 @@ jobs:
       - name: Fetch the exact locked dependency sources
         run: cargo fetch --manifest-path native-host/Cargo.toml --locked
 
+      - name: Fetch all locked shared-workspace target dependencies
+        run: cargo fetch --locked
+
       - name: Check formatting for both Cargo workspaces
         env:
           CARGO_NET_OFFLINE: "true"
