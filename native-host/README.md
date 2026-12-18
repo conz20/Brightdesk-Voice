@@ -21,7 +21,7 @@ The workflow at `.github/workflows/native-host-validation.yml` runs on the nativ
 - fetches dependencies once, then runs formatting, tests, Clippy and release build with Cargo network access disabled;
 - uploads the generated lockfile, Cargo metadata/tree, binary and SHA-256 receipt for seven days.
 
-**Current exact-head verification:** run [#50390960147](https://github.com/conz20/Brightdesk-Voice/actions/runs/50390960147) passed all steps for commit `a75fd6aeef724100d7deaf5b9d73892964fe6daf`, including 155 Node tests, formatting, shared Rust workspace tests, native-host tests, Clippy with warnings denied and offline release build. The generated Cargo.lock and build evidence are retained in the CI artifact rather than committed to this branch. See [native-host CI verification](../docs/NATIVE-HOST-CI-VERIFICATION.md).
+**Current exact-head verification:** run [#50393623428](https://github.com/conz20/Brightdesk-Voice/actions/runs/50393623428) passed all steps for commit `f02d5fa51bfaeea7265363105696084d59257275`: 158 Node tests, 255 shared Rust tests, nine native-host tests, formatting, Clippy with warnings denied and offline release build. The generated Cargo.lock is retained in the CI artifact rather than committed to this branch. CI generates it per run, so dependency resolution is not yet frozen across builds. See [native-host CI verification](../docs/NATIVE-HOST-CI-VERIFICATION.md).
 
 ## Build
 
