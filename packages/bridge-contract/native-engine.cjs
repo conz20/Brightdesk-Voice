@@ -143,6 +143,7 @@ function createNativeVoiceEngineAdapter({
         typeof message.code === "string") {
       const code = ERROR_CODES.has(message.code) ? message.code : "capture-failed";
       failProcess(code);
+      try { child?.kill(); } catch { /* process already exiting */ }
       return;
     }
 
