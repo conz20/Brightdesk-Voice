@@ -303,14 +303,19 @@ export function registerDictationIpcHost({
     ipcMain.handle(channel, handler);
   }
 
+  const cancelOwnedSession = async (webContentsId) => {
+    const entry = active;
+    if (!entry || entry.ownerId !== webContentsId || entry.terminal) return;
+    terminateEntry(entry, "cancelled");
+    try { await engine.cancel(entry.sessionId); } catch { /* owner teardown or navigation */ }
+  };
+
   return Object.freeze({
     /** Cancel the session when its owning BrowserWindow/WebContents is destroyed. */
-    async ownerDestroyed(webContentsId) {
-      const entry = active;
-      if (!entry || entry.ownerId !== webContentsId || entry.terminal) return;
-      terminateEntry(entry, "cancelled");
-      try { await engine.cancel(entry.sessionId); } catch { /* window teardown */ }
-    },
+    ownerDestroyed: cancelOwnedSession,
+
+    /** Cancel before the owning main frame leaves its trusted editor document. */
+    ownerNavigated: cancelOwnedSession,
 
     /** Remove handlers and cancel the session during trusted host shutdown. */
     async dispose() {
