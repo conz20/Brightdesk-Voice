@@ -25,3 +25,21 @@ Creative Commons Attribution 4.0 International (CC BY 4.0): https://creativecomm
 The adapted inventory is reference metadata only. It does not imply that Brightdesk supports any listed language, and it is not a complete inventory of every language or variety. See [Global language discovery inventory](docs/GLOBAL-LANGUAGE-INVENTORY.md) for source hashes, method, counts, and limitations.
 
 No Glottolog recordings, audio, transcripts, or customer data are included.
+
+
+## Storytold realtime-voice-conversion — reference only
+
+**Source:** https://github.com/storytold/realtime-voice-conversion  
+**Status at review:** archived by its owner on 10 October 2026. The reviewed
+repository root contains no licence file or licence declaration.
+
+Brightdesk-Voice uses this repository only as a high-level engineering
+reference. No source code, CycleGAN implementation, model weights, training
+data, audio assets, protocol definition files, generated files or dependencies
+from that project have been copied or redistributed in Brightdesk-Voice.
+
+The Brightdesk-Voice MIT licence applies only to original Brightdesk-authored
+work within its stated scope. It does not grant, replace or imply a licence for
+any material in the Storytold repository. Do not copy, adapt or redistribute
+that project's material unless its rights holder provides clear permission
+covering the exact material and intended use.
