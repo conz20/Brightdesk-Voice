@@ -1,6 +1,6 @@
 # Brightdesk Voice native host prototype
 
-**Status:** Linux source prototype; exact-head Linux compilation, tests, formatting, Clippy and offline release build passed at commit `a75fd6aeef724100d7deaf5b9d73892964fe6daf` in [GitHub-hosted run #50390960147](https://github.com/conz20/Brightdesk-Voice/actions/runs/50390960147). It has not been hardware-validated or cross-platform packaged and is not release-ready.
+**Status:** Linux source prototype; exact-head Linux compilation, tests, formatting, Clippy and offline release build passed at commit `f02d5fa51bfaeea7265363105696084d59257275` in [GitHub-hosted run #50393623428](https://github.com/conz20/Brightdesk-Voice/actions/runs/50393623428). Node checks included 158 tests, the shared Rust workspace passed 255 tests and the native host passed nine tests. It has not been hardware-validated or cross-platform packaged and is not release-ready.
 
 ## What it currently does
 
