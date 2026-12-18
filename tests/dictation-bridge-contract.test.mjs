@@ -90,7 +90,7 @@ test("requires strictly increasing event sequence numbers while allowing transpo
 
 
 test("bounds transcript segment tracking for a long-lived stream", () => {
-  const stream = new DictationEventStream("bounded-session");
+  const stream = new DictationEventStream("session-01");
   assert.equal(stream.accept(event("started", 1, { recognitionMode: "streaming" })).accepted, true);
   for (let index = 0; index < MAX_TRANSCRIPT_SEGMENTS; index += 1) {
     const accepted = stream.accept(event("partial", index + 2, {
