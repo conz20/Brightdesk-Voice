@@ -407,7 +407,6 @@ fn finish_after_fatal_capture_error_drains_already_captured_audio() {
     );
 }
 
-
 #[test]
 fn prepared_session_starts_with_the_shared_dictation_button_off() {
     use brightdesk_voice_core::dictation_button::DictationButtonState;
