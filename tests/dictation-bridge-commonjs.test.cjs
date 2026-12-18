@@ -28,7 +28,7 @@ function makeHost() {
   const ipcMain = new FakeMain();
   const engine = new FakeEngine();
   const sender = new FakeSender(77);
-  const event = { sender, senderFrame: { url: "app://brightdesk/index.html" } };
+  const event = { sender, senderFrame: { url: "app://brightdesk/index.html", isMainFrame: true } };
   const host = registerDictationIpcHost({
     ipcMain, engine,
     approvedLanguageTags: new Set(["en-AU"]),
@@ -78,3 +78,36 @@ test("CommonJS preload exposes only the typed renderer API", async () => {
   await bridge.start(request);
   await assert.rejects(bridge.start({ ...request, languageTag: "fr-FR" }), TypeError);
 });
+
+test("CommonJS host rejects subframes despite a matching trusted URL", async () => {
+  const { ipcMain, event } = makeHost();
+  await assert.rejects(
+    ipcMain.invoke(DICTATION_IPC.listInputDevices, {
+      ...event,
+      senderFrame: { url: "app://brightdesk/index.html", isMainFrame: false }
+    }),
+    error => error.code === "invalid-session"
+  );
+});
+
+test("CommonJS preload ignores events after a session has terminated", () => {
+  let listener;
+  let exposed;
+  const ipcRenderer = {
+    invoke: async () => [],
+    on: (_channel, callback) => { listener = callback; },
+    removeListener: () => { listener = null; }
+  };
+  const bridge = exposeDictationBridge({
+    contextBridge: { exposeInMainWorld: (_name, value) => { exposed = value; } },
+    ipcRenderer,
+    approvedLanguageTags: new Set(["en-AU"])
+  });
+  const received = [];
+  const unsubscribe = bridge.onEvent(event => received.push(event));
+  listener({}, { version: 1, sessionId: "terminal-session", eventSequence: 1, type: "failed", code: "capture-failed" });
+  listener({}, { version: 1, sessionId: "terminal-session", eventSequence: 2, type: "started", recognitionMode: "utterance" });
+  assert.deepEqual(received.map(event => event.type), ["failed"]);
+  unsubscribe();
+});
+
