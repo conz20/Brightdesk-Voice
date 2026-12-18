@@ -4,7 +4,7 @@ This package provides a narrow Electron main/preload adapter and local native-pr
 
 ## Security boundary
 
-- The main process registers only five fixed channels. It never exposes raw `ipcRenderer`, arbitrary channel forwarding, native pointers, model paths, audio buffers or document contents.
+- The main process uses four fixed invoke channels and one owner-scoped event channel. It never exposes raw `ipcRenderer`, arbitrary channel forwarding, native pointers, model paths, audio buffers or document contents.
 - Every main-process handler requires a caller-supplied `isTrustedSender(event)` predicate. It must validate the actual trusted app origin and frame. There is deliberately no permissive default.
 - Each process may have one active dictation session. The session is bound to the exact originating `WebContents` object and ID; another window cannot stop, cancel or receive its events.
 - Events are validated for V1 shape, session ID, increasing sequence, transcript segment revisions and final immutability before delivery.
@@ -26,14 +26,15 @@ The adapter is the only boundary allowed to connect to the native Rust host. Its
 Example (adapt the origin check to the product's registered secure protocol; never use a broad wildcard):
 
 ```js
-const { registerDictationIpcHost } = require("@brightdesk/voice-bridge-contract/electron/main");
+const { registerDictationIpcHost } = require("@brightdesk/voice/electron/main");
 
 const bridge = registerDictationIpcHost({
   ipcMain,
   engine: trustedNativeVoiceAdapter,
   approvedLanguageTags: new Set(["en-AU"]),
   isTrustedSender(event) {
-    return event.senderFrame?.url === "app://brightdesk/index.html" &&
+    return event.senderFrame?.isMainFrame === true &&
+      event.senderFrame?.url === "app://brightdesk/index.html" &&
       event.sender === mainWindow.webContents;
   }
 });
@@ -54,7 +55,7 @@ Bundle the preload helper and its contract dependencies into each product's prel
 
 ```js
 const { contextBridge, ipcRenderer } = require("electron");
-const { exposeDictationBridge } = require("@brightdesk/voice-bridge-contract/electron/preload");
+const { exposeDictationBridge } = require("@brightdesk/voice/electron/preload");
 
 exposeDictationBridge({
   contextBridge,
