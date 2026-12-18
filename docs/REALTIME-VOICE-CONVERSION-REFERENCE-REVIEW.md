@@ -55,3 +55,31 @@ Before any implementation is considered, require all of the following:
 - No telemetry, cloud inference, third-party runtime downloads, or audio-content logging.
 
 Until those gates are met, keep this project as a research pointer only.
+
+
+## Follow-up: licensed implementation candidate reviewed
+
+**Candidate:** [MosRat/vocal-fast-rs](https://github.com/MosRat/vocal-fast-rs)  
+**Reviewed revision:** `5ffc3637f27af1cf74f57394a81a1096106adc48` (`v0.4.1))  
+**Code licence:** MIT  
+**Review date:** 19 December 2026  
+**Decision:** technically promising for a separate, local-only integration spike; not yet adopted.
+
+This is not the archived Storytold project and must not be represented as the same source. It has a portable Rust CPU graph backend, a CPAL audio backend, a model format/importer, streaming audio boundaries and a backend-neutral inference engine. Its normal workspace checks are designed to run without GPU SDKs on Linux, macOS and Windows. The repository's Tauri desktop application is Windows-oriented; Brightdesk would use only the Rust runtime pieces and its own Electron UI.
+
+### Brightdesk admission restrictions
+
+- Use only the MIT-licensed source code at the exact reviewed revision and preserve its MIT licence and attribution.
+- Do not import the Tauri app, Voicemeeter routing, OBS plugins, DirectML, TensorRT, CUDA, GPU SDK setup or upstream branding.
+- Build only the portable CPU backend initially. Do not assume performance or real-time quality until measured on Brightdesk's minimum supported desktop hardware.
+- Disable the upstream `model-import` feature: it is enabled by default in that project and includes `reqwest`/network model retrieval. Brightdesk must not fetch voice models from third-party services.
+- Accept model files only from a user-selected local path. Keep model provenance and licence metadata with the local model record; require users to confirm they have rights to use the selected voice model and any reference voice.
+- Do not bundle or redistribute voice weights from its external model collection. The upstream code MIT licence does not license external model weights.
+- Keep microphone permission explicit, show a clear conversion-active indicator, provide immediate stop/cancel, and never persist or transmit microphone audio by default.
+- Do not claim macOS/Linux support until native audio capture, model load, conversion, output and long-session drift tests pass on those platforms.
+
+### Why it is not copied into Brightdesk yet
+
+The candidate is much closer to the requested feature than the archived Storytold prototype, but it is a multi-crate inference system rather than a small drop-in library. A correct adoption requires importing and pinning its dependency graph, producing a new Cargo.lock, reviewing every transitive licence, adding a Brightdesk-owned adapter and model admission flow, and running real audio and model tests. This environment can inspect and write repository files but cannot run Cargo locally or dispatch the Voice repository's manual, compute-gated CI workflow. Pushing an unbuilt native inference dependency straight to `main` would not meet Brightdesk's verification rules.
+
+**Next implementation gate:** create a focused CPU-only integration branch in Brightdesk-Voice, with all model-network features disabled, and have the full dependency-locked Rust workflow pass before merging. The original unlicensed Storytold source remains reference-only.
