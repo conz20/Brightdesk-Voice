@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { registerDictationIpcHost, DICTATION_IPC } from "../packages/bridge-contract/host.mjs";
+import { registerDictationIpcHost } from "../packages/bridge-contract/host.mjs";
+import { DICTATION_IPC } from "../packages/bridge-contract/channels.mjs";
 import { exposeDictationBridge } from "../packages/bridge-contract/preload.mjs";
 
 class FakeIpcMain {
