@@ -6,7 +6,7 @@
 **Role:** shared local voice and dictation infrastructure for Brightdesk  
 **Status:** active engineering; implementation and verification in progress  
 **Release:** not approved for customer use  
-**Updated:** 10 December 2026
+**Updated:** 19 December 2026
 
 Brightdesk-Voice is the shared speech foundation for the ten approved Brightdesk products. Its intended customer capability is **on-device speech-to-text dictation**: a person starts microphone capture, speech is recognised locally, and the resulting text is returned to the product they are using.
 
@@ -46,6 +46,8 @@ The backend-neutral capture layer defines device discovery, supported input-conf
 
 The recognition worker connects queued PCM to the provider-neutral recognizer session and handles resampling, bounded scratch storage, finish and cancellation. The coordinated dictation session owns the capture and worker lifecycles together. In the current integration branch, the same session also owns Off/Starting/Listening/Stopping state and provides one activate_button() operation for start and stop; product buttons and native bridge handlers are still unimplemented.
 
+The draft integration branch also adds a dependency-free host-controller prototype in `packages/bridge-contract/host-controller.mjs`. It reserves one session per trusted window, validates and routes typed events only to that window, and handles startup cancellation and window destruction. It is not registered with Electron IPC, does not connect to Rust, and does not yet control a real microphone. See [the host-controller implementation and remaining integration gates](docs/DICTATION-HOST-CONTROLLER.md) and [draft PR #58](https://github.com/conz20/Brightdesk-Voice/pull/58).
+
 **These components are engineering foundations, not a working microphone-to-transcript feature yet.** The current tests use fake capture backends and test recognizers, including a no-op recognizer and scripted transcript fixtures. They do not demonstrate real speech recognition.
 
 ## What is not implemented or verified yet
@@ -56,6 +58,7 @@ The following work remains outstanding:
 - A production local speech-recognition adapter and approved model weights.
 - Measured recognition quality, latency, CPU/memory use and language-by-language acceptance results.
 - Product adapters and user-interface integration in the ten Brightdesk products.
+- Production Electron main/preload IPC registration, exact sender-frame/origin validation, Rust/native transport, and connection of the shared host to a real capture/recognition session.
 - Complete native dependency, licence, security, offline-build, installer and cross-platform release verification.
 
 Do not treat a backend-neutral capture contract, a test recognizer, a language inventory entry or a candidate model as proof that dictation works.
