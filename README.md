@@ -192,6 +192,17 @@ All three are draft and unmerged. GitHub currently reports them as not mergeable
 
 The shared audio and recognition contracts, bounded worker/session foundations, language research inventories and model-pack validation tools are present in the repository. The CPAL adapter and first-install language work are on draft branches. A production local recognizer/model, verified recognition languages, finished voice-command behavior, native product bridge, all ten product adapters, successful exact-head CI and Windows/macOS/Linux hardware acceptance are **not yet verified as complete**.
 
+## Licensing
+
+Original Brightdesk-authored source code, tests, scripts, schemas and project
+documentation in this repository are licensed under the MIT License, subject
+to the scope and exclusions in [LICENSE](LICENSE). Third-party datasets,
+dependencies, models, native libraries and other separately noticed material
+retain their own terms; see [Third-party notices](THIRD_PARTY_NOTICES.md) and
+the [dependency and licence policy](docs/DEPENDENCY-AND-LICENCE-POLICY.md).
+The MIT licence does not grant rights to the archived
+`storytold/realtime-voice-conversion` project or its contents.
+
 ## Repository guide
 
 - [Architecture](ARCHITECTURE.md)
