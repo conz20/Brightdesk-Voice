@@ -211,3 +211,13 @@ test("preload ignores events for a session after its terminal event", () => {
   unsubscribe();
 });
 
+
+test("main host cancels an owned session when its main frame navigates away", async () => {
+  const { ipcMain, event, engine, host } = setup();
+  const accepted = await ipcMain.invoke(DICTATION_IPC.start, event, request);
+  await host.ownerNavigated(event.sender.id);
+  assert.deepEqual(engine.cancels, [accepted.sessionId]);
+  await ipcMain.invoke(DICTATION_IPC.stop, event, { sessionId: accepted.sessionId });
+  assert.equal(engine.stops.length, 0);
+});
+
