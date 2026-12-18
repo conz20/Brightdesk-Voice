@@ -3,6 +3,7 @@
 use brightdesk_voice_audio::cpal_adapter::{CpalDeviceError, CpalDeviceSnapshot};
 use brightdesk_voice_audio::device::{
     AudioDeviceCatalog, AudioDeviceDescriptor, AudioDeviceId, DeviceDiscoveryError,
+    DeviceSelectionError,
 };
 use brightdesk_voice_core::LanguageTag;
 use serde_json::{json, Value};
@@ -22,9 +23,7 @@ fn exact_keys(value: &Value, expected: &[&str]) -> bool {
 }
 
 fn valid_opaque_id(value: &str, max_bytes: usize) -> bool {
-    !value.is_empty()
-        && value.len() <= max_bytes
-        && !value.chars().any(char::is_control)
+    !value.is_empty() && value.len() <= max_bytes && !value.chars().any(char::is_control)
 }
 
 fn response_ok(request_id: &str, payload: Value) -> Value {
@@ -62,19 +61,20 @@ fn map_device_error(error: CpalDeviceError) -> &'static str {
     match error {
         CpalDeviceError::Discovery(DeviceDiscoveryError::PermissionDenied) => "permission-denied",
         CpalDeviceError::Discovery(DeviceDiscoveryError::DeviceNotAvailable)
-        | CpalDeviceError::Selection(DeviceSelectionError::DeviceNotFound) => {
-            "device-disappeared"
-        }
+        | CpalDeviceError::Selection(DeviceSelectionError::DeviceNotFound) => "device-disappeared",
         CpalDeviceError::Discovery(DeviceDiscoveryError::HostUnavailable)
-        | CpalDeviceError::Selection(DeviceSelectionError::DefaultInputUnavailable) => "no-input-device",
+        | CpalDeviceError::Selection(DeviceSelectionError::DefaultInputUnavailable) => {
+            "no-input-device"
+        }
         CpalDeviceError::Discovery(DeviceDiscoveryError::DeviceBusy) => "device-busy",
         CpalDeviceError::Discovery(DeviceDiscoveryError::UnsupportedConfiguration)
         | CpalDeviceError::InputConfiguration(_)
         | CpalDeviceError::Selection(DeviceSelectionError::DeviceDoesNotSupportInput) => {
             "unsupported-device-format"
         }
-        CpalDeviceError::DeviceHandleUnavailable
-        | CpalDeviceError::DefaultDeviceChanged => "device-disappeared",
+        CpalDeviceError::DeviceHandleUnavailable | CpalDeviceError::DefaultDeviceChanged => {
+            "device-disappeared"
+        }
         _ => "capture-failed",
     }
 }
@@ -399,7 +399,10 @@ mod tests {
             "languageTag": "not_a_tag",
             "device": { "kind": "system-default" }
         });
-        assert_eq!(validate_start_payload(&invalid), Err("unsupported-language"));
+        assert_eq!(
+            validate_start_payload(&invalid),
+            Err("unsupported-language")
+        );
     }
 
     #[test]
@@ -448,7 +451,10 @@ mod tests {
         let input = b"{\"protocol\":1,\"type\":\"request\",\"requestId\":\"r1\",\"method\":\"start\",\"payload\":{\"sessionId\":\"s1\",\"languageTag\":\"en-AU\",\"device\":{\"kind\":\"system-default\"}}}\n";
         let mut output = Vec::new();
         run_protocol(&input[..], &mut output).unwrap();
-        let lines = std::str::from_utf8(&output).unwrap().lines().collect::<Vec<_>>();
+        let lines = std::str::from_utf8(&output)
+            .unwrap()
+            .lines()
+            .collect::<Vec<_>>();
         assert_eq!(lines.len(), 2);
         let ready: Value = serde_json::from_str(lines[0]).unwrap();
         let response: Value = serde_json::from_str(lines[1]).unwrap();
