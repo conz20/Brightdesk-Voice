@@ -26,6 +26,21 @@ export type DictationErrorCode =
   | "model-invalid" | "resource-limit" | "session-already-active" | "invalid-session"
   | "capture-failed" | "recognition-failed" | "shutdown-failed";
 
+
+export declare function validateDictationStartRequest(
+  request: unknown,
+  options?: { readonly approvedLanguageTags?: ReadonlySet<string> }
+): string[];
+
+export declare function validateDictationEvent(event: unknown): string[];
+
+export declare class DictationEventStream {
+  constructor(sessionId: string);
+  accept(event: unknown): { readonly accepted: boolean; readonly errors: readonly string[] };
+  readonly isTerminal: boolean;
+  readonly lastSequence: number;
+}
+
 export interface BrightdeskDictationBridgeV1 {
   listInputDevices(): Promise<readonly DictationInputDevice[]>;
   start(request: DictationStartRequest): Promise<{ readonly sessionId: string }>;
