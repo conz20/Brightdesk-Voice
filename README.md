@@ -195,7 +195,7 @@ Do not merge PR #30 or PR #42 separately from the new current-main port. The lan
 
 ### Current delivery position
 
-The shared audio and recognition contracts, bounded worker/session foundations, language research inventories and model-pack validation tools are present in the repository. The CPAL adapter and first-install language work are on draft branches. A production local recognizer/model, verified recognition languages, finished voice-command behavior, native product bridge, all ten product adapters, successful exact-head CI and Windows/macOS/Linux hardware acceptance are **not yet verified as complete**.
+The shared audio and recognition contracts, bounded worker/session foundations, language research inventories, model-pack validation tools, and a dependency-free V1 bridge payload/event validator with per-session lifecycle checks are present in the current integration branch. The CPAL adapter and first-install language work are on draft branches. A production local recognizer/model, verified recognition languages, finished voice-command behavior, native product bridge, all ten product adapters, successful exact-head CI and Windows/macOS/Linux hardware acceptance are **not yet verified as complete**.
 
 ## Licensing
 
@@ -219,6 +219,7 @@ The MIT licence does not grant rights to the archived
 - [Realtime voice-conversion reference review](docs/REALTIME-VOICE-CONVERSION-REFERENCE-REVIEW.md)
 - [Cross-platform dictation design and acceptance](docs/CROSS-PLATFORM-DICTATION-DESIGN.md)
 - [Shared product-facing dictation API](docs/DICTATION-PRODUCT-API.md)
+- [V1 bridge contract validator](packages/bridge-contract/README.md)
 - [Sherpa-ONNX 2.0.4 candidate audit](docs/SHERPA-ONNX-2.0.4-CANDIDATE-AUDIT.md)
 - [Moonshine Tiny English model candidate review](docs/MOONSHINE-TINY-EN-MODEL-CANDIDATE-REVIEW.md)
 - [Historical Sherpa-ONNX 2.0.3 audit](docs/SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md)
