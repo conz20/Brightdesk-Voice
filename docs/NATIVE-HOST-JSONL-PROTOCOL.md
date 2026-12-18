@@ -1,6 +1,6 @@
 # Brightdesk Voice native-host JSON-lines protocol V1
 
-**Status:** Electron-side transport implemented in `packages/bridge-contract/native-engine.cjs`; the Rust executable and its protocol handler are **not implemented yet**. This document is the normative wire contract for that implementation.
+**Status:** Electron-side transport is implemented in `packages/bridge-contract/native-engine.cjs`. A Rust executable prototype now exists in `native-host/src/main.rs`: it emits the V1 ready message, parses bounded JSON-lines requests, and performs CPAL input-device enumeration. Its Start handler deliberately returns `model-unavailable` after validating the language/device request; microphone capture, DictationSession wiring and ASR remain unimplemented. The native-host Cargo.lock is not generated and the Rust crate has not been compiled/tested. This document is the normative wire contract.
 
 ## Process model
 
@@ -78,7 +78,7 @@ or:
 {"sessionId":"host-created-session-id","languageTag":"en-AU","device":{"kind":"explicit","deviceId":"opaque-device-id"}}
 ```
 
-The native host validates BCP 47 syntax, checks that the language/model pair is explicitly admitted, checks the selected device is present, reserves the only active session, prepares the recognizer, opens capture only after the trusted user-start request, and emits the `started` event only after microphone startup succeeds.
+The current Rust prototype validates BCP 47 syntax and the device-choice shape, then checks the selected input device against a fresh CPAL enumeration snapshot. It deliberately does not reserve a session, open a microphone, or pretend to recognise speech: because no production recognizer/model is admitted, it returns `model-unavailable`. A later admitted implementation must reserve the one active session, prepare the recognizer, open capture only after the trusted user-start request, and emit `started` only after microphone startup succeeds.
 
 Success response payload:
 
@@ -86,7 +86,7 @@ Success response payload:
 {"accepted":true}
 ```
 
-The response means the start operation has been accepted by the native host. The actual capture-start result is represented by the `started` event; a failed permission or capture opening produces a content-free terminal `failed` event.
+The eventual success response will mean the start operation has been accepted by the native host. In the current prototype valid start requests are rejected with `model-unavailable`; no `started` event is emitted. A future capture-enabled implementation must report permission/capture failures through content-free terminal events.
 
 ### stop and cancel
 
@@ -100,7 +100,7 @@ Payload for both:
 
 `cancel` stops/releases capture first, cancels recognition, discards uncommitted provisional text and queued audio, then emits terminal `cancelled`.
 
-The native host makes repeated terminal requests idempotent. A late request for another session is rejected. Cancellation must remain available during startup and shutdown.
+The current prototype has no accepted native sessions, so stop/cancel requests return `invalid-session`. The fully admitted implementation must make repeated terminal requests idempotent, reject requests for another session, and preserve cancellation during startup and shutdown.
 
 ## Rust-to-Electron responses
 
@@ -147,7 +147,8 @@ Events are emitted in session order. Sequence numbers strictly increase but need
 
 ## Required Rust implementation
 
-The Rust host work must add a small executable crate or binary target with a reviewed JSON parser/serializer and a bounded stdin/stdout command loop. It must not manually parse JSON. Before adding dependencies, review their exact licenses/security advisories and generate the Cargo lockfile using Rust/Cargo 1.100.1 (never hand-edit the lockfile).
+The native-host prototype now has a separate 
+[`native-host`](../native-host/README.md) Cargo package using `serde_json = 1.0.157` and a bounded stdin/stdout command loop. The direct crate declares MIT OR Apache-2.0; the complete transitive licence/security audit and generated native-host Cargo.lock remain outstanding. Generate the lockfile with Rust/Cargo 1.100.1 (never hand-edit it), review the resolved graph and then compile/test the package. The JSON parser must remain a reviewed dependency; do not hand-roll a JSON parser.
 
 Its command handlers must map to the already-defined Rust audio API and provider-neutral core contracts. The ASR handler remains unavailable until a local recognizer and exact model assets pass the independent runtime/model license, offline-build, hash and accuracy gates.
 
