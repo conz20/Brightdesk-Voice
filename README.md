@@ -6,7 +6,7 @@
 **Role:** shared local voice and dictation infrastructure for Brightdesk  
 **Status:** active engineering; implementation and verification in progress  
 **Release:** not approved for customer use  
-**Updated:** 10 December 2026
+**Updated:** 19 December 2026
 
 Brightdesk-Voice is the shared speech foundation for the ten approved Brightdesk products. Its intended customer capability is **on-device speech-to-text dictation**: a person starts microphone capture, speech is recognised locally, and the resulting text is returned to the product they are using.
 
@@ -44,7 +44,7 @@ The audio pipeline is structured so that microphone callbacks perform bounded ha
 
 The backend-neutral capture layer defines device discovery, supported input-configuration selection, explicit start/stop/cancel behavior, callback-state checks, error handling and capture-health diagnostics. Fake-backend tests exercise lifecycle and failure cases without opening real hardware.
 
-The recognition worker connects queued PCM to the provider-neutral recognizer session and handles resampling, bounded scratch storage, finish and cancellation. The coordinated dictation session owns the capture and worker lifecycles together. In the current integration branch, the same session also owns Off/Starting/Listening/Stopping state and provides one activate_button() operation for start and stop; product buttons and native bridge handlers are still unimplemented.
+The recognition worker connects queued PCM to the provider-neutral recognizer session and handles resampling, bounded scratch storage, finish and cancellation. The coordinated dictation session owns the capture and worker lifecycles together. In the current integration stack, the same session also owns Off/Starting/Listening/Stopping state and provides one activate_button() operation for start and stop. The draft integration package adds a fixed-channel Electron main/preload bridge, a bounded local native-process client, a transcript insertion lease API, and a Rust JSON-lines native-host prototype with CPAL input-device enumeration. Those bridge/runtime changes are still under draft review and must not be treated as customer-ready.
 
 **These components are engineering foundations, not a working microphone-to-transcript feature yet.** The current tests use fake capture backends and test recognizers, including a no-op recognizer and scripted transcript fixtures. They do not demonstrate real speech recognition.
 
@@ -59,6 +59,14 @@ The following work remains outstanding:
 - Complete native dependency, licence, security, offline-build, installer and cross-platform release verification.
 
 Do not treat a backend-neutral capture contract, a test recognizer, a language inventory entry or a candidate model as proof that dictation works.
+
+## Native process and Electron bridge prototype
+
+The shared `@brightdesk/voice` package now contains fixed V1 IPC channel names, a narrow `contextBridge` API, a trusted main-process session owner, a bounded JSON-lines child-process adapter and a product-owned transcript insertion lease. The native Rust executable can enumerate input devices through CPAL and returns bounded device metadata.
+
+The native process deliberately returns `model-unavailable` for every valid Start request. It does not open the microphone, start `DictationSession`, load a recognizer or emit transcript events. The bridge package is therefore an integration foundation, not a working dictation feature. Keep product buttons hidden/disabled until a reviewed offline recognizer/model, actual native capture and the product's insertion adapter pass end-to-end tests.
+
+See [the native-host protocol](docs/NATIVE-HOST-JSONL-PROTOCOL.md), [package integration guide](docs/BRIGHTDESK-VOICE-PACKAGE-INTEGRATION.md), and [native-host CI evidence](docs/NATIVE-HOST-CI-VERIFICATION.md).
 
 ## Dictation control prototypes
 
@@ -155,9 +163,9 @@ cargo test --workspace --all-features --locked
 cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
 ```
 
-The repository's private GitHub Actions workflow uses standard GitHub-hosted Ubuntu, read-only permissions and pinned actions. It is manual-only, defaults to no execution, and requires owner confirmation that included Actions compute is available. The public Brightdesk Assets validation harness can run the exact PR revision on public hosted runners without using private Actions compute. Linux checks do not prove macOS hardware, microphone capture or cross-platform acceptance.
+The shared workspace's private GitHub Actions workflow retains its manual/owner-confirmed execution rules. A dedicated native-host validation workflow also runs on the native-host integration branch and matching pull requests, with Node.js 26.14.0 and Rust 1.100.1 on GitHub-hosted Ubuntu. Linux CI does not prove physical microphone capture, macOS/Windows builds or cross-platform acceptance.
 
-**Verification status — reviewed 18 December 2026:** the Rust test suite on the current CPAL integration branch has not yet been rerun on its exact head. The imported CPAL adapter, capture source, module export and Cargo lockfile have the same Git blob hashes as the PR #42 source that passed [Brightdesk-Assets hosted run #19](https://github.com/conz20/Brightdesk-Assets/actions/runs/48787408828) using Rust/Cargo 1.100.1 on GitHub-hosted Linux: formatting passed, 234 tests passed with 0 failures, and Clippy passed with warnings denied. The current branch additionally preserves the MIT package metadata; it requires its own exact-head verification. Physical microphone tests, full target-specific/transitive licence and security review, a network-blocked offline build, model integration, measured language quality and the ten product adapters remain outstanding. No customer-ready dictation feature is claimed.
+**Verification status — 19 December 2026:** PR #61's exact baseline commit `e2975ce6b9526ac3eddd005e15f112a14cbd1fbd` passed both its GitHub pull-request and push workflows. Node.js 26.14.0 `npm run check`, Rust formatting, the shared workspace tests, native-host tests, Clippy with warnings denied, and the offline Linux release build all passed. CI also generated a temporary native-host Cargo.lock and captured 91-package dependency metadata. See [the run and artifact record](docs/NATIVE-HOST-CI-VERIFICATION.md). Subsequent native-engine safety fixes and tests are newer than that validated commit and require fresh exact-head CI. The lockfile is not yet committed, full source-level dependency notices/security review remains outstanding, and physical microphone, Windows/macOS packaging, model inference, measured language quality and all ten product adapters are not verified. No customer-ready dictation feature is claimed.
 
 ## Contributing and shared-product integration
 
@@ -172,10 +180,11 @@ Brightdesk-Voice is the single shared engineering home for dictation and voice-i
 - **Product integration:** one stable shared API and thin adapters for Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do and Workspace.
 - **Trust and delivery:** offline operation, model/dependency provenance, licence and security review, reproducible builds, platform acceptance and documentation.
 
-### Active integration work — 18 December 2026
+### Active integration work — 19 December 2026
 
-The current CPAL port is being reviewed in a fresh branch based directly on the latest `main`:
+The CPAL capture/session work, trusted Electron bridge and JSON-lines native-host prototype are being reviewed as a stacked integration series. The newest native-host draft is [PR #61](https://github.com/conz20/Brightdesk-Voice/pull/61); it depends on its bridge-base branch, and neither branch is merged to `main` yet:
 
+- [PR #61 — Rust native-host protocol and CPAL device discovery](https://github.com/conz20/Brightdesk-Voice/pull/61): adds the bounded Rust JSON-lines executable, CPAL input-device listing, Node/Electron adapter, preload API, and product insertion-lease contract. Its validated baseline compiled/tests passed on GitHub-hosted Linux. Start still returns `model-unavailable`; no microphone capture, production ASR model or product adapter is implemented.
 - [PR #55 — current-main CPAL 0.18.2 integration](https://github.com/conz20/Brightdesk-Voice/pull/55): carries the CPAL source, exact Cargo-generated lockfile and callback-safety changes from the tested PR #42 onto the current baseline. The current-main port preserves MIT package metadata and the approved Node.js 26.14.0 / Rust 1.100.1 toolchain. It requires its own exact-head test rerun.
 - [PR #42 — original current-main CPAL source port](https://github.com/conz20/Brightdesk-Voice/pull/42): retained as source/history. Its exact source head passed hosted Linux formatting, 234 Rust tests and Clippy with warnings denied; it did not receive physical microphone testing.
 - [PR #37 — first-install language selection and language inventory](https://github.com/conz20/Brightdesk-Voice/pull/37): system-language preference handling, safe local model selection and the variant-preserving language candidate inventory. Its branch records zero verified recognition languages; automatic model selection must therefore remain unavailable until evidence changes.
@@ -195,7 +204,7 @@ Do not merge PR #30 or PR #42 separately from the new current-main port. The lan
 
 ### Current delivery position
 
-The shared audio and recognition contracts, bounded worker/session foundations, language research inventories, model-pack validation tools, and a dependency-free V1 bridge payload/event validator with per-session lifecycle checks are present in the current integration branch. The CPAL adapter and first-install language work are on draft branches. A production local recognizer/model, verified recognition languages, finished voice-command behavior, native product bridge, all ten product adapters, successful exact-head CI and Windows/macOS/Linux hardware acceptance are **not yet verified as complete**.
+The shared audio and recognition contracts, bounded worker/session foundations, language research inventories, model-pack validators, a V1 Electron bridge package, local process client, editor insertion lease and Rust CPAL device-enumeration host prototype are present across the draft integration stack. The native-host baseline has exact-head Linux CI evidence, but later adapter changes need their own rerun. The native process refuses Start until a production local recognizer/model is approved. Real microphone capture, verified recognition languages, all ten product adapters, Windows/macOS acceptance, locked dependency admission and customer packaging are **not yet complete**.
 
 ## Licensing
 
@@ -222,6 +231,7 @@ The MIT licence does not grant rights to the archived
 - [Trusted Electron V1 bridge package](packages/bridge-contract/README.md)
 - [Ten-product package consumption guide](docs/BRIGHTDESK-VOICE-PACKAGE-INTEGRATION.md)
 - [Native-host JSON-lines protocol](docs/NATIVE-HOST-JSONL-PROTOCOL.md)
+- [Native-host CI verification and dependency evidence](docs/NATIVE-HOST-CI-VERIFICATION.md)
 - [V1 bridge contract validator](packages/bridge-contract/README.md)
 - [Sherpa-ONNX 2.0.4 candidate audit](docs/SHERPA-ONNX-2.0.4-CANDIDATE-AUDIT.md)
 - [Moonshine Tiny English model candidate review](docs/MOONSHINE-TINY-EN-MODEL-CANDIDATE-REVIEW.md)
