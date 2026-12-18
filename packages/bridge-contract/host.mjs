@@ -26,11 +26,18 @@ function canonicalLanguageTag(value) {
 }
 
 function requireTrustedSender(event, predicate) {
-  if (!event?.sender || !Number.isSafeInteger(event.sender.id) ||
-      event.sender.id <= 0 || !predicate(event) || event.sender.isDestroyed?.()) {
+  const sender = event?.sender;
+  const frame = event?.senderFrame;
+  if (!sender || !Number.isSafeInteger(sender.id) || sender.id <= 0 ||
+      !frame || frame.isMainFrame !== true) {
     throw safeError("invalid-session");
   }
-  return event.sender;
+
+  let trusted = false;
+  try { trusted = predicate(event) === true; }
+  catch { /* renderer-controlled IPC must never expose predicate errors */ }
+  if (!trusted || sender.isDestroyed?.()) throw safeError("invalid-session");
+  return sender;
 }
 
 function cleanDevices(devices) {
