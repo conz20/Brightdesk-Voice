@@ -42,23 +42,43 @@ function snapshotStartRequest(request) {
     ? Object.freeze({ kind: "explicit", deviceId: request.device.deviceId })
     : Object.freeze({ kind: "system-default" });
   return Object.freeze({
-    languageTag: request.languageTag,
+    languageTag: Intl.getCanonicalLocales(request.languageTag)[0],
     device
   });
 }
 
 function payloadForProviderEvent(providerEvent, sessionId) {
-  if (!isRecord(providerEvent) || !PROVIDER_EVENT_TYPES.has(providerEvent.type)) return null;
-  const { type, ...payload } = providerEvent;
-  const probe = {
-    version: 1,
-    sessionId,
-    eventSequence: 1,
-    type,
-    ...payload
-  };
-  if (validateDictationEvent(probe).length !== 0) return null;
-  return { type, payload: Object.freeze({ ...payload }) };
+  try {
+    if (!isRecord(providerEvent)) return null;
+    const type = providerEvent.type;
+    if (!PROVIDER_EVENT_TYPES.has(type)) return null;
+
+    const allowedKeys = type === "degraded"
+      ? new Set(["type", "code"])
+      : new Set(["type", "segmentId", "revision", "text", "languageTag", "startMs", "endMs"]);
+    const keys = Object.keys(providerEvent);
+    if (keys.some((key) => !allowedKeys.has(key))) return null;
+
+    const payload = {};
+    for (const key of keys) {
+      if (key === "type") continue;
+      const descriptor = Object.getOwnPropertyDescriptor(providerEvent, key);
+      if (!descriptor || !Object.hasOwn(descriptor, "value")) return null;
+      payload[key] = descriptor.value;
+    }
+
+    const probe = {
+      version: 1,
+      sessionId,
+      eventSequence: 1,
+      type,
+      ...payload
+    };
+    if (validateDictationEvent(probe).length !== 0) return null;
+    return { type, payload: Object.freeze(payload) };
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -92,6 +112,7 @@ export function createDictationHostController({
     throw new RangeError("maxSessions must be between 1 and 10");
   }
 
+  const approvedTags = new Set(approvedLanguageTags);
   const sessions = new Map();
   const owners = new Map();
 
@@ -141,7 +162,11 @@ export function createDictationHostController({
     if (!accepted.accepted) return false;
 
     try {
-      sendEvent(record.ownerKey, Object.freeze(event));
+      const delivery = sendEvent(record.ownerKey, Object.freeze(event));
+      if (delivery && typeof delivery.then === "function") {
+        Promise.resolve(delivery).catch(() => {});
+        throw new TypeError("sendEvent must deliver synchronously");
+      }
     } catch {
       detach(record, { cancelSession: true });
       return false;
@@ -183,7 +208,7 @@ export function createDictationHostController({
     const ownerKey = resolveOwner(sender);
     if (!ownerKey) return { ok: false, error: "permission-denied" };
 
-    const errors = validateDictationStartRequest(request, { approvedLanguageTags });
+    const errors = validateDictationStartRequest(request, { approvedLanguageTags: approvedTags });
     if (errors.length) return { ok: false, error: "invalid-request", details: errors };
     if (owners.has(ownerKey)) return { ok: false, error: "session-already-active" };
     if (sessions.size >= maxSessions) return { ok: false, error: "resource-limit" };
@@ -233,7 +258,9 @@ export function createDictationHostController({
       record.session = session;
 
       const started = await session.start();
-      if (record.closed) return { ok: false, error: "session-closed" };
+      if (record.closed || record.state !== "starting") {
+        return { ok: false, error: "session-closed" };
+      }
       if (!isRecord(started) ||
           Object.keys(started).length !== 1 ||
           !["streaming", "utterance"].includes(started.recognitionMode)) {
