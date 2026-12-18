@@ -74,7 +74,8 @@ The owner has authorised integration into the existing ten products. No separate
 - [x] Define and document the shared product-facing API in [the version-1 product dictation contract](DICTATION-PRODUCT-API.md).
 - [x] Add a dependency-free shared JavaScript V1 command/event validator and ordered per-session event-stream guard in `packages/bridge-contract/index.mjs`, with focused Node regression tests. Exact-head Node 26.14.0 execution remains pending.
 - [ ] Integrate the shared contract package into the trusted host and all ten product preloads/renderers.
-- [ ] Implement the trusted host/preload/native bridge with sender validation and session ownership.
+- [ ] Verify the host-side per-window controller prototype added in draft PR #58 on exact-head Node.js 26.14.0 checks; see [host-controller status and adapter requirements](DICTATION-HOST-CONTROLLER.md).
+- [ ] Register the production Electron main-process handlers and narrow preload API, validate exact sender frame/origin, connect the controller to the Rust/native session transport, and cancel sessions on window destruction.
 - [ ] Prove one reference product adapter, including stable insertion targets, partial/final replacement, cancellation, undo/redo, and accessibility.
 - [ ] Add a product adapter for Pages.
 - [ ] Add a product adapter for Sheets.
@@ -107,7 +108,7 @@ The owner has authorised integration into the existing ten products. No separate
 - PR #37 adds first-install system-language preference handling and a source-specific language candidate inventory. The 363-entry recognition catalogue still has zero verified and zero usable-with-limitations languages; no automatic model selection or language-support claim is permitted until independently verified.
 - PR #28 adds Unicode-safe portable model-pack path checks and safe-integer validation. Its tests and the combined branch still require exact-head CI.
 - The pinned repository toolchains are Node.js 26.14.0 and Rust 1.100.1. The private self-hosted macOS ARM64 runner has repeatedly failed before assigning a runner; see [runner investigation #3](https://github.com/conz20/Brightdesk-Voice/issues/3). No successful exact-head Node/Rust CI result is currently established.
-- The version-1 product API is specified, but the trusted Electron host/preload bridge, native binding, runtime payload validation and all ten product adapters remain unimplemented.
+- The version-1 product API and dependency-free JavaScript validator are present, and draft PR #58 adds an unverified per-window host-controller prototype. Production Electron IPC registration/preload, exact sender-frame/origin enforcement, Rust/native transport, a real microphone-to-recognizer path and all ten product adapters remain unimplemented.
 - A production local recognizer and legally admitted model resources remain outstanding. Sherpa-ONNX 2.0.3 is a candidate only; no model pack or native archive is approved for customer redistribution.
 - User-facing punctuation/formatting commands, correction behavior and command-versus-dictation disambiguation are roadmap work, not completed features.
 - Complete offline builds, model provenance/rights, language-quality evaluation, performance/security/accessibility review, packaging and Windows/macOS/Linux hardware acceptance remain required.
