@@ -1,0 +1,18 @@
+[package]
+name = "brightdesk-voice-native-host"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+license = "MIT"
+description = "Trusted local process host for the Brightdesk Voice V1 protocol"
+
+[[bin]]
+name = "brightdesk-voice-native-host"
+path = "src/main.rs"
+
+[dependencies]
+brightdesk-voice-audio = { path = "../crates/brightdesk-voice-audio" }
+brightdesk-voice-core = { path = "../crates/brightdesk-voice-core" }
+serde_json = "=1.0.157"
+
+[workspace]
