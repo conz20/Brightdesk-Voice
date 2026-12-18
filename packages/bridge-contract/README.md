@@ -10,7 +10,7 @@ This package provides a narrow Electron main/preload adapter and local native-pr
 - Events are validated for V1 shape, session ID, increasing sequence, transcript segment revisions and final immutability before delivery.
 - The preload exposes `window.brightdeskDictation` with only device list, start, stop, cancel and event subscription methods.
 - Renderer IPC carries only device metadata, session IDs, transcript and content-free state/error events. PCM/audio and document contents are never accepted by the bridge schemas.
-- The application must call `ownerDestroyed(webContents.id)` when the owning window is destroyed or navigates away, and `dispose()` during host shutdown.
+- The application must call `ownerDestroyed(webContents.id)` when the owning window is destroyed and `ownerNavigated(webContents.id)` before its main frame leaves the trusted editor document; call `dispose()` during host shutdown.
 
 ## Main-process registration
 
@@ -41,6 +41,9 @@ const bridge = registerDictationIpcHost({
 
 mainWindow.webContents.once("destroyed", () => {
   void bridge.ownerDestroyed(mainWindow.webContents.id);
+});
+mainWindow.webContents.on("did-start-navigation", (_event, _url, isInPlace, isMainFrame) => {
+  if (isMainFrame && !isInPlace) void bridge.ownerNavigated(mainWindow.webContents.id);
 });
 app.once("before-quit", () => {
   void bridge.dispose();
