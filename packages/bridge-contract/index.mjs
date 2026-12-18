@@ -139,8 +139,8 @@ export class DictationEventStream {
     if (errors.length) return { accepted: false, errors };
     if (event.sessionId !== this.#sessionId) return { accepted: false, errors: ["event belongs to another session"] };
     if (this.#terminal) return { accepted: false, errors: ["session already has a terminal event"] };
-    if (event.eventSequence !== this.#lastSequence + 1) {
-      return { accepted: false, errors: ["eventSequence must increase by exactly one"] };
+    if (event.eventSequence <= this.#lastSequence) {
+      return { accepted: false, errors: ["eventSequence must increase monotonically"] };
     }
 
     if (event.type === "started") {
@@ -153,8 +153,8 @@ export class DictationEventStream {
         return { accepted: false, errors: ["segment revision must increase"] };
       }
       this.#segments.set(event.segmentId, { revision: event.revision, final: event.type === "final" });
-    } else if (event.type === "degraded" && !this.#started) {
-      return { accepted: false, errors: ["degraded event arrived before started"] };
+    } else if ((event.type === "degraded" || event.type === "stopped") && !this.#started) {
+      return { accepted: false, errors: [event.type + " event arrived before started"] };
     }
 
     this.#lastSequence = event.eventSequence;
