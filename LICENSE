@@ -2,26 +2,8 @@ MIT License
 
 Copyright (c) 2026 conz20
 
-## Scope of this licence
-
-This licence applies to original Brightdesk-authored source code, tests, build and
-validation scripts, schemas, and project documentation in this repository,
-unless a file or directory carries a separate licence or notice.
-
-It does not apply to third-party code, datasets, model weights, native libraries,
-assets, or other material identified in `THIRD_PARTY_NOTICES.md` or in a
-file-specific notice. Such material remains governed by its own licence or
-terms. In particular, this licence does not grant rights to the source code,
-assets, models, or other content of the archived
-`storytold/realtime-voice-conversion` repository.
-
-This licence does not grant permission to use Brightdesk names, logos,
-trademarks, or other brand identity.
-
-## Licence terms
-
 Permission is hereby granted, free of charge, to any person obtaining a copy
-of the Software and associated documentation files (the "Software"), to deal
+of this software and associated documentation files (the "Software"), to deal
 in the Software without restriction, including without limitation the rights
 to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
 copies of the Software, and to permit persons to whom the Software is
