@@ -1,4 +1,9 @@
-#![forbid(unsafe_code)]
+#![deny(unsafe_code)]
+
+// Only the isolated C-ABI adapter may use unsafe calls. The rest of the host
+// remains subject to the crate-level deny(unsafe_code) policy.
+#[allow(unsafe_code)]
+pub mod moonshine;
 
 use brightdesk_voice_audio::cpal_adapter::{CpalDeviceError, CpalDeviceSnapshot};
 use brightdesk_voice_audio::device::{
