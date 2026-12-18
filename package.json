@@ -37,6 +37,10 @@
     "./electron/native-engine": {
       "import": "./packages/bridge-contract/native-engine.mjs",
       "require": "./packages/bridge-contract/native-engine.cjs"
+    },
+    "./insertion": {
+      "import": "./packages/bridge-contract/insertion.mjs",
+      "require": "./packages/bridge-contract/insertion.cjs"
     }
   }
 }
