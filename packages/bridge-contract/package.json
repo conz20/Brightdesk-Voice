@@ -20,6 +20,10 @@
     "./electron/preload": {
       "import": "./preload.mjs",
       "require": "./preload.cjs"
+    },
+    "./electron/native-engine": {
+      "import": "./native-engine.mjs",
+      "require": "./native-engine.cjs"
     }
   }
 }
