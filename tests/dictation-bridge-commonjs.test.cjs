@@ -2,6 +2,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { registerDictationIpcHost, DICTATION_IPC } = require("../packages/bridge-contract/host.cjs");
+const { DictationEventStream, MAX_TRANSCRIPT_SEGMENTS } = require("../packages/bridge-contract/index.cjs");
 const { exposeDictationBridge } = require("../packages/bridge-contract/preload.cjs");
 
 class FakeMain {
@@ -122,3 +123,40 @@ test("CommonJS host cancels an owned session on main-frame navigation", async ()
   assert.deepEqual(engine.cancels, [started.sessionId]);
 });
 
+
+
+test("CommonJS event stream applies the same transcript segment limit", () => {
+  const stream = new DictationEventStream("cjs-bounded-session");
+  assert.equal(stream.accept({
+    version: 1,
+    sessionId: "cjs-bounded-session",
+    eventSequence: 1,
+    type: "started",
+    recognitionMode: "streaming"
+  }).accepted, true);
+
+  for (let index = 0; index < MAX_TRANSCRIPT_SEGMENTS; index += 1) {
+    const result = stream.accept({
+      version: 1,
+      sessionId: "cjs-bounded-session",
+      eventSequence: index + 2,
+      type: "partial",
+      segmentId: `segment-${index}`,
+      revision: 1,
+      text: "x"
+    });
+    assert.equal(result.accepted, true, `segment ${index} should fit within the limit`);
+  }
+
+  const rejected = stream.accept({
+    version: 1,
+    sessionId: "cjs-bounded-session",
+    eventSequence: MAX_TRANSCRIPT_SEGMENTS + 2,
+    type: "partial",
+    segmentId: "one-too-many",
+    revision: 1,
+    text: "x"
+  });
+  assert.equal(rejected.accepted, false);
+  assert.ok(rejected.errors.some(error => error.includes("segment limit")));
+});
