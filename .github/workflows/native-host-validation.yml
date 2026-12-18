@@ -1,6 +1,17 @@
 name: Brightdesk Voice native-host validation
 
 on:
+  push:
+    branches:
+      - integration/rust-native-host-current-bridge-2026-12-19
+  pull_request:
+    paths:
+      - ".github/workflows/native-host-validation.yml"
+      - "native-host/**"
+      - "crates/brightdesk-voice-audio/**"
+      - "crates/brightdesk-voice-core/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
   workflow_dispatch:
     inputs:
       confirm_included_compute_available:
@@ -20,7 +31,7 @@ concurrency:
 jobs:
   native-host:
     name: Rust 1.100.1 native-host and shared audio validation
-    if: inputs.confirm_included_compute_available == true
+    if: github.event_name != 'workflow_dispatch' || inputs.confirm_included_compute_available == true
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
