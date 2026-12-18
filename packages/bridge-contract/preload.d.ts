@@ -9,7 +9,7 @@ export interface DictationPreloadOptions {
     on(channel: string, listener: (event: unknown, payload: DictationEvent) => void): void;
     removeListener(channel: string, listener: (event: unknown, payload: DictationEvent) => void): void;
   };
-  readonly approvedLanguageTags: ReadonlySet<string>;
+  readonly approvedLanguageTags: Set<string>;
 }
 
 export declare function exposeDictationBridge(options: DictationPreloadOptions): BrightdeskDictationBridgeV1;
