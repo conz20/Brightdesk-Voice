@@ -12,7 +12,7 @@ This roadmap records the owner-approved direction: Brightdesk-Voice will become 
 
 ## Phase 1 — Audio device I/O
 
-- [ ] Integrate and verify the draft CPAL 0.18.2 microphone adapter in [PR #30](https://github.com/conz20/Brightdesk-Voice/pull/30); generate the exact Cargo.lock with the pinned toolchain and complete dependency/licence review.
+- [ ] Complete CPAL 0.18.2 dependency admission and physical microphone acceptance. The adapter, exact Cargo.lock and callback-safety tests are now implemented in the current-main integration branch; Linux hosted verification passed on the same source (234 tests, formatting and Clippy). Full target-specific/transitive licence/security review, a network-blocked build and Windows/macOS/Linux hardware tests remain open.
 - [ ] Build device enumeration and input-device selection.
 - [ ] Implement microphone capture for supported sample formats using bounded, preallocated buffers.
 - [ ] Add channel conversion and resampling where required.
