@@ -1,6 +1,6 @@
 # CPAL 0.18.2 microphone adapter
 
-**Status:** the CPAL 0.18.2 adapter is being ported from the validated PR #42 source branch onto current `main` in a new integration change. Prior exact-source validation is recorded in Brightdesk-Assets workflow [run #19](https://github.com/conz20/Brightdesk-Assets/actions/runs/48787408828): Rust 1.100.1, lockfile, Linux build, formatting, 234 workspace tests and Clippy passed. This new current-main port still needs exact-head rerun. No physical microphone acceptance has run, and the adapter is not approved for customer use.
+**Status:** the CPAL 0.18.2 adapter is ported from the validated PR #42 source branch onto current `main` in [draft PR #55](https://github.com/conz20/Brightdesk-Voice/pull/55). Prior exact-source validation is recorded in Brightdesk-Assets workflow [run #19](https://github.com/conz20/Brightdesk-Assets/actions/runs/48787408828): Rust/Cargo 1.100.1, lockfile, Linux build, formatting, 234 workspace tests and Clippy passed. This current-main PR still needs exact-head rerun.
 
 ## Scope
 
