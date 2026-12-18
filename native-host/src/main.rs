@@ -1,7 +1,9 @@
 #![forbid(unsafe_code)]
 
 use brightdesk_voice_audio::cpal_adapter::{CpalDeviceError, CpalDeviceSnapshot};
-use brightdesk_voice_audio::device::{AudioDeviceCatalog, DeviceDiscoveryError, DeviceSelectionError};
+use brightdesk_voice_audio::device::{
+    AudioDeviceCatalog, DeviceDiscoveryError, DeviceSelectionError,
+};
 use brightdesk_voice_core::LanguageTag;
 use serde_json::{json, Value};
 use std::io::{self, BufRead, BufReader, Read, Write};
