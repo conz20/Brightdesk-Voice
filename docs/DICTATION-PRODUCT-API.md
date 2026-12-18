@@ -1,7 +1,7 @@
 # Shared product-facing dictation API
 
 **Review date:** 3 December 2026  
-**Status:** V1 integration contract with a dependency-free JavaScript runtime validator and per-session event-stream guard in `packages/bridge-contract/index.mjs`. The Rust draft includes the shared DictationSession one-button state/activation API. The trusted Electron host, native transport/binding, production recognizer, and product adapters are not implemented yet.  
+**Status:** V1 contract validation, a trusted Electron main/preload adapter and a bounded native-process JSON-lines client are implemented in the integration branch under `packages/bridge-contract`. The Rust CPAL/session code remains in stacked drafts. The Rust native-host executable, real CPAL-to-Node transport, production ASR provider/model and ten product adapters are not implemented yet.  
 **Scope:** the ten existing Brightdesk desktop products.
 
 ## 1. Decision
