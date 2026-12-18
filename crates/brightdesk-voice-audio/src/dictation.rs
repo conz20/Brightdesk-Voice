@@ -10,7 +10,10 @@ use crate::capture::{
     CaptureSession, CaptureState, CaptureStreamControl, CaptureStreamError,
 };
 use crate::worker::{RecognitionWorker, RecognitionWorkerBatch, RecognitionWorkerError};
-use brightdesk_voice_core::{LocalRecognizer, RecognitionRequest, TranscriptSegment};
+use brightdesk_voice_core::{
+    dictation_button::{DictationButtonAction, DictationButtonState},
+    LocalRecognizer, RecognitionRequest, TranscriptSegment,
+};
 use std::error::Error;
 use std::fmt;
 
@@ -95,15 +98,27 @@ impl DictationFinalization {
     }
 }
 
+/// Outcome of activating the one product-facing Dictation button.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DictationButtonResult {
+    /// Capture successfully started and the button is now Listening.
+    Started,
+    /// Capture stopped and local recognition returned its final transcript.
+    Stopped(DictationFinalization),
+    /// Activation arrived during a pending start/stop transition.
+    NoOp,
+}
+
 /// One microphone capture session joined to one capability-validated local recognizer.
 ///
-/// The backend stream is constructed paused. Call start to begin capture, then
-/// call process_next from a dedicated worker thread while capture is active.
-/// finish stops/releases capture before draining and finalizing recognition.
-/// cancel stops capture before clearing queued audio and cancelling recognition.
+/// The session owns the shared button state as well as capture and recognition
+/// lifecycle. Product hosts should call `activate_button` for the same Dictation
+/// control on start and stop; direct `start`/`finish` methods remain for internal
+/// lifecycle tests and lower-level orchestration.
 pub struct DictationSession<S: CaptureStreamControl> {
     capture: CaptureSession<S>,
     worker: RecognitionWorker,
+    button: DictationButtonState,
 }
 
 impl<S: CaptureStreamControl> DictationSession<S> {
@@ -134,11 +149,51 @@ impl<S: CaptureStreamControl> DictationSession<S> {
             max_input_chunk_samples,
         )?;
 
-        Ok(Self { capture, worker })
+        Ok(Self {
+            capture,
+            worker,
+            button: DictationButtonState::Off,
+        })
+    }
+
+    /// Activates the one customer-facing Dictation button.
+    ///
+    /// The button starts on the first activation and stops on the next. A
+    /// successful start is reported only after the capture backend confirms
+    /// that the stream is playing. During a pending transition, an additional
+    /// activation is ignored.
+    pub fn activate_button(&mut self) -> Result<DictationButtonResult, DictationSessionError> {
+        match self.button.click() {
+            DictationButtonAction::Start => {
+                self.start_after_button_click()?;
+                Ok(DictationButtonResult::Started)
+            }
+            DictationButtonAction::Stop => self
+                .finish_after_button_click()
+                .map(DictationButtonResult::Stopped),
+            DictationButtonAction::NoOp => Ok(DictationButtonResult::NoOp),
+        }
     }
 
     /// Starts microphone capture after both capture and recognizer are prepared.
+    ///
+    /// This lower-level method uses the same state model as `activate_button`.
     pub fn start(&mut self) -> Result<(), DictationSessionError> {
+        let state = self.capture.health().state();
+        if self.button != DictationButtonState::Off {
+            return Err(DictationSessionError::CaptureControl(
+                CaptureControlError::InvalidState(state),
+            ));
+        }
+        match self.button.click() {
+            DictationButtonAction::Start => self.start_after_button_click(),
+            DictationButtonAction::Stop | DictationButtonAction::NoOp => Err(
+                DictationSessionError::CaptureControl(CaptureControlError::InvalidState(state)),
+            ),
+        }
+    }
+
+    fn start_after_button_click(&mut self) -> Result<(), DictationSessionError> {
         let state = self.capture.health().state();
         if state != CaptureState::Prepared {
             if state == CaptureState::Failed {
@@ -147,6 +202,7 @@ impl<S: CaptureStreamControl> DictationSession<S> {
                 self.capture.cancel();
                 self.worker.cancel();
             }
+            self.button.on_terminal();
             return Err(DictationSessionError::CaptureControl(
                 CaptureControlError::InvalidState(state),
             ));
@@ -157,7 +213,18 @@ impl<S: CaptureStreamControl> DictationSession<S> {
             // both sides so a prepared recognizer and queued audio are released.
             self.capture.cancel();
             self.worker.cancel();
+            self.button.on_terminal();
             return Err(DictationSessionError::CaptureControl(error));
+        }
+
+        // The control must not report Listening until the stream is confirmed.
+        if !self.button.on_started() {
+            self.capture.cancel();
+            self.worker.cancel();
+            self.button.on_terminal();
+            return Err(DictationSessionError::CaptureControl(
+                CaptureControlError::InvalidState(self.capture.health().state()),
+            ));
         }
         Ok(())
     }
@@ -170,6 +237,7 @@ impl<S: CaptureStreamControl> DictationSession<S> {
             // the stream before the worker drains and clears any queued samples.
             self.capture.cancel();
             self.worker.cancel();
+            self.button.on_terminal();
             return Err(DictationSessionError::NotCapturing(state));
         }
         if !matches!(state, CaptureState::Running | CaptureState::RunningDegraded) {
@@ -183,6 +251,7 @@ impl<S: CaptureStreamControl> DictationSession<S> {
                 // producer must never race an unbounded cancellation drain.
                 self.capture.cancel();
                 self.worker.cancel();
+                self.button.on_terminal();
                 Err(DictationSessionError::Worker(error))
             }
         }
@@ -195,17 +264,38 @@ impl<S: CaptureStreamControl> DictationSession<S> {
     /// after cancellation or completion returns the existing terminal state.
     pub fn finish(&mut self) -> Result<DictationFinalization, DictationSessionError> {
         let state = self.capture.health().state();
+        if self.button != DictationButtonState::Listening {
+            return Err(DictationSessionError::NotCapturing(state));
+        }
+        if self.button.click() != DictationButtonAction::Stop {
+            return Err(DictationSessionError::NotCapturing(state));
+        }
+        self.finish_after_button_click()
+    }
+
+    fn finish_after_button_click(&mut self) -> Result<DictationFinalization, DictationSessionError> {
+        let state = self.capture.health().state();
         if matches!(
             state,
             CaptureState::Prepared | CaptureState::Stopped | CaptureState::Cancelled
         ) || self.worker.is_closed()
         {
+            self.button.on_terminal();
             return Err(DictationSessionError::NotCapturing(state));
         }
 
         let capture_stop_error = self.capture.stop().err();
         let capture_failure_error = self.capture.health().failure_error();
-        let segments = self.worker.finish()?;
+        let segments = match self.worker.finish() {
+            Ok(segments) => segments,
+            Err(error) => {
+                self.button.on_terminal();
+                return Err(DictationSessionError::Worker(error));
+            }
+        };
+        if !self.button.on_stopped() {
+            self.button.on_terminal();
+        }
         Ok(DictationFinalization {
             segments,
             capture_stop_error,
@@ -217,6 +307,12 @@ impl<S: CaptureStreamControl> DictationSession<S> {
     pub fn cancel(&mut self) {
         self.capture.cancel();
         self.worker.cancel();
+        self.button.on_terminal();
+    }
+
+    /// Returns the current state of the single Dictation button.
+    pub const fn button_state(&self) -> DictationButtonState {
+        self.button
     }
 
     /// Returns the capture lifecycle state.
