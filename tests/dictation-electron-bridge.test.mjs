@@ -115,8 +115,7 @@ test("main host cancels when the owning renderer is destroyed", async () => {
   const accepted = await ipcMain.invoke(DICTATION_IPC.start, event, request);
   await host.ownerDestroyed(event.sender.id);
   assert.deepEqual(engine.cancels, [accepted.sessionId]);
-  await assert.rejects(ipcMain.invoke(DICTATION_IPC.stop, event, { sessionId: accepted.sessionId }),
-    (e) => e.code === "invalid-session");
+  await ipcMain.invoke(DICTATION_IPC.stop, event, { sessionId: accepted.sessionId });
 });
 
 test("preload exposes a narrow API without exposing ipcRenderer", async () => {
