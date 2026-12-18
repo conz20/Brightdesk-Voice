@@ -83,3 +83,31 @@ This is not the archived Storytold project and must not be represented as the sa
 The candidate is much closer to the requested feature than the archived Storytold prototype, but it is a multi-crate inference system rather than a small drop-in library. A correct adoption requires importing and pinning its dependency graph, producing a new Cargo.lock, reviewing every transitive licence, adding a Brightdesk-owned adapter and model admission flow, and running real audio and model tests. This environment can inspect and write repository files but cannot run Cargo locally or dispatch the Voice repository's manual, compute-gated CI workflow. Pushing an unbuilt native inference dependency straight to `main` would not meet Brightdesk's verification rules.
 
 **Next implementation gate:** create a focused CPU-only integration branch in Brightdesk-Voice, with all model-network features disabled, and have the full dependency-locked Rust workflow pass before merging. The original unlicensed Storytold source remains reference-only.
+
+
+## Follow-up technical audit: keep RVC conversion separate from ASR dictation
+
+The source audit confirms that the candidate is an **RVC voice-conversion engine**, not a speech recogniser. Brightdesk-Voice's current `brightdesk-voice-core` API is explicitly an ASR contract (`LocalRecognizer`, `RecognitionRequest`, transcript segments); it does not expose the source/target voice-conversion controls or an audio-to-audio conversion contract. The two systems must not be wired together by pretending an RVC model implements `LocalRecognizer`.
+
+The candidate has a plausible portable CPU path:
+- `vocal-engine/cpu-graph` enables the CPU graph backend.
+- `vocal-runtime/audio-host` enables local audio device capture.
+- `vocal-runtime/model-import` is a separate feature and is **enabled by default** upstream. Its implementation includes HTTP clients and remote model providers. Brightdesk must depend on the runtime with `default-features = false`, and explicitly enable only the reviewed local CPU/audio features if it adopts the crate.
+- The candidate's model collection is external. Its MIT source-code licence does not establish the licence or redistribution rights for RVC checkpoints, HuBERT, RMVPE, retrieval indexes, or bundled voice assets.
+
+### Safe integration boundary
+
+A Brightdesk adapter must be a separate conversion service with a clear contract: user-selected local model path; explicit input/output device; source and target sample-rate/channel validation; bounded audio buffers; start/stop/cancel; model-load status; finite-output validation; latency/error reporting; and no persistence or network calls by default. It must not reuse the ASR transcript interface.
+
+### Gate before any source import
+
+The current repository exposes a manual CI workflow that requires an explicit confirmation that included GitHub Actions compute is available and must not run on paid overage. This review session has no workflow-dispatch capability and cannot run Cargo locally. Therefore I have not copied an unbuilt multi-crate runtime into `main`. The next safe implementation step is a separately reviewed, CPU-only branch that:
+1. vendors only the minimum required crates at the exact reviewed commit;
+2. disables `model-import`, all remote providers, DirectML, TensorRT, Tauri, OBS and CLI features;
+3. includes no external model weights;
+4. records every transitive dependency and licence;
+5. adds Brightdesk-owned local model admission, conversion controls and bounded audio adapter tests;
+6. passes the existing dependency-locked Rust workflow before merge; and
+7. is qualified on Windows, macOS and Linux before the feature is advertised.
+
+**Status remains:** source candidate reviewed; no RVC conversion runtime is yet integrated or shipped in Brightdesk. This is a deliberate safety boundary, not a completed feature.
