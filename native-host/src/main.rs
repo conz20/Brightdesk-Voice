@@ -1,7 +1,9 @@
 #![forbid(unsafe_code)]
 
 use brightdesk_voice_audio::cpal_adapter::{CpalDeviceError, CpalDeviceSnapshot};
-use brightdesk_voice_audio::device::{DeviceDiscoveryError, DeviceSelectionError};
+use brightdesk_voice_audio::device::{
+    AudioDeviceCatalog, AudioDeviceDescriptor, AudioDeviceId, DeviceDiscoveryError,
+};
 use brightdesk_voice_core::LanguageTag;
 use serde_json::{json, Value};
 use std::io::{self, BufRead, BufReader, Read, Write};
@@ -63,14 +65,11 @@ fn map_device_error(error: CpalDeviceError) -> &'static str {
         | CpalDeviceError::Selection(DeviceSelectionError::DeviceNotFound) => {
             "device-disappeared"
         }
-        CpalDeviceError::Discovery(DeviceDiscoveryError::HostUnavailable)
-        | CpalDeviceError::Selection(DeviceSelectionError::DefaultInputUnavailable) => {
-            "no-input-device"
-        }
-        CpalDeviceError::InputConfiguration(_) => "unsupported-device-format",
-        CpalDeviceError::Selection(DeviceSelectionError::DeviceDoesNotSupportInput) => {
-            "unsupported-device-format"
-        }
+        CpalDeviceError::Discovery(DeviceDiscoveryError::HostUnavailable) => "no-input-device",
+        CpalDeviceError::Discovery(DeviceDiscoveryError::DeviceBusy) => "device-busy",
+        CpalDeviceError::Discovery(DeviceDiscoveryError::UnsupportedConfiguration)
+        | CpalDeviceError::InputConfiguration(_) => "unsupported-device-format",
+        CpalDeviceError::Selection(_) => "device-disappeared",
         _ => "capture-failed",
     }
 }
@@ -84,9 +83,7 @@ fn bounded_label(name: &str) -> String {
         .to_owned()
 }
 
-fn list_input_devices() -> Result<Value, &'static str> {
-    let snapshot = CpalDeviceSnapshot::enumerate_default_host().map_err(map_device_error)?;
-    let catalogue = snapshot.catalogue();
+fn input_devices_payload(catalogue: &AudioDeviceCatalog) -> Value {
     let default_id = catalogue
         .default_input_device()
         .map(|device| device.id().as_str());
@@ -107,7 +104,12 @@ fn list_input_devices() -> Result<Value, &'static str> {
         })
         .collect::<Vec<_>>();
 
-    Ok(json!({ "devices": devices }))
+    json!({ "devices": devices })
+}
+
+fn list_input_devices() -> Result<Value, &'static str> {
+    let snapshot = CpalDeviceSnapshot::enumerate_default_host().map_err(map_device_error)?;
+    Ok(input_devices_payload(snapshot.catalogue()))
 }
 
 fn validate_start_payload(payload: &Value) -> Result<(), &'static str> {
@@ -308,6 +310,51 @@ fn main() {
 mod tests {
     use super::*;
     use std::io::Cursor;
+
+    #[test]
+    fn input_device_payload_filters_playback_and_marks_only_default_input() {
+        let default_id = AudioDeviceId::new("mic-default").unwrap();
+        let input = AudioDeviceDescriptor::new(
+            default_id.clone(),
+            "Built-in\u{0001} Microphone",
+            true,
+            false,
+        )
+        .unwrap();
+        let playback = AudioDeviceDescriptor::new(
+            AudioDeviceId::new("speakers").unwrap(),
+            "Speakers",
+            false,
+            true,
+        )
+        .unwrap();
+        let catalogue =
+            AudioDeviceCatalog::new(vec![input, playback], Some(default_id), None).unwrap();
+
+        let payload = input_devices_payload(&catalogue);
+        let devices = payload["devices"].as_array().unwrap();
+        assert_eq!(devices.len(), 1);
+        assert_eq!(devices[0]["deviceId"], "mic-default");
+        assert_eq!(devices[0]["label"], "Built-in Microphone");
+        assert_eq!(devices[0]["isSystemDefault"], true);
+    }
+
+    #[test]
+    fn input_device_payload_does_not_invent_a_default() {
+        let input = AudioDeviceDescriptor::new(
+            AudioDeviceId::new("mic-1").unwrap(),
+            "External microphone",
+            true,
+            false,
+        )
+        .unwrap();
+        let catalogue = AudioDeviceCatalog::new(vec![input], None, None).unwrap();
+
+        let payload = input_devices_payload(&catalogue);
+        let devices = payload["devices"].as_array().unwrap();
+        assert_eq!(devices.len(), 1);
+        assert_eq!(devices[0]["isSystemDefault"], false);
+    }
 
     #[test]
     fn start_is_refused_until_a_local_model_is_admitted() {
