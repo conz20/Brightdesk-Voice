@@ -46,7 +46,7 @@ The backend-neutral capture layer defines device discovery, supported input-conf
 
 The recognition worker connects queued PCM to the provider-neutral recognizer session and handles resampling, bounded scratch storage, finish and cancellation. The coordinated dictation session owns the capture and worker lifecycles together. In the current integration branch, the same session also owns Off/Starting/Listening/Stopping state and provides one activate_button() operation for start and stop; product buttons and native bridge handlers are still unimplemented.
 
-**These components are engineering foundations, not a working microphone-to-transcript feature yet.** The current tests use fake capture backends and test recognizers, including a no-op recognizer and scripted transcript fixtures. They do not demonstrate real speech recognition.
+**These components are engineering foundations, not a working microphone-to-transcript feature yet.** The current native-host prototype can enumerate input devices, but it refuses Start with `model-unavailable` until an approved local recognizer/model is integrated. The current tests use fake capture backends and test recognizers, including a no-op recognizer and scripted transcript fixtures. They do not demonstrate real speech recognition.
 
 ## What is not implemented or verified yet
 
@@ -221,6 +221,7 @@ The MIT licence does not grant rights to the archived
 - [Shared product-facing dictation API](docs/DICTATION-PRODUCT-API.md)
 - [Trusted Electron V1 bridge package](packages/bridge-contract/README.md)
 - [Native-host JSON-lines protocol](docs/NATIVE-HOST-JSONL-PROTOCOL.md)
+- [Rust native-host prototype](native-host/README.md)
 - [V1 bridge contract validator](packages/bridge-contract/README.md)
 - [Sherpa-ONNX 2.0.4 candidate audit](docs/SHERPA-ONNX-2.0.4-CANDIDATE-AUDIT.md)
 - [Moonshine Tiny English model candidate review](docs/MOONSHINE-TINY-EN-MODEL-CANDIDATE-REVIEW.md)
