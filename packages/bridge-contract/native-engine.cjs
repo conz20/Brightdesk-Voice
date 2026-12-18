@@ -301,17 +301,29 @@ function createNativeVoiceEngineAdapter({
     async stop(sessionId) {
       const session = sessions.get(sessionId);
       if (!session) return;
-      await sendRequest("stop", { sessionId });
-      await awaitTerminal(session);
-      if (session.terminalTimer) clearTimeout(session.terminalTimer);
+      try {
+        await sendRequest("stop", { sessionId });
+        await awaitTerminal(session);
+        if (session.terminalTimer) clearTimeout(session.terminalTimer);
+      } catch {
+        failProcess("shutdown-failed");
+        try { child?.kill(); } catch { /* process already closed */ }
+        throw safeError("shutdown-failed");
+      }
     },
 
     async cancel(sessionId) {
       const session = sessions.get(sessionId);
       if (!session) return;
-      await sendRequest("cancel", { sessionId });
-      await awaitTerminal(session);
-      if (session.terminalTimer) clearTimeout(session.terminalTimer);
+      try {
+        await sendRequest("cancel", { sessionId });
+        await awaitTerminal(session);
+        if (session.terminalTimer) clearTimeout(session.terminalTimer);
+      } catch {
+        failProcess("shutdown-failed");
+        try { child?.kill(); } catch { /* process already closed */ }
+        throw safeError("shutdown-failed");
+      }
     },
 
     async dispose() {
