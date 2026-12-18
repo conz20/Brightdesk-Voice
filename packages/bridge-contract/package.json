@@ -5,9 +5,21 @@
   "type": "module",
   "license": "MIT",
   "exports": {
-    ".": "./index.mjs",
-    "./channels": "./channels.mjs",
-    "./electron/main": "./host.mjs",
-    "./electron/preload": "./preload.mjs"
+    ".": {
+      "import": "./index.mjs",
+      "require": "./index.cjs"
+    },
+    "./channels": {
+      "import": "./channels.mjs",
+      "require": "./channels.cjs"
+    },
+    "./electron/main": {
+      "import": "./host.mjs",
+      "require": "./host.cjs"
+    },
+    "./electron/preload": {
+      "import": "./preload.mjs",
+      "require": "./preload.cjs"
+    }
   }
 }
