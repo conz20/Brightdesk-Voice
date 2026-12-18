@@ -33,3 +33,10 @@ export interface BrightdeskDictationBridgeV1 {
   cancel(sessionId: string): Promise<void>;
   onEvent(listener: (event: DictationEvent) => void): () => void;
 }
+
+
+declare global {
+  interface Window {
+    readonly brightdeskDictation: BrightdeskDictationBridgeV1;
+  }
+}
