@@ -19,7 +19,7 @@ async function invokeSafe(ipcRenderer, channel, ...args) {
 
 function validSessionId(sessionId) {
   return typeof sessionId === "string" && sessionId.length > 0 &&
-    sessionId.length <= 128 && !/[\\u0000-\\u001f\\u007f]/u.test(sessionId);
+    sessionId.length <= 128 && !/[\u0000-\u001f\u007f]/u.test(sessionId);
 }
 
 function command(sessionId) {
