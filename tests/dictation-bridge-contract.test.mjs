@@ -74,6 +74,12 @@ test("rejects another session and refuses revisions after a final segment", () =
   assert.equal(stream.accept(event("partial", 3, { segmentId: "s", revision: 2, text: "changed" })).accepted, false);
 });
 
+test("requires a started event before stop but permits cancellation during startup", () => {
+  const stream = new DictationEventStream("session-01");
+  assert.equal(stream.accept(event("stopped", 1)).accepted, false);
+  assert.equal(stream.accept(event("cancelled", 1)).accepted, true);
+});
+
 test("requires strictly increasing event sequence numbers while allowing transport gaps", () => {
   const stream = new DictationEventStream("session-01");
   assert.equal(stream.accept(event("started", 1, { recognitionMode: "utterance" })).accepted, true);
