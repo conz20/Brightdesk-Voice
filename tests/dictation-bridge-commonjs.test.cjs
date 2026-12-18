@@ -1,0 +1,80 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { registerDictationIpcHost, DICTATION_IPC } = require("../packages/bridge-contract/host.cjs");
+const { exposeDictationBridge } = require("../packages/bridge-contract/preload.cjs");
+
+class FakeMain {
+  constructor() { this.handlers = new Map(); }
+  handle(channel, handler) { this.handlers.set(channel, handler); }
+  removeHandler(channel) { this.handlers.delete(channel); }
+  invoke(channel, event, payload) { return this.handlers.get(channel)(event, payload); }
+}
+class FakeSender {
+  constructor(id) { this.id = id; this.events = []; }
+  send(channel, event) { this.events.push({ channel, event }); }
+  isDestroyed() { return false; }
+}
+class FakeEngine {
+  async listInputDevices() { return [{ deviceId: "system", label: "Default", isSystemDefault: true }]; }
+  async start({ sessionId, emit }) {
+    this.emit = emit;
+    emit({ version: 1, sessionId, eventSequence: 1, type: "started", recognitionMode: "utterance" });
+  }
+  async stop(sessionId) { this.emit({ version: 1, sessionId, eventSequence: 2, type: "stopped" }); }
+  async cancel(sessionId) { this.emit({ version: 1, sessionId, eventSequence: 2, type: "cancelled" }); }
+}
+function makeHost() {
+  const ipcMain = new FakeMain();
+  const engine = new FakeEngine();
+  const sender = new FakeSender(77);
+  const event = { sender, senderFrame: { url: "app://brightdesk/index.html" } };
+  const host = registerDictationIpcHost({
+    ipcMain, engine,
+    approvedLanguageTags: new Set(["en-AU"]),
+    isTrustedSender: e => e.senderFrame?.url === "app://brightdesk/index.html",
+    createSessionId: () => "cjs-session"
+  });
+  return { ipcMain, engine, sender, event, host };
+}
+const request = { languageTag: "en-AU", device: { kind: "system-default" } };
+
+test("CommonJS main host starts and stops one owned session", async () => {
+  const { ipcMain, engine, sender, event, host } = makeHost();
+  const started = await ipcMain.invoke(DICTATION_IPC.start, event, request);
+  assert.equal(started.sessionId, "cjs-session");
+  await ipcMain.invoke(DICTATION_IPC.stop, event, { sessionId: started.sessionId });
+  assert.deepEqual(sender.events.map(x => x.event.type), ["started", "stopped"]);
+  await host.dispose();
+  assert.equal(ipcMain.handlers.size, 0);
+});
+
+test("CommonJS host rejects a foreign origin and a second session", async () => {
+  const { ipcMain, event } = makeHost();
+  await assert.rejects(ipcMain.invoke(DICTATION_IPC.listInputDevices, {
+    ...event, senderFrame: { url: "https://example.org" }
+  }), e => e.code === "invalid-session");
+  await ipcMain.invoke(DICTATION_IPC.start, event, request);
+  const other = { sender: new FakeSender(78), senderFrame: event.senderFrame };
+  await assert.rejects(ipcMain.invoke(DICTATION_IPC.start, other, request),
+    e => e.code === "session-already-active");
+});
+
+test("CommonJS preload exposes only the typed renderer API", async () => {
+  let exposed;
+  const listeners = new Map();
+  const ipcRenderer = {
+    invoke: async () => ({ sessionId: "accepted" }),
+    on: (channel, listener) => listeners.set(channel, listener),
+    removeListener: channel => listeners.delete(channel)
+  };
+  const bridge = exposeDictationBridge({
+    contextBridge: { exposeInMainWorld: (_name, value) => { exposed = value; } },
+    ipcRenderer,
+    approvedLanguageTags: new Set(["en-AU"])
+  });
+  assert.equal(bridge, exposed);
+  assert.deepEqual(Object.keys(bridge).sort(), ["cancel", "listInputDevices", "onEvent", "start", "stop"]);
+  await bridge.start(request);
+  await assert.rejects(bridge.start({ ...request, languageTag: "fr-FR" }), TypeError);
+});
