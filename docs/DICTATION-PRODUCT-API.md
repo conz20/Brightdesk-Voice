@@ -1,7 +1,7 @@
 # Shared product-facing dictation API
 
 **Review date:** 3 December 2026  
-**Status:** proposed version-1 integration contract; no Electron bridge, native binding, or product adapter is implemented by this document.  
+**Status:** proposed version-1 integration contract. The Rust draft now includes a shared DictationSession one-button state/activation API; no Electron bridge, native binding, or product adapter is implemented yet.  
 **Scope:** the ten existing Brightdesk desktop products.
 
 ## 1. Decision
