@@ -25,3 +25,20 @@ Compilation alone does not prove platform support. Capture, playback, device cha
 
 ## Releases
 Do not create public releases, publish packages, distribute model assets, or integrate this repository into a customer product without separate explicit approval.
+
+
+## Licensing and contributions
+
+Original Brightdesk-authored contributions accepted into this repository are
+intended to be distributed under the repository's MIT License, subject to
+[LICENSE-SCOPE.md](LICENSE-SCOPE.md). Contributors retain ownership of their
+contributions; this repository does not request a copyright assignment.
+
+Do not contribute code, data, model files, documentation, or assets copied
+from another project unless the exact source and licence are recorded and the
+licence permits the intended use and redistribution. Include all required
+copyright, attribution, and licence notices. If the applicable rights are
+unclear, leave the material out until written permission is obtained.
+
+The repository MIT License does not replace, override, or extend a third-party
+licence.
