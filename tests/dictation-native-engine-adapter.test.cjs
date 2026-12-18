@@ -138,7 +138,7 @@ test("native adapter rejects transcript events before Started and emits a safe f
           revision: 1,
           text: "must not be accepted"
         }
-      }) + "\\n"));
+      }) + "\n"));
       child.stdout.emit("data", Buffer.from(JSON.stringify({
         protocol: 1,
         type: "response",
@@ -166,7 +166,22 @@ test("native adapter rejects transcript events before Started and emits a safe f
 
 test("native adapter registers fail-closed handlers for child pipe errors", async () => {
   const { engine, child } = setup();
+  await engine.listInputDevices();
   assert.ok(child.stdin.listenerCount("error") > 0);
   assert.ok(child.stdout.listenerCount("error") > 0);
+  await engine.dispose();
+});
+
+
+test("native adapter terminates the native child after a protocol fatal message", async () => {
+  const { engine, child } = setup();
+  await engine.listInputDevices();
+  child.stdout.emit("data", Buffer.from(JSON.stringify({
+    protocol: 1,
+    type: "fatal",
+    code: "model-invalid"
+  }) + "\n"));
+  await assert.rejects(engine.listInputDevices(), error => error.code === "shutdown-failed");
+  assert.equal(child.killed, true);
   await engine.dispose();
 });
