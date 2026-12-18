@@ -73,25 +73,21 @@ This is a narrow API: `window.brightdeskDictation`. Do not expose `ipcRenderer` 
 
 The package also contains `electron/native-engine`, a bounded JSON-lines process adapter for a packaged Rust executable. It launches only an explicit absolute executable path with `shell: false`, uses an allow-listed environment, caps line size and outstanding requests, correlates request IDs, validates V1 events and handles process failure/cancellation. It transports control requests and text/state events, never audio or document content.
 
-The required Rust side is specified by [the V1 native-host JSON-lines protocol](../../docs/NATIVE-HOST-JSONL-PROTOCOL.md). The separate `native-host` Rust prototype now emits the V1 ready message and lists real CPAL input devices. It deliberately returns `model-unavailable` for Start until a local recognizer/model is approved; it does not open a microphone yet. Its Cargo.lock has not been generated and it has not been compiled or packaged.
+The required Rust side is specified by [the V1 native-host JSON-lines protocol](../../docs/NATIVE-HOST-JSONL-PROTOCOL.md). The separate `native-host` Rust executable emits the V1 ready message and lists real CPAL input devices. Start deliberately returns `model-unavailable` until a local recognizer/model is approved; it does not open a microphone. Exact-head Linux CI at commit `a75fd6aeef724100d7deaf5b9d73892964fe6daf` (run [#50390960147](https://github.com/conz20/Brightdesk-Voice/actions/runs/50390960147)) passed the Node and Rust test suites, formatting, Clippy and offline release build. The generated Cargo.lock and executable are retained in the CI evidence artifact, not yet committed as product build inputs.
 
 ## Current integration state
 
 This package is a reusable bridge adapter, not a completed app integration:
 
-- The Rust CPAL/session changes remain on stacked draft PRs and require exact-head CI and hardware tests.
-- There is not yet a production Rust-to-Node transport/native binding or admitted local ASR provider/model. Without the trusted native engine adapter, the Electron host cannot capture or transcribe speech.
+- The current stacked CPAL/session/Electron/native-host branch passed exact-head GitHub-hosted Linux CI: 155 Node tests, both Rust workspace test runs, native-host tests, Clippy with warnings denied and the offline native executable build. Physical microphone/hardware tests and Windows/macOS builds remain outstanding.
+- A bounded JSON-lines Rust-to-Node process adapter is implemented. The native host currently lists devices only; Start remains `model-unavailable`, so it does not open the microphone or transcribe speech until an approved offline ASR provider/model is added.
 - The ten product preloads and editor insertion adapters have not been wired to this package. Pages and Sheets still have separate legacy proof-of-concept capture paths.
 - Both ESM (`.mjs`) and CommonJS (`.cjs`) entry points are provided. All ten current Brightdesk products use CommonJS main/preload entry points, so they should use the `require` exports unless their build configuration is deliberately migrated.
 
-Do not display a working microphone button until the trusted native engine adapter is installed and the product's end-to-end tests pass.
+Do not display a working microphone button until the native host can capture and transcribe locally and the product's end-to-end tests pass.
 
 
 ## Product-owned transcript insertion lease
 
-The package also exports `TranscriptInsertionSession` from `@brightdesk/voice/insertion`. It binds transcript segments to one product-owned insertion lease, applies provisional updates only at that fixed target, commits final segments, and rolls back unfinished provisional text on Cancel/failure. It stores only segment IDs/revisions—not transcript text or document content—and never chooses or retargets a product editor. Each product must implement the lease callbacks using its own editor/cell/record/task API and undo model.
+The package also exports `TranscriptInsertionSession` from `@brightdesk/voice/insertion`. It binds transcript segments to one product-owned insertion lease, applies provisional updates only at that fixed target, commits final segments, and rolls back unfinished provisional text on Cancel/failure. It stores only segment IDs/revisions—not transcript text or document content—and never chooses or retargets a product editor. Each product must implement the lease callbacks using its own editor/cell/record/task API and undo model. Eight fake-lease tests cover stable target use, revisions, finalization, cancellation, invalid targets and callback failure.
 
-
-## Editor insertion lease
-
-The `@brightdesk/voice/insertion` export provides `TranscriptInsertionSession`. Each product constructs it with its own stable editor-target lease. Provisional transcript revisions are updated in place, final segments are committed through the product's normal insertion/undo path, and uncommitted provisional segments are rolled back on Cancel or failure. The controller never stores transcript text or receives a document/editor object. Eight fake-lease tests cover stable target use, revisions, finalization, cancellation, invalid targets and callback failure.
