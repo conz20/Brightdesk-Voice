@@ -162,3 +162,11 @@ test("native adapter rejects transcript events before Started and emits a safe f
   assert.deepEqual(received.map((event) => event.type), ["failed"]);
   assert.equal(child.killed, true);
 });
+
+
+test("native adapter registers fail-closed handlers for child pipe errors", async () => {
+  const { engine, child } = setup();
+  assert.ok(child.stdin.listenerCount("error") > 0);
+  assert.ok(child.stdout.listenerCount("error") > 0);
+  await engine.dispose();
+});
