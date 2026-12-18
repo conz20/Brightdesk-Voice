@@ -28,8 +28,7 @@ permissions:
 
 concurrency:
   group: voice-native-host-${{ github.ref }}
-  cancel-in-progress: false
-  queue: max
+  cancel-in-progress: true
 
 jobs:
   native-host:
