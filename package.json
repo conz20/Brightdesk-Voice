@@ -1,5 +1,5 @@
 {
-  "name": "brightdesk-voice-language-catalogue-tools",
+  "name": "@brightdesk/voice",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -15,5 +15,28 @@
     "import:glottolog": "node scripts/import-glottolog-inventory.mjs",
     "publish:glottolog": "node scripts/publish-glottolog-snapshot.mjs"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "description": "Brightdesk Voice shared local audio/voice engine and Electron dictation bridge",
+  "exports": {
+    ".": {
+      "import": "./packages/bridge-contract/index.mjs",
+      "require": "./packages/bridge-contract/index.cjs"
+    },
+    "./channels": {
+      "import": "./packages/bridge-contract/channels.mjs",
+      "require": "./packages/bridge-contract/channels.cjs"
+    },
+    "./electron/main": {
+      "import": "./packages/bridge-contract/host.mjs",
+      "require": "./packages/bridge-contract/host.cjs"
+    },
+    "./electron/preload": {
+      "import": "./packages/bridge-contract/preload.mjs",
+      "require": "./packages/bridge-contract/preload.cjs"
+    },
+    "./electron/native-engine": {
+      "import": "./packages/bridge-contract/native-engine.mjs",
+      "require": "./packages/bridge-contract/native-engine.cjs"
+    }
+  }
 }
