@@ -16,13 +16,14 @@ class FakeSender {
   isDestroyed() { return false; }
 }
 class FakeEngine {
+  constructor() { this.cancels = []; }
   async listInputDevices() { return [{ deviceId: "system", label: "Default", isSystemDefault: true }]; }
   async start({ sessionId, emit }) {
     this.emit = emit;
     emit({ version: 1, sessionId, eventSequence: 1, type: "started", recognitionMode: "utterance" });
   }
   async stop(sessionId) { this.emit({ version: 1, sessionId, eventSequence: 2, type: "stopped" }); }
-  async cancel(sessionId) { this.emit({ version: 1, sessionId, eventSequence: 2, type: "cancelled" }); }
+  async cancel(sessionId) { this.cancels.push(sessionId); this.emit({ version: 1, sessionId, eventSequence: 2, type: "cancelled" }); }
 }
 function makeHost() {
   const ipcMain = new FakeMain();
