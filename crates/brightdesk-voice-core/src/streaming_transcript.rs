@@ -113,10 +113,15 @@ impl StreamingTranscriptMapper {
             }
 
             let is_new_line = !self.lines.contains_key(&update.provider_line_id);
-            if !is_new_line && !update.is_updated && !final_pass {
+            if !is_new_line && !update.is_updated && !update.is_complete && !final_pass {
                 continue;
             }
-            if is_new_line && !update.is_new && !update.is_updated && !final_pass {
+            if is_new_line
+                && !update.is_new
+                && !update.is_updated
+                && !update.is_complete
+                && !final_pass
+            {
                 continue;
             }
             if update.text.len() > MAX_STREAMING_LINE_TEXT_BYTES {
@@ -263,6 +268,18 @@ mod tests {
         let unchanged = mapper.ingest(&[update(5, "one", false, false, false)], false).unwrap();
         assert!(unchanged.is_empty());
         assert_eq!(mapper.last_sequence(), 1);
+    }
+
+
+    #[test]
+    fn completion_is_emitted_even_when_text_dirty_flag_is_false() {
+        let mut mapper = StreamingTranscriptMapper::new();
+        mapper.ingest(&[update(8, "complete me", true, true, false)], false).unwrap();
+
+        let final_update = mapper.ingest(&[update(8, "complete me", false, false, true)], false).unwrap();
+        assert_eq!(final_update.len(), 1);
+        assert_eq!(final_update[0].revision(), 2);
+        assert_eq!(final_update[0].finality(), SegmentFinality::Final);
     }
 
     #[test]
