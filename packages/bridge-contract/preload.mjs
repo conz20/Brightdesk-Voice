@@ -58,10 +58,17 @@ export function exposeDictationBridge({
 
   const listeners = new Set();
   const streams = new Map();
+  const settledSessions = new Set();
+  const settledOrder = [];
+  const rememberSettled = (sessionId) => {
+    settledSessions.add(sessionId);
+    settledOrder.push(sessionId);
+    while (settledOrder.length > 64) settledSessions.delete(settledOrder.shift());
+  };
   let listening = false;
 
   const dispatch = (_electronEvent, event) => {
-    if (validateDictationEvent(event).length !== 0) return;
+    if (validateDictationEvent(event).length !== 0 || settledSessions.has(event.sessionId)) return;
     let stream = streams.get(event.sessionId);
     if (!stream) {
       if (!["started", "failed", "cancelled"].includes(event.type) || streams.size >= 8) return;
@@ -70,10 +77,13 @@ export function exposeDictationBridge({
     }
     if (!stream.accept(event).accepted) return;
 
+    if (stream.isTerminal) {
+      streams.delete(event.sessionId);
+      rememberSettled(event.sessionId);
+    }
     for (const listener of [...listeners]) {
       try { listener(Object.freeze({ ...event })); } catch { /* isolate renderer listener */ }
     }
-    if (stream.isTerminal) streams.delete(event.sessionId);
   };
 
   const bridge = Object.freeze({
