@@ -73,7 +73,6 @@ fn map_device_error(error: CpalDeviceError) -> &'static str {
         | CpalDeviceError::Selection(DeviceSelectionError::DeviceDoesNotSupportInput) => {
             "unsupported-device-format"
         }
-        CpalDeviceError::Selection(DeviceSelectionError::DeviceNotFound) => "device-disappeared",
         CpalDeviceError::DeviceHandleUnavailable
         | CpalDeviceError::DefaultDeviceChanged => "device-disappeared",
         _ => "capture-failed",
