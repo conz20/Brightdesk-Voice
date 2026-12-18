@@ -60,7 +60,7 @@ function createNativeVoiceEngineAdapter({
         const event = {
           version: 1,
           sessionId,
-          eventSequence: item.lastSequence + 1,
+          eventSequence: item.stream.lastSequence + 1,
           type: "failed",
           code
         };
@@ -126,10 +126,9 @@ function createNativeVoiceEngineAdapter({
       }
       const event = message.event;
       const session = sessions.get(event.sessionId);
-      if (!session || session.terminal || event.eventSequence <= session.lastSequence) {
+      if (!session || session.terminal || !session.stream.accept(event).accepted) {
         throw safeError("recognition-failed");
       }
-      session.lastSequence = event.eventSequence;
       if (["stopped","cancelled","failed"].includes(event.type)) session.terminal = true;
       try { session.emit(Object.freeze({ ...event })); }
       catch { throw safeError("recognition-failed"); }
@@ -203,6 +202,12 @@ function createNativeVoiceEngineAdapter({
         return;
       }
 
+      const onPipeError = () => {
+        failProcess("capture-failed");
+        child?.kill();
+      };
+      child.stdin?.on("error", onPipeError);
+      child.stdout?.on("error", onPipeError);
       child.stdout?.on("data", onStdout);
       child.on("error", () => {
         if (settled) return;
@@ -243,7 +248,7 @@ function createNativeVoiceEngineAdapter({
 
   const sendRequest = async (method, payload) => {
     await ensureStarted();
-    if (disposed || closed || !child?.stdin || child.stdin.destroyed) throw safeError("shutdown-failure");
+    if (disposed || closed || !child?.stdin || child.stdin.destroyed) throw safeError("shutdown-failed");
     if (pending.size >= maxPendingRequests) throw safeError("resource-limit");
     const requestId = randomUUID();
     const message = JSON.stringify({ protocol: 1, type: "request", requestId, method, payload });
@@ -251,8 +256,13 @@ function createNativeVoiceEngineAdapter({
 
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
+        if (!pending.has(requestId)) return;
         pending.delete(requestId);
-        reject(safeError("shutdown-failure"));
+        reject(safeError("shutdown-failed"));
+        // A timed-out native command has an unknown outcome. Terminate the
+        // process so capture cannot remain active behind a lost response.
+        failProcess("shutdown-failed");
+        try { child?.kill(); } catch { /* process already closed */ }
       }, requestTimeoutMs);
       pending.set(requestId, { resolve, reject, timer });
       try { child.stdin.write(message + "\n"); }
@@ -269,7 +279,7 @@ function createNativeVoiceEngineAdapter({
     session.resolveTerminal = resolve;
     session.terminalTimer = setTimeout(() => {
       sessions.delete(session.sessionId);
-      reject(safeError("shutdown-failure"));
+      reject(safeError("shutdown-failed"));
     }, requestTimeoutMs);
   });
 
@@ -283,7 +293,12 @@ function createNativeVoiceEngineAdapter({
     async start({ sessionId, request, emit }) {
       if (typeof sessionId !== "string" || !sessionId || typeof emit !== "function" ||
           sessions.has(sessionId)) throw safeError("invalid-session");
-      const session = { sessionId, emit, lastSequence: 0, terminal: false };
+      const session = {
+        sessionId,
+        emit,
+        stream: new DictationEventStream(sessionId),
+        terminal: false
+      };
       sessions.set(sessionId, session);
       try {
         const result = await sendRequest("start", {
@@ -332,7 +347,7 @@ function createNativeVoiceEngineAdapter({
         try { await this.cancel(sessionId); } catch { /* shutdown continues */ }
       }
       disposed = true;
-      failProcess("shutdown-failure");
+      failProcess("shutdown-failed");
       try { child?.stdin?.end(); } catch { /* shutdown continues */ }
       try { child?.kill(); } catch { /* process already closed */ }
     }
