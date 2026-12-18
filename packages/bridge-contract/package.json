@@ -24,6 +24,10 @@
     "./electron/native-engine": {
       "import": "./native-engine.mjs",
       "require": "./native-engine.cjs"
+    },
+    "./insertion": {
+      "import": "./insertion.mjs",
+      "require": "./insertion.cjs"
     }
   }
 }
