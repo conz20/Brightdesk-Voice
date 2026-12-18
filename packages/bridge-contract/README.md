@@ -1,23 +1,77 @@
-# Brightdesk Voice V1 bridge contract
+# Brightdesk Voice V1 Electron bridge
 
-This package contains dependency-free runtime validation shared by trusted Brightdesk desktop hosts and product adapters.
-
-## Exports
-
-- `validateDictationStartRequest(request, options)` validates the exact product-to-host start payload. If `approvedLanguageTags` is supplied, it must be a `Set` of canonical tags and the requested language must be present.
-- `validateDictationEvent(event)` validates a single host-to-renderer event against the V1 event shape and payload limits.
-- `DictationEventStream` validates one session's event ordering, monotonically contiguous sequence numbers, segment revision progression, final-segment immutability and single terminal transition.
+This package provides a narrow Electron main/preload adapter for the Brightdesk Voice V1 dictation contract.
 
 ## Security boundary
 
-Validation is a second line of defence, not an IPC authorization mechanism. The Electron host must still validate the sender frame/origin, bind each session to its creating webContents, authorize every command against that session, and send events only to that owner. Do not expose `ipcRenderer`, arbitrary channel names, native handles, model paths or raw audio to renderers.
+- The main process registers only five fixed channels. It never exposes raw `ipcRenderer`, arbitrary channel forwarding, native pointers, model paths, audio buffers or document contents.
+- Every main-process handler requires a caller-supplied `isTrustedSender(event)` predicate. It must validate the actual trusted app origin and frame. There is deliberately no permissive default.
+- Each process may have one active dictation session. The session is bound to the exact originating `WebContents` object and ID; another window cannot stop, cancel or receive its events.
+- Events are validated for V1 shape, session ID, increasing sequence, transcript segment revisions and final immutability before delivery.
+- The preload exposes `window.brightdeskDictation` with only device list, start, stop, cancel and event subscription methods.
+- Renderer IPC carries only device metadata, session IDs, transcript and content-free state/error events. PCM/audio and document contents are never accepted by the bridge schemas.
+- The application must call `ownerDestroyed(webContents.id)` when the owning window is destroyed or navigates away, and `dispose()` during host shutdown.
 
-This package intentionally has no microphone, IPC, native binding, audio, inference, file, network or persistence capability. The stream guard retains only ephemeral session sequence and segment revision metadata.
+## Main-process registration
 
-## Tests
+The trusted host must provide an engine adapter with the following methods:
 
-The focused regression suite is `tests/dictation-bridge-contract.test.mjs`; the repository-wide command is `npm test`. Run it using the repository-pinned Node.js 26.14.0 toolchain. A successful local static review is not a substitute for an exact-head CI result.
+- `listInputDevices()`
+- `start({ sessionId, request, emit })`
+- `stop(sessionId)`
+- `cancel(sessionId)`
 
-## Not implemented by this package
+The adapter is the only boundary allowed to connect to the native Rust host. Its `emit` callback must supply complete V1 events; this package validates every event. It must not send raw audio or document content.
 
-This contract package does not open a microphone, load an ASR model, communicate with Rust, provide an Electron main/preload bridge, insert text into an editor, or make any Brightdesk product integrated. Those remain separate required implementation and acceptance gates.
+Example (adapt the origin check to the product's registered secure protocol; never use a broad wildcard):
+
+```js
+import { registerDictationIpcHost } from "@brightdesk/voice-bridge-contract/electron/main";
+
+const bridge = registerDictationIpcHost({
+  ipcMain,
+  engine: trustedNativeVoiceAdapter,
+  approvedLanguageTags: new Set(["en-AU"]),
+  isTrustedSender(event) {
+    return event.senderFrame?.url === "app://brightdesk/index.html" &&
+      event.sender === mainWindow.webContents;
+  }
+});
+
+mainWindow.webContents.once("destroyed", () => {
+  void bridge.ownerDestroyed(mainWindow.webContents.id);
+});
+app.once("before-quit", () => {
+  void bridge.dispose();
+});
+```
+
+The product must also cancel the session before any in-app navigation that leaves its trusted editor surface. The sample origin is illustrative; use the exact, registered URL for the product.
+
+## Preload registration
+
+Bundle the preload helper and its contract dependencies into each product's preload build. Do not import the main-process host module from the preload.
+
+```js
+import { contextBridge, ipcRenderer } from "electron";
+import { exposeDictationBridge } from "@brightdesk/voice-bridge-contract/electron/preload";
+
+exposeDictationBridge({
+  contextBridge,
+  ipcRenderer,
+  approvedLanguageTags: new Set(["en-AU"])
+});
+```
+
+This is a narrow API: `window.brightdeskDictation`. Do not expose `ipcRenderer` or pass arbitrary channel names to renderer code.
+
+## Current integration state
+
+This package is a reusable bridge adapter, not a completed app integration:
+
+- The Rust CPAL/session changes remain on stacked draft PRs and require exact-head CI and hardware tests.
+- There is not yet a production Rust-to-Node transport/native binding or admitted local ASR provider/model. Without the trusted native engine adapter, the Electron host cannot capture or transcribe speech.
+- The ten product preloads and editor insertion adapters have not been wired to this package. Pages and Sheets still have separate legacy proof-of-concept capture paths.
+- The .mjs modules are ESM. Each Electron product must confirm ESM preload support for its pinned Electron configuration or bundle these helpers into its existing preload format before integration.
+
+Do not display a working microphone button until the trusted native engine adapter is installed and the product's end-to-end tests pass.
