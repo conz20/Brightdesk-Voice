@@ -98,6 +98,12 @@ Before changing the native host from `model-unavailable`:
 7. Build and test Linux x86-64/ARM64, macOS ARM64 and Windows x86-64. Build Intel macOS and Windows ARM64 from source before claiming those targets. Complete platform signing/packaging checks.
 8. Run local Australian-English quality/performance evaluations and the supported-language acceptance suite with networking disabled.
 
+## Brightdesk model-pack metadata contract
+
+Brightdesk now defines a separate validation schema for this candidate at `schemas/moonshine-streaming-model-pack.schema.json`, with a metadata-only example at `data/moonshine-streaming-model-pack.example.json`. The shared signed/local model-pack validator selects it explicitly via `--schema`; `npm run validate:moonshine-model-packs` exercises the sample as part of `npm run check`.
+
+The example intentionally declares **no artifact files**, `research-candidate` status, an upstream-declared (not independently approved) MIT notice, and an upstream-only English claim. The validator does not download upstream binaries or weights. It does not establish model integrity, approve redistribution, certify `en-AU`, or allow the native host to start. Actual file hashes, binary provenance, dependency notices, model-pack signing and local quality evidence are still required before a pack may change to `approved-for-local-delivery`.
+
 ## Decision
 
 **Preferred live streaming candidate:** Moonshine Voice v0.1.6 C API with the English Tiny and Small Streaming models as comparative bring-up options. The listed streaming models for Arabic, German, Japanese, Mandarin, Spanish, Tagalog and Vietnamese are additional potential language packs, subject to the same offline, quality and licensing admission.

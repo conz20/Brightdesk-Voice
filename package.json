@@ -10,10 +10,11 @@
     "validate:languages": "node scripts/validate-language-coverage.mjs",
     "validate:model-packs": "node scripts/validate-model-pack.mjs",
     "test": "node --test",
-    "check": "npm run validate:languages && npm run validate:model-packs && npm test",
+    "check": "npm run validate:languages && npm run validate:model-packs && npm run validate:moonshine-model-packs && npm test",
     "build:global-language-inventory": "node scripts/build-global-language-inventory.mjs",
     "import:glottolog": "node scripts/import-glottolog-inventory.mjs",
-    "publish:glottolog": "node scripts/publish-glottolog-snapshot.mjs"
+    "publish:glottolog": "node scripts/publish-glottolog-snapshot.mjs",
+    "validate:moonshine-model-packs": "node scripts/validate-model-pack.mjs data/moonshine-streaming-model-pack.example.json --schema schemas/moonshine-streaming-model-pack.schema.json"
   },
   "license": "MIT",
   "description": "Brightdesk Voice shared local audio/voice engine and Electron dictation bridge",

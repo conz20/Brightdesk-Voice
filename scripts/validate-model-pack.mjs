@@ -539,7 +539,7 @@ export function parseModelPackArguments(args) {
     throw new Error("arguments must be supplied as an array");
   }
 
-  const parsed = { manifestPath: null, filesRoot: null, keyringPath: null };
+  const parsed = { manifestPath: null, filesRoot: null, keyringPath: null, schemaPath: null };
   const seenOptions = new Set();
 
   for (let index = 0; index < args.length; index += 1) {
@@ -548,7 +548,7 @@ export function parseModelPackArguments(args) {
       throw new Error("arguments must be non-empty strings");
     }
 
-    if (argument === "--files-root" || argument === "--trusted-keyring") {
+    if (argument === "--files-root" || argument === "--trusted-keyring" || argument === "--schema") {
       if (seenOptions.has(argument)) {
         throw new Error(argument + " may only be specified once");
       }
@@ -560,7 +560,8 @@ export function parseModelPackArguments(args) {
         throw new Error(argument + " requires " + description);
       }
       if (argument === "--files-root") parsed.filesRoot = value;
-      else parsed.keyringPath = value;
+      else if (argument === "--trusted-keyring") parsed.keyringPath = value;
+      else parsed.schemaPath = value;
       index += 1;
       continue;
     }
@@ -587,12 +588,12 @@ async function main() {
     process.exitCode = 1;
     return;
   }
-  const { manifestPath: manifestArg, filesRoot, keyringPath } = parsedArguments;
+  const { manifestPath: manifestArg, filesRoot, keyringPath, schemaPath } = parsedArguments;
 
   try {
     const result = validateFiles(
       manifestArg ? resolve(root, manifestArg) : resolve(root, "data/model-pack.example.json"),
-      resolve(root, "schemas/model-pack-manifest.schema.json"),
+      schemaPath ? resolve(root, schemaPath) : resolve(root, "schemas/model-pack-manifest.schema.json"),
       resolve(root, "data/language-coverage.json")
     );
     if (result.errors.length > 0) {

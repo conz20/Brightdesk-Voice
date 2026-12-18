@@ -18,6 +18,8 @@ import {
 const root = new URL("../", import.meta.url);
 const schema = JSON.parse(readFileSync(new URL("schemas/model-pack-manifest.schema.json", root), "utf8"));
 const example = JSON.parse(readFileSync(new URL("data/model-pack.example.json", root), "utf8"));
+const moonshineSchema = JSON.parse(readFileSync(new URL("schemas/moonshine-streaming-model-pack.schema.json", root), "utf8"));
+const moonshineExample = JSON.parse(readFileSync(new URL("data/moonshine-streaming-model-pack.example.json", root), "utf8"));
 const languageCatalogue = JSON.parse(readFileSync(new URL("data/language-coverage.json", root), "utf8"));
 
 function copyExample() {
@@ -62,6 +64,52 @@ test("accepts the metadata-only example without claiming that a model is install
   assert.deepEqual(validateModelPackManifest(example, schema, languageCatalogue), []);
   assert.equal(example.artifacts.length, 0);
   assert.equal(example.status, "research-candidate");
+});
+
+test("accepts the metadata-only Moonshine Voice streaming candidate without claiming model admission", () => {
+  assert.deepEqual(validateModelPackManifest(moonshineExample, moonshineSchema, languageCatalogue), []);
+  assert.equal(moonshineExample.status, "research-candidate");
+  assert.equal(moonshineExample.runtime.recognition_mode, "online-streaming");
+  assert.equal(moonshineExample.audio_contract.sample_rate_hz, 16000);
+  assert.equal(moonshineExample.artifacts.length, 0);
+  assert.equal(moonshineExample.licensing.review_status, "upstream-declared");
+  assert.equal(moonshineExample.language_claims[0].claim_status, "upstream-claimed");
+});
+
+test("rejects Moonshine runtime, API, mode, and audio-contract drift", () => {
+  for (const [mutate, expected] of [
+    [input => { input.runtime.version = "0.1.5"; }, "runtime.version"],
+    [input => { input.runtime.api = "automatic-downloader"; }, "runtime.api"],
+    [input => { input.runtime.recognition_mode = "offline-utterance"; }, "runtime.recognition_mode"],
+    [input => { input.audio_contract.sample_rate_hz = 48000; }, "audio_contract.sample_rate_hz"],
+    [input => { input.audio_contract.channels = 2; }, "audio_contract.channels"]
+  ]) {
+    const input = structuredClone(moonshineExample);
+    mutate(input);
+    const errors = validateModelPackManifest(input, moonshineSchema, languageCatalogue);
+    assert.ok(errors.some(error => error.includes(expected)), expected + " must be rejected");
+  }
+});
+
+test("does not let the Moonshine candidate claim Brightdesk-verified language support", () => {
+  const input = structuredClone(moonshineExample);
+  input.language_claims[0].claim_status = "verified";
+  const errors = validateModelPackManifest(input, moonshineSchema, languageCatalogue);
+  assert.ok(errors.some(error => error.includes("cannot mark recognition support verified")));
+});
+
+test("validates the Moonshine sample through the CLI-selected schema", () => {
+  const scriptPath = fileURLToPath(new URL("../scripts/validate-model-pack.mjs", import.meta.url));
+  const result = spawnSync(process.execPath, [
+    scriptPath,
+    "data/moonshine-streaming-model-pack.example.json",
+    "--schema",
+    "schemas/moonshine-streaming-model-pack.schema.json"
+  ], { encoding: "utf8" });
+
+  assert.equal(result.error, undefined, result.error?.message);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /moonshine-voice-streaming-en-tiny \(research-candidate\)/);
 });
 
 test("requires the pinned Sherpa-ONNX runtime version", () => {
@@ -463,17 +511,31 @@ test("rejects an oversized manifest before the CLI validation path parses it", (
 test("parses supported model-pack CLI arguments in either option order", () => {
   assert.deepEqual(
     parseModelPackArguments(["packs/model.json", "--files-root", "packs", "--trusted-keyring", "keys.json"]),
-    { manifestPath: "packs/model.json", filesRoot: "packs", keyringPath: "keys.json" }
+    { manifestPath: "packs/model.json", filesRoot: "packs", keyringPath: "keys.json", schemaPath: null }
   );
   assert.deepEqual(
     parseModelPackArguments(["--trusted-keyring", "keys.json", "--files-root", "packs", "packs/model.json"]),
-    { manifestPath: "packs/model.json", filesRoot: "packs", keyringPath: "keys.json" }
+    { manifestPath: "packs/model.json", filesRoot: "packs", keyringPath: "keys.json", schemaPath: null }
   );
 });
 
 test("rejects duplicate model-pack CLI options", () => {
   assert.throws(
     () => parseModelPackArguments(["--files-root", "one", "--files-root", "two"]),
+    /may only be specified once/
+  );
+});
+
+test("parses an explicit model-pack schema path", () => {
+  assert.deepEqual(
+    parseModelPackArguments(["manifest.json", "--schema", "schemas/custom.schema.json"]),
+    { manifestPath: "manifest.json", filesRoot: null, keyringPath: null, schemaPath: "schemas/custom.schema.json" }
+  );
+});
+
+test("rejects duplicate schema options", () => {
+  assert.throws(
+    () => parseModelPackArguments(["--schema", "one.json", "--schema", "two.json"]),
     /may only be specified once/
   );
 });
@@ -513,6 +575,13 @@ test("rejects a trusted-keyring option for an unsigned manifest", () => {
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
+});
+
+test("rejects a schema option without a value", () => {
+  assert.throws(
+    () => parseModelPackArguments(["--schema"]),
+    /requires a file path/
+  );
 });
 
 test("rejects model-pack CLI options without values", () => {

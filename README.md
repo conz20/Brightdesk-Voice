@@ -123,8 +123,12 @@ Optional local model packs have a versioned manifest contract, schema and exampl
 - [Model-pack manifest policy](docs/MODEL-PACK-MANIFEST.md)
 - [Example metadata](data/model-pack.example.json)
 - [Manifest schema](schemas/model-pack-manifest.schema.json)
+- [Moonshine Voice 0.1.6 streaming candidate metadata](data/moonshine-streaming-model-pack.example.json)
+- [Moonshine streaming manifest schema](schemas/moonshine-streaming-model-pack.schema.json)
 - [Trusted Ed25519 keyring schema](schemas/model-pack-trusted-keyring.schema.json)
 - [Model-pack validator](scripts/validate-model-pack.mjs)
+
+The validator supports explicit schema selection with `--schema`. The legacy `validate:model-packs` command checks the historical Sherpa example; `validate:moonshine-model-packs` checks a metadata-only Moonshine Voice streaming candidate. The Moonshine sample contains no model files and is not approved for capture or local redistribution.
 
 The validator checks language claims, safe relative paths, duplicate paths, declared sizes, SHA-256 digests, provenance, licence gates, file-path safety and detached Ed25519 signatures against an explicitly trusted keyring. Packs are optional and disabled by default. The checked-in example is metadata only and contains no model artifacts.
 
