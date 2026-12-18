@@ -65,6 +65,12 @@ exposeDictationBridge({
 
 This is a narrow API: `window.brightdeskDictation`. Do not expose `ipcRenderer` or pass arbitrary channel names to renderer code.
 
+## Local native process adapter
+
+The package also contains `electron/native-engine`, a bounded JSON-lines process adapter for a packaged Rust executable. It launches only an explicit absolute executable path with `shell: false`, uses an allow-listed environment, caps line size and outstanding requests, correlates request IDs, validates V1 events and handles process failure/cancellation. It transports control requests and text/state events, never audio or document content.
+
+The required Rust side is specified by [the V1 native-host JSON-lines protocol](../../docs/NATIVE-HOST-JSONL-PROTOCOL.md). The Rust executable, CPAL-to-recognizer runtime wiring and production ASR provider are not yet implemented. Until that executable is built, packaged and tested, this process adapter cannot capture or transcribe speech.
+
 ## Current integration state
 
 This package is a reusable bridge adapter, not a completed app integration:
@@ -72,6 +78,6 @@ This package is a reusable bridge adapter, not a completed app integration:
 - The Rust CPAL/session changes remain on stacked draft PRs and require exact-head CI and hardware tests.
 - There is not yet a production Rust-to-Node transport/native binding or admitted local ASR provider/model. Without the trusted native engine adapter, the Electron host cannot capture or transcribe speech.
 - The ten product preloads and editor insertion adapters have not been wired to this package. Pages and Sheets still have separate legacy proof-of-concept capture paths.
-- The .mjs modules are ESM. Each Electron product must confirm ESM preload support for its pinned Electron configuration or bundle these helpers into its existing preload format before integration.
+- Both ESM (`.mjs`) and CommonJS (`.cjs`) entry points are provided. All ten current Brightdesk products use CommonJS main/preload entry points, so they should use the `require` exports unless their build configuration is deliberately migrated.
 
 Do not display a working microphone button until the trusted native engine adapter is installed and the product's end-to-end tests pass.
