@@ -13,6 +13,25 @@ function validSessionId(sessionId) {
     !/[\u0000-\u001f\u007f]/u.test(sessionId);
 }
 
+const SAFE_ERROR_CODES = new Set([
+  "permission-denied", "no-input-device", "device-busy", "device-disappeared",
+  "unsupported-device-format", "unsupported-language", "model-unavailable",
+  "model-invalid", "resource-limit", "session-already-active", "invalid-session",
+  "capture-failed", "recognition-failed", "shutdown-failed"
+]);
+
+async function invokeSafe(ipcRenderer, channel, ...args) {
+  try {
+    return await ipcRenderer.invoke(channel, ...args);
+  } catch (error) {
+    const candidate = typeof error?.code === "string" ? error.code : error?.message;
+    const code = SAFE_ERROR_CODES.has(candidate) ? candidate : "capture-failed";
+    const safe = new Error(code);
+    safe.code = code;
+    throw safe;
+  }
+}
+
 function command(sessionId) {
   if (!validSessionId(sessionId)) throw new TypeError("invalid dictation session id");
   return Object.freeze({ sessionId });
@@ -59,21 +78,21 @@ export function exposeDictationBridge({
 
   const bridge = Object.freeze({
     listInputDevices() {
-      return ipcRenderer.invoke(DICTATION_IPC.listInputDevices);
+      return invokeSafe(ipcRenderer, DICTATION_IPC.listInputDevices);
     },
     start(request) {
       const errors = validateDictationStartRequest(request, { approvedLanguageTags });
       if (errors.length) return Promise.reject(new TypeError(errors.join("; ")));
-      return ipcRenderer.invoke(DICTATION_IPC.start, Object.freeze({
+      return invokeSafe(ipcRenderer, DICTATION_IPC.start, Object.freeze({
         languageTag: request.languageTag,
         device: Object.freeze({ ...request.device })
       }));
     },
     stop(sessionId) {
-      return ipcRenderer.invoke(DICTATION_IPC.stop, command(sessionId));
+      return invokeSafe(ipcRenderer, DICTATION_IPC.stop, command(sessionId));
     },
     cancel(sessionId) {
-      return ipcRenderer.invoke(DICTATION_IPC.cancel, command(sessionId));
+      return invokeSafe(ipcRenderer, DICTATION_IPC.cancel, command(sessionId));
     },
     onEvent(listener) {
       if (typeof listener !== "function") throw new TypeError("listener must be a function");
