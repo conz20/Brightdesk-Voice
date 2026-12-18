@@ -111,3 +111,13 @@ test("CommonJS preload ignores events after a session has terminated", () => {
   unsubscribe();
 });
 
+
+test("CommonJS host cancels an owned session on main-frame navigation", async () => {
+  const { ipcMain, engine, event, host } = makeHost();
+  const started = await ipcMain.invoke(DICTATION_IPC.start, event, request);
+  await host.ownerNavigated(event.sender.id);
+  assert.deepEqual(engine.cancels, [started.sessionId]);
+  await ipcMain.invoke(DICTATION_IPC.stop, event, { sessionId: started.sessionId });
+  assert.deepEqual(engine.cancels, [started.sessionId]);
+});
+
