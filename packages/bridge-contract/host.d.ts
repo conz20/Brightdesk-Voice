@@ -31,7 +31,7 @@ export interface DictationIpcHostOptions {
   };
   readonly engine: DictationEngineAdapter;
   readonly isTrustedSender: (event: DictationIpcMainEvent) => boolean;
-  readonly approvedLanguageTags: ReadonlySet<string>;
+  readonly approvedLanguageTags: Set<string>;
   readonly createSessionId?: () => string;
 }
 
