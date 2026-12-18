@@ -1,0 +1,13 @@
+{
+  "name": "@brightdesk/voice-bridge-contract",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": "./index.mjs",
+    "./channels": "./channels.mjs",
+    "./electron/main": "./host.mjs",
+    "./electron/preload": "./preload.mjs"
+  }
+}
