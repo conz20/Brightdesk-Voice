@@ -79,6 +79,12 @@ The engine must not receive document contents, record data, cell values, task da
 
 A surface remains unavailable until its adapter can prove stable target tracking, Unicode insertion, partial/final replacement (or final-only insertion), cancellation, and normal product undo behavior.
 
+## Shared product-owned insertion lease
+
+The package now also exports `TranscriptInsertionSession` from `@brightdesk/voice/insertion`. It takes an editor-owned lease supplied by a product adapter and only calls that lease with typed transcript segments. It never gets DOM nodes, document bodies, cell contents, record data, task data or a target identifier.
+
+It supports provisional segment insert/replace, final commit, session cancellation/failure rollback of provisional text, and stop-time finalisation of any remaining provisional segment. The lease must validate that the original target remains current; it is never retargeted to whichever control gets focus later. Eight fake-lease regression tests cover this behavior. This is shared infrastructure only—no product adapter has been implemented.
+
 ## Required shared architecture
 
 The single integration path is:
