@@ -1,10 +1,10 @@
 # Dictation session lifecycle
 
-**Status:** coordinated capture/recognition owner implemented on `main`. It uses the backend-neutral capture boundary and recognition worker; it does not yet open a physical microphone or load a real speech model.
+**Status:** the Rust draft now owns the single Dictation-button lifecycle with the capture session. The current CPAL integration branch provides an input-device adapter, but its exact-head tests and physical-device acceptance remain outstanding. No production speech model or Electron/product bridge is implemented.
 
 ## Purpose
 
-`DictationSession` owns one `CaptureSession` and one `RecognitionWorker` so product integrations do not have to reconstruct the shutdown ordering themselves.
+`DictationSession` owns one `CaptureSession`, one `RecognitionWorker` and one `DictationButtonState` so product integrations do not reconstruct shutdown ordering or duplicate the button lifecycle. `activate_button()` maps the same activation to start or stop and returns a typed result.
 
 The caller supplies:
 - A platform-specific `CaptureBackend`.
@@ -18,10 +18,10 @@ Opening the session constructs the capture stream paused and starts a validated 
 ## Lifecycle
 
 1. **Open:** create the paused capture stream and bounded ring; validate the recognizer request and allocate worker scratch buffers.
-2. **Start:** explicitly start capture. If the stream cannot start, release it and cancel the prepared recognizer session.
+2. **Start:** the first Dictation-button activation moves the button to Starting and attempts capture start. The session moves to Listening only after `CaptureSession::start()` succeeds. If the stream cannot start, it releases capture, cancels the prepared recognizer session and returns the button to Off.
 3. **Process:** call `process_next` from the dedicated recognition worker thread while capture is Running or RunningDegraded. Calls before start or after a terminal state are rejected.
-4. **Finish:** stop and release capture first, drain remaining samples, flush the resampler tail, then finalize the recognizer. Return transcript segments and any capture pause error together, so a shutdown warning does not discard already captured text. Finish is terminal: another finish call after successful completion or cancellation returns the existing capture state without reusing the closed recognizer.
-5. **Cancel:** cancel/release capture first, then cancel recognition and clear queued ring samples and temporary worker scratch audio.
+4. **Finish:** the next activation of the same button moves the state to Stopping, then stops/releases capture, drains remaining samples, flushes the resampler tail and finalizes the recognizer. Return transcript segments and any capture pause error together, so a shutdown warning does not discard already captured text. On terminal completion the button returns to Off. Finish is terminal: another finish call after successful completion or cancellation returns the existing capture state without reusing the closed recognizer.
+5. **Cancel:** cancel/release capture first, then cancel recognition, clear queued ring samples and temporary worker scratch audio, and reset the button to Off.
 6. **Drop:** performs the same safe capture-then-worker cancellation.
 
 A fatal stream state is handled by releasing capture before clearing the queued ring. This avoids racing a still-live producer against a consumer that is draining the entire ring for cleanup.
@@ -44,3 +44,14 @@ The current `main` branch contains 163 written audio-crate tests and 38 core-con
 - Implement the CPAL 0.18.2 platform adapter after Cargo can generate and verify the exact dependency lockfile.
 - Connect a real approved offline speech model and verify actual transcription.
 - Test device permissions, device loss, stream shutdown, and audio quality on Windows, macOS, and Linux.
+
+
+## Single-button activation API
+
+The current draft exposes `DictationSession::activate_button()` and returns:
+
+- `DictationButtonResult::Started` after capture actually starts.
+- `DictationButtonResult::Stopped(DictationFinalization)` after capture releases and recognition finalizes.
+- `DictationButtonResult::NoOp` for an activation during an in-flight Starting/Stopping transition.
+
+The session's `button_state()` accessor returns the current `Off`, `Starting`, `Listening` or `Stopping` state. Start failure, fatal worker/capture failure, cancellation and shutdown cleanup return the state to Off. This is Rust-side integration only; the product still needs a trusted native bridge and one accessible UI control.
