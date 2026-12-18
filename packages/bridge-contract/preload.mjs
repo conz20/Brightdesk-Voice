@@ -1,6 +1,6 @@
 import {
   DICTATION_IPC
-} from "./host.mjs";
+} from "./channels.mjs";
 import {
   DictationEventStream,
   validateDictationEvent,
