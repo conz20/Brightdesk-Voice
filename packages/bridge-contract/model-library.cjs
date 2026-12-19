@@ -24,7 +24,7 @@ function safeApprovalRecord(value) {
 function safeModel(value) {
   const keys = "architecture,authorClaim,displayName,featureDims,licenseClaim,modelId,sampleRateHz,sizeBytes,usesF0,version";
   const safeText = text => typeof text === "string" && text.length <= 160 &&
-    !/[\\/\\\\\\u0000-\\u001f\\u007f]/u.test(text);
+    !text.includes("/") && !text.includes("\\") && !/[\u0000-\u001f\u007f]/u.test(text);
   return value !== null && typeof value === "object" && !Array.isArray(value) &&
     Object.keys(value).sort().join(",") === keys &&
     isModelId(value.modelId) &&
@@ -129,6 +129,16 @@ function createLocalVoiceModelLibrary({ storagePath, modelsProvider, approvedMod
 
     async list() {
       const models = await catalogue();
+      const present = new Set(models.map(model => model.modelId));
+      let stale = false;
+      for (const modelId of records.keys()) {
+        if (!present.has(modelId)) {
+          records.delete(modelId);
+          approvedModelIds.delete(modelId);
+          stale = true;
+        }
+      }
+      if (stale) await persist();
       return models.map(model => Object.freeze({
         ...model,
         approved: records.has(model.modelId),
