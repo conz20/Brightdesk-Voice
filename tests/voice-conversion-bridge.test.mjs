@@ -214,6 +214,33 @@ test("main host persists explicit model licence and voice-permission approvals a
   await host.dispose();
 });
 
+test("revoking an active model cancels its conversion session before removing approval", async () => {
+  const modelId = "local-rvc-model-1";
+  const modelLibrary = {
+    approvedModelIds,
+    async list() { return []; },
+    async approve() { throw new Error("not-used"); },
+    async revoke(value) {
+      assert.equal(value, modelId);
+      approvedModelIds.delete(modelId);
+      return { modelId, approved: false };
+    }
+  };
+  const { ipcMain, ownerEvent, calls, owner, host } = makeHost({}, { modelLibrary });
+  await ipcMain.handlers.get(VOICE_CONVERSION_IPC.start)(ownerEvent, request());
+
+  const result = await ipcMain.handlers.get(VOICE_CONVERSION_IPC.revokeLocalModel)(
+    ownerEvent,
+    { modelId }
+  );
+
+  assert.deepEqual(result, { modelId, approved: false });
+  assert.equal(calls.filter(item => item.method === "cancel").length, 1);
+  assert.equal(owner.events.at(-1).event.type, "cancelled");
+  assert.equal(approvedModelIds.has(modelId), false);
+  await host.dispose();
+});
+
 test("trusted start forwards only approved opaque IDs and validated device/audio metadata", async () => {
   const { ipcMain, ownerEvent, calls, owner, host } = makeHost();
   const result = await ipcMain.handlers.get(VOICE_CONVERSION_IPC.start)(ownerEvent, request());
