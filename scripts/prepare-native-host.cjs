@@ -217,9 +217,12 @@ function prepareNativeHost(options = {}) {
   fs.mkdirSync(destinationDirectory, { recursive: true });
   const stagedBinary = path.join(destinationDirectory, executableName(platform));
   if (platform === "darwin") {
-    const lipoArgs = ["-create"];
-    for (const binary of binaries) lipoArgs.push("-arch", binary);
-    lipoArgs.push("-output", stagedBinary);
+    const lipoArgs = [
+      "-create",
+      "-arch", "arm64", binaries[0],
+      "-arch", "x86_64", binaries[1],
+      "-output", stagedBinary
+    ];
     run("lipo", lipoArgs, { cwd: packageRoot, env: cargoEnvironment });
   } else {
     copyFile(binaries[0], stagedBinary);
