@@ -629,8 +629,58 @@ mod tests {
         AudioChunk, AudioFormat, Confidence, LanguageSelection, PcmSampleFormat, PcmSamples,
         RecognitionMode, RecognitionRequest, SegmentFinality,
     };
+    use brightdesk_voice_audio::capture::{
+        CaptureBackend, CaptureConfig, CaptureHealth, CaptureStreamControl, CaptureStreamError,
+        InputSampleFormat,
+    };
+    use brightdesk_voice_audio::dictation::DictationSession;
+    use brightdesk_voice_audio::spsc::SpscProducer;
     use std::ffi::CString;
     use std::sync::atomic::{AtomicU64, Ordering};
+    use std::sync::Mutex;
+
+    struct FixtureCaptureStream;
+
+    impl CaptureStreamControl for FixtureCaptureStream {
+        fn play(&self) -> Result<(), CaptureStreamError> {
+            Ok(())
+        }
+
+        fn pause(&self) -> Result<(), CaptureStreamError> {
+            Ok(())
+        }
+    }
+
+    #[derive(Default)]
+    struct FixtureCaptureBackend {
+        producer: Mutex<Option<SpscProducer>>,
+    }
+
+    impl FixtureCaptureBackend {
+        fn push_samples(&self, samples: &[f32]) {
+            self.producer
+                .lock()
+                .unwrap()
+                .as_mut()
+                .expect("capture producer is installed before start")
+                .try_push(samples)
+                .unwrap();
+        }
+    }
+
+    impl CaptureBackend for FixtureCaptureBackend {
+        type Stream = FixtureCaptureStream;
+
+        fn build_input_stream(
+            &self,
+            _config: CaptureConfig,
+            producer: SpscProducer,
+            _health: Arc<CaptureHealth>,
+        ) -> Result<Self::Stream, CaptureStreamError> {
+            *self.producer.lock().unwrap() = Some(producer);
+            Ok(FixtureCaptureStream)
+        }
+    }
 
     static NEXT_TEMP_DIRECTORY: AtomicU64 = AtomicU64::new(1);
 
@@ -723,8 +773,57 @@ mod tests {
         assert_eq!(unsafe { free_stream_count() }, 1);
 
         drop(session);
-        drop(recognizer);
         assert_eq!(unsafe { free_stream_count() }, 1);
+
+        // Exercise the full capture-buffer -> resampling worker -> recognizer
+        // -> finalisation pipeline with a deterministic backend. The backend
+        // writes only into the same bounded SPSC producer used by CPAL.
+        let backend = FixtureCaptureBackend::default();
+        let capture_config = CaptureConfig {
+            sample_rate_hz: MOONSHINE_SAMPLE_RATE_HZ as u32,
+            channel_count: 1,
+            sample_format: InputSampleFormat::F32,
+        };
+        let request = RecognitionRequest::new(
+            format,
+            RecognitionMode::Streaming,
+            LanguageSelection::Selected(LanguageTag::parse("en").unwrap()),
+            Confidence::ZERO,
+            false,
+        );
+        let mut dictation = DictationSession::open(
+            &backend,
+            capture_config,
+            8_192,
+            request,
+            &recognizer,
+            1_024,
+        )
+        .unwrap();
+        dictation.start().unwrap();
+        backend.push_samples(&samples);
+        let partial_batch = dictation.process_next().unwrap();
+        assert_eq!(partial_batch.segments().len(), 1);
+        assert_eq!(
+            partial_batch.segments()[0].text(),
+            "G'day from the Moonshine ABI fixture."
+        );
+        assert_eq!(
+            partial_batch.segments()[0].finality(),
+            SegmentFinality::Partial
+        );
+        let finalization = dictation.finish().unwrap();
+        assert_eq!(finalization.segments().len(), 1);
+        assert_eq!(finalization.segments()[0].revision(), 2);
+        assert_eq!(
+            finalization.segments()[0].finality(),
+            SegmentFinality::Final
+        );
+        assert_eq!(unsafe { free_stream_count() }, 2);
+
+        drop(dictation);
+        drop(recognizer);
+        assert_eq!(unsafe { free_stream_count() }, 2);
         assert_eq!(unsafe { free_transcriber_count() }, 1);
         drop(probe);
         fs::remove_dir_all(temporary).unwrap();
