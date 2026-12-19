@@ -60,6 +60,13 @@ The following work remains outstanding:
 
 Do not treat a backend-neutral capture contract, a test recognizer, a language inventory entry or a candidate model as proof that dictation works.
 
+## Separate voice-conversion track
+
+A separate local audio-to-audio voice-conversion capability is being specified for the same ten Brightdesk products. It is not part of the speech-to-text recognizer and must not reuse transcript events or the `LocalRecognizer` interface. The archived Storytold code remains excluded; the separately reviewed MIT-licensed `MosRat/vocal-fast-rs` v0.4.1 source candidate is pinned in the [voice-conversion adoption plan](docs/VOICE-CONVERSION-ADOPTION.md).
+
+No RVC runtime, model weights, conversion IPC, duplex conversion session or product conversion controls have been integrated yet. The candidate CPU backend also requires a separately provisioned oneDNN SDK, and model-weight rights are independent from the source-code licence. The plan records the local-only design, the exact source revision, dependency and native-build gates, model-admission rules, and Windows/macOS/Linux plus ten-product acceptance criteria. Do not describe voice conversion as working or customer-ready until those gates pass.
+
+
 ## Native process and Electron bridge prototype
 
 The shared `@brightdesk/voice` package now contains fixed V1 IPC channel names, a narrow `contextBridge` API, a trusted main-process session owner, a bounded JSON-lines child-process adapter and a product-owned transcript insertion lease. The native Rust executable can enumerate input devices through CPAL and returns bounded device metadata.
@@ -232,6 +239,7 @@ The MIT licence does not grant rights to the archived
 
 - [Architecture](ARCHITECTURE.md)
 - [Realtime voice-conversion reference review](docs/REALTIME-VOICE-CONVERSION-REFERENCE-REVIEW.md)
+- [Local voice-conversion adoption and integration plan](docs/VOICE-CONVERSION-ADOPTION.md)
 - [Cross-platform dictation design and acceptance](docs/CROSS-PLATFORM-DICTATION-DESIGN.md)
 - [Shared product-facing dictation API](docs/DICTATION-PRODUCT-API.md)
 - [Trusted Electron V1 bridge package](packages/bridge-contract/README.md)
