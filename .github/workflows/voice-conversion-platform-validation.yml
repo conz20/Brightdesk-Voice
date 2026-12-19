@@ -52,12 +52,23 @@ jobs:
         if: matrix.native_platform == 'darwin'
         run: brew install cmake ninja
 
-      - name: Verify native build tools
-        shell: ${{ matrix.native_platform == 'win32' && 'pwsh' || 'bash' }}
+      - name: Verify Windows native build tools
+        if: matrix.native_platform == 'win32'
+        shell: pwsh
         run: |
           cmake --version
           ninja --version
           git --version
+          cl
+
+      - name: Verify macOS native build tools
+        if: matrix.native_platform == 'darwin'
+        shell: bash
+        run: |
+          cmake --version
+          ninja --version
+          git --version
+          xcodebuild -version
 
       - name: Install pinned Rust toolchain
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 1.100.1
