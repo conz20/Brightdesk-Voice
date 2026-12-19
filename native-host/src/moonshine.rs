@@ -43,6 +43,7 @@ const MODEL_FILES: &[&str] = &[
     "tokenizer.bin",
 ];
 
+type GetVersion = unsafe extern "C" fn() -> i32;
 type LoadTranscriberFromFiles =
     unsafe extern "C" fn(*const c_char, u32, *const MoonshineOption, u64, i32) -> i32;
 type FreeTranscriber = unsafe extern "C" fn(i32);
@@ -138,6 +139,15 @@ impl MoonshineApi {
         }
 
         // SAFETY: exact symbol declarations are pinned to the upstream header.
+        let get_version = unsafe { symbol::<GetVersion>(&library, b"moonshine_get_version\0")? };
+        // The header documents this version as MAJOR * 10000 + MINOR * 100 + PATCH.
+        // Older runtimes must not be loaded against the v3.0.0 ABI contract.
+        // Newer runtimes are asked to emulate the pinned header version below.
+        // SAFETY: the resolved symbol is the zero-argument i32 function declared by the header.
+        if !is_compatible_library_version(unsafe { get_version() }) {
+            return Err(RecognitionError::ModelLoadFailed);
+        }
+
         let load_transcriber_from_files = unsafe {
             symbol::<LoadTranscriberFromFiles>(
                 &library,
@@ -169,6 +179,10 @@ impl MoonshineApi {
             transcribe_stream,
         })
     }
+}
+
+fn is_compatible_library_version(version: i32) -> bool {
+    version >= MOONSHINE_HEADER_VERSION
 }
 
 struct SharedTranscriber {
@@ -637,6 +651,13 @@ mod tests {
         } else {
             fs::write(path.join("frontend.ort"), b"test").unwrap();
         }
+    }
+
+    #[test]
+    fn rejects_moonshine_runtimes_older_than_the_pinned_header() {
+        assert!(!is_compatible_library_version(MOONSHINE_HEADER_VERSION - 1));
+        assert!(is_compatible_library_version(MOONSHINE_HEADER_VERSION));
+        assert!(is_compatible_library_version(MOONSHINE_HEADER_VERSION + 1));
     }
 
     #[test]
