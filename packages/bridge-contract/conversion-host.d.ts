@@ -42,6 +42,7 @@ export interface VoiceConversionIpcHostOptions {
   readonly approvedModelIds: Set<string>;
   /** Required in product hosts to persist explicit model-rights and source-voice consent. */
   readonly modelLibrary?: LocalVoiceModelLibrary;
+  readonly armMicrophone?: (event: VoiceConversionIpcMainEvent) => Promise<boolean> | boolean;
   readonly createSessionId?: () => string;
 }
 
