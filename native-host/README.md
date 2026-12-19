@@ -21,7 +21,7 @@ The workflow at `.github/workflows/native-host-validation.yml`:
 - builds the Linux native-host executable in release mode with Cargo network access disabled;
 - uploads Cargo metadata/tree, the binary and SHA-256 receipt.
 
-**Latest exact-head verification:** [run #50431257526](https://github.com/conz20/Brightdesk-Voice/actions/runs/50431257526) passed all steps for commit `bcca1bcc7773fc03aaf1c9d3334b54932a6094be`. It passed 165 Node tests, 264 shared Rust tests and 16 native-host tests (280 Rust tests total), both formatting checks, Clippy with warnings denied, locked dependency fetches and the offline Linux release build.
+**Latest exact-head verification:** [run #50431607588](https://github.com/conz20/Brightdesk-Voice/actions/runs/50431257526) passed all steps for commit `8702d15c1d94206321a2405a967722e5a88a79d6`. It passed 165 Node tests, 264 shared Rust tests and 19 native-host tests (283 Rust tests total), both formatting checks, Clippy with warnings denied, locked dependency fetches and the offline Linux release build.
 
 The committed lockfile SHA-256 is:
 
@@ -29,10 +29,10 @@ The committed lockfile SHA-256 is:
 567a2eec200aef3d2836fb2ee318e008e09704b14b9d14021984f1ea5ff2d209
 ```
 
-The matching CI artifact is **17286486120**, named `brightdesk-voice-native-host-bfc2aae49442c155a94b2fb631748b767d6d5d77`, with archive SHA-256:
+The matching CI artifact is **17285804389**, named `brightdesk-voice-native-host-3c02aaa2543f735652559651f14f9d4357fcb5bc`, with archive SHA-256:
 
 ```text
-50acd1b4bf2e5c495c57ef37159a24253419898f60cc7f5b8de6680b7d4a0d67
+b26f67dc20fa0586b38aeff5c76b617f125245e4321a30a850a85fc36cfca682
 ```
 
 The build receipt records Linux executable SHA-256 `7ad308b4c297e7fae524e5c6d3e55bee30ea95a646fede8505961fb59d2c9fee`. The artifact expires on 26 December 2026. It is CI evidence, not a signed cross-platform release. See [native-host CI verification](../docs/NATIVE-HOST-CI-VERIFICATION.md).
