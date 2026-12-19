@@ -4,6 +4,7 @@ import type {
   VoiceConversionDevice,
   VoiceConversionModel
 } from "./conversion";
+import type { LocalVoiceModel, LocalVoiceModelConsent } from "./model-library";
 
 export interface VoiceConversionPreloadOptions {
   readonly contextBridge: {
@@ -20,7 +21,9 @@ export interface VoiceConversionPreloadOptions {
 export interface BrightdeskVoiceConversionBridgeV1 {
   listInputDevices(): Promise<readonly VoiceConversionDevice[]>;
   listOutputDevices(): Promise<readonly VoiceConversionDevice[]>;
-  listLocalModels(): Promise<readonly VoiceConversionModel[]>;
+  listLocalModels(): Promise<readonly LocalVoiceModel[]>;
+  approveLocalModel(modelId: string, consent: Omit<LocalVoiceModelConsent, "modelId">): Promise<{ readonly modelId: string; readonly approved: true }>;
+  revokeLocalModel(modelId: string): Promise<{ readonly modelId: string; readonly approved: false }>;
   start(request: VoiceConversionStartRequest): Promise<{ readonly sessionId: string }>;
   stop(sessionId: string): Promise<void>;
   cancel(sessionId: string): Promise<void>;
