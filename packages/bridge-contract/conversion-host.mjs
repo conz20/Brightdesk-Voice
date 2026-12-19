@@ -307,6 +307,9 @@ function registerVoiceConversionIpcHost({
         throw safeError("model-unavailable");
       }
       try {
+        if (active && !active.terminal && active.modelId === command.modelId) {
+          await cancelEntry(active);
+        }
         const result = await modelLibrary.revoke(command.modelId);
         return Object.freeze({ modelId: result.modelId, approved: false });
       } catch (error) {
@@ -333,6 +336,7 @@ function registerVoiceConversionIpcHost({
 
       const entry = {
         sessionId,
+        modelId: request.modelId,
         ownerId: sender.id,
         sender,
         stream: new VoiceConversionEventStream(sessionId),
