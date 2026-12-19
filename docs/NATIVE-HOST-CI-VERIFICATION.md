@@ -4,7 +4,7 @@
 
 ## Latest exact-head validation
 
-The latest fully successful locked workflow is [GitHub Actions run #50431257526](https://github.com/conz20/Brightdesk-Voice/actions/runs/50431257526), for commit `bcca1bcc7773fc03aaf1c9d3334b54932a6094be` on PR #66's branch.
+The latest fully successful locked workflow is [GitHub Actions run #50431607588](https://github.com/conz20/Brightdesk-Voice/actions/runs/50431257526), for commit `8702d15c1d94206321a2405a967722e5a88a79d6` on PR #66's branch.
 
 The workflow used Node.js **26.14.0** and Rust/Cargo **1.100.1** on GitHub-hosted Ubuntu. Every step succeeded:
 
@@ -14,12 +14,12 @@ The workflow used Node.js **26.14.0** and Rust/Cargo **1.100.1** on GitHub-hoste
 4. Fetch all locked shared-workspace target dependencies.
 5. Formatting checks for both Cargo workspaces.
 6. Shared Rust workspace tests: **264 passed, 0 failed**.
-7. Native-host tests: **16 passed, 0 failed**.
+7. Native-host tests: **19 passed, 0 failed**.
 8. Clippy for both workspaces with warnings denied.
 9. Offline Linux release build of `brightdesk-voice-native-host`.
 10. Capture dependency metadata/tree and SHA-256 checksums; upload the evidence artifact.
 
-The run passed **280 Rust tests** in total (264 shared + 16 native-host) and 165 Node tests.
+The run passed **283 Rust tests** in total (264 shared + 16 native-host) and 165 Node tests.
 
 ## Committed lockfile and build artifact
 
@@ -31,10 +31,10 @@ The separate native-host dependency lockfile is committed at `native-host/Cargo.
 
 CI does not run `cargo generate-lockfile`. It verifies the committed file is present, fetches exact locked dependencies with `cargo fetch --locked`, and uses `--locked` for tests, Clippy, metadata and the release build.
 
-GitHub uploaded artifact **17286486120**, named `brightdesk-voice-native-host-bfc2aae49442c155a94b2fb631748b767d6d5d77`. Its ZIP SHA-256 is:
+GitHub uploaded artifact **17285804389**, named `brightdesk-voice-native-host-3c02aaa2543f735652559651f14f9d4357fcb5bc`. Its ZIP SHA-256 is:
 
 ```text
-50acd1b4bf2e5c495c57ef37159a24253419898f60cc7f5b8de6680b7d4a0d67
+b26f67dc20fa0586b38aeff5c76b617f125245e4321a30a850a85fc36cfca682
 ```
 
 The artifact contains the 870-line lockfile, Cargo metadata/tree, Linux release executable and its checksum receipt. The receipt records:
@@ -59,7 +59,7 @@ Verified for the exact commit above on GitHub-hosted Linux:
 - The CommonJS/ESM package exports, TypeScript declarations, Electron main/preload bridge, trusted-origin and main-frame checks, owner navigation/destruction cancellation, event sequencing, bounded transcript tracking and product insertion lease tests pass.
 - The Moonshine candidate manifest and schema validator pass without treating the candidate as an admitted or installed model.
 - The isolated Moonshine adapter compiles; tests for required model-file layouts, missing assets, bounded transcript copying, timestamp mapping, Brightdesk segment revisions and rejection of older runtime versions pass.
-- Rust formatting, 264 shared Rust tests, 16 native-host tests and Clippy pass.
+- Rust formatting, 264 shared Rust tests, 19 native-host tests and Clippy pass.
 - The native-host executable compiles in release mode using the committed lockfile after dependencies have been fetched; the build itself has Cargo network access disabled.
 - The lockfile hash and Linux binary hash are recorded in the CI artifact.
 
