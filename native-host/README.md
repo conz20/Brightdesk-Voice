@@ -1,62 +1,53 @@
 # Brightdesk Voice native host
 
-**Status:** Linux, Windows x64 and macOS Apple Silicon native-host prototypes build successfully. The isolated Moonshine v0.1.6 adapter is unit-tested and integration-tested with a deterministic native C-ABI fixture. The shared capture-buffer → worker → recogniser → transcript/finalise pipeline and cancel cleanup are exercised by tests. The native host is still not wired to start live microphone capture; Start remains fail-closed with `model-unavailable`. This is not a hardware-validated or customer-ready release.
+**Status:** Linux, Windows x64 and macOS Apple Silicon native-host prototypes build successfully. The isolated Moonshine v0.1.6 adapter is unit-tested and integration-tested with a deterministic native C-ABI fixture. The shared capture-buffer → worker → recogniser → transcript/finalise pipeline and Cancel cleanup are exercised by tests. The native host is not yet wired to start live microphone capture; Start remains fail-closed with model-unavailable. This is not a hardware-validated or customer-ready release.
 
 ## What it currently does
 
 - Implements the V1 JSON-lines process startup/ready message and a bounded 64 KiB line reader.
-- Uses `serde_json` and validates exact request envelopes, request IDs, supported commands, BCP 47 syntax and opaque session/device IDs.
-- Implements `listInputDevices` by enumerating the microphone-only CPAL device snapshot and returning bounded device IDs, labels and the system-default flag.
-- Rejects a valid Start request with `model-unavailable`. It does not open a microphone stream, create a live `DictationSession`, load a model or emit transcript events.
-- Contains an isolated Moonshine Voice v0.1.6 C-API adapter in `src/moonshine.rs`. It uses pinned `libloading 0.9.0`, checks the loaded runtime version against the v3.0.0 header contract, bounds transcript line/text copying, maps streaming revisions to Brightdesk segments and owns stream/transcriber cleanup.
-- The loader is crate-private and expects an already-admitted local runtime/model directory. There is currently no signed model pack or production caller.
-- Returns `invalid-session` for Stop/Cancel on the native-host protocol because Start currently never opens a session.
+- Validates exact request envelopes, request IDs, supported commands, BCP 47 syntax and opaque session/device IDs.
+- Implements listInputDevices by enumerating the microphone-only CPAL device snapshot.
+- Rejects a valid Start request with model-unavailable. No live microphone stream or protocol transcript events are opened.
+- Contains an isolated Moonshine Voice v0.1.6 C-API adapter in src/moonshine.rs; it validates the runtime version, uses bounded local model paths, maps streaming revisions and frees stream/transcriber handles.
+- The loader is crate-private and has no production caller. It expects an already-admitted local runtime and model directory.
 
-## GitHub-hosted verification
+## Official Moonshine v0.1.6 asset pins
 
-The Linux workflow uses Node.js 26.14.0 and Rust/Cargo 1.100.1; it checks the committed lockfile, fetches exact dependencies with `--locked`, runs the Node and Rust suites, compiles and dynamically loads the Moonshine C fixture, runs formatting and warnings-denied Clippy, and builds the native host offline.
+The official runtime archives and eight Tiny English streaming model files were verified by [asset workflow run #50434663952](https://github.com/conz20/Brightdesk-Voice/actions/runs/50434663952) for commit 86d942b85cdeb38e155cf33e4f8b59b0a386b081. The verifier checks published runtime archive SHA-256, exact model byte lengths, upstream CRC32C and the committed per-file SHA-256 values.
 
-- **Linux x64:** [run #50433738756](https://github.com/conz20/Brightdesk-Voice/actions/runs/50433738756), commit `cf68af49f9da7483d37b4c747edb4534061f5c57`. 165 Node tests and 284 Rust tests passed. Artifact **17286393904**, archive SHA-256 `9da842edce6f83b61398da9cbe801ce5ca3fde243d814cefd865fcf7c2cc2409`.
-- **Windows x64:** [run #50433738762](https://github.com/conz20/Brightdesk-Voice/actions/runs/50433738762). 159 Node tests passed, 6 platform-inapplicable Node tests skipped, 264 shared Rust tests and 19 native-host tests passed; warnings-denied Clippy and release build passed. Artifact **17286997759**, archive SHA-256 `b4c6bfeadc9e83a5e22e84f69f7399855879cfc5f44b304d6583fa311372650c`.
-- **macOS Apple Silicon arm64:** [run #50433738762](https://github.com/conz20/Brightdesk-Voice/actions/runs/50433738762). 165 Node tests and 284 Rust tests passed. This job also builds and loads the native C-ABI fixture and verifies full DictationSession routing. Clippy and the arm64 release build passed. Artifact **17286837750**, archive SHA-256 `31b672d7f34651f2aa8f9b481bf37f549e1759f5220ed3585c6591abc291f1f8`.
+The English Tiny streaming model has eight files totalling **45,398,523 bytes**. Each file's SHA-256 and upstream CRC32C is recorded in data/moonshine-voice-v0.1.6-assets.json.
 
-All three artifacts expire on 26 December 2026. They are temporary CI evidence, not signed platform releases.
+Runtime archive pins:
+- Linux x86_64: SHA-256 0e6074838d47f174b0188533f1819d502f376e77dccb771df5c09380737b76ec. Ships libmoonshine.so and libonnxruntime.so.1.
+- Windows x86_64: SHA-256 9e33fa88c1dd627314072ffe005af94888515c534cc599617462bc72ed3770f3. Ships moonshine.lib, moonshine-utils.lib, bin-tokenizer.lib, ort-utils.lib, onnxruntime.lib and onnxruntime.dll.
+- macOS arm64: SHA-256 809555a4e2c9a6972c0960a4cbf08b95121763ca17bce69f817adaac3b804fd0. Ships libmoonshine.a.
 
-The committed native-host lockfile SHA-256 is:
+The current adapter uses libloading, so it can only directly load a shared library. Linux's archive includes one. Windows and macOS ship static libraries; Brightdesk must build a small shared shim or link those libraries into the native host for those platforms. Windows also needs the ONNX Runtime DLL present and loaded securely. The cross-platform CI currently compiles the host and validates the adapter code, but does not link or run the official upstream libraries.
 
-```text
-567a2eec200aef3d2836fb2ee318e008e09704b14b9d14021984f1ea5ff2d209
-```
+The asset-evidence workflow artifact is 17286874985, SHA-256 d2d44316a9e208b0c09f254ab1deadfa598aedefde78ef04656e159ab522d80b; it expires 26 December 2026.
 
-See [native-host CI verification](../docs/NATIVE-HOST-CI-VERIFICATION.md) for coverage and remaining gaps.
+## Licensing and redistribution boundary
 
-## Build
+The release archives contain no separate licence/NOTICE members. The pinned upstream root licence identifies Moonshine code outside core/third-party as MIT and the English streaming STT model as MIT. A preliminary collection of the exact source-tree licence files is stored in [THIRD-PARTY-NOTICES-MOONSHINE-v0.1.6.md](../THIRD-PARTY-NOTICES-MOONSHINE-v0.1.6.md).
 
-```sh
-cargo fetch --manifest-path native-host/Cargo.toml --locked
-cargo test --manifest-path native-host/Cargo.toml --locked
-cargo build --manifest-path native-host/Cargo.toml --locked --release
-```
+This is not final redistribution clearance. ONNX Runtime's transitive third-party notices, binary build provenance, target-native system libraries, security advisories and the full runtime archive contents must be reviewed before shipping these archives. Do not bundle the runtime or weights into customer releases until that is complete.
 
-Use Brightdesk's pinned Rust/Cargo 1.100.1 toolchain. Do not regenerate or hand-edit the committed lockfile; update it only with a deliberate dependency change and successful exact-head CI.
+## GitHub-hosted native build verification
 
-## Integration boundary
-
-The native host currently does not:
-- open or capture live microphone samples;
-- instantiate a live `DictationSession` from the V1 Start command;
-- connect a real CPAL stream to the recogniser;
-- load the official Moonshine runtime or model weights;
-- emit real partial/final transcripts to an Electron client;
-- create a persistent/background recording session; or
-- access networks, customer documents or cloud services.
-
-The pinned upstream Moonshine v0.1.6 source identifies English streaming Tiny model files and their integrity metadata, but the runtime and model binaries have not yet been packaged, hashed and admitted by Brightdesk. Signed local admission, full third-party notices, runtime packaging and security review remain open. The candidate is English-only (`en`) and does not yet establish verified en-AU quality.
+- **Linux x64:** [run #50433738756](https://github.com/conz20/Brightdesk-Voice/actions/runs/50433738756) passed 165 Node tests, 264 shared Rust tests, 20 native-host tests, C-ABI fixture, Clippy and offline release build.
+- **Windows x64 and macOS Apple Silicon:** [run #50433738762](https://github.com/conz20/Brightdesk-Voice/actions/runs/50433738762) passed both builds. Windows passed 159 Node tests (6 platform-specific skips), 264 shared Rust tests, 19 native-host tests, Clippy and x64 release build. macOS passed 165 Node tests, 264 shared Rust tests, 20 native-host tests, C-ABI fixture, Clippy and arm64 release build.
 
 ## Next implementation gates
 
-1. Verify and stage the official v0.1.6 runtime archive and Tiny English streaming model files for each platform; record exact hashes, file notices and redistribution conditions.
-2. Add signed local model-pack admission and prevent loading anything outside the application-managed runtime/model directory.
-3. Connect the native-host Start/Stop/Cancel protocol to CPAL capture, `DictationSession`, the Moonshine recogniser and typed partial/final transcript events.
-4. Run real inference against a licensed speech fixture, then hardware-test microphone permissions, device changes, cancellation, shutdown and offline use on Windows, macOS and Linux.
-5. Only then add immutable Brightdesk Voice package dependencies and product-specific insertion adapters to the ten products. Keep all customer dictation controls disabled until product builds and hardware acceptance pass.
+1. Finish complete dependency, binary provenance, NOTICE and security review.
+2. Build the Linux shared-library packaging path and Windows/macOS static link or shim path against the official archives.
+3. Stage and admit the eight model files through signed, per-file SHA-256-verified local model-pack admission.
+4. Wire native-host Start/Stop/Cancel to explicit CPAL device selection, DictationSession, the model runtime and typed partial/final transcript events.
+5. Run inference against a permitted speech sample and hardware-test permissions, device loss, cancellation and offline operation on Windows, macOS and Linux.
+6. Only then add immutable shared-package pins and product-specific insertion adapters to the ten products. Keep customer controls disabled until those builds and hardware tests pass.
+
+## Locked build
+
+Use Brightdesk's pinned Rust/Cargo 1.100.1 toolchain and run cargo fetch --manifest-path native-host/Cargo.toml --locked, cargo test --manifest-path native-host/Cargo.toml --locked, and cargo build --manifest-path native-host/Cargo.toml --locked --release.
+
+The native-host lockfile SHA-256 is 567a2eec200aef3d2836fb2ee318e008e09704b14b9d14021984f1ea5ff2d209.
