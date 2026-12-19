@@ -1,6 +1,6 @@
 # Brightdesk Voice package and ten-product consumption
 
-**Status:** the shared JavaScript/Electron bridge is merged in [PR #61](https://github.com/conz20/Brightdesk-Voice/pull/61). The native-host Moonshine adapter candidate and committed Cargo lockfile are in draft [PR #66](https://github.com/conz20/Brightdesk-Voice/pull/66). The exact locked Linux CI run [#50432125439](https://github.com/conz20/Brightdesk-Voice/actions/runs/50432125439) passed all checks. No consumer product repository has yet been changed to depend on the shared package.
+**Status:** the shared JavaScript/Electron bridge is merged in [PR #61](https://github.com/conz20/Brightdesk-Voice/pull/61). The Moonshine adapter candidate, native C-ABI fixture and committed Cargo lockfile are in draft [PR #66](https://github.com/conz20/Brightdesk-Voice/pull/66). Linux, Windows x64 and macOS Apple Silicon native-host workflows passed on commit `cf68af49f9da7483d37b4c747edb4534061f5c57`. No consumer product repository has yet been changed to depend on the shared package.
 
 ## Package contract
 
@@ -16,7 +16,7 @@ Each JavaScript export offers ESM and CommonJS entry points. Product renderers s
 
 ## Stable dependency pin
 
-Do not add a Git dependency on draft PR #66 to product `package.json` files. Wait until the native host is release-ready, the review is complete and the adapter is merged/tagged. Then install by immutable commit SHA or signed release tag, never by a moving branch name.
+Do not add a Git dependency on draft PR #66 to product `package.json` files. Wait until the native host is release-ready, the runtime/model admission and release checks are complete, and the adapter is merged/tagged. Then install by immutable commit SHA or signed release tag, never by a moving branch name.
 
 Example after the stable revision has been approved:
 
@@ -44,9 +44,10 @@ Each product's preload should expose only the narrow `window.brightdeskDictation
 
 The package is not ready for product dependencies:
 - The native host can enumerate input devices, but Start returns `model-unavailable`.
-- PR #66 adds an isolated Moonshine Voice v0.1.6 streaming adapter candidate. It checks the loaded runtime version, validates streaming model directory files, and is compiled/unit-tested. A deterministic native C-ABI fixture verifies PCM submission, transcript revision mapping and resource cleanup. It has no runtime caller, signed local model pack or admitted model weights and is not connected to CPAL microphone capture.
-- The exact locked Linux CI run passed 165 Node tests, 264 shared Rust tests, 20 native-host tests, formatting, warnings-denied Clippy and the offline release build. The native-host lockfile is committed and fetched with `--locked`.
+- PR #66 adds an isolated Moonshine Voice v0.1.6 streaming adapter candidate. It checks the loaded runtime version, validates streaming model directory files, and is compiled/unit-tested. Linux/macOS CI exercises the native C-ABI fixture and the full DictationSession capture-buffer/worker/recogniser pipeline. Windows x64 and macOS arm64 release builds pass.
+- No official runtime binary or model weights are included or loaded yet. Signed local asset admission, per-file SHA-256, archive notices, security review, and actual speech-inference checks remain open.
+- Linux, Windows and macOS verification passes against the pinned Node 26.14.0 and Rust 1.100.1 toolchains. The native-host lockfile is committed and fetched with `--locked`.
 - No product repository currently consumes this package.
 - Pages and Sheets still contain their older separate dictation prototypes; the other eight product repositories do not yet have this shared adapter wired in.
 
-Keep product adapters and customer dictation controls disabled until the native host actually captures and transcribes locally and its packaged acceptance tests pass.
+Keep product adapters and customer dictation controls disabled until the native host actually captures and transcribes locally and packaged acceptance tests pass.
