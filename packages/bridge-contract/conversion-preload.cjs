@@ -97,6 +97,9 @@ function exposeVoiceConversionBridge({ contextBridge, ipcRenderer, approvedModel
   };
 
   const bridge = Object.freeze({
+    armMicrophone() {
+      return invokeSafe(ipcRenderer, VOICE_CONVERSION_IPC.armMicrophone);
+    },
     listInputDevices() {
       return invokeSafe(ipcRenderer, VOICE_CONVERSION_IPC.listInputDevices);
     },
