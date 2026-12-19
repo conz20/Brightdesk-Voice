@@ -69,7 +69,7 @@ function setup(options = {}) {
   const child = new FakeChild(options);
   const engine = createNativeVoiceEngineAdapter({
     executablePath: "/resources/brightdesk-voice-host",
-    environment: { PATH: "/usr/bin" },
+    environment: { PATH: "/usr/bin", ...(options.environment || {}) },
     modelDirectory: options.modelDirectory,
     startupTimeoutMs: 1000,
     requestTimeoutMs: 1000,
@@ -80,6 +80,9 @@ function setup(options = {}) {
       assert.equal(spawnOptions.shell, false);
       assert.equal(spawnOptions.windowsHide, true);
       assert.equal(spawnOptions.stdio[2], "ignore");
+      const expectedEnvironment = { PATH: "/usr/bin" };
+      if (options.modelDirectory) expectedEnvironment.BRIGHTDESK_VOICE_MODEL_DIRECTORY = options.modelDirectory;
+      assert.deepEqual(spawnOptions.env, expectedEnvironment);
       queueMicrotask(() => child.stdout.emit("data", Buffer.from(
         JSON.stringify({ protocol: 1, type: "ready", runtimeVersion: "test" }) + "\n"
       )));
@@ -217,27 +220,15 @@ test("native conversion host rejects malformed event envelopes and terminates th
 
 test("trusted model directory is passed explicitly to the child process environment", async () => {
   const modelDirectory = "/var/lib/brightdesk/voice-models";
-  const child = new FakeChild();
-  const engine = createNativeVoiceEngineAdapter({
-    executablePath: "/resources/brightdesk-voice-host",
-    environment: { PATH: "/usr/bin", BRIGHTDESK_VOICE_MODEL_DIRECTORY: "/untrusted/from-env", EXTRA: "discard" },
+  const { engine, child } = setup({
     modelDirectory,
-    startupTimeoutMs: 1000,
-    requestTimeoutMs: 1000,
-    approvedModelIds,
-    spawnImpl: (executablePath, args, spawnOptions) => {
-      assert.equal(spawnOptions.env.BRIGHTDESK_VOICE_MODEL_DIRECTORY, modelDirectory);
-      assert.deepEqual(spawnOptions.env, {
-        PATH: "/usr/bin",
-        BRIGHTDESK_VOICE_MODEL_DIRECTORY: modelDirectory
-      });
-      queueMicrotask(() => child.stdout.emit("data", Buffer.from(
-        JSON.stringify({ protocol: 1, type: "ready", runtimeVersion: "test" }) + "\\n"
-      )));
-      return child;
+    environment: {
+      BRIGHTDESK_VOICE_MODEL_DIRECTORY: "/untrusted/from-env",
+      EXTRA: "discard"
     }
   });
   await engine.voiceConversion.listInputDevices();
+  assert.equal(child.requests[0].method, "listInputDevices");
   await engine.dispose();
 });
 
