@@ -13,6 +13,32 @@ function nativeHostFilename(platform = process.platform) {
     : "brightdesk-voice-native-host";
 }
 
+function resolveSharedVoiceDataDirectory(app, platform = process.platform, environment = process.env) {
+  if (!app || typeof app.getPath !== "function") {
+    throw new TypeError("Electron app.getPath is required");
+  }
+  if (platform === "win32") {
+    const winPath = path.win32;
+    const localAppData = environment.LOCALAPPDATA;
+    const base = typeof localAppData === "string" && winPath.isAbsolute(localAppData)
+      ? localAppData
+      : winPath.join(winPath.dirname(app.getPath("appData")), "Local");
+    return winPath.join(base, "Brightdesk", "Voice");
+  }
+  if (platform === "darwin") {
+    return path.join(app.getPath("appData"), "Brightdesk", "Voice");
+  }
+  if (platform === "linux") {
+    const home = app.getPath("home");
+    const xdgDataHome = environment.XDG_DATA_HOME;
+    const base = typeof xdgDataHome === "string" && path.isAbsolute(xdgDataHome)
+      ? xdgDataHome
+      : path.join(home, ".local", "share");
+    return path.join(base, "Brightdesk", "Voice");
+  }
+  throw new Error("Brightdesk Voice storage is not supported on " + platform);
+}
+
 function createVoiceManagerHost({
   electron,
   productName = "Brightdesk",
@@ -39,8 +65,9 @@ function createVoiceManagerHost({
     "native-host",
     nativeHostFilename()
   );
-  const modelRoot = modelDirectoryPath || path.join(app.getPath("userData"), "voice-models");
-  const approvalsPath = consentStorePath || path.join(app.getPath("userData"), "voice-model-consent.json");
+  const sharedVoiceDataDirectory = resolveSharedVoiceDataDirectory(app, process.platform, environment);
+  const modelRoot = modelDirectoryPath || path.join(sharedVoiceDataDirectory, "models");
+  const approvalsPath = consentStorePath || path.join(sharedVoiceDataDirectory, "model-consent.json");
 
   let managerWindow = null;
   let managerHost = null;
@@ -193,5 +220,6 @@ module.exports = {
   createVoiceManagerHost,
   OPEN_MANAGER_CHANNEL,
   OPEN_MODELS_FOLDER_CHANNEL,
-  nativeHostFilename
+  nativeHostFilename,
+  resolveSharedVoiceDataDirectory
 };
