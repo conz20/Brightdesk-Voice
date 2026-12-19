@@ -642,6 +642,7 @@ mod tests {
     };
     use std::ffi::CString;
     use std::sync::atomic::{AtomicU64, Ordering};
+    #[cfg(unix)]
     use std::sync::Mutex;
 
     #[cfg(unix)]
