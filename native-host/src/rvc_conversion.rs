@@ -331,6 +331,9 @@ fn parse_audio_format(value: Option<&Value>) -> Result<AudioFormat, &'static str
         .and_then(Value::as_u64)
         .and_then(|value| u16::try_from(value).ok())
         .ok_or("unsupported-device-format")?;
+    if !(8_000..=192_000).contains(&sample_rate) || !(1..=2).contains(&channels) {
+        return Err("unsupported-device-format");
+    }
     AudioFormat {
         sample_rate,
         channels,
