@@ -60,7 +60,9 @@ Draft PR [#68](https://github.com/conz20/Brightdesk-Voice/pull/68) now adds a se
 - `@brightdesk/voice/electron/conversion-preload` exposes only `window.brightdeskVoiceConversion`; it does not expose raw IPC, PCM, audio buffers, model paths, voice samples or arbitrary native handles.
 - ESM, CommonJS and TypeScript package exports are included. Regression tests cover request validation, event ordering, model admission, sender ownership, cancellation, invalid-event rejection and package exports.
 
-This is an integration boundary only. The injected engine adapter is not yet backed by a native RVC runtime. The Rust native host still does not implement conversion, no local model catalogue/import or model-loading UI exists, and no product repository consumes this bridge. The test workflow has been queued for the branch; its final exact-head result is not yet verified. The bridge does not enable a customer-facing conversion feature.
+The branch now includes an **opt-in** `rvc-cpu` native-host implementation pinned to `MosRat/vocal-fast-rs` at `5ffc3637f27af1cf74f57394a81a1096106adc48`. All upstream dependencies use `default-features = false`; the runtime's `model-import` feature and its network dependencies are not activated. The native process receives the local model directory only through the trusted main-process environment, scans that directory, matches an opaque model ID to a supported local model artifact, loads it, then opens a duplex stream and bounded conversion worker. The dictation API remains a separate contract.
+
+The latest Linux CI run is validating the implementation. The earlier exact-head bridge-only checks were green, but no RVC runtime compile or native model/hardware acceptance is claimed until the current feature build and tests finish. The native adapter still requires a trusted model-directory option and the main process still needs to populate its approved model ID set from a product-owned admission workflow. No model weights are bundled and no customer-facing control should be enabled yet.
 
 ## Intended Brightdesk architecture
 
