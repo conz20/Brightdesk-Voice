@@ -1,0 +1,166 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { EventEmitter } = require("node:events");
+const path = require("node:path");
+const os = require("node:os");
+const fs = require("node:fs/promises");
+const {
+  createVoiceManagerHost,
+  OPEN_MANAGER_CHANNEL,
+  OPEN_MODELS_FOLDER_CHANNEL
+} = require("../packages/bridge-contract/voice-manager-host.cjs");
+
+class FakeWebContents extends EventEmitter {
+  constructor(id) {
+    super();
+    this.id = id;
+    this.destroyed = false;
+  }
+  isDestroyed() { return this.destroyed; }
+  setWindowOpenHandler(handler) { this.windowOpenHandler = handler; }
+}
+
+class FakeBrowserWindow extends EventEmitter {
+  static created = [];
+  constructor(options) {
+    super();
+    this.options = options;
+    this.webContents = new FakeWebContents(FakeBrowserWindow.created.length + 100);
+    this.destroyed = false;
+    this.visible = false;
+    FakeBrowserWindow.created.push(this);
+  }
+  isDestroyed() { return this.destroyed; }
+  async loadFile(file) { this.loadedFile = file; }
+  show() { this.visible = true; }
+  focus() { this.focused = true; }
+  destroy() {
+    if (this.destroyed) return;
+    this.destroyed = true;
+    this.webContents.destroyed = true;
+    this.webContents.emit("destroyed");
+    this.emit("closed");
+  }
+}
+
+function makeIpcMain() {
+  const handlers = new Map();
+  return {
+    handlers,
+    handle(channel, handler) {
+      if (handlers.has(channel)) throw new Error("duplicate IPC handler: " + channel);
+      handlers.set(channel, handler);
+    },
+    removeHandler(channel) { handlers.delete(channel); }
+  };
+}
+
+async function makeHost() {
+  const userData = await fs.mkdtemp(path.join(os.tmpdir(), "brightdesk-voice-host-"));
+  FakeBrowserWindow.created = [];
+  const ipcMain = makeIpcMain();
+  const mainWindow = {
+    isDestroyed: () => false,
+    webContents: new FakeWebContents(11)
+  };
+  const openedPaths = [];
+  const electron = {
+    app: {
+      getPath(name) {
+        if (name === "userData") return userData;
+        return userData;
+      },
+      getAppPath() { return userData; }
+    },
+    BrowserWindow: FakeBrowserWindow,
+    ipcMain,
+    systemPreferences: { async askForMediaAccess() { return true; } },
+    shell: { async openPath(value) { openedPaths.push(value); return ""; } }
+  };
+  const service = createVoiceManagerHost({
+    electron,
+    productName: "Brightdesk Pages",
+    getMainWindow: () => mainWindow,
+    nativeHostPath: path.join(userData, "native-host", "brightdesk-voice-native-host")
+  });
+  const mainEvent = {
+    sender: mainWindow.webContents,
+    senderFrame: { isMainFrame: true, url: "app://brightdesk/pages.html" }
+  };
+  return { service, ipcMain, mainWindow, mainEvent, electron, openedPaths, userData };
+}
+
+test("manager is created only for the owning product main frame", async () => {
+  const value = await makeHost();
+  try {
+    await assert.rejects(
+      value.ipcMain.handlers.get(OPEN_MANAGER_CHANNEL)({
+        sender: { id: 22 },
+        senderFrame: { isMainFrame: true, url: "app://brightdesk/pages.html" }
+      }),
+      /invalid-session/
+    );
+    assert.equal(FakeBrowserWindow.created.length, 0);
+
+    assert.deepEqual(
+      await value.ipcMain.handlers.get(OPEN_MANAGER_CHANNEL)(value.mainEvent),
+      { opened: true }
+    );
+    assert.equal(FakeBrowserWindow.created.length, 1);
+    const managerWindow = FakeBrowserWindow.created[0];
+    assert.equal(managerWindow.options.webPreferences.contextIsolation, true);
+    assert.equal(managerWindow.options.webPreferences.nodeIntegration, false);
+    assert.equal(managerWindow.options.webPreferences.sandbox, true);
+    assert.ok(managerWindow.loadedFile.endsWith("conversion-manager.html"));
+  } finally {
+    FakeBrowserWindow.created.at(-1)?.destroy();
+    await value.service.dispose();
+    await fs.rm(value.userData, { recursive: true, force: true });
+  }
+});
+
+test("model folder can be opened only by the trusted manager frame", async () => {
+  const value = await makeHost();
+  try {
+    await value.ipcMain.handlers.get(OPEN_MANAGER_CHANNEL)(value.mainEvent);
+    const managerWindow = FakeBrowserWindow.created[0];
+    const openFolder = value.ipcMain.handlers.get(OPEN_MODELS_FOLDER_CHANNEL);
+    await assert.rejects(
+      openFolder({ sender: value.mainWindow.webContents, senderFrame: { isMainFrame: true } }),
+      /invalid-session/
+    );
+    assert.deepEqual(
+      await openFolder({
+        sender: managerWindow.webContents,
+        senderFrame: { isMainFrame: true, url: managerWindow.loadedFile }
+      }),
+      { opened: true }
+    );
+    assert.equal(value.openedPaths.length, 1);
+    assert.ok(value.openedPaths[0].endsWith(path.join("userData", "voice-models")) ||
+      value.openedPaths[0].endsWith("voice-models"));
+  } finally {
+    FakeBrowserWindow.created.at(-1)?.destroy();
+    await value.service.dispose();
+    await fs.rm(value.userData, { recursive: true, force: true });
+  }
+});
+
+test("open manager focuses an existing window instead of creating duplicates", async () => {
+  const value = await makeHost();
+  try {
+    const handler = value.ipcMain.handlers.get(OPEN_MANAGER_CHANNEL);
+    await handler(value.mainEvent);
+    const first = FakeBrowserWindow.created[0];
+    await handler(value.mainEvent);
+    assert.equal(FakeBrowserWindow.created.length, 1);
+    assert.equal(first.visible, true);
+    assert.equal(first.focused, true);
+  } finally {
+    FakeBrowserWindow.created.at(-1)?.destroy();
+    await value.service.dispose();
+    await fs.rm(value.userData, { recursive: true, force: true });
+  }
+});
