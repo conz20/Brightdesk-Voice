@@ -89,6 +89,31 @@ test("approvals persist locally and are restored into the trusted model-ID set",
   }
 });
 
+test("replaced or removed local model content invalidates its previous approval", async () => {
+  let entries = [model()];
+  const value = await fixture();
+  const library = createLocalVoiceModelLibrary({
+    storagePath: path.join(value.directory, "content-bound-consent.json"),
+    modelsProvider: async () => entries,
+    approvedModelIds: value.approvedModelIds
+  });
+  try {
+    await library.approve({
+      modelId: entries[0].modelId,
+      licenseConfirmed: true,
+      voicePermissionConfirmed: true
+    });
+    assert.equal(value.approvedModelIds.has(entries[0].modelId), true);
+    entries = [];
+    assert.deepEqual(await library.list(), []);
+    assert.equal(value.approvedModelIds.size, 0);
+    const persisted = JSON.parse(await readFile(path.join(value.directory, "content-bound-consent.json"), "utf8"));
+    assert.deepEqual(persisted.models, []);
+  } finally {
+    await rm(value.directory, { recursive: true, force: true });
+  }
+});
+
 test("cannot approve an unknown or malformed content-derived model ID", async () => {
   const value = await fixture();
   try {
