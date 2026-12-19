@@ -45,7 +45,7 @@ jobs:
       - name: Install Linux audio development headers
         run: |
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends pkg-config libasound2-dev
+          sudo apt-get install --yes --no-install-recommends pkg-config libasound2-dev libdnnl-dev
 
       - name: Install Brightdesk Rust toolchain
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
@@ -91,6 +91,15 @@ jobs:
         env:
           CARGO_NET_OFFLINE: "true"
         run: cargo test --manifest-path native-host/Cargo.toml --locked
+
+      - name: Validate the optional local CPU RVC runtime offline
+        env:
+          CARGO_NET_OFFLINE: "true"
+          VOCAL_CPU_ONEDNN_ROOT: /usr
+        run: |
+          cargo test --manifest-path native-host/Cargo.toml --features rvc-cpu --locked
+          cargo clippy --manifest-path native-host/Cargo.toml --features rvc-cpu --all-targets --locked -- -D warnings
+          cargo build --manifest-path native-host/Cargo.toml --features rvc-cpu --release --locked
 
       - name: Run Clippy with warnings denied
         env:
