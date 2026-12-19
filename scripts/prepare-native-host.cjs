@@ -63,8 +63,10 @@ function verifyExistingRuntimeStage({ destinationDirectory, platform, arch }) {
       const stats = fs.lstatSync(filePath);
       if (!stats.isFile() || stats.isSymbolicLink() || stats.size <= 0 ||
           sha256(filePath) !== entry.sha256) return null;
-      if (platform !== "win32" && entry.name === executableName(platform) &&
-          (stats.mode & 0o111) === 0) return null;
+      // Windows does not expose POSIX execute bits through stat.mode.
+      // Only enforce this check when the build host itself has Unix modes.
+      if (process.platform !== "win32" && platform !== "win32" &&
+          entry.name === executableName(platform) && (stats.mode & 0o111) === 0) return null;
     }
 
     const executable = executableName(platform);
