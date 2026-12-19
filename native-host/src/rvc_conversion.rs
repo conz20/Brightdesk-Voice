@@ -419,16 +419,6 @@ fn content_model_id(manifest_id: &str, digest: &[u8; 32]) -> String {
     format!("{:x}", hasher.finalize())
 }
 
-fn safe_claim(value: &str) -> String {
-    value
-        .chars()
-        .filter(|character| {
-            !character.is_control() && !matches!(character, '/' | '\\' | ':')
-        })
-        .take(128)
-        .collect()
-}
-
 fn local_model_directory() -> Result<PathBuf, &'static str> {
     let raw = env::var(MODEL_DIRECTORY_ENV).map_err(|_| "model-unavailable")?;
     let path = PathBuf::from(raw);
@@ -532,11 +522,6 @@ mod tests {
         let _ = fs::remove_file(&path);
         assert_ne!(first_id, second_id);
         assert_eq!(first_id.len(), 64);
-    }
-
-    #[test]
-    fn model_display_claims_never_expose_path_separators_or_controls() {
-        assert_eq!(safe_claim("Local/Voice\\Model\nMIT: test"), "LocalVoiceModelMIT test");
     }
 
     #[test]
