@@ -425,6 +425,7 @@ module.exports = {
   prepareNativeHost: prepareNativeHost,
   verifySdk: verifySdk,
   oneDnnCmakeArgs: oneDnnCmakeArgs,
+  stripMacArchitectureFlags: stripMacArchitectureFlags,
   stageMacUniversalLibraries: stageMacUniversalLibraries,
   buildOneDnnSdk: buildOneDnnSdk,
   executableName: executableName,
