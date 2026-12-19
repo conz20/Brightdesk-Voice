@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "upstream": {
+    "repository": "https://github.com/moonshine-ai/moonshine",
+    "release": "v0.1.6",
+    "commit": "d8d8fa29d05ca67441a7719e70099f9f48917a93",
+    "licenseFile": "https://github.com/moonshine-ai/moonshine/blob/d8d8fa29d05ca67441a7719e70099f9f48917a93/LICENSE",
+    "runtimeCodeLicense": "MIT except files under core/third-party; inspect bundled notices before redistribution",
+    "modelLicense": "MIT (English streaming STT model)"
+  },
+  "runtimeArchives": [
+    {
+      "platform": "linux-x86_64",
+      "url": "https://github.com/moonshine-ai/moonshine/releases/download/v0.1.6/moonshine-voice-linux-x86_64.tar.gz",
+      "sizeBytes": 14692231,
+      "sha256": "0e6074838d47f174b0188533f1819d502f376e77dccb771df5c09380737b76ec",
+      "expectedLibraryFiles": [
+        "lib/libmoonshine.so",
+        "lib/libonnxruntime.so.1"
+      ],
+      "static": false
+    },
+    {
+      "platform": "windows-x86_64",
+      "url": "https://github.com/moonshine-ai/moonshine/releases/download/v0.1.6/moonshine-voice-windows-x86_64.tar.gz",
+      "sizeBytes": 26893671,
+      "sha256": "9e33fa88c1dd627314072ffe005af94888515c534cc599617462bc72ed3770f3",
+      "expectedLibraryFiles": [
+        "lib/moonshine.lib"
+      ],
+      "static": true
+    },
+    {
+      "platform": "macos-arm64",
+      "url": "https://github.com/moonshine-ai/moonshine/releases/download/v0.1.6/moonshine-voice-macos-arm64.tar.gz",
+      "sizeBytes": 27367977,
+      "sha256": "809555a4e2c9a6972c0960a4cbf08b95121763ca17bce69f817adaac3b804fd0",
+      "expectedLibraryFiles": [
+        "lib/libmoonshine.a"
+      ],
+      "static": true
+    }
+  ],
+  "model": {
+    "name": "tiny-streaming-en",
+    "architecture": 2,
+    "language": "en",
+    "quantizationDirectory": "quantized_26_11_02",
+    "baseUrl": "https://download.moonshine.ai/model/tiny-streaming-en/quantized_26_11_02",
+    "license": "MIT",
+    "includeWordTimestamps": false,
+    "files": [
+      {
+        "name": "adapter.ort",
+        "sizeBytes": 1319616,
+        "upstreamCrc32cBase64": "8tL9VQ=="
+      },
+      {
+        "name": "cross_kv.ort",
+        "sizeBytes": 1287504,
+        "upstreamCrc32cBase64": "nwGoTw=="
+      },
+      {
+        "name": "decoder_kv.ort",
+        "sizeBytes": 32748720,
+        "upstreamCrc32cBase64": "rpn9LA=="
+      },
+      {
+        "name": "encoder.ort",
+        "sizeBytes": 7675392,
+        "upstreamCrc32cBase64": "9j4G6g=="
+      },
+      {
+        "name": "frontend.model.ort",
+        "sizeBytes": 23392,
+        "upstreamCrc32cBase64": "AxTn9Q=="
+      },
+      {
+        "name": "frontend.weights.ort",
+        "sizeBytes": 2093416,
+        "upstreamCrc32cBase64": "lNoOfg=="
+      },
+      {
+        "name": "streaming_config.json",
+        "sizeBytes": 509,
+        "upstreamCrc32cBase64": "HGL0Ug=="
+      },
+      {
+        "name": "tokenizer.bin",
+        "sizeBytes": 249974,
+        "upstreamCrc32cBase64": "B7s10Q=="
+      }
+    ]
+  }
+}
