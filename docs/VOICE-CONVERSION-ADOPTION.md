@@ -1,0 +1,101 @@
+# Local voice-conversion adoption and integration plan
+
+**Status:** implementation foundation and admission gates; no production RVC runtime is integrated yet.  
+**Scope:** an optional, fully local audio-to-audio voice-conversion capability for the ten existing Brightdesk products.  
+**Owner direction:** keep this separate from speech-to-text dictation.
+
+## Decision and separation
+
+Brightdesk-Voice currently owns shared local audio and speech-to-text dictation infrastructure. RVC voice conversion is a different operation: it transforms an input audio stream into a converted audio stream. It does not produce transcript segments and must not implement, replace, or be routed through `brightdesk-voice-core::LocalRecognizer`.
+
+The conversion engine will be a separate subsystem within the existing Brightdesk-Voice shared infrastructure, not a new customer product. The ten consumer applications remain Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do and Workspace.
+
+Existing dictation contracts, microphone lifecycle behavior, transcript events, language selection and transcript-insertion leases must remain backward compatible. Conversion must have its own typed request, session lifecycle, errors, model admission and IPC channels. The renderer must never receive raw PCM, native handles, model paths or file contents.
+
+## Source and licensing decisions
+
+### Do not reuse the archived Storytold prototype
+
+The archived `storytold/realtime-voice-conversion` repository remains reference-only. Its reviewed root had no licence declaration, so Brightdesk has no established permission to copy or redistribute its implementation, model assets or dependencies. No Storytold source, model, data, asset, protocol file or dependency is approved for import.
+
+### Candidate implementation
+
+The separate candidate reviewed for this work is:
+
+- Project: [MosRat/vocal-fast-rs](https://github.com/MosRat/vocal-fast-rs)
+- Reviewed tag: `v0.4.1`
+- Exact reviewed commit: `5ffc3637f27af1cf74f57394a81a1096106adc48`
+- Source-code licence at that revision: MIT
+
+The MIT licence covers that project's licensed source code only. It does not grant rights to any RVC checkpoint, HuBERT or RMVPE weights, retrieval/index files, reference voice, training data, or other external assets. Each model and auxiliary artifact needs its own exact provenance, licence and redistribution assessment. No external model weights are to be copied into Brightdesk repositories or installers as part of this adoption.
+
+The upstream runtime's default feature set enables `model-import`, which includes HTTP-based model retrieval. Any Brightdesk dependency must explicitly disable default features and must not enable model-import, remote providers, Tauri, OBS, DirectML, TensorRT or CUDA in the initial CPU-only adoption. Models are to be selected from local files through a trusted Brightdesk flow; no model download or network request is permitted in the conversion path.
+
+### CPU backend build constraint
+
+The candidate's `vocal-cpu` native backend is not a drop-in pure-Rust build. Its build script requires a provisioned standalone oneDNN SDK and links the oneDNN runtime. That native SDK, its exact version, hashes, licence notices, security review and deployment strategy must be resolved for Windows, macOS and Linux before the CPU backend can be treated as a supported portable option.
+
+The build must fail clearly when the approved local SDK is missing. Do not introduce a machine-specific absolute path, fetch native archives during ordinary application build/runtime, silently fall back to GPU backends, or claim support based only on a metadata-only build. The candidate's full crate and transitive dependency closure must be minimised and audited before source is imported.
+
+## Intended Brightdesk architecture
+
+1. **Product-owned controls.** Each product provides its own Voice Conversion controls, explicit Start/Stop/Cancel actions, input and output device selection, conversion-active indicator, and settings. A product may hide or disable conversion when its current workflow does not support audio output.
+2. **Trusted local host.** The Electron main process owns the conversion session and launches only the packaged Brightdesk native host through the existing bounded, shell-free process boundary. Exact sender/frame ownership and fixed IPC channels are required.
+3. **Separate conversion API.** Add a versioned audio-to-audio contract with model identity, input/output formats, device choices, lifecycle state and bounded performance/error metadata. Do not reuse the ASR transcript schema or change its event meanings.
+4. **Audio I/O.** Reuse only suitable Brightdesk-owned bounded audio primitives after review. Conversion needs both explicit input capture and output rendering. The current microphone-only capture path or device-enumeration prototype alone is not a complete duplex conversion graph.
+5. **RVC adapter.** Wrap the pinned, audited CPU runtime behind a Brightdesk-owned provider-neutral conversion interface. Validate sample rates, channel counts, frame alignment, maximum block sizes and finite output. Inference must never run in the audio callback.
+6. **Local model admission.** Require a user-selected local model path, verify the artifact set and SHA-256 values, reject unsafe paths/symlinks and malformed or oversized packages, and retain model source/licence/author/architecture metadata. Require the user to confirm that they have rights to use the model and any source/reference voice.
+7. **Resource and lifecycle controls.** Keep queues and scratch buffers bounded; support device loss, back-pressure, start failure, cancellation, shutdown and model-load errors. Stop/cancel must promptly release capture and render streams and clear transient audio buffers.
+8. **No content egress.** Audio, converted output, voice samples and model files remain local. No telemetry, analytics, crash reporting, cloud inference, remote model import, audio logging, automatic recording or background microphone capture.
+
+## Consent, safety and user experience
+
+- Conversion starts only after a clear user action and operating-system microphone permission.
+- Show an unmistakable active-input and output/conversion state, with immediate Stop and Cancel controls.
+- Do not impersonate a real person or convert another person's voice unless the user has the necessary rights and permission. Do not present converted speech as an authentic recording of someone who did not produce it.
+- No voice samples or converted recordings are saved by default. Any later save/export function needs a separate user action and its own product-level review.
+- Model author, source, licence and user-provided consent acknowledgement remain visible in local model details.
+- Brightdesk logos, names, UI, icons and application identity remain Brightdesk-owned. Do not import the candidate desktop application or branding.
+
+## Delivery sequence and merge gates
+
+### Gate 1 — source and build admission
+
+- Pin the exact upstream commit and retain its MIT licence and attribution for every imported source file.
+- Select the smallest dependency closure that can perform local CPU conversion.
+- Disable every network model-import/default feature and every unrelated GUI, plugin and GPU backend.
+- Complete a component-by-component dependency, native-code, licence, security and model-format audit.
+- Decide how oneDNN is provisioned, hashed, packaged and verified offline on all three desktop platforms.
+- Generate Cargo.lock only with the pinned Rust toolchain; never hand-edit it.
+
+### Gate 2 — Brightdesk conversion contract and native adapter
+
+- Add a separate conversion service and typed errors; leave ASR and dictation unchanged.
+- Add bounded input/output buffers and an explicit duplex-device lifecycle.
+- Add local model selection/admission and fail-closed handling for invalid, unlicensed or unavailable assets.
+- Add tests with synthetic PCM only: limits, malformed frames, non-finite samples, output validation, queue overflow, cancellation, device loss, session ownership, shutdown and proof that the conversion path does not access the network.
+- Test a deterministic test provider separately from the actual RVC provider. A fake or passthrough provider is not evidence that voice conversion works.
+
+### Gate 3 — real local conversion verification
+
+- Build and run the actual CPU inference backend with a separately licensed local test model.
+- Verify real input-to-converted-output behavior, audio quality, latency, CPU and memory use, clipping, drift and sustained-session stability.
+- Verify microphone permission, device changes, output routing, stop/cancel and clean shutdown on Windows, macOS and Linux.
+- Retain exact commit, lockfile, dependency audit and exact-head CI evidence. Do not advertise a platform until its acceptance is complete.
+
+### Gate 4 — ten-product integration
+
+Integrate the stable, immutable Brightdesk Voice package into each of the ten applications through its trusted main/preload boundary. Each app owns its own UI, settings and device preferences; shared engine code and locally installed model files are reused. Verify every app's packaged native-host path, bridge trust checks, start/stop/cancel, visible state, keyboard access, screen-reader labels and application shutdown.
+
+No product should expose a working conversion control until the real native engine, model admission, platform checks and that product's end-to-end path pass. The Suite launcher and customer-facing product names remain unchanged.
+
+## Current blockers and truthful status
+
+- The archived Storytold implementation is not reusable under the reviewed licence evidence.
+- The MIT-licensed candidate has been source-reviewed, but no candidate runtime source has been imported into Brightdesk.
+- The oneDNN SDK requirement is an unresolved native build and packaging gate.
+- Brightdesk's current native host enumerates input devices only; dictation Start still returns `model-unavailable`. This does not provide voice conversion or a complete capture/render graph.
+- The conversion package, real RVC provider, local model admission, conversion IPC, product UI, and ten-product adapters are not implemented by this document.
+- The current execution environment has no Cargo, rustc or rustfmt, and its Node.js is older than the repository-pinned Node.js version. The repository's manual, compute-gated workflow cannot be dispatched through the available GitHub connection. Therefore this change must not be described as compiled, tested or runtime-verified.
+
+This document establishes the separate implementation route and the admission gates. It is not a claim that Brightdesk voice conversion is complete or ready for customer use.
