@@ -36,6 +36,61 @@ function sha256(filePath) {
   return hash.digest("hex");
 }
 
+function verifyExistingRuntimeStage({ destinationDirectory, platform, arch }) {
+  if (typeof destinationDirectory !== "string" || !path.isAbsolute(destinationDirectory)) return null;
+  if (!["win32", "linux", "darwin"].includes(platform)) return null;
+  const expectedArch = platform === "darwin" ? "universal2" : arch;
+  const manifestFile = path.join(destinationDirectory, "voice-runtime-manifest.json");
+  try {
+    if (!fs.existsSync(manifestFile)) return null;
+    const manifest = JSON.parse(fs.readFileSync(manifestFile, "utf8"));
+    if (manifest.version !== 1 ||
+        manifest.runtimeRevision !== RVC_RUNTIME_COMMIT ||
+        manifest.oneDNNRevision !== ONE_DNN_COMMIT ||
+        manifest.platform !== platform ||
+        manifest.arch !== expectedArch ||
+        !Array.isArray(manifest.files) ||
+        manifest.files.length < 4) return null;
+
+    const names = new Set();
+    for (const entry of manifest.files) {
+      if (!entry || typeof entry.name !== "string" ||
+          path.basename(entry.name) !== entry.name ||
+          !/^[a-f0-9]{64}$/.test(entry.sha256) ||
+          names.has(entry.name)) return null;
+      names.add(entry.name);
+      const filePath = path.join(destinationDirectory, entry.name);
+      const stats = fs.lstatSync(filePath);
+      if (!stats.isFile() || stats.isSymbolicLink() || stats.size <= 0 ||
+          sha256(filePath) !== entry.sha256) return null;
+      if (platform !== "win32" && entry.name === executableName(platform) &&
+          (stats.mode & 0o111) === 0) return null;
+    }
+
+    const executable = executableName(platform);
+    if (!names.has(executable) ||
+        !names.has("LICENSE-ONEDNN.txt") ||
+        !names.has("THIRD-PARTY-PROGRAMS-ONEDNN.txt")) return null;
+    const libraryPattern = platform === "win32"
+      ? /^dnnl\\.dll$/i
+      : platform === "darwin"
+        ? /^libdnnl.*\\.dylib(?:\\.\\d+)*$/i
+        : /^libdnnl.*\\.so(?:\\.\\d+)*$/i;
+    if (![...names].some(name => libraryPattern.test(name))) return null;
+    if ([...names].some(name => /\\.(?:vfr|vfrm|pth|onnx)$/i.test(name))) return null;
+
+    return Object.freeze({
+      destinationDirectory,
+      executablePath: path.join(destinationDirectory, executable),
+      manifestPath: manifestFile,
+      manifest,
+      reused: true
+    });
+  } catch {
+    return null;
+  }
+}
+
 function listRuntimeLibraries(sdkRoot, platform) {
   const directory = platform === "win32" ? path.join(sdkRoot, "bin") : path.join(sdkRoot, "lib");
   if (!fs.existsSync(directory)) throw new Error("oneDNN runtime directory is missing: " + directory);
@@ -330,6 +385,22 @@ function prepareNativeHost(options = {}) {
   if (!["win32", "linux", "darwin"].includes(platform)) {
     throw new Error("Brightdesk Voice CPU conversion is not supported on " + platform);
   }
+
+  // electron-builder invokes beforePack once per macOS architecture when
+  // creating a universal2 application. The Voice host and oneDNN libraries
+  // are already lipo-combined universal binaries, so build and stage them
+  // once, then reuse the hash-verified stage for the second architecture.
+  // This prevents two different build manifests from entering the universal
+  // merge as non-binary resources.
+  if (!options.forceBuild) {
+    const existingStage = verifyExistingRuntimeStage({
+      destinationDirectory,
+      platform,
+      arch
+    });
+    if (existingStage) return existingStage;
+  }
+
   if (!sdkRoot) sdkRoot = buildOneDnnSdk(platform, arch, environment);
   const sdkRoots = resolveSdkRoots(platform, sdkRoot);
   for (const root of Object.values(sdkRoots)) verifySdk(root, platform);
@@ -464,6 +535,7 @@ function prepareNativeHost(options = {}) {
 
 module.exports = {
   prepareNativeHost: prepareNativeHost,
+  verifyExistingRuntimeStage: verifyExistingRuntimeStage,
   verifySdk: verifySdk,
   oneDnnCmakeArgs: oneDnnCmakeArgs,
   stripMacArchitectureFlags: stripMacArchitectureFlags,
