@@ -83,6 +83,20 @@ Brightdesk uses registry identifiers and selected factual descriptions; it
 does not claim ownership of the registry. RFC 5646 defines the language-tag
 registry format and reference framework.
 
+## Local RVC CPU runtime and oneDNN SDK — draft PR #68
+
+**Runtime source:** [MosRat/vocal-fast-rs](https://github.com/MosRat/vocal-fast-rs/tree/5ffc3637f27af1cf74f57394a81a1096106adc48), version 0.4.1, exact commit `5ffc3637f27af1cf74f57394a81a1096106adc48`.
+
+**Declared source licence:** MIT, as declared in the exact upstream Cargo workspace manifest. Brightdesk consumes the pinned Rust crates as optional Git dependencies; no upstream desktop application, product branding, model weights or application assets are copied.
+
+**Native CPU SDK:** [oneDNN](https://github.com/uxlfoundation/oneDNN/tree/4db284662a37cf46401655b5ee99391d9de52c00), version 3.14.2, exact commit `4db284662a37cf46401655b5ee99391d9de52c00`. The exact upstream [LICENSE](https://github.com/uxlfoundation/oneDNN/blob/4db284662a37cf46401655b5ee99391d9de52c00/LICENSE) declares Apache-2.0. The optional CPU build requires the standalone THREADPOOL configuration; a generic OpenMP oneDNN package is incompatible. The draft CI builds this pinned source with GPU support disabled and inference primitives selected.
+
+**Status:** Engineering integration only. The oneDNN SDK and RVC runtime have not yet passed the complete Brightdesk feature build. All model weights, HuBERT/RMVPE assets, FAISS indexes, source voices and training data remain outside this repository and require separate provenance and rights review. Review the generated lockfile and the full resolved dependency tree, notices, native ABI, and platform-specific redistribution obligations before release. Neither the upstream runtime MIT licence nor oneDNN Apache-2.0 grants rights to any voice model or source voice.
+
+Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
+
+MIT License: https://opensource.org/license/mit/
+
 ## Runtime dependencies and model resources
 
 The current `main` baseline has no third-party Rust runtime dependency.
