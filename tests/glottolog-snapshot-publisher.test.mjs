@@ -86,7 +86,7 @@ test("retains recovery files if rollback cannot restore the previous manifest", 
     if (from.includes(".glottolog-languoid-inventory-stage-") && basename(from) === "manifest.json") {
       throw new Error("simulated new manifest replacement failure");
     }
-    if (from.endsWith("/previous-manifest.json") && to === fixture.manifestPath) {
+    if (basename(from) === "previous-manifest.json" && to === fixture.manifestPath) {
       throw new Error("simulated previous manifest restoration failure");
     }
     return rename(from, to);
