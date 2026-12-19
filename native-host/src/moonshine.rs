@@ -625,7 +625,10 @@ unsafe fn copy_transcript_updates(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use brightdesk_voice_core::SegmentFinality;
+    use brightdesk_voice_core::{
+        AudioChunk, AudioFormat, Confidence, LanguageSelection, PcmSamples, PcmSampleFormat,
+        RecognitionMode, RecognitionRequest, SegmentFinality,
+    };
     use std::ffi::CString;
     use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -651,6 +654,88 @@ mod tests {
         } else {
             fs::write(path.join("frontend.ort"), b"test").unwrap();
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn exercises_the_pinned_c_abi_stream_lifecycle_with_a_native_fixture() {
+        let Some(library_path) = std::env::var_os("BRIGHTDESK_MOONSHINE_TEST_LIBRARY") else {
+            // Local cargo test runs may omit the CI-built ABI fixture.
+            return;
+        };
+        let library_path = PathBuf::from(library_path);
+        assert!(library_path.is_absolute());
+
+        // Keep a second reference to the shared object so its fixture counters
+        // remain readable after the recognizer itself is dropped.
+        let probe = unsafe { Library::new(&library_path) }.unwrap();
+        let reset = unsafe {
+            *probe
+                .get::<unsafe extern "C" fn()>(b"moonshine_test_reset_counts\\0")
+                .unwrap()
+        };
+        let free_stream_count = unsafe {
+            *probe
+                .get::<unsafe extern "C" fn() -> u32>(
+                    b"moonshine_test_free_stream_count\\0",
+                )
+                .unwrap()
+        };
+        let free_transcriber_count = unsafe {
+            *probe
+                .get::<unsafe extern "C" fn() -> u32>(
+                    b"moonshine_test_free_transcriber_count\\0",
+                )
+                .unwrap()
+        };
+        unsafe { reset() };
+
+        let temporary = temporary_directory();
+        let model_directory = temporary.join("model");
+        fs::create_dir_all(&model_directory).unwrap();
+        write_model_files(&model_directory, false);
+
+        let recognizer =
+            MoonshineRecognizer::load_admitted(&library_path, &model_directory).unwrap();
+        let format = AudioFormat::new(
+            MOONSHINE_SAMPLE_RATE_HZ as u32,
+            1,
+            PcmSampleFormat::F32,
+        )
+        .unwrap();
+        let request = RecognitionRequest::new(
+            format,
+            RecognitionMode::Streaming,
+            LanguageSelection::Selected(LanguageTag::parse("en").unwrap()),
+            Confidence::ZERO,
+            false,
+        );
+        let mut session = recognizer.create_session(request).unwrap();
+        let samples = [0.0_f32, 0.1, -0.1, 0.2];
+        let chunk = AudioChunk::new(format, PcmSamples::F32(&samples)).unwrap();
+
+        let partial = session.push_audio(chunk).unwrap();
+        assert_eq!(partial.len(), 1);
+        assert_eq!(partial[0].text(), "G'day from the Moonshine ABI fixture.");
+        assert_eq!(partial[0].finality(), SegmentFinality::Partial);
+        assert_eq!(partial[0].revision(), 1);
+        assert_eq!(partial[0].start_offset_ms(), Some(250));
+        assert_eq!(partial[0].end_offset_ms(), Some(1_750));
+
+        let final_segments = session.finish().unwrap();
+        assert_eq!(final_segments.len(), 1);
+        assert_eq!(final_segments[0].text(), partial[0].text());
+        assert_eq!(final_segments[0].segment_id(), partial[0].segment_id());
+        assert_eq!(final_segments[0].revision(), 2);
+        assert_eq!(final_segments[0].finality(), SegmentFinality::Final);
+        assert_eq!(unsafe { free_stream_count() }, 1);
+
+        drop(session);
+        drop(recognizer);
+        assert_eq!(unsafe { free_stream_count() }, 1);
+        assert_eq!(unsafe { free_transcriber_count() }, 1);
+        drop(probe);
+        fs::remove_dir_all(temporary).unwrap();
     }
 
     #[test]
