@@ -166,15 +166,10 @@ impl ConversionHost {
             if !seen.insert(model_id.clone()) {
                 continue;
             }
-            let metadata = vocal_model::read_model_metadata(&path).ok();
-            let author_claim = metadata
-                .as_ref()
-                .map(|value| safe_claim(&value.fields.author))
-                .unwrap_or_default();
-            let license_claim = metadata
-                .as_ref()
-                .map(|value| safe_claim(&value.fields.license))
-                .unwrap_or_default();
+            // The upstream catalogue does not provide a verified licence or author record.
+            // Do not infer rights from filenames or model contents.
+            let author_claim = String::new();
+            let license_claim = String::new();
             let size_bytes = fs::metadata(&path)
                 .map_err(|_| "model-unavailable")?
                 .len();
