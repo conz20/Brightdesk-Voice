@@ -41,7 +41,7 @@ function createNativeVoiceEngineAdapter({
   }
   if (typeof spawnImpl !== "function") throw new TypeError("spawnImpl must be a child-process spawn function");
   if (modelDirectory !== undefined &&
-      (typeof modelDirectory !== "string" || !path.isAbsolute(modelDirectory) || modelDirectory.includes("\\0"))) {
+      (typeof modelDirectory !== "string" || !path.isAbsolute(modelDirectory) || modelDirectory.includes("\0"))) {
     throw new TypeError("modelDirectory must be an absolute local model-library path");
   }
   const childEnvironment = approvedEnv(environment, modelDirectory);
