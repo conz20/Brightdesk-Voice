@@ -8,6 +8,17 @@ Build one shared voice engine that provides speech-to-text dictation to the ten 
 
 Brightdesk-Voice is engineering infrastructure, not a customer product of its own. The first target is local dictation, not voice conversion, a remote voice assistant, or cloud transcription.
 
+## Separate local audio-to-audio conversion track
+
+An additional, optional RVC voice-conversion capability is being specified as a separate subsystem. The dictation pipeline below remains speech-to-text. Conversion transforms input audio into output audio and must not implement `LocalRecognizer`, emit transcript segments, or change dictation lifecycle and event semantics.
+
+The conversion subsystem requires its own provider-neutral contract, explicit input and output device graph, bounded duplex buffers, user-selected local model admission, model and source-voice rights metadata, trusted native-host commands, and independent product controls. It must remain on-device, user-initiated, visible while active, cancellable, and free of network access or automatic recording. It is not a new Brightdesk product.
+
+The reviewed source candidate is `MosRat/vocal-fast-rs` v0.4.1 at exact commit `5ffc3637f27af1cf74f57394a81a1096106adc48`, whose source code is MIT-licensed. This is a candidate only: the code licence does not cover external model weights, and its CPU backend requires a provisioned standalone oneDNN SDK. Its default model-import feature must not be enabled. The archived, unlicensed Storytold project remains excluded.
+
+No RVC runtime, model weights, conversion service, IPC commands or product controls are implemented by this architecture note. See [the local voice-conversion adoption and integration plan](docs/VOICE-CONVERSION-ADOPTION.md) for dependency, licensing, security, native-build and ten-product acceptance gates. Do not mix this work into the ASR crates or claim it works until actual local conversion and platform testing pass.
+
+
 ## Dictation pipeline
 
 1. **Product adapter:** a Brightdesk product requests dictation, provides the active insertion target, and receives transcript updates.
