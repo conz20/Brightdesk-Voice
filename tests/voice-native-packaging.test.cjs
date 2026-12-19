@@ -80,7 +80,7 @@ test("native packaging is pinned to the reviewed source revisions", () => {
 
 test("macOS SDK builds discard inherited architecture flags and use only the selected slice", () => {
   assert.equal(
-    stripMacArchitectureFlags("-O2 -arch arm64 -arch x86_64 -isysroot /sdk"),
+    stripMacArchitectureFlags("-O2 -arch arm64 -arch x86_64 -march=armv8-a -mcpu=apple-m1 -mtune=native -isysroot /sdk"),
     "-O2 -isysroot /sdk"
   );
   assert.equal(
@@ -101,7 +101,7 @@ test("macOS oneDNN SDK configuration targets each architecture separately", () =
   const x64 = oneDnnCmakeArgs({ ...base, targetArchitecture: "x64" });
   assert.ok(arm64.includes("-DCMAKE_OSX_ARCHITECTURES:STRING=arm64"));
   assert.ok(x64.includes("-DCMAKE_OSX_ARCHITECTURES:STRING=x86_64"));
-  assert.ok(arm64.includes("-DDNNL_ARCH_OPT_FLAGS=-O3"));
+  assert.ok(arm64.includes("-DDNNL_ARCH_OPT_FLAGS="));
   assert.equal(arm64.some(value => value.includes("x86_64;arm64")), false);
   assert.equal(x64.some(value => value.includes("x86_64;arm64")), false);
   assert.equal(arm64.some(value => value.startsWith("-DDNNL_ENABLE_PRIMITIVE_CPU_ISA=")), false);
