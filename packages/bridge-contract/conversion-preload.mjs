@@ -83,6 +83,9 @@ export function exposeVoiceConversionBridge({ contextBridge, ipcRenderer, approv
     listOutputDevices() {
       return invokeSafe(ipcRenderer, VOICE_CONVERSION_IPC.listOutputDevices);
     },
+    listLocalModels() {
+      return invokeSafe(ipcRenderer, VOICE_CONVERSION_IPC.listLocalModels);
+    },
     start(request) {
       const errors = validateVoiceConversionStartRequest(request, { approvedModelIds });
       if (errors.length) return Promise.reject(new TypeError(errors.join("; ")));
