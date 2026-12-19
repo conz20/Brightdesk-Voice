@@ -8,6 +8,8 @@ const path = require("node:path");
 const {
   executableName,
   verifySdk,
+  oneDnnCmakeArgs,
+  stageMacUniversalLibraries,
   ONE_DNN_COMMIT,
   RVC_RUNTIME_COMMIT
 } = require("../scripts/prepare-native-host.cjs");
@@ -72,4 +74,85 @@ test("SDK verification accepts the staged macOS dylib", () => {
 test("native packaging is pinned to the reviewed source revisions", () => {
   assert.equal(ONE_DNN_COMMIT, "4db284662a37cf46401655b5ee99391d9de52c00");
   assert.equal(RVC_RUNTIME_COMMIT, "5ffc3637f27af1cf74f57394a81a1096106adc48");
+});
+
+
+test("macOS oneDNN SDK configuration targets each architecture separately", () => {
+  const base = {
+    platform: "darwin",
+    sourceDirectory: "/source",
+    buildDirectory: "/build",
+    sdkDirectory: "/sdk"
+  };
+  const arm64 = oneDnnCmakeArgs({ ...base, targetArchitecture: "arm64" });
+  const x64 = oneDnnCmakeArgs({ ...base, targetArchitecture: "x64" });
+  assert.ok(arm64.includes("-DCMAKE_OSX_ARCHITECTURES=arm64"));
+  assert.ok(x64.includes("-DCMAKE_OSX_ARCHITECTURES=x86_64"));
+  assert.equal(arm64.some(value => value.includes("x86_64;arm64")), false);
+  assert.equal(x64.some(value => value.includes("x86_64;arm64")), false);
+  assert.equal(arm64.some(value => value.startsWith("-DDNNL_ENABLE_PRIMITIVE_CPU_ISA=")), false);
+  assert.equal(x64.some(value => value.startsWith("-DDNNL_ENABLE_PRIMITIVE_CPU_ISA=")), false);
+});
+
+test("Linux x64 keeps the explicit AVX2 CPU build while macOS does not", () => {
+  const args = oneDnnCmakeArgs({
+    platform: "linux",
+    sourceDirectory: "/source",
+    buildDirectory: "/build",
+    sdkDirectory: "/sdk",
+    targetArchitecture: "x64"
+  });
+  assert.ok(args.includes("-DDNNL_ENABLE_PRIMITIVE_CPU_ISA=AVX2"));
+});
+
+test("macOS runtime libraries are combined into universal dylibs", () => {
+  const armRoot = sdkFixture("darwin");
+  const x64Root = sdkFixture("darwin");
+  const destination = fs.mkdtempSync(path.join(os.tmpdir(), "brightdesk-voice-universal-"));
+  const calls = [];
+  try {
+    const staged = stageMacUniversalLibraries(
+      { arm64: armRoot, x64: x64Root },
+      destination,
+      destination,
+      {},
+      (program, args) => {
+        calls.push({ program, args });
+        if (args[0] === "-create") {
+          const output = args[args.indexOf("-output") + 1];
+          fs.writeFileSync(output, "universal-dylib");
+        }
+        if (args[0] === "-verify_arch") {
+          assert.ok(fs.existsSync(args[args.length - 1]));
+        }
+        return "";
+      }
+    );
+    assert.equal(staged.length, 1);
+    assert.equal(path.basename(staged[0]), "libdnnl.3.dylib");
+    assert.equal(fs.readFileSync(staged[0], "utf8"), "universal-dylib");
+    assert.equal(calls.length, 2);
+    assert.deepEqual(calls[1].args, ["-verify_arch", "arm64", "x86_64", staged[0]]);
+  } finally {
+    fs.rmSync(armRoot, { recursive: true, force: true });
+    fs.rmSync(x64Root, { recursive: true, force: true });
+    fs.rmSync(destination, { recursive: true, force: true });
+  }
+});
+
+test("macOS universal staging rejects mismatched SDK library sets", () => {
+  const armRoot = sdkFixture("darwin");
+  const x64Root = sdkFixture("darwin");
+  const destination = fs.mkdtempSync(path.join(os.tmpdir(), "brightdesk-voice-universal-"));
+  try {
+    fs.rmSync(path.join(x64Root, "lib", "libdnnl.3.dylib"));
+    assert.throws(
+      () => stageMacUniversalLibraries({ arm64: armRoot, x64: x64Root }, destination, destination, {}, () => ""),
+      /different dynamic libraries/
+    );
+  } finally {
+    fs.rmSync(armRoot, { recursive: true, force: true });
+    fs.rmSync(x64Root, { recursive: true, force: true });
+    fs.rmSync(destination, { recursive: true, force: true });
+  }
 });
