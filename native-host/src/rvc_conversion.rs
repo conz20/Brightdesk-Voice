@@ -417,7 +417,7 @@ fn model_file_digest(path: &Path) -> Result<[u8; 32], &'static str> {
 
 fn content_model_id(manifest_id: &str, digest: &[u8; 32]) -> String {
     let mut hasher = Sha256::new();
-    hasher.update(b"brightdesk-voice-rvc-model-v1\\0");
+    hasher.update(b"brightdesk-voice-rvc-model-v1\0");
     hasher.update(manifest_id.as_bytes());
     hasher.update([0]);
     hasher.update(digest);
@@ -428,7 +428,7 @@ fn safe_claim(value: &str) -> String {
     value
         .chars()
         .filter(|character| {
-            !character.is_control() && !matches!(character, '/' | '\\\\' | ':')
+            !character.is_control() && !matches!(character, '/' | '\\' | ':')
         })
         .take(128)
         .collect()
@@ -541,7 +541,7 @@ mod tests {
 
     #[test]
     fn model_display_claims_never_expose_path_separators_or_controls() {
-        assert_eq!(safe_claim("Local/Voice\\\\Model\\nMIT: test"), "LocalVoiceModelMIT test");
+        assert_eq!(safe_claim("Local/Voice\\Model\nMIT: test"), "LocalVoiceModelMIT test");
     }
 
     #[test]
