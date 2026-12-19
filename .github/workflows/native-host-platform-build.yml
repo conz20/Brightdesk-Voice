@@ -80,9 +80,15 @@ jobs:
           CARGO_NET_OFFLINE: "true"
         run: cargo test --workspace --all-features --locked
 
-      - name: Run native-host tests
+      - name: Compile the pinned Moonshine C ABI fixture with MSVC
+        shell: pwsh
+        run: |
+          ./native-host/tests/build-moonshine-stub-windows.ps1 -OutputPath "$env:RUNNER_TEMP\\libbrightdesk_moonshine_stub.dll"
+
+      - name: Run native-host tests and Moonshine ABI integration
         env:
           CARGO_NET_OFFLINE: "true"
+          BRIGHTDESK_MOONSHINE_TEST_LIBRARY: ${{ runner.temp }}/libbrightdesk_moonshine_stub.dll
         run: cargo test --manifest-path native-host/Cargo.toml --locked
 
       - name: Run Clippy with warnings denied
