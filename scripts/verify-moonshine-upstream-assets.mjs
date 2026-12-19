@@ -146,6 +146,10 @@ async function verifyModelFile(file, baseUrl, workingDirectory) {
   if (buffer.length !== file.sizeBytes) {
     throw new Error("model " + file.name + ": size mismatch; expected " + file.sizeBytes + ", received " + buffer.length);
   }
+  const digest = sha256(buffer);
+  if (digest !== file.sha256) {
+    throw new Error("model " + file.name + ": SHA-256 mismatch; expected " + file.sha256 + ", received " + digest);
+  }
   const checksum = crc32cBase64Encodings(crc32c(buffer));
   if (
     checksum.bigEndian !== file.upstreamCrc32cBase64
@@ -167,7 +171,7 @@ async function verifyModelFile(file, baseUrl, workingDirectory) {
     observedCrc32cBase64: checksum.bigEndian === file.upstreamCrc32cBase64
       ? checksum.bigEndian
       : checksum.littleEndian,
-    sha256: sha256(buffer),
+    sha256: digest,
   };
 }
 
