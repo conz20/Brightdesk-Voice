@@ -11,6 +11,8 @@ module.exports = {
     listInputDevices: "brightdesk:voice-conversion:v1:list-input-devices",
     listOutputDevices: "brightdesk:voice-conversion:v1:list-output-devices",
     listLocalModels: "brightdesk:voice-conversion:v1:list-local-models",
+    approveLocalModel: "brightdesk:voice-conversion:v1:approve-local-model",
+    revokeLocalModel: "brightdesk:voice-conversion:v1:revoke-local-model",
     start: "brightdesk:voice-conversion:v1:start",
     stop: "brightdesk:voice-conversion:v1:stop",
     cancel: "brightdesk:voice-conversion:v1:cancel",
