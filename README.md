@@ -66,6 +66,8 @@ A separate local audio-to-audio voice-conversion capability is being specified f
 
 No RVC runtime, model weights, conversion IPC, duplex conversion session or product conversion controls have been integrated yet. The candidate CPU backend also requires a separately provisioned oneDNN SDK, and model-weight rights are independent from the source-code licence. The plan records the local-only design, the exact source revision, dependency and native-build gates, model-admission rules, and Windows/macOS/Linux plus ten-product acceptance criteria. Do not describe voice conversion as working or customer-ready until those gates pass.
 
+Draft PR [#68](https://github.com/conz20/Brightdesk-Voice/pull/68) adds the first separate conversion bridge layer: validated opaque model/device/audio-format requests, fixed conversion-only IPC channels, a main-process host bound to the owning WebContents, and a separate `window.brightdeskVoiceConversion` preload API. ESM/CommonJS/type exports and security/lifecycle tests are included. The bridge is not connected to a native converter yet; it cannot load an RVC model or convert audio, and no Brightdesk product consumes it.
+
 
 ## Native process and Electron bridge prototype
 
