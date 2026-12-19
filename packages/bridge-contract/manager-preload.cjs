@@ -15,6 +15,7 @@ const channels = Object.freeze({
   event: "brightdesk:voice-conversion:v1:event"
 });
 const openModelsFolderChannel = "brightdesk:voice-conversion:open-models-folder";
+const importLocalModelChannel = "brightdesk:voice-conversion:import-model";
 const errors = new Set([
   "permission-denied", "no-input-device", "no-output-device", "device-busy",
   "device-disappeared", "unsupported-device-format", "model-unavailable",
@@ -196,5 +197,6 @@ const bridge = Object.freeze({
 
 contextBridge.exposeInMainWorld("brightdeskVoiceConversion", bridge);
 contextBridge.exposeInMainWorld("brightdeskVoiceManager", Object.freeze({
-  openModelsFolder: () => invoke(openModelsFolderChannel)
+  openModelsFolder: () => invoke(openModelsFolderChannel),
+  importLocalModel: () => invoke(importLocalModelChannel)
 }));
