@@ -25,6 +25,10 @@ struct ConversionHost;
 
 #[cfg(not(feature = "rvc-cpu"))]
 impl ConversionHost {
+    fn list_local_models(&mut self) -> Result<Value, &'static str> {
+        Err("model-unavailable")
+    }
+
     fn start(&mut self, _payload: &Value, _sink: &EventSink) -> Result<Value, &'static str> {
         Err("model-unavailable")
     }
@@ -399,6 +403,12 @@ fn handle_request_with_runtime(
                 return Err("conversion-failed");
             }
             list_output_devices()
+        }
+        "listLocalModels" => {
+            if !exact_keys(payload, &[]) {
+                return Err("model-unavailable");
+            }
+            conversion_host.list_local_models()
         }
         "startVoiceConversion" => {
             validate_voice_conversion_start_payload(payload)?;
