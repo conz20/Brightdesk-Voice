@@ -21,8 +21,8 @@ test("CRC32C helper emits both common base64 byte orders", () => {
 
 test("archive member validation rejects absolute and parent traversal paths", () => {
   assert.throws(() => validateArchiveMemberPaths(["/etc/passwd"]), /absolute path/);
-  assert.throws(() => validateArchiveMemberPaths(["root/..\\\\outside"]), /parent-directory traversal/);
-  assert.throws(() => validateArchiveMemberPaths(["C:\\\\Windows\\\\system.ini"]), /absolute path/);
+  assert.throws(() => validateArchiveMemberPaths(["root/..\\outside"]), /parent-directory traversal/);
+  assert.throws(() => validateArchiveMemberPaths(["C:\\Windows\\system.ini"]), /absolute path/);
   assert.doesNotThrow(() => validateArchiveMemberPaths([
     "moonshine-voice/include/moonshine-c-api.h",
     "moonshine-voice/lib/libmoonshine.so",
