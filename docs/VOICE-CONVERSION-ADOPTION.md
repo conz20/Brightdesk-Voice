@@ -121,8 +121,8 @@ No product should expose a working conversion control until the real native engi
 - The archived Storytold implementation is not reusable under the reviewed licence evidence.
 - The MIT-licensed candidate has been source-reviewed, but no candidate runtime source has been imported into Brightdesk.
 - The oneDNN SDK requirement is an unresolved native build and packaging gate.
-- Brightdesk's current native host enumerates input devices only; dictation Start still returns `model-unavailable`. This does not provide voice conversion or a complete capture/render graph.
-- The conversion request/event contract and trusted Electron main/preload bridge are implemented on draft PR #68, but the bridge has no native RVC provider behind it. Local model catalogue/import, model loading, real input-to-output conversion, product UI and ten-product adapters remain outstanding.
+- The shared dictation native host remains a separate foundation and its recognizer Start path still returns `model-unavailable` until a reviewed ASR provider/model is admitted. This must not be confused with audio-to-audio conversion.
+- Draft PR #68 now contains a separate opt-in `rvc-cpu` provider path, a content-derived local model catalogue/import flow, a trusted approval store, duplex capture/render session handling and dedicated conversion IPC. These are implementation claims from source review only: the exact-head feature build, model-backed inference, installed-package launch and physical microphone/speaker operation are still awaiting passing evidence.
 - The local editing environment does not contain the repository-pinned Node.js/Rust toolchains; however, the exact bridge commit passed the GitHub-hosted Node/Rust validation recorded above. No actual RVC runtime, microphone capture, output rendering, or model inference was built or tested.
 
 This document establishes the separate implementation route and the admission gates. It is not a claim that Brightdesk voice conversion is complete or ready for customer use.
