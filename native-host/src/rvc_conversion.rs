@@ -1,9 +1,12 @@
 use serde_json::{json, Value};
 use std::{
     env, fs,
+    io::Read,
     path::{Path, PathBuf},
     sync::{Arc, Mutex},
 };
+use sha2::{Digest, Sha256};
+use std::collections::HashSet;
 
 use vocal_audio::{RealtimeBufferConfig, StreamConfig};
 use vocal_runtime::{
@@ -18,6 +21,8 @@ use crate::EventSink;
 const MODEL_DIRECTORY_ENV: &str = "BRIGHTDESK_VOICE_MODEL_DIRECTORY";
 const WORKER_NAME: &str = "brightdesk-voice-conversion";
 const DEFAULT_BLOCK_MILLIS: u32 = 10;
+const MAX_MODEL_FILE_BYTES: u64 = 8 * 1024 * 1024 * 1024;
+const MAX_LISTED_MODELS: usize = 64;
 
 #[derive(Default)]
 struct EventState {
@@ -120,6 +125,91 @@ pub struct ConversionHost {
 }
 
 impl ConversionHost {
+    pub fn list_local_models(&mut self) -> Result<Value, &'static str> {
+        self.reap_finished();
+        if self.active.is_some() {
+            return Err("session-already-active");
+        }
+
+        let model_root = local_model_directory()?;
+        let config = RuntimeConfig {
+            model_directory: Some(model_root.display().to_string()),
+            ..RuntimeConfig::default()
+        };
+        let runtime = RuntimeContext::new(config).map_err(|_| "model-unavailable")?;
+        let catalogue = runtime
+            .scan_model_directory(model_root.display().to_string())
+            .map_err(|_| "model-unavailable")?;
+        drop(runtime);
+
+        let mut seen = HashSet::new();
+        let mut models = Vec::new();
+        for entry in catalogue.entries {
+            if !entry.components.synth.present
+                || !entry.components.hubert.present
+                || !entry.components.rmvpe.present
+                || !Path::new(&entry.path)
+                    .extension()
+                    .and_then(|value| value.to_str())
+                    .is_some_and(|value| {
+                        value.eq_ignore_ascii_case("vfr") || value.eq_ignore_ascii_case("vfrm")
+                    })
+            {
+                continue;
+            }
+            let path = fs::canonicalize(&entry.path).map_err(|_| "model-unavailable")?;
+            if !path.starts_with(&model_root) {
+                continue;
+            }
+            let digest = model_file_digest(&path)?;
+            let model_id = content_model_id(&entry.model.id, &digest);
+            if !seen.insert(model_id.clone()) {
+                continue;
+            }
+            let metadata = vocal_model::read_model_metadata(&path).ok();
+            let author_claim = metadata
+                .as_ref()
+                .map(|value| safe_claim(&value.fields.author))
+                .unwrap_or_default();
+            let license_claim = metadata
+                .as_ref()
+                .map(|value| safe_claim(&value.fields.license))
+                .unwrap_or_default();
+            let size_bytes = fs::metadata(&path)
+                .map_err(|_| "model-unavailable")?
+                .len();
+            models.push(json!({
+                "modelId": model_id,
+                "displayName": safe_claim(&entry.model.display_name),
+                "architecture": safe_claim(&entry.model.architecture),
+                "version": safe_claim(&entry.model.version),
+                "sampleRateHz": entry.model.sample_rate,
+                "featureDims": entry.model.feature_dims,
+                "usesF0": entry.model.uses_f0,
+                "authorClaim": author_claim,
+                "licenseClaim": license_claim,
+                "sizeBytes": size_bytes
+            }));
+            if models.len() >= MAX_LISTED_MODELS {
+                break;
+            }
+        }
+
+        models.sort_by(|left, right| {
+            left["displayName"]
+                .as_str()
+                .unwrap_or_default()
+                .to_ascii_lowercase()
+                .cmp(
+                    &right["displayName"]
+                        .as_str()
+                        .unwrap_or_default()
+                        .to_ascii_lowercase(),
+                )
+        });
+        Ok(json!({ "models": models }))
+    }
+
     pub fn start(&mut self, payload: &Value, sink: &EventSink) -> Result<Value, &'static str> {
         self.reap_finished();
         if self.active.is_some() {
@@ -162,26 +252,27 @@ impl ConversionHost {
         let catalogue = runtime
             .scan_model_directory(model_root.display().to_string())
             .map_err(|_| "model-unavailable")?;
-        let mut matching = catalogue.entries.iter().filter(|entry| {
-            entry.model.id == model_id
-                && entry.components.synth.present
-                && entry.components.hubert.present
-                && entry.components.rmvpe.present
-                && Path::new(&entry.path)
-                    .extension()
-                    .and_then(|ext| ext.to_str())
-                    .is_some_and(|ext| {
-                        ext.eq_ignore_ascii_case("vfr") || ext.eq_ignore_ascii_case("vfrm")
-                    })
-        });
-
-        let model_path = matching
-            .next()
-            .map(|entry| entry.path.clone())
+        let model_path = catalogue
+            .entries
+            .iter()
+            .filter(|entry| {
+                entry.components.synth.present
+                    && entry.components.hubert.present
+                    && entry.components.rmvpe.present
+                    && Path::new(&entry.path)
+                        .extension()
+                        .and_then(|ext| ext.to_str())
+                        .is_some_and(|ext| {
+                            ext.eq_ignore_ascii_case("vfr") || ext.eq_ignore_ascii_case("vfrm")
+                        })
+            })
+            .find_map(|entry| {
+                let path = Path::new(&entry.path);
+                let digest = model_file_digest(path).ok()?;
+                (content_model_id(&entry.model.id, &digest) == model_id)
+                    .then(|| entry.path.clone())
+            })
             .ok_or("model-unavailable")?;
-        if matching.next().is_some() {
-            return Err("model-unavailable");
-        }
         let model_path = fs::canonicalize(model_path).map_err(|_| "model-unavailable")?;
         if !model_path.starts_with(&model_root) {
             return Err("model-unavailable");
@@ -306,6 +397,43 @@ fn close_active(active: &mut ActiveConversion) {
     let _ = active.runtime.unload_model();
 }
 
+fn model_file_digest(path: &Path) -> Result<[u8; 32], &'static str> {
+    let mut file = fs::File::open(path).map_err(|_| "model-unavailable")?;
+    let size = file.metadata().map_err(|_| "model-unavailable")?.len();
+    if size == 0 || size > MAX_MODEL_FILE_BYTES {
+        return Err("resource-limit");
+    }
+    let mut digest = Sha256::new();
+    let mut buffer = [0_u8; 64 * 1024];
+    loop {
+        let count = file.read(&mut buffer).map_err(|_| "model-unavailable")?;
+        if count == 0 {
+            break;
+        }
+        digest.update(&buffer[..count]);
+    }
+    Ok(digest.finalize().into())
+}
+
+fn content_model_id(manifest_id: &str, digest: &[u8; 32]) -> String {
+    let mut hasher = Sha256::new();
+    hasher.update(b"brightdesk-voice-rvc-model-v1\\0");
+    hasher.update(manifest_id.as_bytes());
+    hasher.update([0]);
+    hasher.update(digest);
+    format!("{:x}", hasher.finalize())
+}
+
+fn safe_claim(value: &str) -> String {
+    value
+        .chars()
+        .filter(|character| {
+            !character.is_control() && !matches!(character, '/' | '\\\\' | ':')
+        })
+        .take(128)
+        .collect()
+}
+
 fn local_model_directory() -> Result<PathBuf, &'static str> {
     let raw = env::var(MODEL_DIRECTORY_ENV).map_err(|_| "model-unavailable")?;
     let path = PathBuf::from(raw);
@@ -379,6 +507,8 @@ fn map_audio_error(kind: AudioStartFailure, direction: Option<&str>) -> &'static
 #[cfg(test)]
 mod tests {
     use super::*;
+    static MODEL_TEST_COUNTER: std::sync::atomic::AtomicU64 =
+        std::sync::atomic::AtomicU64::new(0);
 
     fn event_capture() -> (EventSink, Arc<Mutex<Vec<Value>>>) {
         let events = Arc::new(Mutex::new(Vec::new()));
@@ -389,6 +519,29 @@ mod tests {
             }
         });
         (sink, events)
+    }
+
+    #[test]
+    fn model_id_changes_when_the_local_model_file_changes() {
+        let path = std::env::temp_dir().join(format!(
+            "brightdesk-voice-model-{}-{}.vfrm",
+            std::process::id(),
+            MODEL_TEST_COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+        ));
+        fs::write(&path, b"first model bytes").unwrap();
+        let first_digest = model_file_digest(&path).unwrap();
+        let first_id = content_model_id("local-model", &first_digest);
+        fs::write(&path, b"replacement model bytes").unwrap();
+        let second_digest = model_file_digest(&path).unwrap();
+        let second_id = content_model_id("local-model", &second_digest);
+        let _ = fs::remove_file(&path);
+        assert_ne!(first_id, second_id);
+        assert_eq!(first_id.len(), 64);
+    }
+
+    #[test]
+    fn model_display_claims_never_expose_path_separators_or_controls() {
+        assert_eq!(safe_claim("Local/Voice\\\\Model\\nMIT: test"), "LocalVoiceModelMIT test");
     }
 
     #[test]
