@@ -36,7 +36,7 @@ function sha256(filePath) {
   return hash.digest("hex");
 }
 
-function runtimeLibraries(sdkRoot, platform) {
+function listRuntimeLibraries(sdkRoot, platform) {
   const directory = platform === "win32" ? path.join(sdkRoot, "bin") : path.join(sdkRoot, "lib");
   if (!fs.existsSync(directory)) throw new Error("oneDNN runtime directory is missing: " + directory);
 
@@ -46,11 +46,17 @@ function runtimeLibraries(sdkRoot, platform) {
       ? /^libdnnl.*\.dylib(?:\.\d+)*$/i
       : /^libdnnl\.so(?:\.\d+)*$/i;
 
-  const matches = fs.readdirSync(directory)
+  return fs.readdirSync(directory)
     .filter(name => pattern.test(name))
     .map(name => path.join(directory, name));
+}
 
-  if (!matches.length) throw new Error("The pinned oneDNN dynamic library is missing from " + directory);
+function runtimeLibraries(sdkRoot, platform) {
+  const matches = listRuntimeLibraries(sdkRoot, platform);
+  if (!matches.length) {
+    const directory = platform === "win32" ? path.join(sdkRoot, "bin") : path.join(sdkRoot, "lib");
+    throw new Error("The pinned oneDNN dynamic library is missing from " + directory);
+  }
   return matches;
 }
 
@@ -216,8 +222,8 @@ function resolveSdkRoots(platform, sdkRoot) {
 }
 
 function stageMacUniversalLibraries(sdkRoots, destinationDirectory, packageRoot, environment, runCommand = run) {
-  const armLibraries = runtimeLibraries(sdkRoots.arm64, "darwin");
-  const x64Libraries = runtimeLibraries(sdkRoots.x64, "darwin");
+  const armLibraries = listRuntimeLibraries(sdkRoots.arm64, "darwin");
+  const x64Libraries = listRuntimeLibraries(sdkRoots.x64, "darwin");
   const byName = files => new Map(files.map(file => [path.basename(file), file]));
   const armByName = byName(armLibraries);
   const x64ByName = byName(x64Libraries);
