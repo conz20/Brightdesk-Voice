@@ -60,15 +60,24 @@ The following work remains outstanding:
 
 Do not treat a backend-neutral capture contract, a test recognizer, a language inventory entry or a candidate model as proof that dictation works.
 
-## Separate voice-conversion track
+## Local voice conversion — implementation and release status
 
-A separate local audio-to-audio voice-conversion capability is being specified for the same ten Brightdesk products. It is not part of the speech-to-text recognizer and must not reuse transcript events or the `LocalRecognizer` interface. The archived Storytold code remains excluded; the separately reviewed MIT-licensed `MosRat/vocal-fast-rs` v0.4.1 source candidate is pinned in the [voice-conversion adoption plan](docs/VOICE-CONVERSION-ADOPTION.md).
+Brightdesk Voice now has a separate audio-to-audio RVC conversion subsystem. It is kept independent from the speech-to-text recognizer and transcript event stream. The previous unlicensed Storytold prototype remains excluded.
 
-No RVC runtime, model weights, conversion IPC, duplex conversion session or product conversion controls have been integrated yet. The candidate CPU backend also requires a separately provisioned oneDNN SDK, and model-weight rights are independent from the source-code licence. The plan records the local-only design, the exact source revision, dependency and native-build gates, model-admission rules, and Windows/macOS/Linux plus ten-product acceptance criteria. Do not describe voice conversion as working or customer-ready until those gates pass.
+Draft PR [#68](https://github.com/conz20/Brightdesk-Voice/pull/68) contains the following work:
 
-Draft PR [#68](https://github.com/conz20/Brightdesk-Voice/pull/68) adds the first separate conversion bridge layer: validated opaque model/device/audio-format requests, fixed conversion-only IPC channels, a main-process host bound to the owning WebContents, and a separate `window.brightdeskVoiceConversion` preload API. ESM/CommonJS/type exports and security/lifecycle tests are included. The bridge is not connected to a native converter yet; it cannot load an RVC model or convert audio, and no Brightdesk product consumes it.
-The exact bridge commit passed GitHub-hosted validation [#50435944926](https://github.com/conz20/Brightdesk-Voice/actions/runs/50435944926): 186 Node tests, 264 shared Rust tests and 9 native-host tests passed; formatting, Clippy and the offline native-host release build passed. This verifies the bridge and existing host baseline, not an RVC converter or real audio conversion.
+- A separate V1 conversion contract and trusted Electron main/preload IPC boundary.
+- An opt-in `rvc-cpu` native runtime pinned to `MosRat/vocal-fast-rs` v0.4.1 at `5ffc3637f27af1cf74f57394a81a1096106adc48`, with upstream default/model-import network features disabled.
+- A native duplex microphone-to-speaker processing session with bounded worker buffers; it does not pass PCM audio or file paths through renderer IPC.
+- A content-derived SHA-256 local model catalogue. Replacing or removing a model invalidates its previous approval.
+- A sandboxed local manager that lists local models and audio devices, requires explicit confirmation of model licence rights and source-voice permission, and supports revoking approval.
+- A shared installer helper that builds pinned oneDNN 3.14.2 in THREADPOOL mode, builds the native host, stages the matching dynamic library and legal notices, and writes a SHA-256 runtime manifest.
 
+The product shells and Brightdesk Suite now have separate draft integration PRs that call the shared manager. Their installers call the shared staging helper so the trusted native host and matching oneDNN runtime are placed under `resources/native-host`. No voice model weights are bundled or downloaded.
+
+**Not yet release-verified:** the latest exact-head CI must pass the real RVC feature build and staged-runtime checks; each platform's installer must successfully bundle and launch the manager; and physical microphone/speaker acceptance is still required on Windows, macOS (including both Apple Silicon and Intel), and Linux. No claim of production-ready voice conversion is made until that evidence exists.
+
+See the [voice-conversion adoption and installer plan](docs/VOICE-CONVERSION-ADOPTION.md), [third-party notices](THIRD_PARTY_NOTICES.md), and [native-host CI workflow](.github/workflows/native-host-validation.yml).
 
 ## Native process and Electron bridge prototype
 
