@@ -466,16 +466,15 @@ fn handle_message_with_runtime(
         .ok_or("capture-failed")?;
     let payload = value.get("payload").ok_or("capture-failed")?;
 
-    Ok(match handle_request_with_runtime(method, payload, conversion_host, event_sink) {
-        Ok(payload) => response_ok(request_id, payload),
-        Err(code) => response_error(request_id, code),
-    })
+    Ok(
+        match handle_request_with_runtime(method, payload, conversion_host, event_sink) {
+            Ok(payload) => response_ok(request_id, payload),
+            Err(code) => response_error(request_id, code),
+        },
+    )
 }
 
-fn write_shared<W: Write>(
-    output: &Arc<Mutex<W>>,
-    message: &Value,
-) -> io::Result<()> {
+fn write_shared<W: Write>(output: &Arc<Mutex<W>>, message: &Value) -> io::Result<()> {
     let mut writer = output
         .lock()
         .map_err(|_| io::Error::other("native host stdout lock poisoned"))?;
@@ -714,7 +713,10 @@ mod tests {
 
     impl Write for SharedTestOutput {
         fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
-            let mut output = self.0.lock().map_err(|_| io::Error::other("test output poisoned"))?;
+            let mut output = self
+                .0
+                .lock()
+                .map_err(|_| io::Error::other("test output poisoned"))?;
             output.extend_from_slice(bytes);
             Ok(bytes.len())
         }
