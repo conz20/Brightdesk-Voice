@@ -740,6 +740,38 @@ mod tests {
     }
 
     #[test]
+    fn accepts_a_null_transcript_as_no_updates() {
+        let language = LanguageTag::parse("en").unwrap();
+        // SAFETY: a null transcript is explicitly handled before dereferencing.
+        let updates = unsafe { copy_transcript_updates(ptr::null(), &language) }.unwrap();
+        assert!(updates.is_empty());
+    }
+
+    #[test]
+    fn rejects_oversized_transcript_line_count_before_reading_lines() {
+        let language = LanguageTag::parse("en").unwrap();
+        let transcript = MoonshineTranscript {
+            lines: ptr::null(),
+            line_count: MAX_TRANSCRIPT_LINES as u64 + 1,
+        };
+        // SAFETY: the count is rejected before the null line pointer is inspected.
+        let result = unsafe { copy_transcript_updates(&transcript, &language) };
+        assert_eq!(result, Err(RecognitionError::ResourceLimitExceeded));
+    }
+
+    #[test]
+    fn rejects_nonzero_line_count_with_a_null_line_array() {
+        let language = LanguageTag::parse("en").unwrap();
+        let transcript = MoonshineTranscript {
+            lines: ptr::null(),
+            line_count: 1,
+        };
+        // SAFETY: the adapter checks the null line pointer before constructing a slice.
+        let result = unsafe { copy_transcript_updates(&transcript, &language) };
+        assert_eq!(result, Err(RecognitionError::ModelResourceCorrupt));
+    }
+
+    #[test]
     fn bounded_text_copy_rejects_missing_terminator_and_invalid_utf8() {
         let bytes = [b'a' as c_char, b'b' as c_char, b'c' as c_char];
         // SAFETY: bytes is a valid three-byte array, but intentionally has no
