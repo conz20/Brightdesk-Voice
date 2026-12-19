@@ -3,6 +3,13 @@ name: Brightdesk Voice Windows and macOS RVC validation
 on:
   push:
     branches: [validation/rvc-windows-macos-2026-12-20]
+  pull_request:
+    branches: [main]
+    paths:
+      - "native-host/**"
+      - "packages/bridge-contract/**"
+      - "scripts/prepare-native-host.cjs"
+      - "tests/voice-*.test.*"
 
 permissions:
   contents: read
