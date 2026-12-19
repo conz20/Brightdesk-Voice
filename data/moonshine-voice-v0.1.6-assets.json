@@ -106,10 +106,15 @@
     ]
   },
   "verifiedAssetEvidence": {
-    "sourceArtifactId": 17287940411,
-    "verifiedAt": "2026-12-19T02:54:28.936Z",
+    "workflowRunId": 50434663952,
+    "commit": "86d942b85cdeb38e155cf33e4f8b59b0a386b081",
+    "artifactId": 17286874985,
+    "artifactSha256": "d2d44316a9e208b0c09f254ab1deadfa598aedefde78ef04656e159ab522d80b",
+    "verifiedAt": "2026-12-19T02:57:37Z",
     "modelTotalBytes": 45398523,
+    "allEightModelFilesVerifiedBySha256AndUpstreamCrc32c": true,
+    "allThreeRuntimeArchivesVerifiedByPublishedSha256": true,
     "runtimeArchiveNoticeFiles": [],
-    "note": "Archive and model hashes were independently computed by the pinned Node 26.14.0 verifier. The official runtime archives contain no separate license/NOTICE files. This is an upstream hash lock, not approval to redistribute third-party dependencies; Brightdesk must ship its own complete notices and security review."
+    "note": "Hashes and runtime archive member inventories were computed from bytes downloaded from official Moonshine release/model endpoints. Runtime archives contain no separate licence/NOTICE members. This pins upstream inputs but does not approve redistribution; ship Brightdesk's reviewed notice set and complete platform-specific third-party dependency/security review before packaging."
   }
 }
