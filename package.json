@@ -68,6 +68,10 @@
       "types": "./packages/bridge-contract/model-library.d.ts",
       "import": "./packages/bridge-contract/model-library.mjs",
       "require": "./packages/bridge-contract/model-library.cjs"
+    },
+    "./electron/voice-manager": {
+      "types": "./packages/bridge-contract/voice-manager-host.d.ts",
+      "require": "./packages/bridge-contract/voice-manager-host.cjs"
     }
   },
   "types": "./packages/bridge-contract/index.d.ts"
