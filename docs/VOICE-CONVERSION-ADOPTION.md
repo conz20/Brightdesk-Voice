@@ -126,3 +126,7 @@ No product should expose a working conversion control until the real native engi
 - The local editing environment does not contain the repository-pinned Node.js/Rust toolchains; however, the exact bridge commit passed the GitHub-hosted Node/Rust validation recorded above. No actual RVC runtime, microphone capture, output rendering, or model inference was built or tested.
 
 This document establishes the separate implementation route and the admission gates. It is not a claim that Brightdesk voice conversion is complete or ready for customer use.
+
+## Installer staging contract
+
+Product Electron Builder configurations must call `require('@brightdesk/voice/prepare-native-host').prepareNativeHost({ destinationDirectory: path.resolve('release/voice-runtime') })` during `beforePack`, then include `{ from: 'release/voice-runtime', to: 'native-host', filter: ['**/*'] }` in `extraResources`. At runtime the trusted manager resolves `resources/native-host/brightdesk-voice-native-host[.exe]`; the matching oneDNN shared library must remain in that same directory. The helper builds oneDNN from the pinned source if no SDK override is supplied, and builds universal x64/arm64 on macOS. Windows packaging requires the Visual Studio C++ toolchain; all platforms require Git, CMake and a Rust toolchain. The installer build must run on the actual target platform. This staging path has been implemented in the shared helper but still requires per-platform package verification before release.
