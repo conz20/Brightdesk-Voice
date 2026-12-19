@@ -346,6 +346,11 @@ function createNativeVoiceEngineAdapter({
       if (!exact(result, ["devices"]) || !Array.isArray(result.devices)) throw safeError("no-output-device");
       return result.devices;
     },
+    async listLocalModels() {
+      const result = await sendRequest("listLocalModels", {});
+      if (!exact(result, ["models"]) || !Array.isArray(result.models)) throw safeError("model-unavailable");
+      return result.models;
+    },
     async start({ sessionId, request, emit }) {
       if (typeof sessionId !== "string" || !sessionId || typeof emit !== "function" ||
           sessions.size > 0 || conversionSessions.size > 0 || conversionSessions.has(sessionId)) {
