@@ -73,7 +73,10 @@
       "types": "./packages/bridge-contract/voice-manager-host.d.ts",
       "require": "./packages/bridge-contract/voice-manager-host.cjs"
     },
-    "./prepare-native-host": "./scripts/prepare-native-host.cjs"
+    "./prepare-native-host": {
+      "types": "./packages/bridge-contract/prepare-native-host.d.ts",
+      "require": "./scripts/prepare-native-host.cjs"
+    }
   },
   "types": "./packages/bridge-contract/index.d.ts"
 }

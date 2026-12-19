@@ -348,6 +348,7 @@ test("preload exposes only the separate conversion API and filters terminal even
   });
   await bridge.revokeLocalModel("a".repeat(64));
   const startRequest = request();
+  startRequest.modelId = "a".repeat(64);
   await bridge.start(startRequest);
   assert.equal(calls.at(-1).channel, VOICE_CONVERSION_IPC.start);
   assert.equal(JSON.stringify(calls.at(-1).args).includes("pcm"), false);
