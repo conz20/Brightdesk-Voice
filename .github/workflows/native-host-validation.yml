@@ -134,10 +134,24 @@ jobs:
           cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
           cargo clippy --manifest-path native-host/Cargo.toml --all-targets --locked -- -D warnings
 
-      - name: Build the native-host executable offline
+      - name: Build the optional local RVC native host offline
         env:
           CARGO_NET_OFFLINE: "true"
-        run: cargo build --manifest-path native-host/Cargo.toml --release --locked
+          VOCAL_CPU_ONEDNN_ROOT: ${{ runner.temp }}/onednn-threadpool-sdk
+          LD_LIBRARY_PATH: ${{ runner.temp }}/onednn-threadpool-sdk/lib:${{ env.LD_LIBRARY_PATH }}
+        run: cargo build --manifest-path native-host/Cargo.toml --features rvc-cpu --release --locked
+
+      - name: Stage native host, matching oneDNN library and legal notices
+        env:
+          CARGO_NET_OFFLINE: "true"
+          VOCAL_CPU_ONEDNN_ROOT: ${{ runner.temp }}/onednn-threadpool-sdk
+          LD_LIBRARY_PATH: ${{ runner.temp }}/onednn-threadpool-sdk/lib:${{ env.LD_LIBRARY_PATH }}
+        run: |
+          node -e "require('./scripts/prepare-native-host.cjs').prepareNativeHost({ destinationDirectory: require('node:path').resolve('native-host/target/release/voice-runtime'), sdkRoot: process.env.VOCAL_CPU_ONEDNN_ROOT, cargoTargetDirectory: require('node:path').resolve('native-host/target') })"
+          find native-host/target/release/voice-runtime -maxdepth 1 -type f -print
+          test -f native-host/target/release/voice-runtime/brightdesk-voice-native-host
+          test -f native-host/target/release/voice-runtime/LICENSE-ONEDNN.txt
+          test -f native-host/target/release/voice-runtime/THIRD-PARTY-PROGRAMS-ONEDNN.txt
 
       - name: Record locked dependency metadata
         run: |
@@ -155,5 +169,6 @@ jobs:
             native-host/cargo-tree.txt
             native-host/build-sha256.txt
             native-host/target/release/brightdesk-voice-native-host
+            native-host/target/release/voice-runtime/**
           if-no-files-found: error
           retention-days: 7
