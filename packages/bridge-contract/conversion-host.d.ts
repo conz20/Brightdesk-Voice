@@ -1,6 +1,7 @@
 import type {
   VoiceConversionDevice,
   VoiceConversionEvent,
+  VoiceConversionModel,
   VoiceConversionStartRequest
 } from "./conversion";
 
@@ -19,6 +20,7 @@ export interface VoiceConversionIpcMainEvent {
 export interface VoiceConversionEngineAdapter {
   listInputDevices(): Promise<readonly VoiceConversionDevice[]>;
   listOutputDevices(): Promise<readonly VoiceConversionDevice[]>;
+  listLocalModels(): Promise<readonly VoiceConversionModel[]>;
   start(input: {
     readonly sessionId: string;
     readonly request: VoiceConversionStartRequest;
