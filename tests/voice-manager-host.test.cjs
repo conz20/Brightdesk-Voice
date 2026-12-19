@@ -112,18 +112,28 @@ async function makeHost(options = {}) {
     shell: { async openPath(value) { openedPaths.push(value); return ""; } },
     dialog
   };
+  const environment = {
+    ...process.env,
+    LOCALAPPDATA: path.join(userData, "LocalAppData"),
+    XDG_DATA_HOME: path.join(userData, ".local", "share")
+  };
+  const modelRoot = path.join(
+    resolveSharedVoiceDataDirectory(electron.app, process.platform, environment),
+    "models"
+  );
   const service = createVoiceManagerHost({
     electron,
     productName: "Brightdesk Pages",
     getMainWindow: () => mainWindow,
     nativeHostPath: path.join(userData, "native-host", "brightdesk-voice-native-host"),
+    environment,
     createNativeAdapter
   });
   const mainEvent = {
     sender: mainWindow.webContents,
     senderFrame: { isMainFrame: true, url: "app://brightdesk/pages.html" }
   };
-  return { service, ipcMain, mainWindow, mainEvent, electron, openedPaths, dialogCalls, userData, modelRoot: path.join(userData, ".local", "share", "Brightdesk", "Voice", "models") };
+  return { service, ipcMain, mainWindow, mainEvent, electron, openedPaths, dialogCalls, userData, modelRoot };
 }
 
 test("manager is created only for the owning product main frame", async () => {
@@ -175,7 +185,7 @@ test("model folder can be opened only by the trusted manager frame", async () =>
     assert.equal(value.openedPaths.length, 1);
     assert.equal(
       value.openedPaths[0],
-      path.join(value.userData, ".local", "share", "Brightdesk", "Voice", "models")
+      value.modelRoot
     );
   } finally {
     FakeBrowserWindow.created.at(-1)?.destroy();
