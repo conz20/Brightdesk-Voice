@@ -19,6 +19,7 @@ export interface VoiceConversionPreloadOptions {
 }
 
 export interface BrightdeskVoiceConversionBridgeV1 {
+  armMicrophone(): Promise<{ readonly granted: true }>;
   listInputDevices(): Promise<readonly VoiceConversionDevice[]>;
   listOutputDevices(): Promise<readonly VoiceConversionDevice[]>;
   listLocalModels(): Promise<readonly LocalVoiceModel[]>;
