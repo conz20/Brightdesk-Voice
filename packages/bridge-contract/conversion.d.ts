@@ -41,7 +41,7 @@ export type VoiceConversionErrorCode =
   | "device-busy" | "device-disappeared" | "unsupported-device-format"
   | "model-unavailable" | "model-invalid" | "resource-limit"
   | "session-already-active" | "invalid-session" | "capture-failed"
-  | "conversion-failed" | "render-failed" | "shutdown-failed";
+  | "conversion-failed" | "render-failed" | "shutdown-failed" | "consent-required";
 
 export type VoiceConversionEvent =
   | { readonly version: 1; readonly sessionId: string; readonly eventSequence: number; readonly type: "started" }
