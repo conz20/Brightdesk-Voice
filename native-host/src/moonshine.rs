@@ -625,22 +625,29 @@ unsafe fn copy_transcript_updates(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(unix)]
     use brightdesk_voice_audio::capture::{
         CaptureBackend, CaptureConfig, CaptureHealth, CaptureStreamControl, CaptureStreamError,
         InputSampleFormat,
     };
+    #[cfg(unix)]
     use brightdesk_voice_audio::dictation::DictationSession;
+    #[cfg(unix)]
     use brightdesk_voice_audio::spsc::SpscProducer;
+    #[cfg(unix)]
     use brightdesk_voice_core::{
         AudioChunk, AudioFormat, Confidence, LanguageSelection, PcmSampleFormat, PcmSamples,
-        RecognitionMode, RecognitionRequest, SegmentFinality,
+        RecognitionMode, RecognitionRequest,
     };
+    use brightdesk_voice_core::SegmentFinality;
     use std::ffi::CString;
     use std::sync::atomic::{AtomicU64, Ordering};
     use std::sync::Mutex;
 
+    #[cfg(unix)]
     struct FixtureCaptureStream;
 
+    #[cfg(unix)]
     impl CaptureStreamControl for FixtureCaptureStream {
         fn play(&self) -> Result<(), CaptureStreamError> {
             Ok(())
@@ -651,11 +658,13 @@ mod tests {
         }
     }
 
+    #[cfg(unix)]
     #[derive(Default)]
     struct FixtureCaptureBackend {
         producer: Mutex<Option<SpscProducer>>,
     }
 
+    #[cfg(unix)]
     impl FixtureCaptureBackend {
         fn push_samples(&self, samples: &[f32]) {
             self.producer
@@ -668,6 +677,7 @@ mod tests {
         }
     }
 
+    #[cfg(unix)]
     impl CaptureBackend for FixtureCaptureBackend {
         type Stream = FixtureCaptureStream;
 
