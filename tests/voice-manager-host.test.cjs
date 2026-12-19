@@ -58,6 +58,17 @@ function makeIpcMain() {
   };
 }
 
+async function assertModelRootEmpty(modelRoot) {
+  let entries;
+  try {
+    entries = await fs.readdir(modelRoot);
+  } catch (error) {
+    if (error?.code === "ENOENT") return;
+    throw error;
+  }
+  assert.deepEqual(entries, []);
+}
+
 async function makeHost(options = {}) {
   const userData = await fs.mkdtemp(path.join(os.tmpdir(), "brightdesk-voice-host-"));
   FakeBrowserWindow.created = [];
@@ -321,7 +332,7 @@ test("local model import rejects unsupported extensions before copying files", a
       }),
       error => error?.code === "model-invalid"
     );
-    assert.deepEqual(await fs.readdir(value.modelRoot), []);
+    await assertModelRootEmpty(value.modelRoot);
   } finally {
     FakeBrowserWindow.created.at(-1)?.destroy();
     await value.service.dispose();
@@ -343,7 +354,7 @@ test("cancelled model import does not touch the model library", async () => {
       }),
       { imported: false, cancelled: true }
     );
-    assert.deepEqual(await fs.readdir(value.modelRoot), []);
+    await assertModelRootEmpty(value.modelRoot);
   } finally {
     FakeBrowserWindow.created.at(-1)?.destroy();
     await value.service.dispose();
@@ -370,7 +381,7 @@ test("unrecognised model packages are removed after native catalog validation", 
       }),
       error => error?.code === "model-invalid"
     );
-    assert.deepEqual(await fs.readdir(value.modelRoot), []);
+    await assertModelRootEmpty(value.modelRoot);
   } finally {
     FakeBrowserWindow.created.at(-1)?.destroy();
     await value.service.dispose();
