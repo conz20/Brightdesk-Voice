@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+const {
+  registerVoiceConversionIpcHost: registerVoiceConversionIpcHostCjs
+} = require("../packages/bridge-contract/conversion-host.cjs");
 import {
   registerVoiceConversionIpcHost,
   VOICE_CONVERSION_IPC
@@ -245,6 +250,73 @@ test("revoking an active model cancels its conversion session before removing ap
   assert.equal(owner.events.at(-1).event.type, "cancelled");
   assert.equal(approvedModelIds.has(modelId), false);
   await host.dispose();
+});
+
+test("CommonJS host cancels an active conversion before model approval revocation", async () => {
+  const modelId = "local-rvc-model-1";
+  const localApprovedModelIds = new Set([modelId]);
+  const ipcMain = new FakeIpcMain();
+  const owner = makeSender(31);
+  const calls = [];
+  let emitActiveEvent = null;
+  const engine = {
+    async listInputDevices() { return []; },
+    async listOutputDevices() { return []; },
+    async listLocalModels() { return []; },
+    async start({ sessionId, emit }) {
+      calls.push({ method: "start", sessionId });
+      emitActiveEvent = emit;
+      emit({ version: 1, sessionId, eventSequence: 1, type: "started" });
+    },
+    async stop(sessionId) { calls.push({ method: "stop", sessionId }); },
+    async cancel(sessionId) {
+      calls.push({ method: "cancel", sessionId });
+      emitActiveEvent?.({ version: 1, sessionId, eventSequence: 2, type: "cancelled" });
+    },
+    async dispose() { calls.push({ method: "dispose" }); }
+  };
+  const modelLibrary = {
+    approvedModelIds: localApprovedModelIds,
+    async list() { return []; },
+    async approve() { throw new Error("not-used"); },
+    async revoke(value) {
+      assert.equal(value, modelId);
+      localApprovedModelIds.delete(modelId);
+      return { modelId, approved: false };
+    }
+  };
+  const host = registerVoiceConversionIpcHostCjs({
+    ipcMain,
+    engine,
+    isTrustedSender: event => event.sender === owner &&
+      event.senderFrame?.isMainFrame === true &&
+      event.senderFrame?.url === "app://brightdesk/pages.html",
+    approvedModelIds: localApprovedModelIds,
+    modelLibrary,
+    createSessionId: () => "cjs-conversion-session"
+  });
+  const ownerEvent = {
+    sender: owner,
+    senderFrame: { isMainFrame: true, url: "app://brightdesk/pages.html" }
+  };
+
+  try {
+    const startResult = await ipcMain.handlers.get(VOICE_CONVERSION_IPC.start)(ownerEvent, request());
+    assert.deepEqual(startResult, { sessionId: "cjs-conversion-session" });
+    assert.equal(owner.events.at(-1).event.type, "started");
+
+    const revokeResult = await ipcMain.handlers.get(VOICE_CONVERSION_IPC.revokeLocalModel)(
+      ownerEvent,
+      { modelId }
+    );
+
+    assert.deepEqual(revokeResult, { modelId, approved: false });
+    assert.equal(calls.filter(item => item.method === "cancel").length, 1);
+    assert.equal(owner.events.at(-1).event.type, "cancelled");
+    assert.equal(localApprovedModelIds.has(modelId), false);
+  } finally {
+    await host.dispose();
+  }
 });
 
 test("trusted start forwards only approved opaque IDs and validated device/audio metadata", async () => {
