@@ -326,42 +326,48 @@ struct MoonshineSession {
 }
 
 impl MoonshineSession {
-    fn close_locked(&mut self, shared: &mut SharedTranscriber, stop_first: bool) {
-        if self.closed {
+    fn close_locked(
+        shared: &mut SharedTranscriber,
+        stream: i32,
+        closed: &mut bool,
+        stop_first: bool,
+    ) {
+        if *closed {
             return;
         }
         if shared.stream_active {
             if stop_first {
                 // SAFETY: this session owns the active stream for this handle.
-                let _ = unsafe { (shared.api.stop_stream)(shared.handle, self.stream) };
+                let _ = unsafe { (shared.api.stop_stream)(shared.handle, stream) };
             }
             // SAFETY: this session owns the stream and frees it exactly once.
-            let _ = unsafe { (shared.api.free_stream)(shared.handle, self.stream) };
+            let _ = unsafe { (shared.api.free_stream)(shared.handle, stream) };
             shared.stream_active = false;
         }
-        self.closed = true;
+        *closed = true;
     }
 
     fn transcribe(
-        &mut self,
         shared: &mut SharedTranscriber,
+        stream: i32,
+        mapper: &mut StreamingTranscriptMapper,
+        language: &LanguageTag,
         final_pass: bool,
     ) -> Result<Vec<TranscriptSegment>, RecognitionError> {
         let mut transcript = ptr::null_mut();
         // SAFETY: transcriber and stream are live under the session mutex.
         // The result pointer is borrowed from the transcriber and is copied
         // before any subsequent Moonshine C-API call is made.
-        let result = unsafe {
-            (shared.api.transcribe_stream)(shared.handle, self.stream, 0, &mut transcript)
-        };
+        let result =
+            unsafe { (shared.api.transcribe_stream)(shared.handle, stream, 0, &mut transcript) };
         if result != 0 {
             return Err(RecognitionError::ModelLoadFailed);
         }
 
         // SAFETY: successful C-API output points to a transcript owned by the
         // transcriber. It is read and copied before the next C-API call.
-        let updates = unsafe { copy_transcript_updates(transcript, &self.language)? };
-        self.mapper.ingest(&updates, final_pass)
+        let updates = unsafe { copy_transcript_updates(transcript, language)? };
+        mapper.ingest(&updates, final_pass)
     }
 }
 
@@ -411,14 +417,20 @@ impl LocalRecognitionSession for MoonshineSession {
             )
         };
         if add_result != 0 {
-            self.close_locked(&mut shared, true);
+            Self::close_locked(&mut shared, self.stream, &mut self.closed, true);
             return Err(RecognitionError::ModelLoadFailed);
         }
 
-        match self.transcribe(&mut shared, false) {
+        match Self::transcribe(
+            &mut shared,
+            self.stream,
+            &mut self.mapper,
+            &self.language,
+            false,
+        ) {
             Ok(segments) => Ok(segments),
             Err(error) => {
-                self.close_locked(&mut shared, true);
+                Self::close_locked(&mut shared, self.stream, &mut self.closed, true);
                 Err(error)
             }
         }
@@ -443,12 +455,18 @@ impl LocalRecognitionSession for MoonshineSession {
         let stop_result =
             unsafe { (shared.api.stop_stream)(shared.handle, self.stream) };
         if stop_result != 0 {
-            self.close_locked(&mut shared, false);
+            Self::close_locked(&mut shared, self.stream, &mut self.closed, false);
             return Err(RecognitionError::ModelLoadFailed);
         }
 
-        let result = self.transcribe(&mut shared, true);
-        self.close_locked(&mut shared, false);
+        let result = Self::transcribe(
+            &mut shared,
+            self.stream,
+            &mut self.mapper,
+            &self.language,
+            true,
+        );
+        Self::close_locked(&mut shared, self.stream, &mut self.closed, false);
         result
     }
 
@@ -457,7 +475,7 @@ impl LocalRecognitionSession for MoonshineSession {
             return;
         }
         if let Ok(mut shared) = self.shared.lock() {
-            self.close_locked(&mut shared, true);
+            Self::close_locked(&mut shared, self.stream, &mut self.closed, true);
         } else {
             self.closed = true;
         }
