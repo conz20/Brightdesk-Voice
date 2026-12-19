@@ -161,6 +161,20 @@ function stripMacArchitectureFlags(value) {
     .trim();
 }
 
+function macCompilerFlags(value, architecture) {
+  if (architecture !== "arm64" && architecture !== "x64") {
+    throw new Error("Unsupported macOS compiler architecture: " + architecture);
+  }
+  const targetArchitecture = architecture === "x64" ? "x86_64" : "arm64";
+  const target = targetArchitecture + "-apple-darwin";
+  const inheritedFlags = stripMacArchitectureFlags(value);
+  return [
+    inheritedFlags,
+    "-target " + target,
+    "-arch " + targetArchitecture
+  ].filter(Boolean).join(" ");
+}
+
 function buildOneDnnSdk(platform, arch, environment) {
   const workspace = fs.mkdtempSync(path.join(os.tmpdir(), "brightdesk-voice-onednn-"));
   const sourceDirectory = path.join(workspace, "source");
@@ -197,12 +211,12 @@ function buildOneDnnSdk(platform, arch, environment) {
     const architectureEnvironment = platform === "darwin"
       ? Object.assign({}, environment, {
           ARCHFLAGS: "",
-          CFLAGS: stripMacArchitectureFlags(environment.CFLAGS),
-          CXXFLAGS: stripMacArchitectureFlags(environment.CXXFLAGS),
-          CPPFLAGS: stripMacArchitectureFlags(environment.CPPFLAGS),
-          OBJCFLAGS: stripMacArchitectureFlags(environment.OBJCFLAGS),
-          OBJCXXFLAGS: stripMacArchitectureFlags(environment.OBJCXXFLAGS),
-          LDFLAGS: stripMacArchitectureFlags(environment.LDFLAGS)
+          CFLAGS: macCompilerFlags(environment.CFLAGS, targetArchitecture),
+          CXXFLAGS: macCompilerFlags(environment.CXXFLAGS, targetArchitecture),
+          CPPFLAGS: macCompilerFlags(environment.CPPFLAGS, targetArchitecture),
+          OBJCFLAGS: macCompilerFlags(environment.OBJCFLAGS, targetArchitecture),
+          OBJCXXFLAGS: macCompilerFlags(environment.OBJCXXFLAGS, targetArchitecture),
+          LDFLAGS: macCompilerFlags(environment.LDFLAGS, targetArchitecture)
         })
       : environment;
 
@@ -437,6 +451,7 @@ module.exports = {
   verifySdk: verifySdk,
   oneDnnCmakeArgs: oneDnnCmakeArgs,
   stripMacArchitectureFlags: stripMacArchitectureFlags,
+  macCompilerFlags: macCompilerFlags,
   stageMacUniversalLibraries: stageMacUniversalLibraries,
   buildOneDnnSdk: buildOneDnnSdk,
   executableName: executableName,
