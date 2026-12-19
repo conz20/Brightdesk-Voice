@@ -347,6 +347,14 @@ test("preload exposes only the separate conversion API and filters terminal even
     voicePermissionConfirmed: true
   });
   await bridge.revokeLocalModel("a".repeat(64));
+  await assert.rejects(bridge.start({
+    ...request(),
+    modelId: "a".repeat(64)
+  }), TypeError);
+  await bridge.approveLocalModel("a".repeat(64), {
+    licenseConfirmed: true,
+    voicePermissionConfirmed: true
+  });
   const startRequest = request();
   startRequest.modelId = "a".repeat(64);
   await bridge.start(startRequest);
