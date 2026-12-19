@@ -432,6 +432,7 @@ fn handle_request_with_runtime(
     }
 }
 
+#[cfg(test)]
 fn handle_request(method: &str, payload: &Value) -> Result<Value, &'static str> {
     let mut conversion_host = ConversionHost::default();
     let event_sink: EventSink = Arc::new(|_event| {});
@@ -469,12 +470,6 @@ fn handle_message_with_runtime(
         Ok(payload) => response_ok(request_id, payload),
         Err(code) => response_error(request_id, code),
     })
-}
-
-fn handle_message(value: Value) -> Result<Value, &'static str> {
-    let mut conversion_host = ConversionHost::default();
-    let event_sink: EventSink = Arc::new(|_event| {});
-    handle_message_with_runtime(value, &mut conversion_host, &event_sink)
 }
 
 fn write_shared<W: Write>(
@@ -714,12 +709,28 @@ mod tests {
         );
     }
 
+    #[derive(Clone)]
+    struct SharedTestOutput(Arc<Mutex<Vec<u8>>>);
+
+    impl Write for SharedTestOutput {
+        fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+            let mut output = self.0.lock().map_err(|_| io::Error::other("test output poisoned"))?;
+            output.extend_from_slice(bytes);
+            Ok(bytes.len())
+        }
+
+        fn flush(&mut self) -> io::Result<()> {
+            Ok(())
+        }
+    }
+
     #[test]
     fn protocol_emits_ready_before_processing_requests() {
         let input = b"{\"protocol\":1,\"type\":\"request\",\"requestId\":\"r1\",\"method\":\"start\",\"payload\":{\"sessionId\":\"s1\",\"languageTag\":\"en-AU\",\"device\":{\"kind\":\"system-default\"}}}\n";
-        let mut output = Vec::new();
-        run_protocol(&input[..], &mut output).unwrap();
-        let lines = std::str::from_utf8(&output)
+        let output = Arc::new(Mutex::new(Vec::new()));
+        run_protocol(&input[..], SharedTestOutput(Arc::clone(&output))).unwrap();
+        let captured = output.lock().unwrap();
+        let lines = std::str::from_utf8(&captured)
             .unwrap()
             .lines()
             .collect::<Vec<_>>();
