@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdtemp, mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import test from "node:test";
 import { publishGlottologSnapshot } from "../scripts/publish-glottolog-snapshot.mjs";
 
@@ -53,7 +53,7 @@ test("restores the previous complete snapshot if manifest replacement fails", as
     { glottocode: "abcd1234", name: "Replacement", level: "language", category: "Spoken_L1_Language" },
   ];
   const renameWithFailure = async (from, to) => {
-    if (from.includes(".glottolog-languoid-inventory-stage-") && from.endsWith("/manifest.json")) {
+    if (from.includes(".glottolog-languoid-inventory-stage-") && basename(from) === "manifest.json") {
       throw new Error("simulated manifest replacement failure");
     }
     return rename(from, to);
@@ -83,7 +83,7 @@ test("retains recovery files if rollback cannot restore the previous manifest", 
   await writeFile(fixture.manifestPath, oldManifest);
 
   const renameWithRollbackFailure = async (from, to) => {
-    if (from.includes(".glottolog-languoid-inventory-stage-") && from.endsWith("/manifest.json")) {
+    if (from.includes(".glottolog-languoid-inventory-stage-") && basename(from) === "manifest.json") {
       throw new Error("simulated new manifest replacement failure");
     }
     if (from.endsWith("/previous-manifest.json") && to === fixture.manifestPath) {
