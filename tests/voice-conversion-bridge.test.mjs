@@ -38,7 +38,7 @@ function makeSender(id) {
   };
 }
 
-function makeHost(overrides = {}) {
+function makeHost(overrides = {}, options = {}) {
   const ipcMain = new FakeIpcMain();
   const owner = makeSender(11);
   const other = makeSender(12);
@@ -96,6 +96,7 @@ function makeHost(overrides = {}) {
       event.senderFrame?.isMainFrame === true &&
       event.senderFrame?.url === "app://brightdesk/pages.html",
     approvedModelIds,
+    modelLibrary: options.modelLibrary ?? null,
     createSessionId: () => "conversion-session-1"
   });
   const ownerEvent = { sender: owner, senderFrame: { isMainFrame: true, url: "app://brightdesk/pages.html" } };
@@ -125,6 +126,61 @@ test("trusted host returns only bounded local model metadata without filesystem 
   assert.equal(models[0].licenseClaim, "MIT (unverified)");
   assert.equal(JSON.stringify(models).includes("path"), false);
   assert.equal(JSON.stringify(models).includes("/"), false);
+  await host.dispose();
+});
+
+test("main host persists explicit model licence and voice-permission approvals and supports revocation", async () => {
+  const modelId = "a".repeat(64);
+  let approved = false;
+  const modelLibrary = {
+    approvedModelIds,
+    async list() {
+      return [{
+        modelId,
+        displayName: "Local RVC voice",
+        architecture: "v2",
+        version: "2",
+        sampleRateHz: 40000,
+        featureDims: 768,
+        usesF0: true,
+        authorClaim: "",
+        licenseClaim: "MIT (unverified)",
+        sizeBytes: 1024,
+        approved,
+        approvedAt: approved ? "2026-12-19T00:00:00.000Z" : null
+      }];
+    },
+    async approve(command) {
+      assert.deepEqual(command, {
+        modelId,
+        licenseConfirmed: true,
+        voicePermissionConfirmed: true
+      });
+      approved = true;
+      approvedModelIds.add(modelId);
+      return { modelId, approved: true };
+    },
+    async revoke(value) {
+      assert.equal(value, modelId);
+      approved = false;
+      approvedModelIds.delete(modelId);
+      return { modelId, approved: false };
+    }
+  };
+  const { ipcMain, ownerEvent, host } = makeHost({}, { modelLibrary });
+  const list = ipcMain.handlers.get(VOICE_CONVERSION_IPC.listLocalModels);
+  const approve = ipcMain.handlers.get(VOICE_CONVERSION_IPC.approveLocalModel);
+  const revoke = ipcMain.handlers.get(VOICE_CONVERSION_IPC.revokeLocalModel);
+
+  assert.equal((await list(ownerEvent))[0].approved, false);
+  assert.deepEqual(await approve(ownerEvent, {
+    modelId,
+    licenseConfirmed: true,
+    voicePermissionConfirmed: true
+  }), { modelId, approved: true });
+  assert.equal((await list(ownerEvent))[0].approved, true);
+  assert.deepEqual(await revoke(ownerEvent, { modelId }), { modelId, approved: false });
+  assert.equal((await list(ownerEvent))[0].approved, false);
   await host.dispose();
 });
 
@@ -218,7 +274,7 @@ test("preload exposes only the separate conversion API and filters terminal even
     if (channel === VOICE_CONVERSION_IPC.listLocalModels) return [{
       modelId: "a".repeat(64), displayName: "Local model", architecture: "v2", version: "2",
       sampleRateHz: 40000, featureDims: 768, usesF0: true, authorClaim: "", licenseClaim: "",
-      sizeBytes: 1024
+      sizeBytes: 1024, approved: false, approvedAt: null
     }];
     return [];
   };
@@ -245,6 +301,16 @@ test("preload exposes only the separate conversion API and filters terminal even
   const models = await bridge.listLocalModels();
   assert.equal(models.length, 1);
   assert.equal(models[0].displayName, "Local model");
+  assert.equal(models[0].approved, false);
+  await assert.rejects(bridge.approveLocalModel("a".repeat(64), {
+    licenseConfirmed: true,
+    voicePermissionConfirmed: false
+  }), TypeError);
+  await bridge.approveLocalModel("a".repeat(64), {
+    licenseConfirmed: true,
+    voicePermissionConfirmed: true
+  });
+  await bridge.revokeLocalModel("a".repeat(64));
   const startRequest = request();
   await bridge.start(startRequest);
   assert.equal(calls.at(-1).channel, VOICE_CONVERSION_IPC.start);
