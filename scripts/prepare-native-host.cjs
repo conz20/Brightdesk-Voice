@@ -107,6 +107,7 @@ function oneDnnCmakeArgs({
     "-DDNNL_ENABLE_WORKLOAD=INFERENCE",
     "-DDNNL_ENABLE_JIT_PROFILING=OFF",
     "-DDNNL_ENABLE_ITT_TASKS=OFF",
+    "-DCMAKE_VERBOSE_MAKEFILE=ON",
     "-DDNNL_ENABLE_PRIMITIVE=CONVOLUTION;DECONVOLUTION;MATMUL;INNER_PRODUCT;RNN;REORDER;ELTWISE;LAYER_NORMALIZATION;SOFTMAX"
   ];
 
@@ -221,7 +222,15 @@ function buildOneDnnSdk(platform, arch, environment) {
       : environment;
 
     run("cmake", cmakeArgs, { cwd: workspace, env: architectureEnvironment });
-    run("cmake", ["--build", buildDirectory, "--config", "Release", "--parallel", "2"], {
+    if (platform === "darwin") {
+      const cachePath = path.join(buildDirectory, "CMakeCache.txt");
+      const cache = fs.readFileSync(cachePath, "utf8");
+      const diagnostics = cache.split(/\\r?\\n/u).filter(line =>
+        /^(CMAKE_(C|CXX)_COMPILER(:|_TARGET:)|CMAKE_OSX_ARCHITECTURES:|CMAKE_SYSTEM_PROCESSOR:|CMAKE_HOST_SYSTEM_PROCESSOR:|DNNL_ARCH_OPT_FLAGS:)/u.test(line)
+      );
+      process.stdout.write("[Brightdesk Voice] macOS oneDNN target configuration (" + targetArchitecture + "):\\n" + diagnostics.join("\\n") + "\\n");
+    }
+    run("cmake", ["--build", buildDirectory, "--config", "Release", "--parallel", "2", "--verbose"], {
       cwd: workspace,
       env: architectureEnvironment
     });
