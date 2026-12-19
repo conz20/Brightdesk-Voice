@@ -43,6 +43,17 @@ test("pinned runtime archives match the official upstream release and target set
     assert.ok(runtime.sizeBytes > 1_000_000);
     assert.ok(runtime.expectedLibraryFiles.length > 0);
   }
+  assert.deepEqual(
+    manifest.runtimeArchives.find((runtime) => runtime.platform === "windows-x86_64").expectedLibraryFiles,
+    [
+      "lib/bin-tokenizer.lib",
+      "lib/moonshine-utils.lib",
+      "lib/moonshine.lib",
+      "lib/onnxruntime.dll",
+      "lib/onnxruntime.lib",
+      "lib/ort-utils.lib",
+    ],
+  );
 });
 
 test("Tiny English streaming model manifest matches the upstream required component list", async () => {
@@ -66,6 +77,7 @@ test("Tiny English streaming model manifest matches the upstream required compon
   );
   for (const file of manifest.model.files) {
     assert.ok(Number.isInteger(file.sizeBytes) && file.sizeBytes > 0);
+    assert.match(file.sha256, /^[a-f0-9]{64}$/);
     assert.match(file.upstreamCrc32cBase64, /^[A-Za-z0-9+/]{4,}={0,2}$/);
   }
 });
