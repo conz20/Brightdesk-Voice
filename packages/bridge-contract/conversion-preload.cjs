@@ -17,6 +17,10 @@ function validSessionId(sessionId) {
     sessionId.length <= 128 && !/[\u0000-\u001f\u007f/\\]/u.test(sessionId);
 }
 
+function validModelId(modelId) {
+  return typeof modelId === "string" && /^[a-f0-9]{64}$/u.test(modelId);
+}
+
 function command(sessionId) {
   if (!validSessionId(sessionId)) throw new TypeError("invalid conversion session id");
   return Object.freeze({ sessionId });
@@ -80,6 +84,22 @@ function exposeVoiceConversionBridge({ contextBridge, ipcRenderer, approvedModel
     },
     listLocalModels() {
       return invokeSafe(ipcRenderer, VOICE_CONVERSION_IPC.listLocalModels);
+    },
+    approveLocalModel(modelId, consent) {
+      if (!validModelId(modelId) || consent === null || typeof consent !== "object" ||
+          consent.licenseConfirmed !== true || consent.voicePermissionConfirmed !== true ||
+          Object.keys(consent).sort().join(",") !== "licenseConfirmed,voicePermissionConfirmed") {
+        return Promise.reject(new TypeError("Both model licence and source-voice permission must be confirmed."));
+      }
+      return invokeSafe(ipcRenderer, VOICE_CONVERSION_IPC.approveLocalModel, Object.freeze({
+        modelId,
+        licenseConfirmed: true,
+        voicePermissionConfirmed: true
+      }));
+    },
+    revokeLocalModel(modelId) {
+      if (!validModelId(modelId)) return Promise.reject(new TypeError("invalid local model ID"));
+      return invokeSafe(ipcRenderer, VOICE_CONVERSION_IPC.revokeLocalModel, Object.freeze({ modelId }));
     },
     start(request) {
       const errors = validateVoiceConversionStartRequest(request, { approvedModelIds });
