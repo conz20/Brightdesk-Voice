@@ -80,11 +80,73 @@ function rustTargets(platform, arch) {
   return [null];
 }
 
+function buildOneDnnSdk(platform, arch, environment) {
+  const workspace = fs.mkdtempSync(path.join(os.tmpdir(), "brightdesk-voice-onednn-"));
+  const sourceDirectory = path.join(workspace, "source");
+  const buildDirectory = path.join(workspace, "build");
+  const sdkDirectory = path.join(workspace, "sdk");
+
+  run("git", [
+    "clone", "--depth", "1", "--branch", "v3.14.2",
+    "https://github.com/uxlfoundation/oneDNN.git",
+    sourceDirectory
+  ], { cwd: workspace, env: environment });
+
+  const revision = run("git", ["rev-parse", "HEAD"], {
+    cwd: sourceDirectory,
+    env: environment
+  });
+  if (revision !== ONE_DNN_COMMIT) {
+    throw new Error("Pinned oneDNN source revision mismatch: " + revision);
+  }
+
+  const cmakeArgs = [
+    "-S", sourceDirectory,
+    "-B", buildDirectory,
+    "-DCMAKE_BUILD_TYPE=Release",
+    "-DCMAKE_INSTALL_PREFIX=" + sdkDirectory,
+    "-DDNNL_CPU_RUNTIME=THREADPOOL",
+    "-DDNNL_GPU_RUNTIME=NONE",
+    "-DONEDNN_BUILD_GRAPH=OFF",
+    "-DDNNL_BUILD_TESTS=OFF",
+    "-DDNNL_BUILD_EXAMPLES=OFF",
+    "-DDNNL_BUILD_DOC=OFF",
+    "-DDNNL_ENABLE_WORKLOAD=INFERENCE",
+    "-DDNNL_ENABLE_JIT_PROFILING=OFF",
+    "-DDNNL_ENABLE_ITT_TASKS=OFF",
+    "-DDNNL_ENABLE_PRIMITIVE=CONVOLUTION;DECONVOLUTION;MATMUL;INNER_PRODUCT;RNN;REORDER;ELTWISE;LAYER_NORMALIZATION;SOFTMAX"
+  ];
+
+  if (platform === "darwin") {
+    cmakeArgs.push("-DCMAKE_OSX_ARCHITECTURES=x86_64;arm64");
+  } else if ((platform === "linux" || platform === "win32") && arch === "x64") {
+    cmakeArgs.push("-DDNNL_ENABLE_PRIMITIVE_CPU_ISA=AVX2");
+  }
+
+  run("cmake", cmakeArgs, { cwd: workspace, env: environment });
+  run("cmake", ["--build", buildDirectory, "--config", "Release", "--parallel", "2"], {
+    cwd: workspace,
+    env: environment
+  });
+  run("cmake", ["--install", buildDirectory, "--config", "Release"], {
+    cwd: workspace,
+    env: environment
+  });
+
+  const versionHash = path.join(sdkDirectory, "include", "oneapi", "dnnl", "dnnl_version_hash.h");
+  if (!fs.existsSync(versionHash) ||
+      !fs.readFileSync(versionHash, "utf8").includes(ONE_DNN_COMMIT)) {
+    throw new Error("Installed oneDNN SDK does not match the pinned source commit");
+  }
+  verifySdk(sdkDirectory, platform);
+  return sdkDirectory;
+}
+
 function prepareNativeHost(options = {}) {
   const platform = options.platform || process.platform;
   const arch = options.arch || process.arch;
   const environment = options.environment || process.env;
-  const sdkRoot = options.sdkRoot || environment.VOCAL_CPU_ONEDNN_ROOT || environment.ONEDNN_ROOT;
+  let sdkRoot = options.sdkRoot || environment.VOCAL_CPU_ONEDNN_ROOT || environment.ONEDNN_ROOT;
   const destinationDirectory = options.destinationDirectory;
   if (typeof destinationDirectory !== "string" || !path.isAbsolute(destinationDirectory)) {
     throw new TypeError("destinationDirectory must be an absolute path");
@@ -92,8 +154,9 @@ function prepareNativeHost(options = {}) {
   if (!["win32", "linux", "darwin"].includes(platform)) {
     throw new Error("Brightdesk Voice CPU conversion is not supported on " + platform);
   }
+  if (!sdkRoot) sdkRoot = buildOneDnnSdk(platform, arch, environment);
   if (typeof sdkRoot !== "string" || !path.isAbsolute(sdkRoot)) {
-    throw new Error("Set VOCAL_CPU_ONEDNN_ROOT to the pinned oneDNN 3.14.2 THREADPOOL SDK before packaging voice conversion");
+    throw new Error("The pinned oneDNN 3.14.2 THREADPOOL SDK could not be resolved");
   }
 
   verifySdk(sdkRoot, platform);
@@ -200,6 +263,7 @@ function prepareNativeHost(options = {}) {
 module.exports = {
   prepareNativeHost: prepareNativeHost,
   verifySdk: verifySdk,
+  buildOneDnnSdk: buildOneDnnSdk,
   executableName: executableName,
   ONE_DNN_COMMIT: ONE_DNN_COMMIT,
   RVC_RUNTIME_COMMIT: RVC_RUNTIME_COMMIT
