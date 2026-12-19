@@ -19,6 +19,27 @@ function validModelId(modelId) {
   return typeof modelId === "string" && /^[a-f0-9]{64}$/u.test(modelId);
 }
 
+function validateModelRows(models) {
+  const keys = "approved,approvedAt,architecture,authorClaim,displayName,featureDims,licenseClaim,modelId,sampleRateHz,sizeBytes,usesF0,version";
+  if (!Array.isArray(models) || models.length > 64) throw new TypeError("invalid local model catalogue");
+  return models.map(model => {
+    if (model === null || typeof model !== "object" || Array.isArray(model) ||
+        Object.keys(model).sort().join(",") !== keys ||
+        !/^[a-f0-9]{64}$/u.test(model.modelId) ||
+        typeof model.displayName !== "string" || typeof model.architecture !== "string" ||
+        typeof model.version !== "string" || !Number.isSafeInteger(model.sampleRateHz) ||
+        !Number.isSafeInteger(model.featureDims) || typeof model.usesF0 !== "boolean" ||
+        typeof model.authorClaim !== "string" || typeof model.licenseClaim !== "string" ||
+        !Number.isSafeInteger(model.sizeBytes) || model.sizeBytes < 1 ||
+        typeof model.approved !== "boolean" ||
+        (model.approvedAt !== null && (typeof model.approvedAt !== "string" || !Number.isFinite(Date.parse(model.approvedAt)))) ||
+        (model.approved && !model.approvedAt) || (!model.approved && model.approvedAt !== null)) {
+      throw new TypeError("invalid local model catalogue");
+    }
+    return Object.freeze({ ...model });
+  });
+}
+
 function command(sessionId) {
   if (!validSessionId(sessionId)) throw new TypeError("invalid conversion session id");
   return Object.freeze({ sessionId });
@@ -43,9 +64,9 @@ export function exposeVoiceConversionBridge({ contextBridge, ipcRenderer, approv
       typeof ipcRenderer.on !== "function" || typeof ipcRenderer.removeListener !== "function") {
     throw new TypeError("Electron contextBridge and ipcRenderer APIs are required");
   }
-  if (!(approvedModelIds instanceof Set)) {
-    throw new TypeError("approvedModelIds must be a locally approved model Set");
-  }
+  const locallyApprovedModelIds = approvedModelIds instanceof Set
+    ? new Set(approvedModelIds)
+    : new Set();
 
   const listeners = new Set();
   const streams = new Map();
@@ -87,8 +108,13 @@ export function exposeVoiceConversionBridge({ contextBridge, ipcRenderer, approv
     listOutputDevices() {
       return invokeSafe(ipcRenderer, VOICE_CONVERSION_IPC.listOutputDevices);
     },
-    listLocalModels() {
-      return invokeSafe(ipcRenderer, VOICE_CONVERSION_IPC.listLocalModels);
+    async listLocalModels() {
+      const models = validateModelRows(await invokeSafe(ipcRenderer, VOICE_CONVERSION_IPC.listLocalModels));
+      locallyApprovedModelIds.clear();
+      for (const model of models) {
+        if (model.approved) locallyApprovedModelIds.add(model.modelId);
+      }
+      return models;
     },
     approveLocalModel(modelId, consent) {
       if (!validModelId(modelId) || consent === null || typeof consent !== "object" ||
@@ -102,12 +128,30 @@ export function exposeVoiceConversionBridge({ contextBridge, ipcRenderer, approv
         voicePermissionConfirmed: true
       }));
     },
-    revokeLocalModel(modelId) {
-      if (!validModelId(modelId)) return Promise.reject(new TypeError("invalid local model ID"));
-      return invokeSafe(ipcRenderer, VOICE_CONVERSION_IPC.revokeLocalModel, Object.freeze({ modelId }));
+    async approveLocalModel(modelId, consent) {
+      if (!validModelId(modelId) || consent === null || typeof consent !== "object" ||
+          consent.licenseConfirmed !== true || consent.voicePermissionConfirmed !== true ||
+          Object.keys(consent).sort().join(",") !== "licenseConfirmed,voicePermissionConfirmed") {
+        throw new TypeError("Both model licence and source-voice permission must be confirmed.");
+      }
+      const result = await invokeSafe(ipcRenderer, VOICE_CONVERSION_IPC.approveLocalModel, Object.freeze({
+        modelId,
+        licenseConfirmed: true,
+        voicePermissionConfirmed: true
+      }));
+      if (result?.modelId !== modelId || result?.approved !== true) throw new TypeError("model approval was not confirmed");
+      locallyApprovedModelIds.add(modelId);
+      return result;
+    },
+    async revokeLocalModel(modelId) {
+      if (!validModelId(modelId)) throw new TypeError("invalid local model ID");
+      const result = await invokeSafe(ipcRenderer, VOICE_CONVERSION_IPC.revokeLocalModel, Object.freeze({ modelId }));
+      if (result?.modelId !== modelId || result?.approved !== false) throw new TypeError("model revocation was not confirmed");
+      locallyApprovedModelIds.delete(modelId);
+      return result;
     },
     start(request) {
-      const errors = validateVoiceConversionStartRequest(request, { approvedModelIds });
+      const errors = validateVoiceConversionStartRequest(request, { approvedModelIds: locallyApprovedModelIds });
       if (errors.length) return Promise.reject(new TypeError(errors.join("; ")));
       return invokeSafe(ipcRenderer, VOICE_CONVERSION_IPC.start, Object.freeze({
         modelId: request.modelId,
