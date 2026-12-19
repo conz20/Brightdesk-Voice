@@ -24,6 +24,12 @@ export interface VoiceManagerHostOptions {
     readonly shell?: {
       openPath(path: string): Promise<string>;
     };
+    readonly dialog?: {
+      showOpenDialog(
+        browserWindow: unknown,
+        options: Readonly<Record<string, unknown>>
+      ): Promise<{ canceled: boolean; filePaths: string[] }>;
+    };
   };
   readonly productName?: string;
   readonly getMainWindow: () => VoiceManagerMainWindow | null;
@@ -43,3 +49,4 @@ export declare function createVoiceManagerHost(options: VoiceManagerHostOptions)
 export declare function nativeHostFilename(platform?: string): string;
 export declare const OPEN_MANAGER_CHANNEL: string;
 export declare const OPEN_MODELS_FOLDER_CHANNEL: string;
+export declare const IMPORT_LOCAL_MODEL_CHANNEL: string;
