@@ -17,7 +17,7 @@
     "validate:moonshine-model-packs": "node scripts/validate-model-pack.mjs data/moonshine-streaming-model-pack.example.json --schema schemas/moonshine-streaming-model-pack.schema.json"
   },
   "license": "MIT",
-  "description": "Brightdesk Voice shared local audio/voice engine and Electron dictation bridge",
+  "description": "Brightdesk shared local dictation and voice-conversion infrastructure",
   "exports": {
     ".": {
       "types": "./packages/bridge-contract/index.d.ts",
@@ -48,6 +48,21 @@
       "types": "./packages/bridge-contract/insertion.d.ts",
       "import": "./packages/bridge-contract/insertion.mjs",
       "require": "./packages/bridge-contract/insertion.cjs"
+    },
+    "./conversion": {
+      "types": "./packages/bridge-contract/conversion.d.ts",
+      "import": "./packages/bridge-contract/conversion.mjs",
+      "require": "./packages/bridge-contract/conversion.cjs"
+    },
+    "./electron/conversion-main": {
+      "types": "./packages/bridge-contract/conversion-host.d.ts",
+      "import": "./packages/bridge-contract/conversion-host.mjs",
+      "require": "./packages/bridge-contract/conversion-host.cjs"
+    },
+    "./electron/conversion-preload": {
+      "types": "./packages/bridge-contract/conversion-preload.d.ts",
+      "import": "./packages/bridge-contract/conversion-preload.mjs",
+      "require": "./packages/bridge-contract/conversion-preload.cjs"
     }
   },
   "types": "./packages/bridge-contract/index.d.ts"
