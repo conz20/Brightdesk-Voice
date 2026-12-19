@@ -21,7 +21,7 @@ use brightdesk_voice_core::{
     TranscriptSegment,
 };
 use libloading::Library;
-use std::ffi::{c_char, c_void, CStr, CString};
+use std::ffi::{c_char, c_void, CString};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::ptr;
