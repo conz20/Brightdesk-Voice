@@ -22,18 +22,21 @@ function safeApprovalRecord(value) {
 }
 
 function safeModel(value) {
+  const keys = "architecture,authorClaim,displayName,featureDims,licenseClaim,modelId,sampleRateHz,sizeBytes,usesF0,version";
+  const safeText = text => typeof text === "string" && text.length <= 160 &&
+    !/[\\/\\\\\\u0000-\\u001f\\u007f]/u.test(text);
   return value !== null && typeof value === "object" && !Array.isArray(value) &&
+    Object.keys(value).sort().join(",") === keys &&
     isModelId(value.modelId) &&
-    typeof value.displayName === "string" &&
-    typeof value.architecture === "string" &&
-    typeof value.version === "string" &&
-    Number.isSafeInteger(value.sampleRateHz) &&
-    Number.isSafeInteger(value.featureDims) &&
+    safeText(value.displayName) && value.displayName.length > 0 &&
+    safeText(value.architecture) && value.architecture.length > 0 &&
+    safeText(value.version) && value.version.length > 0 &&
+    Number.isSafeInteger(value.sampleRateHz) && value.sampleRateHz >= 8000 && value.sampleRateHz <= 192000 &&
+    Number.isSafeInteger(value.featureDims) && value.featureDims >= 1 && value.featureDims <= 2048 &&
     typeof value.usesF0 === "boolean" &&
-    typeof value.authorClaim === "string" &&
-    typeof value.licenseClaim === "string" &&
-    Number.isSafeInteger(value.sizeBytes) &&
-    value.sizeBytes > 0;
+    safeText(value.authorClaim) &&
+    safeText(value.licenseClaim) &&
+    Number.isSafeInteger(value.sizeBytes) && value.sizeBytes > 0 && value.sizeBytes <= 17179869184;
 }
 
 /**
@@ -81,6 +84,7 @@ function createLocalVoiceModelLibrary({ storagePath, modelsProvider, approvedMod
     if (initialized) return;
     if (initializePromise) return initializePromise;
     initializePromise = (async () => {
+      approvedModelIds.clear();
       await fs.mkdir(path.dirname(storagePath), { recursive: true, mode: 0o700 });
       let value = null;
       try {
