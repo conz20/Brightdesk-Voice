@@ -26,7 +26,12 @@
       "sizeBytes": 26893671,
       "sha256": "9e33fa88c1dd627314072ffe005af94888515c534cc599617462bc72ed3770f3",
       "expectedLibraryFiles": [
-        "lib/moonshine.lib"
+        "lib/bin-tokenizer.lib",
+        "lib/moonshine-utils.lib",
+        "lib/moonshine.lib",
+        "lib/onnxruntime.dll",
+        "lib/onnxruntime.lib",
+        "lib/ort-utils.lib"
       ],
       "static": true
     },
@@ -53,43 +58,58 @@
       {
         "name": "adapter.ort",
         "sizeBytes": 1319616,
-        "upstreamCrc32cBase64": "8tL9VQ=="
+        "upstreamCrc32cBase64": "8tL9VQ==",
+        "sha256": "c5f9f7cc98c27a965d8e200816f7e5c07b892712bb30cf07444bbde4ffd38199"
       },
       {
         "name": "cross_kv.ort",
         "sizeBytes": 1287504,
-        "upstreamCrc32cBase64": "nwGoTw=="
+        "upstreamCrc32cBase64": "nwGoTw==",
+        "sha256": "5f68900da4ea20f40fbe67bbec36399f0d47faedbd7198b29abd9dc5f472ef9f"
       },
       {
         "name": "decoder_kv.ort",
         "sizeBytes": 32748720,
-        "upstreamCrc32cBase64": "rpn9LA=="
+        "upstreamCrc32cBase64": "rpn9LA==",
+        "sha256": "6564f2c9a19de44195a53e336e07d05108f14babab57105d623bb68b79572d75"
       },
       {
         "name": "encoder.ort",
         "sizeBytes": 7675392,
-        "upstreamCrc32cBase64": "9j4G6g=="
+        "upstreamCrc32cBase64": "9j4G6g==",
+        "sha256": "617e403b2aae48f2474e0b148bf835deb9510bc8692efeabfe27203959a3256e"
       },
       {
         "name": "frontend.model.ort",
         "sizeBytes": 23392,
-        "upstreamCrc32cBase64": "AxTn9Q=="
+        "upstreamCrc32cBase64": "AxTn9Q==",
+        "sha256": "5662679f0e5758646d8eade3bc4b5d9ebda875feb6e696c0cc5f1a08fea2219e"
       },
       {
         "name": "frontend.weights.ort",
         "sizeBytes": 2093416,
-        "upstreamCrc32cBase64": "lNoOfg=="
+        "upstreamCrc32cBase64": "lNoOfg==",
+        "sha256": "55c91d7efab9f7506d7d753131cba72145ff016be3447319fe414a31e13f25b4"
       },
       {
         "name": "streaming_config.json",
         "sizeBytes": 509,
-        "upstreamCrc32cBase64": "HGL0Ug=="
+        "upstreamCrc32cBase64": "HGL0Ug==",
+        "sha256": "74fe5ddebd63b17caf59e8a3b18c17547ff7bce1642050edbb1c3962674f8950"
       },
       {
         "name": "tokenizer.bin",
         "sizeBytes": 249974,
-        "upstreamCrc32cBase64": "B7s10Q=="
+        "upstreamCrc32cBase64": "B7s10Q==",
+        "sha256": "6884b35fd6377d4c4d32336a0bc152f36b64d1e45b6503683cdc238250a8472d"
       }
     ]
+  },
+  "verifiedAssetEvidence": {
+    "sourceArtifactId": 17287940411,
+    "verifiedAt": "2026-12-19T02:54:28.936Z",
+    "modelTotalBytes": 45398523,
+    "runtimeArchiveNoticeFiles": [],
+    "note": "Archive and model hashes were independently computed by the pinned Node 26.14.0 verifier. The official runtime archives contain no separate license/NOTICE files. This is an upstream hash lock, not approval to redistribute third-party dependencies; Brightdesk must ship its own complete notices and security review."
   }
 }
