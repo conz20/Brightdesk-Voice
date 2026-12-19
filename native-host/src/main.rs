@@ -444,7 +444,7 @@ fn handle_request_with_runtime(
 
 #[cfg(test)]
 fn handle_request(method: &str, payload: &Value) -> Result<Value, &'static str> {
-    let mut conversion_host = ConversionHost;
+    let mut conversion_host = ConversionHost::default();
     let event_sink: EventSink = Arc::new(|_event| {});
     handle_request_with_runtime(method, payload, &mut conversion_host, &event_sink)
 }
@@ -486,7 +486,7 @@ fn handle_message_with_runtime(
 
 #[cfg(test)]
 fn handle_message(value: Value) -> Result<Value, &'static str> {
-    let mut conversion_host = ConversionHost;
+    let mut conversion_host = ConversionHost::default();
     let event_sink: EventSink = Arc::new(|_event| {});
     handle_message_with_runtime(value, &mut conversion_host, &event_sink)
 }
@@ -547,7 +547,7 @@ fn run_protocol<R: Read, W: Write + Send + 'static>(input: R, output: W) -> io::
             &json!({ "protocol": 1, "type": "conversion-event", "event": event }),
         );
     });
-    let mut conversion_host = ConversionHost;
+    let mut conversion_host = ConversionHost::default();
     let mut reader = BufReader::new(input);
     loop {
         let line = match read_bounded_line(&mut reader) {
