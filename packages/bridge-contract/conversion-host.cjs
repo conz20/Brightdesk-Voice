@@ -109,7 +109,8 @@ function mappedError(error, fallback = "conversion-failed") {
 }
 
 function registerVoiceConversionIpcHost({
-  ipcMain, engine, isTrustedSender, approvedModelIds, modelLibrary = null, createSessionId = randomUUID
+  ipcMain, engine, isTrustedSender, approvedModelIds, modelLibrary = null,
+  armMicrophone = async () => true, createSessionId = randomUUID
 }) {
   if (!ipcMain || typeof ipcMain.handle !== "function" || typeof ipcMain.removeHandler !== "function") {
     throw new TypeError("ipcMain handle/removeHandler API is required");
@@ -118,6 +119,7 @@ function registerVoiceConversionIpcHost({
     name => typeof engine[name] === "function")) {
     throw new TypeError("a complete trusted voice-conversion adapter is required");
   }
+  if (typeof armMicrophone !== "function") throw new TypeError("armMicrophone must be a trusted main-process function");
   if (typeof isTrustedSender !== "function") throw new TypeError("isTrustedSender is required; renderer IPC is never trusted by default");
   if (!(approvedModelIds instanceof Set)) throw new TypeError("approvedModelIds must be a main-process Set of admitted local model IDs");
   if (modelLibrary !== null &&
@@ -192,6 +194,14 @@ function registerVoiceConversionIpcHost({
   };
 
   const handlers = {
+    [VOICE_CONVERSION_IPC.armMicrophone]: async event => {
+      trustedSender(event);
+      let granted = false;
+      try { granted = await armMicrophone(event) === true; }
+      catch { throw safeError("permission-denied"); }
+      if (!granted) throw safeError("permission-denied");
+      return Object.freeze({ granted: true });
+    },
     [VOICE_CONVERSION_IPC.listInputDevices]: async event => {
       trustedSender(event);
       try { return cleanDevices(await engine.listInputDevices()); }
