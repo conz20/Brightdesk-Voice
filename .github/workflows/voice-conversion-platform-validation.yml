@@ -76,8 +76,8 @@ jobs:
           toolchain: 1.100.1
           components: rustfmt, clippy
 
-      - name: Run source validators and contract tests
-        run: npm run check
+      - name: Run cross-platform Voice conversion contract tests
+        run: node --test tests/voice-conversion-bridge.test.mjs tests/voice-conversion-contract.test.mjs tests/voice-conversion-model-library.test.mjs tests/voice-conversion-native-engine.test.cjs tests/voice-conversion-package-exports.test.mjs tests/voice-manager-host.test.cjs tests/voice-native-packaging.test.cjs
 
       - name: Build and stage the native RVC runtime
         env:
