@@ -9,7 +9,8 @@ const fs = require("node:fs/promises");
 const {
   createVoiceManagerHost,
   OPEN_MANAGER_CHANNEL,
-  OPEN_MODELS_FOLDER_CHANNEL
+  OPEN_MODELS_FOLDER_CHANNEL,
+  resolveSharedVoiceDataDirectory
 } = require("../packages/bridge-contract/voice-manager-host.cjs");
 
 class FakeWebContents extends EventEmitter {
@@ -69,7 +70,9 @@ async function makeHost() {
   const electron = {
     app: {
       getPath(name) {
-        if (name === "userData") return userData;
+        if (name === "home") return userData;
+        if (name === "appData") return userData;
+        if (name === "userData") return path.join(userData, "Brightdesk Pages");
         return userData;
       },
       getAppPath() { return userData; }
@@ -139,8 +142,10 @@ test("model folder can be opened only by the trusted manager frame", async () =>
       { opened: true }
     );
     assert.equal(value.openedPaths.length, 1);
-    assert.ok(value.openedPaths[0].endsWith(path.join("userData", "voice-models")) ||
-      value.openedPaths[0].endsWith("voice-models"));
+    assert.equal(
+      value.openedPaths[0],
+      path.join(value.userData, ".local", "share", "Brightdesk", "Voice", "models")
+    );
   } finally {
     FakeBrowserWindow.created.at(-1)?.destroy();
     await value.service.dispose();
@@ -163,4 +168,50 @@ test("open manager focuses an existing window instead of creating duplicates", a
     await value.service.dispose();
     await fs.rm(value.userData, { recursive: true, force: true });
   }
+});
+
+test("voice model storage is shared in platform-local Brightdesk data directories", () => {
+  const windowsApp = {
+    getPath(name) {
+      if (name === "appData") return "C:\\Users\\Conz\\AppData\\Roaming";
+      if (name === "home") return "C:\\Users\\Conz";
+      throw new Error("unexpected path: " + name);
+    }
+  };
+  assert.equal(
+    resolveSharedVoiceDataDirectory(windowsApp, "win32", {
+      LOCALAPPDATA: "C:\\Users\\Conz\\AppData\\Local"
+    }),
+    "C:\\Users\\Conz\\AppData\\Local\\Brightdesk\\Voice"
+  );
+
+  const macApp = {
+    getPath(name) {
+      if (name === "appData") return "/Users/conz/Library/Application Support";
+      if (name === "home") return "/Users/conz";
+      throw new Error("unexpected path: " + name);
+    }
+  };
+  assert.equal(
+    resolveSharedVoiceDataDirectory(macApp, "darwin", {}),
+    "/Users/conz/Library/Application Support/Brightdesk/Voice"
+  );
+
+  const linuxApp = {
+    getPath(name) {
+      if (name === "appData") return "/home/conz/.config";
+      if (name === "home") return "/home/conz";
+      throw new Error("unexpected path: " + name);
+    }
+  };
+  assert.equal(
+    resolveSharedVoiceDataDirectory(linuxApp, "linux", {}),
+    "/home/conz/.local/share/Brightdesk/Voice"
+  );
+  assert.equal(
+    resolveSharedVoiceDataDirectory(linuxApp, "linux", {
+      XDG_DATA_HOME: "/mnt/local-data"
+    }),
+    "/mnt/local-data/Brightdesk/Voice"
+  );
 });
