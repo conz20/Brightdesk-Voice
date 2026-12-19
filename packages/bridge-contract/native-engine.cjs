@@ -4,7 +4,13 @@ const { spawn: defaultSpawn } = require("node:child_process");
 const { randomUUID } = require("node:crypto");
 const path = require("node:path");
 const { DictationEventStream, validateDictationEvent } = require("./index.cjs");
-const ERROR_CODES = new Set(["permission-denied","no-input-device","device-busy","device-disappeared","unsupported-device-format","unsupported-language","model-unavailable","model-invalid","resource-limit","session-already-active","invalid-session","capture-failed","recognition-failed","shutdown-failed"]);
+const {
+  VoiceConversionEventStream,
+  validateVoiceConversionStartRequest,
+  validateVoiceConversionEvent,
+  VOICE_CONVERSION_ERROR_CODES
+} = require("./conversion.cjs");
+const ERROR_CODES = new Set(["permission-denied","no-input-device","no-output-device","device-busy","device-disappeared","unsupported-device-format","unsupported-language","model-unavailable","model-invalid","resource-limit","session-already-active","invalid-session","capture-failed","recognition-failed","conversion-failed","render-failed","shutdown-failed", ...VOICE_CONVERSION_ERROR_CODES]);
 const MAX_LINE_BYTES = 64 * 1024;
 
 function safeError(code) { const e = new Error(code); e.code = code; return e; }
@@ -25,7 +31,8 @@ function createNativeVoiceEngineAdapter({
   startupTimeoutMs = 8000,
   requestTimeoutMs = 15000,
   maxPendingRequests = 16,
-  maxLineBytes = MAX_LINE_BYTES
+  maxLineBytes = MAX_LINE_BYTES,
+  approvedModelIds = new Set()
 }) {
   if (typeof executablePath !== "string" || !path.isAbsolute(executablePath)) {
     throw new TypeError("executablePath must be an absolute path to the packaged Brightdesk Voice host");
@@ -46,6 +53,7 @@ function createNativeVoiceEngineAdapter({
   let input = Buffer.alloc(0);
   const pending = new Map();
   const sessions = new Map();
+  const conversionSessions = new Map();
 
   const rejectPending = (code) => {
     for (const [id, item] of pending) {
@@ -62,13 +70,30 @@ function createNativeVoiceEngineAdapter({
           sessionId,
           eventSequence: item.stream.lastSequence + 1,
           type: "failed",
-          code
+          code: ERROR_CODES.has(code) ? code : "capture-failed"
         };
         item.terminal = true;
         try { item.emit(event); } catch { /* owning host is already closing */ }
         item.resolveTerminal?.(event);
       }
       sessions.delete(sessionId);
+    }
+    for (const [sessionId, item] of conversionSessions) {
+      if (!item.terminal) {
+        const event = {
+          version: 1,
+          sessionId,
+          eventSequence: item.stream.lastSequence + 1,
+          type: "failed",
+          code: VOICE_CONVERSION_ERROR_CODES.includes(code) ? code : "conversion-failed"
+        };
+        if (item.stream.accept(event).accepted) {
+          item.terminal = true;
+          try { item.emit(Object.freeze(event)); } catch { /* owning host is already closing */ }
+          item.resolveTerminal?.(event);
+        }
+      }
+      conversionSessions.delete(sessionId);
     }
   };
   const failProcess = (code) => {
@@ -135,6 +160,25 @@ function createNativeVoiceEngineAdapter({
       if (session.terminal) {
         session.resolveTerminal?.(event);
         sessions.delete(event.sessionId);
+      }
+      return;
+    }
+
+    if (message.type === "conversion-event") {
+      if (!exact(message, ["protocol","type","event"]) || validateVoiceConversionEvent(message.event).length) {
+        throw safeError("conversion-failed");
+      }
+      const event = message.event;
+      const session = conversionSessions.get(event.sessionId);
+      if (!session || session.terminal || !session.stream.accept(event).accepted) {
+        throw safeError("conversion-failed");
+      }
+      if (["stopped","cancelled","failed"].includes(event.type)) session.terminal = true;
+      try { session.emit(Object.freeze({ ...event })); }
+      catch { throw safeError("conversion-failed"); }
+      if (session.terminal) {
+        session.resolveTerminal?.(event);
+        conversionSessions.delete(event.sessionId);
       }
       return;
     }
@@ -284,7 +328,80 @@ function createNativeVoiceEngineAdapter({
     }, requestTimeoutMs);
   });
 
+  const voiceConversion = Object.freeze({
+    async listInputDevices() {
+      const result = await sendRequest("listInputDevices", {});
+      if (!exact(result, ["devices"]) || !Array.isArray(result.devices)) throw safeError("capture-failed");
+      return result.devices;
+    },
+    async listOutputDevices() {
+      const result = await sendRequest("listOutputDevices", {});
+      if (!exact(result, ["devices"]) || !Array.isArray(result.devices)) throw safeError("no-output-device");
+      return result.devices;
+    },
+    async start({ sessionId, request, emit }) {
+      if (typeof sessionId !== "string" || !sessionId || typeof emit !== "function" ||
+          sessions.size > 0 || conversionSessions.size > 0 || conversionSessions.has(sessionId)) {
+        throw safeError("session-already-active");
+      }
+      const errors = validateVoiceConversionStartRequest(request, { approvedModelIds });
+      if (errors.length) {
+        throw safeError(errors.some(value => value.includes("modelId")) ? "model-unavailable" : "conversion-failed");
+      }
+      const session = {
+        sessionId,
+        emit,
+        stream: new VoiceConversionEventStream(sessionId),
+        terminal: false
+      };
+      conversionSessions.set(sessionId, session);
+      try {
+        const result = await sendRequest("startVoiceConversion", {
+          sessionId,
+          modelId: request.modelId,
+          inputDevice: request.inputDevice,
+          outputDevice: request.outputDevice,
+          inputFormat: request.inputFormat,
+          outputFormat: request.outputFormat
+        });
+        if (!exact(result, ["accepted"]) || result.accepted !== true || !session.stream.isStarted) {
+          throw safeError("conversion-failed");
+        }
+      } catch (error) {
+        conversionSessions.delete(sessionId);
+        throw error;
+      }
+    },
+    async stop(sessionId) {
+      const session = conversionSessions.get(sessionId);
+      if (!session) return;
+      try {
+        await sendRequest("stopVoiceConversion", { sessionId });
+        await awaitTerminal(session);
+        if (session.terminalTimer) clearTimeout(session.terminalTimer);
+      } catch {
+        failProcess("shutdown-failed");
+        try { child?.kill(); } catch { /* process already closed */ }
+        throw safeError("shutdown-failed");
+      }
+    },
+    async cancel(sessionId) {
+      const session = conversionSessions.get(sessionId);
+      if (!session) return;
+      try {
+        await sendRequest("cancelVoiceConversion", { sessionId });
+        await awaitTerminal(session);
+        if (session.terminalTimer) clearTimeout(session.terminalTimer);
+      } catch {
+        failProcess("shutdown-failed");
+        try { child?.kill(); } catch { /* process already closed */ }
+        throw safeError("shutdown-failed");
+      }
+    }
+  });
+
   return Object.freeze({
+    voiceConversion,
     async listInputDevices() {
       const result = await sendRequest("listInputDevices", {});
       if (!exact(result, ["devices"]) || !Array.isArray(result.devices)) throw safeError("capture-failed");
@@ -293,7 +410,7 @@ function createNativeVoiceEngineAdapter({
 
     async start({ sessionId, request, emit }) {
       if (typeof sessionId !== "string" || !sessionId || typeof emit !== "function" ||
-          sessions.has(sessionId)) throw safeError("invalid-session");
+          sessions.has(sessionId) || sessions.size > 0 || conversionSessions.size > 0) throw safeError("invalid-session");
       const session = {
         sessionId,
         emit,
@@ -346,6 +463,9 @@ function createNativeVoiceEngineAdapter({
       if (disposed) return;
       for (const sessionId of [...sessions.keys()]) {
         try { await this.cancel(sessionId); } catch { /* shutdown continues */ }
+      }
+      for (const sessionId of [...conversionSessions.keys()]) {
+        try { await voiceConversion.cancel(sessionId); } catch { /* shutdown continues */ }
       }
       disposed = true;
       failProcess("shutdown-failed");
