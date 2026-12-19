@@ -77,7 +77,7 @@ function cleanModels(models) {
         typeof model.sizeBytes !== "number" || !Number.isSafeInteger(model.sizeBytes) ||
         model.sizeBytes < 1 || model.sizeBytes > 17179869184 ||
         [model.displayName, model.architecture, model.version, model.authorClaim, model.licenseClaim]
-          .some(value => /[\\/\\\\\\u0000-\\u001f\\u007f]/u.test(value))) {
+          .some(value => value.includes("/") || value.includes("\\") || /[\u0000-\u001f\u007f]/u.test(value))) {
       throw safeError("model-unavailable");
     }
     seen.add(model.modelId);
