@@ -390,6 +390,29 @@ fn close_active(active: &mut ActiveConversion) {
     let _ = active.runtime.unload_model();
 }
 
+const MAX_MODEL_CLAIM_CHARS: usize = 128;
+
+/// Converts untrusted model-manifest labels into bounded, single-line display claims.
+/// This is presentation hygiene only: it does not establish model authorship or licence.
+fn safe_claim(value: &str) -> String {
+    value
+        .chars()
+        .map(|character| {
+            if character.is_control() || character.is_whitespace() {
+                ' '
+            } else {
+                character
+            }
+        })
+        .collect::<String>()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .chars()
+        .take(MAX_MODEL_CLAIM_CHARS)
+        .collect()
+}
+
 fn canonical_model_path_within_root(
     model_root: &Path,
     candidate: &Path,
@@ -509,6 +532,18 @@ fn map_audio_error(kind: AudioStartFailure, direction: Option<&str>) -> &'static
 mod tests {
     use super::*;
     static MODEL_TEST_COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+    #[test]
+    fn model_manifest_claims_are_single_line_trimmed_and_bounded() {
+        assert_eq!(safe_claim("  Voice\n Model\t v1  "), "Voice Model v1");
+        assert_eq!(safe_claim(""), "");
+        assert_eq!(safe_claim("日本語モデル"), "日本語モデル");
+
+        let long_claim = "x".repeat(MAX_MODEL_CLAIM_CHARS + 20);
+        let sanitized = safe_claim(&long_claim);
+        assert_eq!(sanitized.chars().count(), MAX_MODEL_CLAIM_CHARS);
+        assert!(sanitized.chars().all(|character| !character.is_control()));
+    }
 
     fn event_capture() -> (EventSink, Arc<Mutex<Vec<Value>>>) {
         let events = Arc::new(Mutex::new(Vec::new()));
