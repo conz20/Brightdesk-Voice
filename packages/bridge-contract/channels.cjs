@@ -10,6 +10,7 @@ module.exports = {
   VOICE_CONVERSION_IPC: Object.freeze({
     listInputDevices: "brightdesk:voice-conversion:v1:list-input-devices",
     listOutputDevices: "brightdesk:voice-conversion:v1:list-output-devices",
+    armMicrophone: "brightdesk:voice-conversion:v1:arm-microphone",
     listLocalModels: "brightdesk:voice-conversion:v1:list-local-models",
     approveLocalModel: "brightdesk:voice-conversion:v1:approve-local-model",
     revokeLocalModel: "brightdesk:voice-conversion:v1:revoke-local-model",
