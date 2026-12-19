@@ -70,6 +70,7 @@ function setup(options = {}) {
   const engine = createNativeVoiceEngineAdapter({
     executablePath: "/resources/brightdesk-voice-host",
     environment: { PATH: "/usr/bin" },
+    modelDirectory: options.modelDirectory,
     startupTimeoutMs: 1000,
     requestTimeoutMs: 1000,
     approvedModelIds,
