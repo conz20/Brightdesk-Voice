@@ -19,7 +19,8 @@ const elements = {
   cancel: $("cancel"),
   status: $("status"),
   error: $("error"),
-  modelMessage: $("model-message")
+  modelMessage: $("model-message"),
+  importModel: $("import-model")
 };
 
 let models = [];
@@ -65,6 +66,7 @@ function updateControls() {
   elements.start.disabled = working || Boolean(activeSessionId) || !approved;
   elements.stop.disabled = working || !activeSessionId;
   elements.cancel.disabled = working || !activeSessionId;
+  elements.importModel.disabled = working || Boolean(activeSessionId) || pendingStart;
   elements.approve.disabled = working ||
     !selectedModel || selectedModel.approved ||
     !elements.licenseConfirmed.checked ||
@@ -179,6 +181,29 @@ async function refresh() {
     elements.modelMessage.textContent = models.length
       ? "Local model catalogue refreshed."
       : "No complete compatible model files were found. No models are downloaded.";
+  } catch (error) {
+    showError(error);
+  } finally {
+    setWorking(false);
+  }
+}
+
+async function importLocalModel() {
+  setWorking(true);
+  clearError();
+  try {
+    const result = await manager.importLocalModel();
+    if (result?.cancelled === true) return;
+    models = await api.listLocalModels();
+    renderModels();
+    if (result?.imported === true) {
+      elements.modelMessage.textContent =
+        result.displayName + " was imported locally. Review its licence and source-voice rights before approval.";
+    } else if (result?.alreadyPresent === true) {
+      elements.modelMessage.textContent = "That file is already inside the local model folder. The catalogue has been refreshed.";
+    } else {
+      elements.modelMessage.textContent = "The local model catalogue has been refreshed.";
+    }
   } catch (error) {
     showError(error);
   } finally {
@@ -314,6 +339,7 @@ async function stopConversion(cancel) {
 }
 
 $("refresh").addEventListener("click", refresh);
+elements.importModel.addEventListener("click", importLocalModel);
 $("open-model-folder").addEventListener("click", async () => {
   clearError();
   try { await manager.openModelsFolder(); }
