@@ -625,16 +625,16 @@ unsafe fn copy_transcript_updates(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use brightdesk_voice_core::{
-        AudioChunk, AudioFormat, Confidence, LanguageSelection, PcmSampleFormat, PcmSamples,
-        RecognitionMode, RecognitionRequest, SegmentFinality,
-    };
     use brightdesk_voice_audio::capture::{
         CaptureBackend, CaptureConfig, CaptureHealth, CaptureStreamControl, CaptureStreamError,
         InputSampleFormat,
     };
     use brightdesk_voice_audio::dictation::DictationSession;
     use brightdesk_voice_audio::spsc::SpscProducer;
+    use brightdesk_voice_core::{
+        AudioChunk, AudioFormat, Confidence, LanguageSelection, PcmSampleFormat, PcmSamples,
+        RecognitionMode, RecognitionRequest, SegmentFinality,
+    };
     use std::ffi::CString;
     use std::sync::atomic::{AtomicU64, Ordering};
     use std::sync::Mutex;
@@ -791,15 +791,9 @@ mod tests {
             Confidence::ZERO,
             false,
         );
-        let mut dictation = DictationSession::open(
-            &backend,
-            capture_config,
-            8_192,
-            request,
-            &recognizer,
-            1_024,
-        )
-        .unwrap();
+        let mut dictation =
+            DictationSession::open(&backend, capture_config, 8_192, request, &recognizer, 1_024)
+                .unwrap();
         dictation.start().unwrap();
         backend.push_samples(&samples);
         let partial_batch = dictation.process_next().unwrap();
