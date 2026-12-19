@@ -157,10 +157,11 @@ impl ConversionHost {
             {
                 continue;
             }
-            let path = fs::canonicalize(&entry.path).map_err(|_| "model-unavailable")?;
-            if !path.starts_with(&model_root) {
+            let Ok(path) =
+                canonical_model_path_within_root(&model_root, Path::new(&entry.path))
+            else {
                 continue;
-            }
+            };
             let digest = model_file_digest(&path)?;
             let model_id = content_model_id(&entry.model.id, &digest);
             if !seen.insert(model_id.clone()) {
@@ -260,9 +261,10 @@ impl ConversionHost {
                         })
             })
             .find_map(|entry| {
-                let path = Path::new(&entry.path);
-                let digest = model_file_digest(path).ok()?;
-                (content_model_id(&entry.model.id, &digest) == model_id).then(|| entry.path.clone())
+                let path =
+                    canonical_model_path_within_root(&model_root, Path::new(&entry.path)).ok()?;
+                let digest = model_file_digest(&path).ok()?;
+                (content_model_id(&entry.model.id, &digest) == model_id).then_some(path)
             })
             .ok_or("model-unavailable")?;
         let model_path = fs::canonicalize(model_path).map_err(|_| "model-unavailable")?;
@@ -389,6 +391,24 @@ fn close_active(active: &mut ActiveConversion) {
     let _ = active.runtime.unload_model();
 }
 
+fn canonical_model_path_within_root(
+    model_root: &Path,
+    candidate: &Path,
+) -> Result<PathBuf, &'static str> {
+    if !model_root.is_absolute() {
+        return Err("model-unavailable");
+    }
+    let canonical = fs::canonicalize(candidate).map_err(|_| "model-unavailable")?;
+    if !canonical.starts_with(model_root) {
+        return Err("model-unavailable");
+    }
+    let metadata = fs::metadata(&canonical).map_err(|_| "model-unavailable")?;
+    if !metadata.is_file() {
+        return Err("model-unavailable");
+    }
+    Ok(canonical)
+}
+
 fn model_file_digest(path: &Path) -> Result<[u8; 32], &'static str> {
     let mut file = fs::File::open(path).map_err(|_| "model-unavailable")?;
     let size = file.metadata().map_err(|_| "model-unavailable")?.len();
@@ -500,6 +520,43 @@ mod tests {
             }
         });
         (sink, events)
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn model_catalogue_rejects_symlinks_outside_trusted_root() {
+        let suffix = MODEL_TEST_COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let root = std::env::temp_dir().join(format!(
+            "brightdesk-voice-model-root-{}-{suffix}",
+            std::process::id()
+        ));
+        let outside = std::env::temp_dir().join(format!(
+            "brightdesk-voice-model-outside-{}-{suffix}",
+            std::process::id()
+        ));
+        fs::create_dir_all(&root).unwrap();
+        fs::create_dir_all(&outside).unwrap();
+
+        let outside_model = outside.join("outside.vfrm");
+        fs::write(&outside_model, b"outside model bytes").unwrap();
+        let link = root.join("escape.vfrm");
+        std::os::unix::fs::symlink(&outside_model, &link).unwrap();
+
+        let canonical_root = fs::canonicalize(&root).unwrap();
+        assert_eq!(
+            canonical_model_path_within_root(&canonical_root, &link),
+            Err("model-unavailable")
+        );
+
+        let inside_model = root.join("inside.vfrm");
+        fs::write(&inside_model, b"inside model bytes").unwrap();
+        assert_eq!(
+            canonical_model_path_within_root(&canonical_root, &inside_model),
+            Ok(fs::canonicalize(&inside_model).unwrap())
+        );
+
+        fs::remove_dir_all(root).unwrap();
+        fs::remove_dir_all(outside).unwrap();
     }
 
     #[test]
