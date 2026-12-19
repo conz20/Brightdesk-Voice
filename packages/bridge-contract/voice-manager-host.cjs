@@ -2,10 +2,33 @@
 
 const path = require("node:path");
 const fs = require("node:fs/promises");
+const { randomUUID } = require("node:crypto");
 const { createNativeVoiceEngineAdapter } = require("./native-engine.cjs");
 const { registerVoiceConversionIpcHost } = require("./conversion-host.cjs");
 const { createLocalVoiceModelLibrary } = require("./model-library.cjs");
-const { OPEN_MANAGER_CHANNEL, OPEN_MODELS_FOLDER_CHANNEL } = require("./voice-manager-channels.cjs");
+const {
+  OPEN_MANAGER_CHANNEL,
+  OPEN_MODELS_FOLDER_CHANNEL,
+  IMPORT_LOCAL_MODEL_CHANNEL
+} = require("./voice-manager-channels.cjs");
+
+const MAX_MODEL_FILE_BYTES = 8 * 1024 * 1024 * 1024;
+const SUPPORTED_MODEL_EXTENSIONS = new Set([".vfr", ".vfrm"]);
+
+function safeModelError(code) {
+  const error = new Error(code);
+  error.code = code;
+  return error;
+}
+
+function isWithinDirectory(root, file) {
+  const relative = path.relative(root, file);
+  return relative === "" || (
+    relative !== ".." &&
+    !relative.startsWith(".." + path.sep) &&
+    !path.isAbsolute(relative)
+  );
+}
 
 function nativeHostFilename(platform = process.platform) {
   return platform === "win32"
@@ -46,7 +69,8 @@ function createVoiceManagerHost({
   nativeHostPath,
   modelDirectoryPath,
   consentStorePath,
-  environment = process.env
+  environment = process.env,
+  createNativeAdapter = createNativeVoiceEngineAdapter
 }) {
   if (!electron?.app || !electron?.BrowserWindow || !electron?.ipcMain ||
       typeof electron.ipcMain.handle !== "function" ||
@@ -95,7 +119,7 @@ function createVoiceManagerHost({
 
     await fs.mkdir(modelRoot, { recursive: true, mode: 0o700 });
     const approvedModelIds = new Set();
-    nativeAdapter = createNativeVoiceEngineAdapter({
+    nativeAdapter = createNativeAdapter({
       executablePath,
       modelDirectory: modelRoot,
       environment,
@@ -154,6 +178,112 @@ function createVoiceManagerHost({
       return { opened: true };
     });
 
+    ipcMain.handle(IMPORT_LOCAL_MODEL_CHANNEL, async event => {
+      if (!trustedManagerSender(event)) throw safeModelError("invalid-session");
+      if (!electron.dialog || typeof electron.dialog.showOpenDialog !== "function") {
+        throw safeModelError("model-unavailable");
+      }
+      const selection = await electron.dialog.showOpenDialog(managerWindow, {
+        title: "Import a Brightdesk Voice model",
+        buttonLabel: "Import model",
+        properties: ["openFile"],
+        filters: [{
+          name: "Brightdesk Voice model",
+          extensions: ["vfr", "vfrm"]
+        }]
+      });
+      if (!selection || selection.canceled === true) {
+        return { imported: false, cancelled: true };
+      }
+      if (!Array.isArray(selection.filePaths) || selection.filePaths.length !== 1 ||
+          typeof selection.filePaths[0] !== "string" || selection.filePaths[0].length === 0) {
+        throw safeModelError("model-invalid");
+      }
+      return importLocalModelFile(selection.filePaths[0]);
+    });
+
+    async function importLocalModelFile(selectedPath) {
+      let sourcePath;
+      try {
+        sourcePath = await fs.realpath(selectedPath);
+      } catch {
+        throw safeModelError("model-invalid");
+      }
+      const extension = path.extname(sourcePath).toLowerCase();
+      if (!SUPPORTED_MODEL_EXTENSIONS.has(extension)) {
+        throw safeModelError("model-invalid");
+      }
+      let sourceStats;
+      try {
+        sourceStats = await fs.stat(sourcePath);
+      } catch {
+        throw safeModelError("model-invalid");
+      }
+      if (!sourceStats.isFile() || sourceStats.size < 1) {
+        throw safeModelError("model-invalid");
+      }
+      if (sourceStats.size > MAX_MODEL_FILE_BYTES) {
+        throw safeModelError("resource-limit");
+      }
+
+      let beforeModels;
+      try {
+        beforeModels = await engine.listLocalModels();
+      } catch (error) {
+        throw error;
+      }
+      if (!Array.isArray(beforeModels) || beforeModels.length > 64) {
+        throw safeModelError("model-unavailable");
+      }
+      const beforeIds = new Set(beforeModels.map(model => model?.modelId).filter(
+        modelId => typeof modelId === "string"
+      ));
+
+      const canonicalModelRoot = await fs.realpath(modelRoot).catch(() => {
+        throw safeModelError("model-unavailable");
+      });
+      if (isWithinDirectory(canonicalModelRoot, sourcePath)) {
+        return { imported: false, alreadyPresent: true };
+      }
+
+      const temporaryPath = path.join(canonicalModelRoot, "." + randomUUID() + ".importing");
+      const destinationPath = path.join(canonicalModelRoot, randomUUID() + extension);
+      try {
+        await fs.copyFile(sourcePath, temporaryPath);
+        await fs.chmod(temporaryPath, 0o600);
+        await fs.rename(temporaryPath, destinationPath);
+
+        const afterModels = await engine.listLocalModels();
+        if (!Array.isArray(afterModels) || afterModels.length > 64) {
+          throw safeModelError("model-unavailable");
+        }
+        const newModels = afterModels.filter(model =>
+          typeof model?.modelId === "string" &&
+          /^[a-f0-9]{64}$/u.test(model.modelId) &&
+          !beforeIds.has(model.modelId)
+        );
+        if (newModels.length !== 1) {
+          throw safeModelError("model-invalid");
+        }
+        return {
+          imported: true,
+          modelId: newModels[0].modelId,
+          displayName: typeof newModels[0].displayName === "string"
+            ? newModels[0].displayName.slice(0, 160)
+            : "Local voice model"
+        };
+      } catch (error) {
+        await fs.rm(destinationPath, { force: true }).catch(() => {});
+        if (error?.code === "model-invalid" || error?.code === "model-unavailable" ||
+            error?.code === "session-already-active") {
+          throw error;
+        }
+        throw safeModelError("model-unavailable");
+      } finally {
+        await fs.rm(temporaryPath, { force: true }).catch(() => {});
+      }
+    }
+
     current.webContents.on("will-navigate", event => event.preventDefault());
     current.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
     current.webContents.on("destroyed", () => {
@@ -162,6 +292,7 @@ function createVoiceManagerHost({
     current.on("closed", () => {
       if (managerWindow === current) managerWindow = null;
       ipcMain.removeHandler(OPEN_MODELS_FOLDER_CHANNEL);
+      ipcMain.removeHandler(IMPORT_LOCAL_MODEL_CHANNEL);
       const host = managerHost;
       const adapter = nativeAdapter;
       managerHost = null;
@@ -203,6 +334,7 @@ function createVoiceManagerHost({
       disposed = true;
       ipcMain.removeHandler(OPEN_MANAGER_CHANNEL);
       ipcMain.removeHandler(OPEN_MODELS_FOLDER_CHANNEL);
+      ipcMain.removeHandler(IMPORT_LOCAL_MODEL_CHANNEL);
       const current = managerWindow;
       managerWindow = null;
       const host = managerHost;
@@ -220,6 +352,7 @@ module.exports = {
   createVoiceManagerHost,
   OPEN_MANAGER_CHANNEL,
   OPEN_MODELS_FOLDER_CHANNEL,
+  IMPORT_LOCAL_MODEL_CHANNEL,
   nativeHostFilename,
   resolveSharedVoiceDataDirectory
 };
