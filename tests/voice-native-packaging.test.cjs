@@ -7,6 +7,8 @@ const os = require("node:os");
 const path = require("node:path");
 const {
   executableName,
+  verifyExistingRuntimeStage,
+  prepareNativeHost,
   verifySdk,
   oneDnnCmakeArgs,
   stripMacArchitectureFlags,
@@ -35,6 +37,72 @@ function sdkFixture(platform) {
   }
   return root;
 }
+
+
+function runtimeStageFixture(platform) {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "brightdesk-voice-staged-runtime-"));
+  const executable = platform === "win32" ? "brightdesk-voice-native-host.exe" : "brightdesk-voice-native-host";
+  const library = platform === "win32" ? "dnnl.dll" : platform === "darwin" ? "libdnnl.3.dylib" : "libdnnl.so.3";
+  const names = [executable, library, "LICENSE-ONEDNN.txt", "THIRD-PARTY-PROGRAMS-ONEDNN.txt"];
+  const files = names.map(name => {
+    const filePath = path.join(directory, name);
+    fs.writeFileSync(filePath, "fixture:" + name);
+    return { name, sha256: require("node:crypto").createHash("sha256").update(fs.readFileSync(filePath)).digest("hex") };
+  });
+  const manifest = {
+    version: 1,
+    runtimeRevision: RVC_RUNTIME_COMMIT,
+    oneDNNRevision: ONE_DNN_COMMIT,
+    platform,
+    arch: platform === "darwin" ? "universal2" : "x64",
+    files
+  };
+  fs.writeFileSync(path.join(directory, "voice-runtime-manifest.json"), JSON.stringify(manifest, null, 2) + "\\n");
+  return { directory, manifest };
+}
+
+test("macOS universal packaging reuses the verified universal runtime across both arch passes", () => {
+  const fixture = runtimeStageFixture("darwin");
+  try {
+    const armStage = verifyExistingRuntimeStage({
+      destinationDirectory: fixture.directory,
+      platform: "darwin",
+      arch: "arm64"
+    });
+    const x64Stage = verifyExistingRuntimeStage({
+      destinationDirectory: fixture.directory,
+      platform: "darwin",
+      arch: "x64"
+    });
+    assert.ok(armStage);
+    assert.ok(x64Stage);
+    assert.deepEqual(armStage.manifest, x64Stage.manifest);
+
+    const reused = prepareNativeHost({
+      destinationDirectory: fixture.directory,
+      platform: "darwin",
+      arch: "x64"
+    });
+    assert.deepEqual(reused.manifest, fixture.manifest);
+    assert.equal(reused.executablePath, path.join(fixture.directory, "brightdesk-voice-native-host"));
+  } finally {
+    fs.rmSync(fixture.directory, { recursive: true, force: true });
+  }
+});
+
+test("macOS universal stage cache rejects a manifest when a staged binary hash differs", () => {
+  const fixture = runtimeStageFixture("darwin");
+  try {
+    fs.appendFileSync(path.join(fixture.directory, "brightdesk-voice-native-host"), "tamper");
+    assert.equal(verifyExistingRuntimeStage({
+      destinationDirectory: fixture.directory,
+      platform: "darwin",
+      arch: "arm64"
+    }), null);
+  } finally {
+    fs.rmSync(fixture.directory, { recursive: true, force: true });
+  }
+});
 
 test("native host filename is platform-correct", () => {
   assert.equal(executableName("win32"), "brightdesk-voice-native-host.exe");
