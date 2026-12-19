@@ -7,7 +7,7 @@ use std::{
 
 use vocal_audio::{RealtimeBufferConfig, StreamConfig};
 use vocal_runtime::{
-    audio_host::{AudioStartFailure, AudioStream, open_audio_stream},
+    audio_host::{open_audio_stream, AudioStartFailure, AudioStream},
     DeviceConfig, RuntimeBackend, RuntimeConfig, RuntimeContext,
 };
 use vocal_session::{FailureCallback, ProcessingSession, SessionControls};
@@ -167,9 +167,12 @@ impl ConversionHost {
                 && entry.components.synth.present
                 && entry.components.hubert.present
                 && entry.components.rmvpe.present
-                && Path::new(&entry.path).extension().and_then(|ext| ext.to_str()).is_some_and(
-                    |ext| ext.eq_ignore_ascii_case("vfr") || ext.eq_ignore_ascii_case("vfrm"),
-                )
+                && Path::new(&entry.path)
+                    .extension()
+                    .and_then(|ext| ext.to_str())
+                    .is_some_and(|ext| {
+                        ext.eq_ignore_ascii_case("vfr") || ext.eq_ignore_ascii_case("vfrm")
+                    })
         });
 
         let model_path = matching
@@ -200,9 +203,7 @@ impl ConversionHost {
         let buffering = RealtimeBufferConfig::for_batch(stream_config, batch_frames)
             .map_err(|_| "resource-limit")?;
 
-        runtime
-            .start_processing()
-            .map_err(|_| "model-invalid")?;
+        runtime.start_processing().map_err(|_| "model-invalid")?;
 
         let opened = match open_audio_stream(
             &config,
@@ -262,11 +263,7 @@ impl ConversionHost {
         Ok(json!({ "accepted": true }))
     }
 
-    pub fn stop(
-        &mut self,
-        session_id: &str,
-        event_type: &str,
-    ) -> Result<Value, &'static str> {
+    pub fn stop(&mut self, session_id: &str, event_type: &str) -> Result<Value, &'static str> {
         let Some(mut active) = self.active.take() else {
             return Err("invalid-session");
         };
@@ -334,10 +331,16 @@ fn parse_audio_format(value: Option<&Value>) -> Result<AudioFormat, &'static str
         .and_then(Value::as_u64)
         .and_then(|value| u16::try_from(value).ok())
         .ok_or("unsupported-device-format")?;
-    AudioFormat { sample_rate, channels }
-        .validate()
-        .map_err(|_| "unsupported-device-format")?;
-    Ok(AudioFormat { sample_rate, channels })
+    AudioFormat {
+        sample_rate,
+        channels,
+    }
+    .validate()
+    .map_err(|_| "unsupported-device-format")?;
+    Ok(AudioFormat {
+        sample_rate,
+        channels,
+    })
 }
 
 fn parse_device_choice(value: Option<&Value>) -> Result<Option<String>, &'static str> {
@@ -369,7 +372,6 @@ fn map_audio_error(kind: AudioStartFailure, direction: Option<&str>) -> &'static
         }
     }
 }
-
 
 #[cfg(test)]
 mod tests {
