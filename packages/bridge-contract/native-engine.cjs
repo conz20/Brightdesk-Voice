@@ -16,18 +16,20 @@ const MAX_LINE_BYTES = 64 * 1024;
 function safeError(code) { const e = new Error(code); e.code = code; return e; }
 function isRecord(v) { return v !== null && typeof v === "object" && !Array.isArray(v) && (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null); }
 function exact(v, required, optional = []) { const allowed = new Set([...required, ...optional]); return isRecord(v) && required.every(k => Object.hasOwn(v, k)) && Object.keys(v).every(k => allowed.has(k)); }
-function approvedEnv(source = process.env) {
+function approvedEnv(source = process.env, modelDirectory) {
   const output = {};
   for (const key of ["PATH","SYSTEMROOT","WINDIR","TEMP","TMP","HOME","LANG","LC_ALL"]) {
     if (typeof source[key] === "string") output[key] = source[key];
   }
+  if (modelDirectory !== undefined) output.BRIGHTDESK_VOICE_MODEL_DIRECTORY = modelDirectory;
   return output;
 }
 
 function createNativeVoiceEngineAdapter({
   executablePath,
   spawnImpl = defaultSpawn,
-  environment = approvedEnv(),
+  environment = process.env,
+  modelDirectory,
   startupTimeoutMs = 8000,
   requestTimeoutMs = 15000,
   maxPendingRequests = 16,
@@ -38,6 +40,11 @@ function createNativeVoiceEngineAdapter({
     throw new TypeError("executablePath must be an absolute path to the packaged Brightdesk Voice host");
   }
   if (typeof spawnImpl !== "function") throw new TypeError("spawnImpl must be a child-process spawn function");
+  if (modelDirectory !== undefined &&
+      (typeof modelDirectory !== "string" || !path.isAbsolute(modelDirectory) || modelDirectory.includes("\\0"))) {
+    throw new TypeError("modelDirectory must be an absolute local model-library path");
+  }
+  const childEnvironment = approvedEnv(environment, modelDirectory);
   if (!Number.isSafeInteger(startupTimeoutMs) || startupTimeoutMs < 1000 ||
       !Number.isSafeInteger(requestTimeoutMs) || requestTimeoutMs < 1000 ||
       !Number.isSafeInteger(maxPendingRequests) || maxPendingRequests < 1 || maxPendingRequests > 64 ||
@@ -237,7 +244,7 @@ function createNativeVoiceEngineAdapter({
           shell: false,
           windowsHide: true,
           stdio: ["pipe","pipe","ignore"],
-          env: { ...environment }
+          env: { ...childEnvironment }
         });
       } catch {
         clearTimeout(timer);
