@@ -50,10 +50,10 @@ export function validateArchiveMemberPaths(members) {
   for (const member of members) {
     const name = member.replaceAll("\\", "/");
     if (name.startsWith("/") || /^[A-Za-z]:\//.test(name)) {
-      throw new Error(\`Archive contains an absolute path: \${member}\`);
+      throw new Error("Archive contains an absolute path: " + member);
     }
     if (name.split("/").some((part) => part === "..")) {
-      throw new Error(\`Archive contains a parent-directory traversal: \${member}\`);
+      throw new Error("Archive contains a parent-directory traversal: " + member);
     }
   }
 }
@@ -68,7 +68,7 @@ async function downloadBuffer(url, label) {
         signal: AbortSignal.timeout(300_000),
       });
       if (!response.ok) {
-        throw new Error(\`\${label}: HTTP \${response.status}\`);
+        throw new Error(label + ": HTTP " + response.status);
       }
       return Buffer.from(await response.arrayBuffer());
     } catch (error) {
@@ -78,7 +78,7 @@ async function downloadBuffer(url, label) {
       }
     }
   }
-  throw new Error(\`\${label}: download failed after three attempts: \${lastError?.message ?? "unknown error"}\`);
+  throw new Error(label + ": download failed after three attempts: " + (lastError?.message ?? "unknown error"));
 }
 
 function listTarMembers(archivePath, label) {
@@ -87,10 +87,10 @@ function listTarMembers(archivePath, label) {
     maxBuffer: 16 * 1024 * 1024,
   });
   if (result.error) {
-    throw new Error(\`\${label}: could not run tar: \${result.error.message}\`);
+    throw new Error(label + ": could not run tar: " + result.error.message);
   }
   if (result.status !== 0) {
-    throw new Error(\`\${label}: tar listing failed: \${result.stderr}\`);
+    throw new Error(label + ": tar listing failed: " + result.stderr);
   }
   const members = result.stdout.split(/\r?\n/).filter(Boolean);
   validateArchiveMemberPaths(members);
@@ -100,22 +100,22 @@ function listTarMembers(archivePath, label) {
 function assertContainsMember(members, suffix, label) {
   const normalised = suffix.replaceAll("\\", "/");
   if (!members.some((name) => name.replaceAll("\\", "/").endsWith(normalised))) {
-    throw new Error(\`\${label}: archive does not contain \${suffix}\`);
+    throw new Error(label + ": archive does not contain " + suffix);
   }
 }
 
 async function verifyRuntimeArchive(runtime, workingDirectory) {
-  const label = \`runtime \${runtime.platform}\`;
+  const label = "runtime " + runtime.platform;
   const archive = await downloadBuffer(runtime.url, label);
   if (archive.length !== runtime.sizeBytes) {
-    throw new Error(\`\${label}: size mismatch; expected \${runtime.sizeBytes}, received \${archive.length}\`);
+    throw new Error(label + ": size mismatch; expected " + runtime.sizeBytes + ", received " + archive.length);
   }
   const digest = sha256(archive);
   if (digest !== runtime.sha256) {
-    throw new Error(\`\${label}: SHA-256 mismatch; expected \${runtime.sha256}, received \${digest}\`);
+    throw new Error(label + ": SHA-256 mismatch; expected " + runtime.sha256 + ", received " + digest);
   }
 
-  const archivePath = join(workingDirectory, \`\${runtime.platform}.tar.gz\`);
+  const archivePath = join(workingDirectory, runtime.platform + ".tar.gz");
   await writeFile(archivePath, archive, { flag: "wx" });
   const members = listTarMembers(archivePath, label);
   assertContainsMember(members, "include/moonshine-c-api.h", label);
@@ -141,10 +141,10 @@ async function verifyRuntimeArchive(runtime, workingDirectory) {
 }
 
 async function verifyModelFile(file, baseUrl, workingDirectory) {
-  const url = \`\${baseUrl}/\${encodeURIComponent(file.name)}\`;
-  const buffer = await downloadBuffer(url, \`model \${file.name}\`);
+  const url = baseUrl + "/" + encodeURIComponent(file.name);
+  const buffer = await downloadBuffer(url, "model " + file.name);
   if (buffer.length !== file.sizeBytes) {
-    throw new Error(\`model \${file.name}: size mismatch; expected \${file.sizeBytes}, received \${buffer.length}\`);
+    throw new Error("model " + file.name + ": size mismatch; expected " + file.sizeBytes + ", received " + buffer.length);
   }
   const checksum = crc32cBase64Encodings(crc32c(buffer));
   if (
@@ -152,8 +152,8 @@ async function verifyModelFile(file, baseUrl, workingDirectory) {
     && checksum.littleEndian !== file.upstreamCrc32cBase64
   ) {
     throw new Error(
-      \`model \${file.name}: upstream CRC32C mismatch; expected \${file.upstreamCrc32cBase64}, \`
-      + \`received \${checksum.bigEndian} (BE) / \${checksum.littleEndian} (LE)\`,
+      "model " + file.name + ": upstream CRC32C mismatch; expected " + file.upstreamCrc32cBase64
+      + ", received " + checksum.bigEndian + " (BE) / " + checksum.littleEndian + " (LE)",
     );
   }
 
@@ -202,7 +202,7 @@ export async function verifyMoonshineUpstreamAssets({ manifest, outputPath }) {
       runtimeArchives,
       note: "Hashes are measured from these downloaded bytes; verify this evidence before turning values into a committed production asset lock.",
     };
-    await writeFile(outputPath, \`\${JSON.stringify(evidence, null, 2)}\n\`, { flag: "wx" });
+    await writeFile(outputPath, JSON.stringify(evidence, null, 2) + "\n", { flag: "wx" });
     return evidence;
   } finally {
     await rm(workingDirectory, { recursive: true, force: true });
