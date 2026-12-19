@@ -212,3 +212,38 @@ test("native conversion host rejects malformed event envelopes and terminates th
   assert.equal(child.killed, true);
   await engine.dispose();
 });
+
+
+test("trusted model directory is passed explicitly to the child process environment", async () => {
+  const modelDirectory = "/var/lib/brightdesk/voice-models";
+  const child = new FakeChild();
+  const engine = createNativeVoiceEngineAdapter({
+    executablePath: "/resources/brightdesk-voice-host",
+    environment: { PATH: "/usr/bin", BRIGHTDESK_VOICE_MODEL_DIRECTORY: "/untrusted/from-env", EXTRA: "discard" },
+    modelDirectory,
+    startupTimeoutMs: 1000,
+    requestTimeoutMs: 1000,
+    approvedModelIds,
+    spawnImpl: (executablePath, args, spawnOptions) => {
+      assert.equal(spawnOptions.env.BRIGHTDESK_VOICE_MODEL_DIRECTORY, modelDirectory);
+      assert.deepEqual(spawnOptions.env, {
+        PATH: "/usr/bin",
+        BRIGHTDESK_VOICE_MODEL_DIRECTORY: modelDirectory
+      });
+      queueMicrotask(() => child.stdout.emit("data", Buffer.from(
+        JSON.stringify({ protocol: 1, type: "ready", runtimeVersion: "test" }) + "\\n"
+      )));
+      return child;
+    }
+  });
+  await engine.voiceConversion.listInputDevices();
+  await engine.dispose();
+});
+
+test("native voice model directory must be an absolute trusted main-process path", () => {
+  assert.throws(() => createNativeVoiceEngineAdapter({
+    executablePath: "/resources/brightdesk-voice-host",
+    modelDirectory: "models/voices",
+    approvedModelIds
+  }), TypeError);
+});
