@@ -117,10 +117,16 @@ function oneDnnCmakeArgs({
         ? "x86_64"
         : null;
     if (!architecture) throw new Error("Unsupported macOS oneDNN architecture: " + targetArchitecture);
-    // oneDNN's AArch64 Xbyak sources need an ARM compiler target. A single
-    // universal CMake build applies -march=armv8-a to the x86_64 slice too.
-    // Build each architecture independently and lipo the finished dylibs.
-    args.push("-DCMAKE_OSX_ARCHITECTURES=" + architecture);
+    // Each SDK is compiled as one architecture only. CMake's cache type is
+    // explicit so inherited universal2 settings cannot add the other slice.
+    args.push("-DCMAKE_OSX_ARCHITECTURES:STRING=" + architecture);
+    if (targetArchitecture === "arm64") {
+      // oneDNN 3.14.2 adds -march=armv8-a for a native AArch64 build. That
+      // flag is invalid when a macOS compiler invocation also carries an
+      // x86_64 slice. Apple Clang already selects the arm64 baseline from
+      // CMAKE_OSX_ARCHITECTURES, so retain -O3 without the cross-slice flag.
+      args.push("-DDNNL_ARCH_OPT_FLAGS=-O3");
+    }
   } else if ((platform === "linux" || platform === "win32") && targetArchitecture === "x64") {
     args.push("-DDNNL_ENABLE_PRIMITIVE_CPU_ISA=AVX2");
   }
@@ -134,6 +140,14 @@ function verifyVersionHash(sdkDirectory) {
       !fs.readFileSync(versionHash, "utf8").includes(ONE_DNN_COMMIT)) {
     throw new Error("Installed oneDNN SDK does not match the pinned source commit");
   }
+}
+
+function stripMacArchitectureFlags(value) {
+  if (typeof value !== "string" || value.length === 0) return "";
+  return value
+    .replace(/(?:^|\\s)-arch\\s+(?:arm64|aarch64|x86_64|i386)(?=\\s|$)/g, " ")
+    .replace(/\\s+/g, " ")
+    .trim();
 }
 
 function buildOneDnnSdk(platform, arch, environment) {
@@ -169,15 +183,26 @@ function buildOneDnnSdk(platform, arch, environment) {
       sdkDirectory,
       targetArchitecture
     });
+    const architectureEnvironment = platform === "darwin"
+      ? Object.assign({}, environment, {
+          ARCHFLAGS: "",
+          CFLAGS: stripMacArchitectureFlags(environment.CFLAGS),
+          CXXFLAGS: stripMacArchitectureFlags(environment.CXXFLAGS),
+          CPPFLAGS: stripMacArchitectureFlags(environment.CPPFLAGS),
+          OBJCFLAGS: stripMacArchitectureFlags(environment.OBJCFLAGS),
+          OBJCXXFLAGS: stripMacArchitectureFlags(environment.OBJCXXFLAGS),
+          LDFLAGS: stripMacArchitectureFlags(environment.LDFLAGS)
+        })
+      : environment;
 
-    run("cmake", cmakeArgs, { cwd: workspace, env: environment });
+    run("cmake", cmakeArgs, { cwd: workspace, env: architectureEnvironment });
     run("cmake", ["--build", buildDirectory, "--config", "Release", "--parallel", "2"], {
       cwd: workspace,
-      env: environment
+      env: architectureEnvironment
     });
     run("cmake", ["--install", buildDirectory, "--config", "Release"], {
       cwd: workspace,
-      env: environment
+      env: architectureEnvironment
     });
 
     verifyVersionHash(sdkDirectory);
