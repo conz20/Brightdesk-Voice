@@ -58,55 +58,50 @@ impl EventEmitter {
     }
 
     fn started(&self) -> bool {
-        let event = {
-            let Ok(mut state) = self.state.lock() else {
-                return false;
-            };
-            if state.terminal || state.started {
-                return false;
-            }
-            if state.failure_before_start {
-                state.terminal = true;
-                self.next_event(&mut state, "failed", Some("conversion-failed"))
-            } else {
-                state.started = true;
-                self.next_event(&mut state, "started", None)
-            }
+        let Ok(mut state) = self.state.lock() else {
+            return false;
         };
-        let success = event["type"] == "started";
-        (self.sink)(event);
-        success
+        if state.terminal || state.started {
+            return false;
+        }
+        if state.failure_before_start {
+            state.terminal = true;
+            let event = self.next_event(&mut state, "failed", Some("conversion-failed"));
+            (self.sink)(event);
+            false
+        } else {
+            state.started = true;
+            let event = self.next_event(&mut state, "started", None);
+            (self.sink)(event);
+            true
+        }
     }
 
     fn failed(&self) {
-        let event = {
-            let Ok(mut state) = self.state.lock() else {
-                return;
-            };
-            if state.terminal {
-                return;
-            }
-            if !state.started {
-                state.failure_before_start = true;
-                return;
-            }
-            state.terminal = true;
-            self.next_event(&mut state, "failed", Some("conversion-failed"))
+        let Ok(mut state) = self.state.lock() else {
+            return;
         };
+        if state.terminal {
+            return;
+        }
+        if !state.started {
+            state.failure_before_start = true;
+            return;
+        }
+        state.terminal = true;
+        let event = self.next_event(&mut state, "failed", Some("conversion-failed"));
         (self.sink)(event);
     }
 
     fn terminal(&self, event_type: &str) {
-        let event = {
-            let Ok(mut state) = self.state.lock() else {
-                return;
-            };
-            if state.terminal || !state.started {
-                return;
-            }
-            state.terminal = true;
-            self.next_event(&mut state, event_type, None)
+        let Ok(mut state) = self.state.lock() else {
+            return;
         };
+        if state.terminal || !state.started {
+            return;
+        }
+        state.terminal = true;
+        let event = self.next_event(&mut state, event_type, None);
         (self.sink)(event);
     }
 }
