@@ -206,6 +206,10 @@ The native host intentionally remains fail-closed: it returns `model-unavailable
 
 The current ASR investigation is recorded in [Moonshine Voice v0.1.6 candidate review](docs/MOONSHINE-VOICE-STREAMING-V0.1.6-CANDIDATE-REVIEW.md). This is a candidate only; no upstream code, native archive or model weights are included or approved yet.
 
+A separate audio-to-audio conversion implementation is now being developed on draft [PR #68](https://github.com/conz20/Brightdesk-Voice/pull/68). It adds an **opt-in** `rvc-cpu` native-host feature pinned to the reviewed `vocal-fast-rs` source revision, with upstream default features disabled so model-import/network support is not enabled. The trusted native process resolves opaque model IDs only inside an explicitly supplied local model directory, then uses the pinned runtime's duplex audio host and bounded worker session. The default native-host build remains fail-closed and dictation remains separate.
+
+The new CPU conversion path is not yet release-ready: its latest Linux feature build and native tests are still being validated, no voice model weights are bundled, the product-owned model catalogue/rights-and-consent admission UI is not yet connected, and no physical microphone/speaker or Windows/macOS acceptance has been completed. The ten product repositories do not yet consume the conversion API. Do not enable customer controls or claim voice conversion works until those gates pass.
+
 The ten product repositories still need main/preload wiring and stable editor-target insertion adapters. Pages and Sheets already have separate legacy capture paths; those must be replaced only when the native capture and recognizer path passes end-to-end acceptance. Decks, Notes, Database, Forms, Lists, Planner, To Do and Workspace need their own insertion-target tests. No product should enable the microphone UI before its own acceptance checks pass.
 
 ### Contribution and acceptance rules
