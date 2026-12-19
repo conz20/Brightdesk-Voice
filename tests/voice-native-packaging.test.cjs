@@ -88,6 +88,10 @@ test("macOS SDK builds discard inherited architecture flags and use only the sel
     stripMacArchitectureFlags("-arch x86_64 -Wall -arch arm64"),
     "-Wall"
   );
+  assert.equal(
+    stripMacArchitectureFlags("-O2 -target x86_64-apple-darwin --target=arm64-apple-darwin -isysroot /sdk"),
+    "-O2 -isysroot /sdk"
+  );
   assert.equal(stripMacArchitectureFlags(undefined), "");
 });
 
