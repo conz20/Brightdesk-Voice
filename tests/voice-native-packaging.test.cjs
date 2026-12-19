@@ -47,6 +47,7 @@ function runtimeStageFixture(platform) {
   const files = names.map(name => {
     const filePath = path.join(directory, name);
     fs.writeFileSync(filePath, "fixture:" + name);
+    if (name === executable && platform !== "win32") fs.chmodSync(filePath, 0o755);
     return { name, sha256: require("node:crypto").createHash("sha256").update(fs.readFileSync(filePath)).digest("hex") };
   });
   const manifest = {
@@ -57,7 +58,7 @@ function runtimeStageFixture(platform) {
     arch: platform === "darwin" ? "universal2" : "x64",
     files
   };
-  fs.writeFileSync(path.join(directory, "voice-runtime-manifest.json"), JSON.stringify(manifest, null, 2) + "\\n");
+  fs.writeFileSync(path.join(directory, "voice-runtime-manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
   return { directory, manifest };
 }
 
