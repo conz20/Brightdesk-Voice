@@ -7,6 +7,7 @@ use brightdesk_voice_audio::device::{
 };
 use brightdesk_voice_core::LanguageTag;
 use cpal::traits::{DeviceTrait, HostTrait};
+use cpal::DeviceDirection;
 use serde_json::{json, Value};
 use std::io::{self, BufRead, BufReader, Read, Write};
 
@@ -191,6 +192,13 @@ fn list_output_devices() -> Result<Value, &'static str> {
         let Ok(description) = device.description() else {
             continue;
         };
+        // Do not ask a known input-only device for an output configuration.
+        // CPAL's ALSA backend can leak descriptors when probing an unsupported
+        // direction; Unknown is still probed because virtual "default" devices
+        // may not report direction until the requested output is queried.
+        if description.direction() == DeviceDirection::Input {
+            continue;
+        }
         let label = bounded_label(description.name());
         if label.is_empty() || device.default_output_config().is_err() {
             continue;
