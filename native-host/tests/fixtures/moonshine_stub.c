@@ -1,6 +1,12 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#ifdef _WIN32
+#define MOONSHINE_EXPORT __declspec(dllexport)
+#else
+#define MOONSHINE_EXPORT __attribute__((visibility("default")))
+#endif
+
 typedef struct moonshine_option {
     const char *name;
     const char *value;
@@ -39,11 +45,11 @@ static transcript_line_t line;
 static transcript_t transcript;
 static const char transcript_text[] = "G'day from the Moonshine ABI fixture.";
 
-int32_t moonshine_get_version(void) {
+MOONSHINE_EXPORT int32_t moonshine_get_version(void) {
     return 30000;
 }
 
-int32_t moonshine_load_transcriber_from_files(
+MOONSHINE_EXPORT int32_t moonshine_load_transcriber_from_files(
     const char *model_directory,
     uint32_t model_arch,
     const moonshine_option_t *options,
@@ -58,17 +64,17 @@ int32_t moonshine_load_transcriber_from_files(
     return 41;
 }
 
-void moonshine_free_transcriber(int32_t transcriber) {
+MOONSHINE_EXPORT void moonshine_free_transcriber(int32_t transcriber) {
     if (transcriber == 41) {
         free_transcriber_count++;
     }
 }
 
-int32_t moonshine_create_stream(int32_t transcriber, uint32_t flags) {
+MOONSHINE_EXPORT int32_t moonshine_create_stream(int32_t transcriber, uint32_t flags) {
     return transcriber == 41 && flags == 0 ? 7 : -1;
 }
 
-int32_t moonshine_free_stream(int32_t transcriber, int32_t stream) {
+MOONSHINE_EXPORT int32_t moonshine_free_stream(int32_t transcriber, int32_t stream) {
     if (transcriber != 41 || stream != 7) {
         return -1;
     }
@@ -76,7 +82,7 @@ int32_t moonshine_free_stream(int32_t transcriber, int32_t stream) {
     return 0;
 }
 
-int32_t moonshine_start_stream(int32_t transcriber, int32_t stream) {
+MOONSHINE_EXPORT int32_t moonshine_start_stream(int32_t transcriber, int32_t stream) {
     if (transcriber != 41 || stream != 7) {
         return -1;
     }
@@ -86,7 +92,7 @@ int32_t moonshine_start_stream(int32_t transcriber, int32_t stream) {
     return 0;
 }
 
-int32_t moonshine_stop_stream(int32_t transcriber, int32_t stream) {
+MOONSHINE_EXPORT int32_t moonshine_stop_stream(int32_t transcriber, int32_t stream) {
     if (transcriber != 41 || stream != 7) {
         return -1;
     }
@@ -94,7 +100,7 @@ int32_t moonshine_stop_stream(int32_t transcriber, int32_t stream) {
     return 0;
 }
 
-int32_t moonshine_transcribe_add_audio_to_stream(
+MOONSHINE_EXPORT int32_t moonshine_transcribe_add_audio_to_stream(
     int32_t transcriber,
     int32_t stream,
     const float *samples,
@@ -110,7 +116,7 @@ int32_t moonshine_transcribe_add_audio_to_stream(
     return 0;
 }
 
-int32_t moonshine_transcribe_stream(
+MOONSHINE_EXPORT int32_t moonshine_transcribe_stream(
     int32_t transcriber,
     int32_t stream,
     uint32_t flags,
@@ -145,7 +151,7 @@ int32_t moonshine_transcribe_stream(
     return 0;
 }
 
-void moonshine_test_reset_counts(void) {
+MOONSHINE_EXPORT void moonshine_test_reset_counts(void) {
     stream_stopped = 0;
     audio_was_added = 0;
     transcription_count = 0;
@@ -153,10 +159,10 @@ void moonshine_test_reset_counts(void) {
     free_transcriber_count = 0;
 }
 
-uint32_t moonshine_test_free_stream_count(void) {
+MOONSHINE_EXPORT uint32_t moonshine_test_free_stream_count(void) {
     return free_stream_count;
 }
 
-uint32_t moonshine_test_free_transcriber_count(void) {
+MOONSHINE_EXPORT uint32_t moonshine_test_free_transcriber_count(void) {
     return free_transcriber_count;
 }
