@@ -49,15 +49,16 @@ function resolveSharedVoiceDataDirectory(app, platform = process.platform, envir
     return winPath.join(base, "Brightdesk", "Voice");
   }
   if (platform === "darwin") {
-    return path.join(app.getPath("appData"), "Brightdesk", "Voice");
+    return path.posix.join(app.getPath("appData"), "Brightdesk", "Voice");
   }
   if (platform === "linux") {
+    const posixPath = path.posix;
     const home = app.getPath("home");
     const xdgDataHome = environment.XDG_DATA_HOME;
-    const base = typeof xdgDataHome === "string" && path.isAbsolute(xdgDataHome)
+    const base = typeof xdgDataHome === "string" && posixPath.isAbsolute(xdgDataHome)
       ? xdgDataHome
-      : path.join(home, ".local", "share");
-    return path.join(base, "Brightdesk", "Voice");
+      : posixPath.join(home, ".local", "share");
+    return posixPath.join(base, "Brightdesk", "Voice");
   }
   throw new Error("Brightdesk Voice storage is not supported on " + platform);
 }
