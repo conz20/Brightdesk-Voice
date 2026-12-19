@@ -240,6 +240,9 @@ function registerVoiceConversionIpcHost({
         throw safeError("model-unavailable");
       }
       try {
+        if (active && !active.terminal && active.modelId === command.modelId) {
+          await cancelEntry(active);
+        }
         const result = await modelLibrary.revoke(command.modelId);
         return Object.freeze({ modelId: result.modelId, approved: false });
       } catch (error) { throw safeError(mappedError(error, "model-unavailable")); }
@@ -253,7 +256,7 @@ function registerVoiceConversionIpcHost({
       if (typeof sessionId !== "string" || sessionId.length === 0 || sessionId.length > 128 ||
           /[\u0000-\u001f\u007f]/u.test(sessionId) || settled.has(sessionId)) throw safeError("conversion-failed");
       const entry = {
-        sessionId, ownerId: sender.id, sender,
+        sessionId, modelId: request.modelId, ownerId: sender.id, sender,
         stream: new VoiceConversionEventStream(sessionId),
         terminal: false, stopping: false, cancelling: false
       };
