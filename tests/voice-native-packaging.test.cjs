@@ -117,7 +117,7 @@ test("macOS oneDNN SDK configuration targets each architecture separately", () =
   assert.ok(arm64.includes("-DCMAKE_CXX_COMPILER_TARGET=arm64-apple-darwin"));
   assert.ok(x64.includes("-DCMAKE_C_COMPILER_TARGET=x86_64-apple-darwin"));
   assert.ok(x64.includes("-DCMAKE_CXX_COMPILER_TARGET=x86_64-apple-darwin"));
-  assert.ok(arm64.includes("-DDNNL_ARCH_OPT_FLAGS="));
+  assert.ok(arm64.includes("-DONEDNN_ARCH_OPT_FLAGS="));
   assert.equal(arm64.some(value => value.includes("x86_64;arm64")), false);
   assert.equal(x64.some(value => value.includes("x86_64;arm64")), false);
   assert.equal(arm64.some(value => value.startsWith("-DDNNL_ENABLE_PRIMITIVE_CPU_ISA=")), false);

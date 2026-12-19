@@ -136,7 +136,7 @@ function oneDnnCmakeArgs({
       // Keep the arm64 SDK portable across Intel-hosted and Apple-Silicon
       // macOS runners. Apple Clang chooses the target from
       // CMAKE_OSX_ARCHITECTURES; disable oneDNN host-tuned architecture flags.
-      args.push("-DDNNL_ARCH_OPT_FLAGS=");
+      args.push("-DONEDNN_ARCH_OPT_FLAGS=");
     }
   } else if ((platform === "linux" || platform === "win32") && targetArchitecture === "x64") {
     args.push("-DDNNL_ENABLE_PRIMITIVE_CPU_ISA=AVX2");
@@ -226,7 +226,7 @@ function buildOneDnnSdk(platform, arch, environment) {
       const cachePath = path.join(buildDirectory, "CMakeCache.txt");
       const cache = fs.readFileSync(cachePath, "utf8");
       const diagnostics = cache.split(/\\r?\\n/u).filter(line =>
-        /^(CMAKE_(C|CXX)_COMPILER(:|_TARGET:)|CMAKE_OSX_ARCHITECTURES:|CMAKE_SYSTEM_PROCESSOR:|CMAKE_HOST_SYSTEM_PROCESSOR:|DNNL_ARCH_OPT_FLAGS:)/u.test(line)
+        /^(CMAKE_(C|CXX)_COMPILER(:|_TARGET:)|CMAKE_OSX_ARCHITECTURES:|CMAKE_SYSTEM_PROCESSOR:|CMAKE_HOST_SYSTEM_PROCESSOR:|(?:ONEDNN|DNNL)_ARCH_OPT_FLAGS:)/u.test(line)
       );
       process.stdout.write("[Brightdesk Voice] macOS oneDNN target configuration (" + targetArchitecture + "):\\n" + diagnostics.join("\\n") + "\\n");
     }
