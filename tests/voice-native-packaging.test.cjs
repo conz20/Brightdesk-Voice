@@ -122,8 +122,8 @@ test("macOS runtime libraries are combined into universal dylibs", () => {
           const output = args[args.indexOf("-output") + 1];
           fs.writeFileSync(output, "universal-dylib");
         }
-        if (args[0] === "-verify_arch") {
-          assert.ok(fs.existsSync(args[args.length - 1]));
+        if (args[1] === "-verify_arch") {
+          assert.ok(fs.existsSync(args[0]));
         }
         return "";
       }
@@ -132,7 +132,7 @@ test("macOS runtime libraries are combined into universal dylibs", () => {
     assert.equal(path.basename(staged[0]), "libdnnl.3.dylib");
     assert.equal(fs.readFileSync(staged[0], "utf8"), "universal-dylib");
     assert.equal(calls.length, 2);
-    assert.deepEqual(calls[1].args, ["-verify_arch", "arm64", "x86_64", staged[0]]);
+    assert.deepEqual(calls[1].args, [staged[0], "-verify_arch", "arm64", "x86_64"]);
   } finally {
     fs.rmSync(armRoot, { recursive: true, force: true });
     fs.rmSync(x64Root, { recursive: true, force: true });
