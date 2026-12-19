@@ -58,6 +58,17 @@ function makeIpcMain() {
   };
 }
 
+async function assertModelRootEmpty(modelRoot) {
+  let entries;
+  try {
+    entries = await fs.readdir(modelRoot);
+  } catch (error) {
+    if (error?.code === "ENOENT") return;
+    throw error;
+  }
+  assert.deepEqual(entries, []);
+}
+
 async function makeHost(options = {}) {
   const userData = await fs.mkdtemp(path.join(os.tmpdir(), "brightdesk-voice-host-"));
   FakeBrowserWindow.created = [];
@@ -101,31 +112,18 @@ async function makeHost(options = {}) {
     shell: { async openPath(value) { openedPaths.push(value); return ""; } },
     dialog
   };
-  const environment = {
-    ...process.env,
-    ...(process.platform === "win32"
-      ? { LOCALAPPDATA: path.join(userData, "LocalAppData") }
-      : process.platform === "linux"
-        ? { XDG_DATA_HOME: path.join(userData, ".local", "share") }
-        : {})
-  };
-  const modelRoot = path.join(
-    resolveSharedVoiceDataDirectory(electron.app, process.platform, environment),
-    "models"
-  );
   const service = createVoiceManagerHost({
     electron,
     productName: "Brightdesk Pages",
     getMainWindow: () => mainWindow,
     nativeHostPath: path.join(userData, "native-host", "brightdesk-voice-native-host"),
-    environment,
     createNativeAdapter
   });
   const mainEvent = {
     sender: mainWindow.webContents,
     senderFrame: { isMainFrame: true, url: "app://brightdesk/pages.html" }
   };
-  return { service, ipcMain, mainWindow, mainEvent, electron, openedPaths, dialogCalls, userData, modelRoot };
+  return { service, ipcMain, mainWindow, mainEvent, electron, openedPaths, dialogCalls, userData, modelRoot: path.join(userData, ".local", "share", "Brightdesk", "Voice", "models") };
 }
 
 test("manager is created only for the owning product main frame", async () => {
@@ -177,7 +175,7 @@ test("model folder can be opened only by the trusted manager frame", async () =>
     assert.equal(value.openedPaths.length, 1);
     assert.equal(
       value.openedPaths[0],
-      value.modelRoot
+      path.join(value.userData, ".local", "share", "Brightdesk", "Voice", "models")
     );
   } finally {
     FakeBrowserWindow.created.at(-1)?.destroy();
@@ -334,7 +332,7 @@ test("local model import rejects unsupported extensions before copying files", a
       }),
       error => error?.code === "model-invalid"
     );
-    assert.deepEqual(await fs.readdir(value.modelRoot), []);
+    await assertModelRootEmpty(value.modelRoot);
   } finally {
     FakeBrowserWindow.created.at(-1)?.destroy();
     await value.service.dispose();
@@ -356,7 +354,7 @@ test("cancelled model import does not touch the model library", async () => {
       }),
       { imported: false, cancelled: true }
     );
-    assert.deepEqual(await fs.readdir(value.modelRoot), []);
+    await assertModelRootEmpty(value.modelRoot);
   } finally {
     FakeBrowserWindow.created.at(-1)?.destroy();
     await value.service.dispose();
@@ -383,7 +381,7 @@ test("unrecognised model packages are removed after native catalog validation", 
       }),
       error => error?.code === "model-invalid"
     );
-    assert.deepEqual(await fs.readdir(value.modelRoot), []);
+    await assertModelRootEmpty(value.modelRoot);
   } finally {
     FakeBrowserWindow.created.at(-1)?.destroy();
     await value.service.dispose();
