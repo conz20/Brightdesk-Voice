@@ -4,6 +4,7 @@ import type {
   VoiceConversionModel,
   VoiceConversionStartRequest
 } from "./conversion";
+import type { LocalVoiceModelLibrary } from "./model-library";
 
 export interface VoiceConversionIpcMainEvent {
   readonly sender: {
@@ -39,6 +40,8 @@ export interface VoiceConversionIpcHostOptions {
   readonly engine: VoiceConversionEngineAdapter;
   readonly isTrustedSender: (event: VoiceConversionIpcMainEvent) => boolean;
   readonly approvedModelIds: Set<string>;
+  /** Required in product hosts to persist explicit model-rights and source-voice consent. */
+  readonly modelLibrary?: LocalVoiceModelLibrary;
   readonly createSessionId?: () => string;
 }
 
