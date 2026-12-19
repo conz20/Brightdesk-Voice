@@ -215,7 +215,7 @@ function resolveSdkRoots(platform, sdkRoot) {
   return { arm64: sdkRoot.arm64, x64: sdkRoot.x64 };
 }
 
-function stageMacUniversalLibraries(sdkRoots, destinationDirectory, packageRoot, environment) {
+function stageMacUniversalLibraries(sdkRoots, destinationDirectory, packageRoot, environment, runCommand = run) {
   const armLibraries = runtimeLibraries(sdkRoots.arm64, "darwin");
   const x64Libraries = runtimeLibraries(sdkRoots.x64, "darwin");
   const byName = files => new Map(files.map(file => [path.basename(file), file]));
@@ -231,13 +231,13 @@ function stageMacUniversalLibraries(sdkRoots, destinationDirectory, packageRoot,
   const staged = [];
   for (const name of armNames) {
     const destination = path.join(destinationDirectory, name);
-    run("lipo", [
+    runCommand("lipo", [
       "-create",
       "-arch", "arm64", armByName.get(name),
       "-arch", "x86_64", x64ByName.get(name),
       "-output", destination
     ], { cwd: packageRoot, env: environment });
-    run("lipo", ["-verify_arch", "arm64", "x86_64", destination], {
+    runCommand("lipo", ["-verify_arch", "arm64", "x86_64", destination], {
       cwd: packageRoot,
       env: environment
     });
@@ -393,6 +393,8 @@ function prepareNativeHost(options = {}) {
 module.exports = {
   prepareNativeHost: prepareNativeHost,
   verifySdk: verifySdk,
+  oneDnnCmakeArgs: oneDnnCmakeArgs,
+  stageMacUniversalLibraries: stageMacUniversalLibraries,
   buildOneDnnSdk: buildOneDnnSdk,
   executableName: executableName,
   ONE_DNN_COMMIT: ONE_DNN_COMMIT,
