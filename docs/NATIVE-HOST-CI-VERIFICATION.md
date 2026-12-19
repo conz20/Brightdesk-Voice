@@ -4,22 +4,22 @@
 
 ## Latest exact-head validation
 
-The latest fully successful locked workflow is [GitHub Actions run #50430882187](https://github.com/conz20/Brightdesk-Voice/actions/runs/50430882187), for commit `c83beeb7b378fd657b6cfcaf593550e8527e0d61` on PR #66's branch.
+The latest fully successful locked workflow is [GitHub Actions run #50431257526](https://github.com/conz20/Brightdesk-Voice/actions/runs/50431257526), for commit `bcca1bcc7773fc03aaf1c9d3334b54932a6094be` on PR #66's branch.
 
 The workflow used Node.js **26.14.0** and Rust/Cargo **1.100.1** on GitHub-hosted Ubuntu. Every step succeeded:
 
 1. Brightdesk language and model-pack validators, including the Moonshine candidate schema.
 2. Node.js tests: **165 passed, 0 failed**.
-3. Verify the committed native-host Cargo lockfile and fetch its exact dependencies with `--locked`.
+3. Verify the committed native-host Cargo lockfile and fetch exact dependency sources with `--locked`.
 4. Fetch all locked shared-workspace target dependencies.
 5. Formatting checks for both Cargo workspaces.
 6. Shared Rust workspace tests: **264 passed, 0 failed**.
-7. Native-host tests: **15 passed, 0 failed**.
+7. Native-host tests: **16 passed, 0 failed**.
 8. Clippy for both workspaces with warnings denied.
 9. Offline Linux release build of `brightdesk-voice-native-host`.
 10. Capture dependency metadata/tree and SHA-256 checksums; upload the evidence artifact.
 
-The run passed **279 Rust tests** in total (264 shared + 15 native-host) and 165 Node tests.
+The run passed **280 Rust tests** in total (264 shared + 16 native-host) and 165 Node tests.
 
 ## Committed lockfile and build artifact
 
@@ -29,12 +29,12 @@ The separate native-host dependency lockfile is committed at `native-host/Cargo.
 567a2eec200aef3d2836fb2ee318e008e09704b14b9d14021984f1ea5ff2d209
 ```
 
-CI no longer runs `cargo generate-lockfile`. It verifies the committed file is present, fetches the exact locked dependencies with `cargo fetch --locked`, and uses `--locked` for tests, Clippy, metadata and the release build.
+CI does not run `cargo generate-lockfile`. It verifies the committed file is present, fetches exact locked dependencies with `cargo fetch --locked`, and uses `--locked` for tests, Clippy, metadata and the release build.
 
-GitHub uploaded artifact **17286051156**, named `brightdesk-voice-native-host-8a89f5441f5ff9a8c8ee27af9ed02c68eb49760f`. Its ZIP SHA-256 is:
+GitHub uploaded artifact **17286486120**, named `brightdesk-voice-native-host-bfc2aae49442c155a94b2fb631748b767d6d5d77`. Its ZIP SHA-256 is:
 
 ```text
-cda6cb771f4dd1352072212fcf26568e36b84bc4150bef7f12a75e161705cec8
+50acd1b4bf2e5c495c57ef37159a24253419898f60cc7f5b8de6680b7d4a0d67
 ```
 
 The artifact contains the 870-line lockfile, Cargo metadata/tree, Linux release executable and its checksum receipt. The receipt records:
@@ -46,9 +46,9 @@ The artifact expires on **26 December 2026**. It is temporary CI evidence, not a
 
 ## Dependency metadata review
 
-The generated Cargo metadata contains **92 packages**: three Brightdesk workspace packages and 89 registry packages. All 92 packages have a non-empty declared licence expression. The direct native-host dependencies include `libloading 0.9.0` and `serde_json 1.0.157`; CPAL is pinned at 0.18.2 in the shared audio workspace.
+The generated Cargo metadata contains **92 packages**: three Brightdesk workspace packages and 89 registry packages. All 92 packages have a non-empty declared licence expression. The declared expressions are permissive families (MIT, Apache-2.0, BSD, ISC, Zlib, Unlicense and Unicode-3.0 combinations); the metadata contains no GPL, LGPL or AGPL expression. The direct native-host dependencies include `libloading 0.9.0` (ISC) and `serde_json 1.0.157` (MIT OR Apache-2.0); CPAL is pinned at 0.18.2 (Apache-2.0) in the shared audio workspace.
 
-This is a metadata completeness check only. It does **not** verify the exact licence text shipped by every crate, copyright/notice obligations, security advisories, model redistribution terms or target-specific native system-library requirements. Linux ALSA development headers were installed on the runner. macOS and Windows native dependencies still need separate build, notice and packaging reviews.
+This is a metadata screening, not legal clearance. It does **not** verify the exact licence text shipped by every crate, copyright/notice obligations, security advisories, model redistribution terms or target-specific native system-library requirements. Linux ALSA development headers were installed on the runner. macOS and Windows native dependencies still need separate build, notice and packaging reviews.
 
 Do not treat this record as a completed SBOM, security audit, complete third-party notice set or model redistribution approval.
 
@@ -58,8 +58,8 @@ Verified for the exact commit above on GitHub-hosted Linux:
 
 - The CommonJS/ESM package exports, TypeScript declarations, Electron main/preload bridge, trusted-origin and main-frame checks, owner navigation/destruction cancellation, event sequencing, bounded transcript tracking and product insertion lease tests pass.
 - The Moonshine candidate manifest and schema validator pass without treating the candidate as an admitted or installed model.
-- The isolated Moonshine adapter compiles; its tests for required model-file layouts, missing assets, bounded transcript copying, timestamp mapping and Brightdesk segment revisions pass.
-- Rust formatting, 264 shared Rust tests, 15 native-host tests and Clippy pass.
+- The isolated Moonshine adapter compiles; tests for required model-file layouts, missing assets, bounded transcript copying, timestamp mapping, Brightdesk segment revisions and rejection of older runtime versions pass.
+- Rust formatting, 264 shared Rust tests, 16 native-host tests and Clippy pass.
 - The native-host executable compiles in release mode using the committed lockfile after dependencies have been fetched; the build itself has Cargo network access disabled.
 - The lockfile hash and Linux binary hash are recorded in the CI artifact.
 
