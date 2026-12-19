@@ -1,6 +1,6 @@
 # Local voice-conversion adoption and integration plan
 
-**Status:** opt-in local RVC implementation, model-consent workflow and installer staging helper are in place on draft PR #68; native build, installer and hardware acceptance gates remain open.  
+**Status:** the opt-in local RVC native host and oneDNN runtime now build and stage successfully in GitHub-hosted Windows x64, macOS universal2 and Linux x64 validation on PR #68. Model-backed inference and real hardware audio acceptance remain open.  
 **Scope:** an optional, fully local audio-to-audio voice-conversion capability for the ten existing Brightdesk products.  
 **Owner direction:** keep this separate from speech-to-text dictation.
 
@@ -31,25 +31,21 @@ The MIT licence covers that project's licensed source code only. It does not gra
 
 The upstream runtime's default feature set enables `model-import`, which includes HTTP-based model retrieval. Any Brightdesk dependency must explicitly disable default features and must not enable model-import, remote providers, Tauri, OBS, DirectML, TensorRT or CUDA in the initial CPU-only adoption. Models are to be selected from local files through a trusted Brightdesk flow; no model download or network request is permitted in the conversion path.
 
-### CPU backend build constraint
+### CPU backend build constraint — resolved for hosted build validation
 
-The candidate's `vocal-cpu` native backend is not a drop-in pure-Rust build. Its build script requires a provisioned standalone oneDNN SDK and links the oneDNN runtime. That native SDK, its exact version, hashes, licence notices, security review and deployment strategy must be resolved for Windows, macOS and Linux before the CPU backend can be treated as a supported portable option.
+The native build now compiles the pinned oneDNN source revision `4db284662a37cf46401655b5ee99391d9de52c00` as a CPU-only THREADPOOL runtime with GPU support disabled. The same immutable source revision and build helper are used for the Linux, Windows and macOS validation jobs. The helper stages the matching dynamic library, licence notices and a SHA-256 manifest alongside the native host. macOS uses separate arm64 and x86_64 compiler targets and produces a universal2 runtime.
 
-The build must fail clearly when the approved local SDK is missing. Do not introduce a machine-specific absolute path, fetch native archives during ordinary application build/runtime, silently fall back to GPU backends, or claim support based only on a metadata-only build. The candidate's full crate and transitive dependency closure must be minimised and audited before source is imported.
+The exact-head hosted runs validate native builds and packaging inputs, not model-backed inference quality or physical microphone/speaker performance. Keep the model and audio acceptance gates below open until those tests are performed with a separately licensed local model.
 
-## Exact-head hosted verification — 19 December 2026
+## Exact-head hosted verification — 20 December 2026
 
-The conversion bridge commit `9358ce6ee9dfd7a4a775e854b73c4829bd0d4333` passed GitHub-hosted workflow [#50435944926](https://github.com/conz20/Brightdesk-Voice/actions/runs/50435944926):
+At PR #68 head `40c7570de79bb25c870446e74b79f9f5a91f8c95`, both platform validation workflows completed successfully:
 
-- Node.js validation and bridge suite: **186 passed, 0 failed**.
-- Shared Rust workspace: **264 passed, 0 failed**.
-- Native-host Rust tests: **9 passed, 0 failed**.
-- Formatting for both Rust workspaces passed.
-- Clippy for the shared workspace and native host passed with warnings denied.
-- The native-host release executable built successfully offline using the generated lockfile.
-- Validation evidence artifact: [#17287937647](https://github.com/conz20/Brightdesk-Voice/actions/runs/50435944926).
+- [Native-host validation run #50525201653](https://github.com/conz20/Brightdesk-Voice/actions/runs/50525201653) passed on GitHub-hosted Linux. It built the pinned CPU-only oneDNN runtime, ran the Rust native-host and opt-in RVC feature tests, ran Clippy with warnings denied, built the release host and staged the native runtime plus notices and hashes.
+- [Windows and macOS RVC validation run #50525201689](https://github.com/conz20/Brightdesk-Voice/actions/runs/50525201689) passed. It built and staged the Windows x64 host and macOS universal2 runtime; the log records the macOS universal2 validation and V1 native-host startup handshake.
+- The run artifacts are retained by GitHub Actions for inspection: [Linux native-host artifact](https://github.com/conz20/Brightdesk-Voice/actions/runs/50525201653/artifacts/17325012587), [macOS universal2 artifact](https://github.com/conz20/Brightdesk-Voice/actions/runs/50525201689/artifacts/17324834025), and [Windows x64 artifact](https://github.com/conz20/Brightdesk-Voice/actions/runs/50525201689/artifacts/17325581418).
 
-This evidence validates the current shared/native-host repository baseline and the conversion bridge's Node tests. It does **not** validate an RVC runtime, actual voice conversion, real audio I/O, model loading, or cross-platform conversion. The workflow target was GitHub-hosted Ubuntu; platform-specific CPU inference remains separately unverified.
+This verifies portable native builds, packaging inputs, and host-level tests on the three target operating systems. It does **not** prove real RVC inference with a licensed model, audio-quality or latency acceptance, or physical microphone-to-speaker operation on end-user hardware. Those remain explicit gates.
 
 ## Implemented bridge foundation — 19 December 2026
 
@@ -119,19 +115,19 @@ No product should expose a working conversion control until the real native engi
 ## Current blockers and truthful status
 
 - The archived Storytold implementation is not reusable under the reviewed licence evidence.
-- The MIT-licensed candidate has been source-reviewed, but no candidate runtime source has been imported into Brightdesk.
-- The oneDNN SDK requirement is an unresolved native build and packaging gate.
+- The MIT-licensed candidate is pinned as an external Git dependency with default features disabled; no upstream source tree or model weights are copied into Brightdesk.
+- The oneDNN source build and runtime staging have passed the shared Windows/macOS/Linux hosted build checks; per-product packaging checks remain in progress.
 - The shared dictation native host remains a separate foundation and its recognizer Start path still returns `model-unavailable` until a reviewed ASR provider/model is admitted. This must not be confused with audio-to-audio conversion.
-- Draft PR #68 now contains a separate opt-in `rvc-cpu` provider path, a content-derived local model catalogue/import flow, a trusted approval store, duplex capture/render session handling and dedicated conversion IPC. These are implementation claims from source review only: the exact-head feature build, model-backed inference, installed-package launch and physical microphone/speaker operation are still awaiting passing evidence.
-- The local editing environment does not contain the repository-pinned Node.js/Rust toolchains; however, the exact bridge commit passed the GitHub-hosted Node/Rust validation recorded above. No actual RVC runtime, microphone capture, output rendering, or model inference was built or tested.
+- Draft PR #68 contains a separate opt-in `rvc-cpu` provider path, a content-derived local model catalogue, trusted approval store, duplex capture/render session handling and dedicated conversion IPC. The exact-head hosted native build and cross-platform host validation have passed; model-backed inference and physical microphone/speaker operation have not yet been demonstrated.
+- The exact-head GitHub-hosted validation builds and stages the actual opt-in RVC native runtime on all three operating systems. The workflow does not supply a third-party model or perform a real input-to-converted-output session, so model loading/inference, audio quality and physical device acceptance remain unverified.
 
 This document establishes the separate implementation route and the admission gates. It is not a claim that Brightdesk voice conversion is complete or ready for customer use.
 
 ## Installer staging contract
 
-Product Electron Builder configurations must call `require('@brightdesk/voice/prepare-native-host').prepareNativeHost({ destinationDirectory: path.resolve('release/voice-runtime') })` during `beforePack`, then include `{ from: 'release/voice-runtime', to: 'native-host', filter: ['**/*'] }` in `extraResources`. At runtime the trusted manager resolves `resources/native-host/brightdesk-voice-native-host[.exe]`; the matching oneDNN shared library must remain in that same directory. The helper builds oneDNN from the pinned source if no SDK override is supplied, and builds universal x64/arm64 on macOS. Windows packaging requires the Visual Studio C++ toolchain; all platforms require Git, CMake and a Rust toolchain. The installer build must run on the actual target platform. This staging path has been implemented in the shared helper but still requires per-platform package verification before release.
+Product Electron Builder configurations call `require('@brightdesk/voice/prepare-native-host').prepareNativeHost({ destinationDirectory: path.resolve('release/voice-native-host') })` during `beforePack`, then include `{ from: 'release/voice-native-host', to: 'native-host', filter: ['**/*'] }` in `extraResources`. At runtime the trusted manager resolves `resources/native-host/brightdesk-voice-native-host[.exe]`; the matching oneDNN shared library must remain in that same directory. The helper builds oneDNN from the pinned source if no SDK override is supplied, and builds universal x64/arm64 on macOS. Windows packaging requires the Visual Studio C++ toolchain; all platforms require Git, CMake and a Rust toolchain. The installer build must run on the actual target platform. This staging path has been implemented in the shared helper but still requires per-platform package verification before release.
 ## Current implementation state — 20 December 2026
 
-The branch now includes a native conversion session in `native-host/src/rvc_conversion.rs`, an explicit model-library API and consent store, a sandboxed local conversion manager, and the `scripts/prepare-native-host.cjs` packaging helper. The ten standalone application repositories have separate draft PRs that call this shared manager; the application Electron Builder configs invoke the helper in `beforePack` and stage `release/voice-runtime` to `resources/native-host`. The Suite launcher is outside this change. The helper pins the oneDNN source commit, builds a THREADPOOL/GPU NONE SDK, compiles the native host, copies the matching dynamic library and Apache-2.0/third-party notices, and writes a SHA-256 manifest.
+The branch includes a native conversion session in `native-host/src/rvc_conversion.rs`, an explicit model-library API and consent store, a sandboxed local conversion manager, and the `scripts/prepare-native-host.cjs` packaging helper. The ten standalone application repositories and the Suite have separate draft integration PRs. Product Electron Builder configs call the helper in `beforePack` and stage `release/voice-native-host` to `resources/native-host`. The helper pins the oneDNN source commit, builds a THREADPOOL/GPU-disabled SDK, compiles the native host for the target platform, copies the matching dynamic library and Apache-2.0/third-party notices, and writes a SHA-256 manifest.
 
-This is an implementation on a draft branch, not a release. The exact-head GitHub workflow must pass the feature build, tests, Clippy, runtime staging and artifact upload. Windows, macOS universal, Linux package builds and real microphone/speaker operation still require their own validation. The default native-host build remains disabled for conversion; only the opt-in RVC feature activates the engine. Model files are user-supplied, metadata claims are not verified, and each model is admitted only after local confirmation of licence rights and source-voice permission.
+The exact-head shared native build and Windows/macOS/Linux validation workflows have passed. Product integration PRs remain draft pending their own platform packaging checks. The default native-host build remains disabled for conversion; only the opt-in RVC feature activates the engine. Model files remain user-supplied, model metadata claims are not independently verified, and each model is admitted only after local confirmation of licence rights and source-voice permission. Real model inference and microphone/speaker acceptance still need direct testing.
