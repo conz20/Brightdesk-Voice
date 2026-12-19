@@ -50,6 +50,24 @@ function makeHost(overrides = {}) {
     async listOutputDevices() {
       return [{ deviceId: "speaker-1", label: "Speakers", isSystemDefault: true }];
     },
+    async listOutputDevices() {
+      return [{ deviceId: "speaker-1", label: "Speakers", isSystemDefault: true }];
+    },
+    async listLocalModels() {
+      return [{
+  modelId: "a".repeat(64),
+  displayName: "Local RVC voice",
+  architecture: "v2",
+  version: "2",
+  sampleRateHz: 40000,
+  featureDims: 768,
+  usesF0: true,
+  authorClaim: "",
+  licenseClaim: "MIT (unverified)",
+  sourceClaim: "Local file metadata (unverified)",
+  sizeBytes: 1024
+}];
+    },
     async start({ sessionId, request: value, emit }) {
       calls.push({ method: "start", sessionId, request: value });
       emit({ version: 1, sessionId, eventSequence: 1, type: "started" });
@@ -97,6 +115,17 @@ test("trusted host registers separate conversion channels and sanitizes device c
   assert.deepEqual(await ipcMain.handlers.get(VOICE_CONVERSION_IPC.listOutputDevices)(ownerEvent), [
     { deviceId: "speaker-1", label: "Speakers", isSystemDefault: true }
   ]);
+  await host.dispose();
+});
+
+test("trusted host returns only bounded local model metadata without filesystem paths", async () => {
+  const { ipcMain, ownerEvent, host, calls } = makeHost();
+  const models = await ipcMain.handlers.get(VOICE_CONVERSION_IPC.listLocalModels)(ownerEvent);
+  assert.equal(models.length, 1);
+  assert.equal(models[0].modelId, "a".repeat(64));
+  assert.equal(models[0].licenseClaim, "MIT (unverified)");
+  assert.equal(JSON.stringify(models).includes("path"), false);
+  assert.equal(JSON.stringify(models).includes("/"), false);
   await host.dispose();
 });
 
