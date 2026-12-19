@@ -671,20 +671,20 @@ mod tests {
         let probe = unsafe { Library::new(&library_path) }.unwrap();
         let reset = unsafe {
             *probe
-                .get::<unsafe extern "C" fn()>(b"moonshine_test_reset_counts\\0")
+                .get::<unsafe extern "C" fn()>(b"moonshine_test_reset_counts\0")
                 .unwrap()
         };
         let free_stream_count = unsafe {
             *probe
                 .get::<unsafe extern "C" fn() -> u32>(
-                    b"moonshine_test_free_stream_count\\0",
+                    b"moonshine_test_free_stream_count\0",
                 )
                 .unwrap()
         };
         let free_transcriber_count = unsafe {
             *probe
                 .get::<unsafe extern "C" fn() -> u32>(
-                    b"moonshine_test_free_transcriber_count\\0",
+                    b"moonshine_test_free_transcriber_count\0",
                 )
                 .unwrap()
         };
