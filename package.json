@@ -63,6 +63,11 @@
       "types": "./packages/bridge-contract/conversion-preload.d.ts",
       "import": "./packages/bridge-contract/conversion-preload.mjs",
       "require": "./packages/bridge-contract/conversion-preload.cjs"
+    },
+    "./electron/model-library": {
+      "types": "./packages/bridge-contract/model-library.d.ts",
+      "import": "./packages/bridge-contract/model-library.mjs",
+      "require": "./packages/bridge-contract/model-library.cjs"
     }
   },
   "types": "./packages/bridge-contract/index.d.ts"
