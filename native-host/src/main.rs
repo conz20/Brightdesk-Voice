@@ -183,10 +183,7 @@ fn list_output_devices() -> Result<Value, &'static str> {
             continue;
         };
         let id = id.to_string();
-        if !valid_opaque_id(&id, MAX_DEVICE_ID_BYTES)
-            || id.contains('/')
-            || id.contains('\\')
-        {
+        if !valid_opaque_id(&id, MAX_DEVICE_ID_BYTES) || id.contains('/') || id.contains('\\') {
             continue;
         }
         let Ok(description) = device.description() else {
@@ -233,10 +230,7 @@ fn valid_conversion_device_choice(value: &Value) -> Result<(), &'static str> {
                 .get("deviceId")
                 .and_then(Value::as_str)
                 .ok_or("device-disappeared")?;
-            if valid_opaque_id(id, MAX_DEVICE_ID_BYTES)
-                && !id.contains('/')
-                && !id.contains('\\')
-            {
+            if valid_opaque_id(id, MAX_DEVICE_ID_BYTES) && !id.contains('/') && !id.contains('\\') {
                 Ok(())
             } else {
                 Err("device-disappeared")
@@ -291,24 +285,21 @@ fn validate_voice_conversion_start_payload(payload: &Value) -> Result<(), &'stat
         .get("modelId")
         .and_then(Value::as_str)
         .ok_or("model-unavailable")?;
-    if !valid_opaque_id(model_id, 128)
-        || model_id.contains('/')
-        || model_id.contains('\\')
-    {
+    if !valid_opaque_id(model_id, 128) || model_id.contains('/') || model_id.contains('\\') {
         return Err("model-unavailable");
     }
 
-    valid_conversion_device_choice(
-        payload.get("inputDevice").ok_or("conversion-failed")?,
-    )?;
-    valid_conversion_device_choice(
-        payload.get("outputDevice").ok_or("conversion-failed")?,
+    valid_conversion_device_choice(payload.get("inputDevice").ok_or("conversion-failed")?)?;
+    valid_conversion_device_choice(payload.get("outputDevice").ok_or("conversion-failed")?)?;
+    valid_conversion_audio_format(
+        payload
+            .get("inputFormat")
+            .ok_or("unsupported-device-format")?,
     )?;
     valid_conversion_audio_format(
-        payload.get("inputFormat").ok_or("unsupported-device-format")?,
-    )?;
-    valid_conversion_audio_format(
-        payload.get("outputFormat").ok_or("unsupported-device-format")?,
+        payload
+            .get("outputFormat")
+            .ok_or("unsupported-device-format")?,
     )?;
     Ok(())
 }
@@ -688,57 +679,70 @@ mod tests {
     fn valid_voice_conversion_request_is_refused_until_a_local_rvc_provider_is_admitted() {
         let payload = valid_conversion_payload();
         assert_eq!(validate_voice_conversion_start_payload(&payload), Ok(()));
-        assert_eq!(handle_request("startVoiceConversion", &payload), Err("model-unavailable"));
+        assert_eq!(
+            handle_request("startVoiceConversion", &payload),
+            Err("model-unavailable")
+        );
     }
 
     #[test]
     fn conversion_request_rejects_filesystem_paths_and_raw_audio_fields() {
         let mut payload = valid_conversion_payload();
         payload["modelId"] = json!("../models/voice.vfrm");
-        assert_eq!(validate_voice_conversion_start_payload(&payload), Err("model-unavailable"));
+        assert_eq!(
+            validate_voice_conversion_start_payload(&payload),
+            Err("model-unavailable")
+        );
 
         let mut payload = valid_conversion_payload();
         payload["pcm"] = json!([0.0, 0.1, -0.1]);
-        assert_eq!(validate_voice_conversion_start_payload(&payload), Err("conversion-failed"));
+        assert_eq!(
+            validate_voice_conversion_start_payload(&payload),
+            Err("conversion-failed")
+        );
     }
 
     #[test]
     fn conversion_request_rejects_invalid_device_and_audio_formats() {
         let mut payload = valid_conversion_payload();
         payload["outputDevice"] = json!({ "kind": "explicit", "deviceId": "../../speaker" });
-        assert_eq!(validate_voice_conversion_start_payload(&payload), Err("device-disappeared"));
+        assert_eq!(
+            validate_voice_conversion_start_payload(&payload),
+            Err("device-disappeared")
+        );
 
         let mut payload = valid_conversion_payload();
         payload["inputFormat"] = json!({ "sampleRateHz": 1, "channelCount": 2 });
-        assert_eq!(validate_voice_conversion_start_payload(&payload), Err("unsupported-device-format"));
+        assert_eq!(
+            validate_voice_conversion_start_payload(&payload),
+            Err("unsupported-device-format")
+        );
     }
 
     #[test]
     fn conversion_stop_and_cancel_are_refused_without_an_accepted_session() {
         let payload = json!({ "sessionId": "conversion-session-1" });
-        assert_eq!(handle_request("stopVoiceConversion", &payload), Err("invalid-session"));
-        assert_eq!(handle_request("cancelVoiceConversion", &payload), Err("invalid-session"));
+        assert_eq!(
+            handle_request("stopVoiceConversion", &payload),
+            Err("invalid-session")
+        );
+        assert_eq!(
+            handle_request("cancelVoiceConversion", &payload),
+            Err("invalid-session")
+        );
     }
 
     #[test]
     fn output_device_payload_filters_capture_only_devices_and_marks_default_output() {
         let microphone_id = AudioDeviceId::new("mic-1").unwrap();
         let speaker_id = AudioDeviceId::new("speaker-1").unwrap();
-        let microphone = AudioDeviceDescriptor::new(
-            microphone_id,
-            "Built-in Microphone",
-            true,
-            false,
-        )
-        .unwrap();
-        let speaker = AudioDeviceDescriptor::new(
-            speaker_id.clone(),
-            "Built-in Speakers",
-            false,
-            true,
-        )
-        .unwrap();
-        let catalogue = AudioDeviceCatalog::new(vec![microphone, speaker], None, Some(speaker_id)).unwrap();
+        let microphone =
+            AudioDeviceDescriptor::new(microphone_id, "Built-in Microphone", true, false).unwrap();
+        let speaker =
+            AudioDeviceDescriptor::new(speaker_id.clone(), "Built-in Speakers", false, true)
+                .unwrap();
+        let catalogue =
+            AudioDeviceCatalog::new(vec![microphone, speaker], None, Some(speaker_id)).unwrap();
 
         let payload = output_devices_payload(&catalogue);
         let devices = payload["devices"].as_array().unwrap();
@@ -747,5 +751,4 @@ mod tests {
         assert_eq!(devices[0]["label"], "Built-in Speakers");
         assert_eq!(devices[0]["isSystemDefault"], true);
     }
-
 }
