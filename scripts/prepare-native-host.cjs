@@ -121,6 +121,11 @@ function oneDnnCmakeArgs({
     // Each SDK is compiled as one architecture only. CMake's cache type is
     // explicit so inherited universal2 settings cannot add the other slice.
     args.push("-DCMAKE_OSX_ARCHITECTURES:STRING=" + architecture);
+    // oneDNN normally infers its implementation architecture from the
+    // machine running CMake. On Apple Silicon that selects AARCH64 even
+    // when producing the x86_64 universal slice. Pin oneDNN's own target
+    // architecture independently for each SDK.
+    args.push("-DDNNL_TARGET_ARCH=" + (targetArchitecture === "arm64" ? "AARCH64" : "X64"));
     // CMAKE_OSX_ARCHITECTURES alone is not sufficient for oneDNN's ARM
     // kernels when CMake probes an x86_64-hosted Apple Clang toolchain:
     // the compiler otherwise parses -march=armv8-a as an x86 CPU name.
