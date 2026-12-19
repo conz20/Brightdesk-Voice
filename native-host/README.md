@@ -1,58 +1,71 @@
-# Brightdesk Voice native host prototype
+# Brightdesk Voice native host
 
-**Status:** Linux source prototype; exact-head Linux compilation, tests, formatting, Clippy and offline release build passed at commit `f02d5fa51bfaeea7265363105696084d59257275` in [GitHub-hosted run #50393623428](https://github.com/conz20/Brightdesk-Voice/actions/runs/50393623428). Node checks included 158 tests, the shared Rust workspace passed 255 tests and the native host passed nine tests. It has not been hardware-validated or cross-platform packaged and is not release-ready.
+**Status:** Linux native-host prototype with an isolated Moonshine v0.1.6 streaming adapter candidate. The adapter compiles and passes its unit tests, but it is not connected to microphone capture or the V1 Start command. Start remains fail-closed with `model-unavailable`. This is not a hardware-validated or cross-platform release.
 
 ## What it currently does
 
 - Implements the V1 JSON-lines process startup/ready message and a bounded 64 KiB line reader.
-- Uses `serde_json` rather than a hand-written JSON parser.
-- Validates the exact request envelope, request ID, supported command names, BCP 47 tag syntax, and opaque session/device IDs.
-- Implements `listInputDevices` by enumerating the microphone-only CPAL snapshot already provided by `brightdesk-voice-audio`. It returns only bounded device IDs, display labels and the system-default flag.
-- Validates the Start request's BCP 47 syntax and device-choice shape only. It does not currently re-enumerate/resolve the selected device in the Start path because Start is refused before capture; a future capture implementation must validate against a fresh device snapshot.
-- Deliberately returns `model-unavailable` for valid Start requests. It does not open the microphone or create an audio session until a local recognition provider and exact model assets have passed approval.
-- Returns `invalid-session` for Stop/Cancel because this prototype cannot yet accept sessions.
+- Uses `serde_json` and validates exact request envelopes, request IDs, supported commands, BCP 47 syntax and opaque session/device IDs.
+- Implements `listInputDevices` by enumerating the microphone-only CPAL device snapshot and returning bounded device IDs, labels and the system-default flag.
+- Rejects a valid Start request with `model-unavailable`. It does not open a microphone stream, create a `DictationSession`, load a model or emit transcript events.
+- Contains an isolated Moonshine Voice v0.1.6 C-API adapter in `src/moonshine.rs`. It uses the pinned `libloading 0.9.0` crate, bounds transcript line/text copying, maps streaming line revisions to Brightdesk segments and owns the stream/transcriber cleanup lifecycle.
+- Keeps that adapter unreachable from Start. The loader is crate-private and expects a locally admitted runtime and model directory; there is currently no signed model pack or production caller.
+- Returns `invalid-session` for Stop/Cancel because no session can currently be started.
 
 ## GitHub-hosted verification
 
-The workflow at `.github/workflows/native-host-validation.yml` runs on the native-host integration branch and matching pull requests. It:
-- uses Rust/Cargo 1.100.1 and Node.js 26.14.0;
-- installs the Linux ALSA development headers;
-- generates the separate native-host Cargo.lock (never hand-edit it);
-- fetches dependencies once, then runs formatting, tests, Clippy and release build with Cargo network access disabled;
-- uploads the generated lockfile, Cargo metadata/tree, binary and SHA-256 receipt for seven days.
+The workflow at `.github/workflows/native-host-validation.yml`:
+- uses Node.js 26.14.0 and Rust/Cargo 1.100.1;
+- checks the committed `native-host/Cargo.lock` and fetches exact dependency sources with `--locked`;
+- runs both Cargo formatting checks, the shared Voice Rust workspace tests, native-host tests and warnings-denied Clippy;
+- builds the Linux native-host executable in release mode with Cargo network access disabled;
+- uploads Cargo metadata/tree, the binary and SHA-256 receipt.
 
-**Current exact-head verification:** run [#50393623428](https://github.com/conz20/Brightdesk-Voice/actions/runs/50393623428) passed all steps for commit `f02d5fa51bfaeea7265363105696084d59257275`: 158 Node tests, 255 shared Rust tests, nine native-host tests, formatting, Clippy with warnings denied and offline release build. The generated Cargo.lock is retained in the CI artifact rather than committed to this branch. CI generates it per run, so dependency resolution is not yet frozen across builds. See [native-host CI verification](../docs/NATIVE-HOST-CI-VERIFICATION.md).
+**Latest exact-head verification:** [run #50430882187](https://github.com/conz20/Brightdesk-Voice/actions/runs/50430882187) passed all steps for commit `c83beeb7b378fd657b6cfcaf593550e8527e0d61`. It passed 165 Node tests, 264 shared Rust tests and 15 native-host tests (279 Rust tests total), both formatting checks, Clippy with warnings denied, locked dependency fetches and the offline Linux release build.
+
+The committed lockfile SHA-256 is:
+
+```text
+567a2eec200aef3d2836fb2ee318e008e09704b14b9d14021984f1ea5ff2d209
+```
+
+The matching CI artifact is **17286051156**, named `brightdesk-voice-native-host-8a89f5441f5ff9a8c8ee27af9ed02c68eb49760f`, with archive SHA-256:
+
+```text
+cda6cb771f4dd1352072212fcf26568e36b84bc4150bef7f12a75e161705cec8
+```
+
+The artifact's build receipt records Linux executable SHA-256 `7ad308b4c297e7fae524e5c6d3e55bee30ea95a646fede8505961fb59d2c9fee`. It is CI evidence, not a signed cross-platform release. See [native-host CI verification](../docs/NATIVE-HOST-CI-VERIFICATION.md).
 
 ## Build
 
-The package is a separate Cargo workspace to avoid changing the currently locked shared library workspace while the native protocol is being reviewed:
+The native host is a separate Cargo workspace:
 
 ```sh
-cargo generate-lockfile --manifest-path native-host/Cargo.toml
+cargo fetch --manifest-path native-host/Cargo.toml --locked
 cargo test --manifest-path native-host/Cargo.toml --locked
 cargo build --manifest-path native-host/Cargo.toml --locked --release
 ```
 
-Use Brightdesk's pinned Rust/Cargo 1.100.1 toolchain. Commit the generated `native-host/Cargo.lock` after reviewing every resolved crate and native dependency licence/security notice. Do not hand-edit the lockfile. The package currently pins `serde_json = 1.0.157`; its direct declared licence is MIT OR Apache-2.0. Its transitive dependency graph remains to be audited.
+Use Brightdesk's pinned Rust/Cargo 1.100.1 toolchain. Do not regenerate or hand-edit the committed lockfile; update it only with a deliberate dependency change and a successful exact-head CI run.
 
 ## Integration boundary
 
-The executable currently supports real local input-device enumeration only. It does not:
+The native host currently does not:
 - open or capture microphone samples;
 - instantiate `DictationSession`;
-- run CPAL audio through a recognizer;
-- load Sherpa-ONNX or any model;
-- emit transcript events;
-- create a persistent/background session; or
-- access networks, files, documents or cloud services.
+- connect CPAL capture to a recognizer;
+- load the Moonshine runtime or weights;
+- produce partial/final transcripts;
+- create a persistent/background recording session; or
+- access networks, customer documents or cloud services.
 
-Until a model is admitted, the safe behavior for Start is `model-unavailable`, not silent microphone capture.
+The Moonshine research manifest currently declares zero artifacts and has no detached signature or trusted signing-key ID. Runtime and model artifacts, hash verification and signed admission, complete redistribution notices, security review and platform packaging remain open. The candidate is English-only (`en`) and does not yet establish verified en-AU quality.
 
 ## Next implementation gates
 
-1. Commit the generated Cargo.lock from the validated CI artifact, switch CI to locked fetch/build without re-resolving, and complete the source-level licence/notice/security inventory.
-2. Compile, format, test and Clippy-check using Rust 1.100.1.
-3. Add session storage and connect explicit device selection to CPAL capture and the existing Rust DictationSession.
-4. Admit a local ASR runtime/model only after offline build, hash, licence, native dependency and language-quality review.
-5. Implement partial/final event sequencing and real stop/cancel semantics.
-6. Test physical microphone permissions, device disappearance, cancellation, shutdown, privacy and offline operation on Windows, macOS and Linux.
+1. Complete runtime/model provenance, licence, native dependency and security review; obtain real runtime/model artifacts with verified hashes and signed local admission.
+2. Connect the native host to the existing CPAL capture and `DictationSession` lifecycle without sending raw PCM through renderer IPC.
+3. Implement and test real partial/final transcript events, selected-device revalidation, Stop, Cancel, device-loss and shutdown semantics.
+4. Hardware-test microphone permissions, device changes, cancellation and offline operation on Windows, macOS and Linux.
+5. Only then add immutable Brightdesk Voice package dependencies and product-specific insertion adapters to the ten products. Keep customer dictation controls disabled until their product builds and hardware acceptance pass.
