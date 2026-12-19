@@ -157,8 +157,7 @@ impl ConversionHost {
             {
                 continue;
             }
-            let Ok(path) =
-                canonical_model_path_within_root(&model_root, Path::new(&entry.path))
+            let Ok(path) = canonical_model_path_within_root(&model_root, Path::new(&entry.path))
             else {
                 continue;
             };
