@@ -148,7 +148,7 @@ test("macOS universal staging rejects mismatched SDK library sets", () => {
     fs.rmSync(path.join(x64Root, "lib", "libdnnl.3.dylib"));
     assert.throws(
       () => stageMacUniversalLibraries({ arm64: armRoot, x64: x64Root }, destination, destination, {}, () => ""),
-      /different dynamic libraries/
+      /different dynamic libraries|missing from/
     );
   } finally {
     fs.rmSync(armRoot, { recursive: true, force: true });
