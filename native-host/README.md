@@ -8,8 +8,8 @@
 - Uses `serde_json` and validates exact request envelopes, request IDs, supported commands, BCP 47 syntax and opaque session/device IDs.
 - Implements `listInputDevices` by enumerating the microphone-only CPAL device snapshot and returning bounded device IDs, labels and the system-default flag.
 - Rejects a valid Start request with `model-unavailable`. It does not open a microphone stream, create a `DictationSession`, load a model or emit transcript events.
-- Contains an isolated Moonshine Voice v0.1.6 C-API adapter in `src/moonshine.rs`. It uses the pinned `libloading 0.9.0` crate, bounds transcript line/text copying, maps streaming line revisions to Brightdesk segments and owns the stream/transcriber cleanup lifecycle.
-- Keeps that adapter unreachable from Start. The loader is crate-private and expects a locally admitted runtime and model directory; there is currently no signed model pack or production caller.
+- Contains an isolated Moonshine Voice v0.1.6 C-API adapter in `src/moonshine.rs`. It uses the pinned `libloading 0.9.0` crate, checks the loaded runtime version against the v3.0.0 header contract, bounds transcript line/text copying, maps streaming line revisions to Brightdesk segments and owns stream/transcriber cleanup.
+- Keeps that adapter unreachable from Start. The loader is crate-private and expects an already-admitted local runtime and model directory; there is currently no signed model pack or production caller.
 - Returns `invalid-session` for Stop/Cancel because no session can currently be started.
 
 ## GitHub-hosted verification
@@ -21,7 +21,7 @@ The workflow at `.github/workflows/native-host-validation.yml`:
 - builds the Linux native-host executable in release mode with Cargo network access disabled;
 - uploads Cargo metadata/tree, the binary and SHA-256 receipt.
 
-**Latest exact-head verification:** [run #50430882187](https://github.com/conz20/Brightdesk-Voice/actions/runs/50430882187) passed all steps for commit `c83beeb7b378fd657b6cfcaf593550e8527e0d61`. It passed 165 Node tests, 264 shared Rust tests and 15 native-host tests (279 Rust tests total), both formatting checks, Clippy with warnings denied, locked dependency fetches and the offline Linux release build.
+**Latest exact-head verification:** [run #50431257526](https://github.com/conz20/Brightdesk-Voice/actions/runs/50431257526) passed all steps for commit `bcca1bcc7773fc03aaf1c9d3334b54932a6094be`. It passed 165 Node tests, 264 shared Rust tests and 16 native-host tests (280 Rust tests total), both formatting checks, Clippy with warnings denied, locked dependency fetches and the offline Linux release build.
 
 The committed lockfile SHA-256 is:
 
@@ -29,13 +29,13 @@ The committed lockfile SHA-256 is:
 567a2eec200aef3d2836fb2ee318e008e09704b14b9d14021984f1ea5ff2d209
 ```
 
-The matching CI artifact is **17286051156**, named `brightdesk-voice-native-host-8a89f5441f5ff9a8c8ee27af9ed02c68eb49760f`, with archive SHA-256:
+The matching CI artifact is **17286486120**, named `brightdesk-voice-native-host-bfc2aae49442c155a94b2fb631748b767d6d5d77`, with archive SHA-256:
 
 ```text
-cda6cb771f4dd1352072212fcf26568e36b84bc4150bef7f12a75e161705cec8
+50acd1b4bf2e5c495c57ef37159a24253419898f60cc7f5b8de6680b7d4a0d67
 ```
 
-The artifact's build receipt records Linux executable SHA-256 `7ad308b4c297e7fae524e5c6d3e55bee30ea95a646fede8505961fb59d2c9fee`. It is CI evidence, not a signed cross-platform release. See [native-host CI verification](../docs/NATIVE-HOST-CI-VERIFICATION.md).
+The build receipt records Linux executable SHA-256 `7ad308b4c297e7fae524e5c6d3e55bee30ea95a646fede8505961fb59d2c9fee`. The artifact expires on 26 December 2026. It is CI evidence, not a signed cross-platform release. See [native-host CI verification](../docs/NATIVE-HOST-CI-VERIFICATION.md).
 
 ## Build
 
