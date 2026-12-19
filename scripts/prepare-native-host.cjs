@@ -72,12 +72,12 @@ function verifyExistingRuntimeStage({ destinationDirectory, platform, arch }) {
         !names.has("LICENSE-ONEDNN.txt") ||
         !names.has("THIRD-PARTY-PROGRAMS-ONEDNN.txt")) return null;
     const libraryPattern = platform === "win32"
-      ? /^dnnl\\.dll$/i
+      ? /^dnnl\.dll$/i
       : platform === "darwin"
-        ? /^libdnnl.*\\.dylib(?:\\.\\d+)*$/i
-        : /^libdnnl.*\\.so(?:\\.\\d+)*$/i;
+        ? /^libdnnl.*\.dylib(?:\.\d+)*$/i
+        : /^libdnnl.*\.so(?:\.\d+)*$/i;
     if (![...names].some(name => libraryPattern.test(name))) return null;
-    if ([...names].some(name => /\\.(?:vfr|vfrm|pth|onnx)$/i.test(name))) return null;
+    if ([...names].some(name => /\.(?:vfr|vfrm|pth|onnx)$/i.test(name))) return null;
 
     return Object.freeze({
       destinationDirectory,
