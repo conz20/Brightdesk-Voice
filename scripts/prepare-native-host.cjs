@@ -145,8 +145,8 @@ function verifyVersionHash(sdkDirectory) {
 function stripMacArchitectureFlags(value) {
   if (typeof value !== "string" || value.length === 0) return "";
   return value
-    .replace(/(?:^|\\s)-arch\\s+(?:arm64|aarch64|x86_64|i386)(?=\\s|$)/g, " ")
-    .replace(/\\s+/g, " ")
+    .replace(/(?:^|\s)-arch\s+(?:arm64|aarch64|x86_64|i386)(?=\s|$)/g, " ")
+    .replace(/\s+/g, " ")
     .trim();
 }
 
