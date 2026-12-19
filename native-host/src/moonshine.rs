@@ -1,4 +1,5 @@
 //! Isolated Moonshine Voice v0.1.6 streaming C-API adapter.
+#![allow(dead_code)] // Kept isolated until signed local model-pack admission is implemented.
 //!
 //! This module is intentionally not wired into the native-host Start command.
 //! Loading requires an already-present runtime library and a complete local
@@ -15,9 +16,9 @@ use brightdesk_voice_core::streaming_transcript::{
     MAX_STREAMING_LINE_TEXT_BYTES,
 };
 use brightdesk_voice_core::{
-    AudioChunk, AudioFormat, LanguageSelection, LanguageTag, LocalRecognitionSession,
-    PcmSampleFormat, RecognitionError, RecognitionMode, RecognitionRequest,
-    RecognizerCapabilities, SegmentFinality, TranscriptSegment,
+    AudioChunk, LanguageSelection, LanguageTag, LocalRecognitionSession, PcmSampleFormat,
+    RecognitionError, RecognitionMode, RecognitionRequest, RecognizerCapabilities,
+    TranscriptSegment,
 };
 use libloading::Library;
 use std::ffi::{c_char, c_void, CStr, CString};
@@ -55,12 +56,14 @@ type TranscribeStream =
     unsafe extern "C" fn(i32, i32, u32, *mut *mut MoonshineTranscript) -> i32;
 
 #[repr(C)]
+#[allow(dead_code)] // Exact pinned C ABI layout; options are not enabled by Brightdesk.
 struct MoonshineOption {
     name: *const c_char,
     value: *const c_char,
 }
 
 #[repr(C)]
+#[allow(dead_code)] // Preserve the complete upstream C struct layout.
 struct MoonshineTranscriptLine {
     text: *const c_char,
     audio_data: *const f32,
@@ -218,6 +221,20 @@ impl MoonshineRecognizer {
         let model_path =
             CString::new(model_text).map_err(|_| RecognitionError::ModelResourceCorrupt)?;
 
+        let language = LanguageTag::parse("en").map_err(|_| RecognitionError::ModelLoadFailed)?;
+        let capabilities = RecognizerCapabilities::new(
+            "moonshine-voice-streaming-tiny",
+            "0.1.6+d8d8fa29d05ca67441a7719e70099f9f48917a93",
+            vec![language],
+            vec![RecognitionMode::Streaming],
+            vec![PcmSampleFormat::F32],
+            vec![MOONSHINE_SAMPLE_RATE_HZ as u32],
+            vec![1],
+            false,
+            false,
+            true,
+        )?;
+
         let api = MoonshineApi::load(library_path)?;
         // SAFETY: the model directory has been canonicalized and checked for
         // required regular files. The runtime owns the returned handle; the
@@ -234,20 +251,6 @@ impl MoonshineRecognizer {
         if handle < 0 {
             return Err(RecognitionError::ModelLoadFailed);
         }
-
-        let language = LanguageTag::parse("en").map_err(|_| RecognitionError::ModelLoadFailed)?;
-        let capabilities = RecognizerCapabilities::new(
-            "moonshine-voice-streaming-tiny",
-            "0.1.6+d8d8fa29d05ca67441a7719e70099f9f48917a93",
-            vec![language],
-            vec![RecognitionMode::Streaming],
-            vec![PcmSampleFormat::F32],
-            vec![MOONSHINE_SAMPLE_RATE_HZ as u32],
-            vec![1],
-            false,
-            false,
-            true,
-        )?;
 
         Ok(Self {
             shared: Arc::new(Mutex::new(SharedTranscriber {
@@ -279,6 +282,7 @@ impl RecognizerBackend for MoonshineRecognizer {
             return Err(RecognitionError::UnsupportedMode);
         }
 
+        let language = LanguageTag::parse("en").map_err(|_| RecognitionError::ModelLoadFailed)?;
         let mut shared = self
             .shared
             .lock()
@@ -307,8 +311,7 @@ impl RecognizerBackend for MoonshineRecognizer {
             shared: Arc::clone(&self.shared),
             stream,
             mapper: StreamingTranscriptMapper::new(),
-            language: LanguageTag::parse("en")
-                .map_err(|_| RecognitionError::ModelLoadFailed)?,
+            language,
             closed: false,
         }))
     }
@@ -601,6 +604,7 @@ unsafe fn copy_transcript_updates(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use brightdesk_voice_core::SegmentFinality;
     use std::ffi::CString;
     use std::sync::atomic::{AtomicU64, Ordering};
 
