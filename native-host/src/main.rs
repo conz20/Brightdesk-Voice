@@ -474,6 +474,13 @@ fn handle_message_with_runtime(
     )
 }
 
+#[cfg(test)]
+fn handle_message(value: Value) -> Result<Value, &'static str> {
+    let mut conversion_host = ConversionHost::default();
+    let event_sink: EventSink = Arc::new(|_event| {});
+    handle_message_with_runtime(value, &mut conversion_host, &event_sink)
+}
+
 fn write_shared<W: Write>(output: &Arc<Mutex<W>>, message: &Value) -> io::Result<()> {
     let mut writer = output
         .lock()
