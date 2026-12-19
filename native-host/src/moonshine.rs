@@ -12,8 +12,8 @@
 
 use brightdesk_voice_core::recognizer_backend::RecognizerBackend;
 use brightdesk_voice_core::streaming_transcript::{
-    StreamingLineUpdate, StreamingTranscriptMapper, MAX_STREAMING_TRANSCRIPT_LINES,
-    MAX_STREAMING_LINE_TEXT_BYTES,
+    StreamingLineUpdate, StreamingTranscriptMapper, MAX_STREAMING_LINE_TEXT_BYTES,
+    MAX_STREAMING_TRANSCRIPT_LINES,
 };
 use brightdesk_voice_core::{
     AudioChunk, LanguageSelection, LanguageTag, LocalRecognitionSession, PcmSampleFormat,
@@ -50,10 +50,8 @@ type CreateStream = unsafe extern "C" fn(i32, u32) -> i32;
 type FreeStream = unsafe extern "C" fn(i32, i32) -> i32;
 type StartStream = unsafe extern "C" fn(i32, i32) -> i32;
 type StopStream = unsafe extern "C" fn(i32, i32) -> i32;
-type AddAudioToStream =
-    unsafe extern "C" fn(i32, i32, *const f32, u64, i32, u32) -> i32;
-type TranscribeStream =
-    unsafe extern "C" fn(i32, i32, u32, *mut *mut MoonshineTranscript) -> i32;
+type AddAudioToStream = unsafe extern "C" fn(i32, i32, *const f32, u64, i32, u32) -> i32;
+type TranscribeStream = unsafe extern "C" fn(i32, i32, u32, *mut *mut MoonshineTranscript) -> i32;
 
 #[repr(C)]
 #[allow(dead_code)] // Exact pinned C ABI layout; options are not enabled by Brightdesk.
@@ -112,12 +110,12 @@ impl MoonshineApi {
         if !path_metadata.file_type().is_file() || path_metadata.len() == 0 {
             return Err(RecognitionError::ModelResourceCorrupt);
         }
-        let canonical = fs::canonicalize(path).map_err(|_| RecognitionError::ModelResourceMissing)?;
+        let canonical =
+            fs::canonicalize(path).map_err(|_| RecognitionError::ModelResourceMissing)?;
         let canonical_text = canonical
             .to_str()
             .ok_or(RecognitionError::ModelResourceCorrupt)?;
-        let _ = CString::new(canonical_text)
-            .map_err(|_| RecognitionError::ModelResourceCorrupt)?;
+        let _ = CString::new(canonical_text).map_err(|_| RecognitionError::ModelResourceCorrupt)?;
 
         // SAFETY: the caller supplies an app-managed absolute library path.
         // The Library is retained in this struct for at least as long as every
@@ -134,8 +132,8 @@ impl MoonshineApi {
         ) -> Result<T, RecognitionError> {
             // SAFETY: caller supplies a NUL-terminated symbol name and a C ABI
             // function-pointer type matching the pinned upstream header.
-            let symbol = unsafe { library.get::<T>(name) }
-                .map_err(|_| RecognitionError::ModelLoadFailed)?;
+            let symbol =
+                unsafe { library.get::<T>(name) }.map_err(|_| RecognitionError::ModelLoadFailed)?;
             Ok(*symbol)
         }
 
@@ -150,21 +148,14 @@ impl MoonshineApi {
             unsafe { symbol::<FreeTranscriber>(&library, b"moonshine_free_transcriber\0")? };
         let create_stream =
             unsafe { symbol::<CreateStream>(&library, b"moonshine_create_stream\0")? };
-        let free_stream =
-            unsafe { symbol::<FreeStream>(&library, b"moonshine_free_stream\0")? };
-        let start_stream =
-            unsafe { symbol::<StartStream>(&library, b"moonshine_start_stream\0")? };
-        let stop_stream =
-            unsafe { symbol::<StopStream>(&library, b"moonshine_stop_stream\0")? };
+        let free_stream = unsafe { symbol::<FreeStream>(&library, b"moonshine_free_stream\0")? };
+        let start_stream = unsafe { symbol::<StartStream>(&library, b"moonshine_start_stream\0")? };
+        let stop_stream = unsafe { symbol::<StopStream>(&library, b"moonshine_stop_stream\0")? };
         let add_audio_to_stream = unsafe {
-            symbol::<AddAudioToStream>(
-                &library,
-                b"moonshine_transcribe_add_audio_to_stream\0",
-            )?
+            symbol::<AddAudioToStream>(&library, b"moonshine_transcribe_add_audio_to_stream\0")?
         };
-        let transcribe_stream = unsafe {
-            symbol::<TranscribeStream>(&library, b"moonshine_transcribe_stream\0")?
-        };
+        let transcribe_stream =
+            unsafe { symbol::<TranscribeStream>(&library, b"moonshine_transcribe_stream\0")? };
 
         Ok(Self {
             _library: library,
@@ -298,8 +289,7 @@ impl RecognizerBackend for MoonshineRecognizer {
         }
 
         // SAFETY: the stream was just created by this transcriber.
-        let start_result =
-            unsafe { (shared.api.start_stream)(shared.handle, stream) };
+        let start_result = unsafe { (shared.api.start_stream)(shared.handle, stream) };
         if start_result != 0 {
             // SAFETY: release the stream handle created immediately above.
             unsafe { (shared.api.free_stream)(shared.handle, stream) };
@@ -452,8 +442,7 @@ impl LocalRecognitionSession for MoonshineSession {
         // Stop preserves queued audio; the following transcribe call drains
         // pending frames and returns the final revisions before stream release.
         // SAFETY: this session owns the active stream.
-        let stop_result =
-            unsafe { (shared.api.stop_stream)(shared.handle, self.stream) };
+        let stop_result = unsafe { (shared.api.stop_stream)(shared.handle, self.stream) };
         if stop_result != 0 {
             Self::close_locked(&mut shared, self.stream, &mut self.closed, false);
             return Err(RecognitionError::ModelLoadFailed);
@@ -512,8 +501,8 @@ fn validate_streaming_model_directory(path: &Path) -> Result<PathBuf, Recognitio
     let split_frontend = canonical.join("frontend.model.ort");
     let split_weights = canonical.join("frontend.weights.ort");
     let has_combined = is_regular_nonempty_file(&combined_frontend);
-    let has_split = is_regular_nonempty_file(&split_frontend)
-        && is_regular_nonempty_file(&split_weights);
+    let has_split =
+        is_regular_nonempty_file(&split_frontend) && is_regular_nonempty_file(&split_weights);
     if !has_combined && !has_split {
         return Err(RecognitionError::ModelResourceMissing);
     }
@@ -599,12 +588,12 @@ unsafe fn copy_transcript_updates(
     let mut updates = Vec::with_capacity(line_count);
     for line in lines {
         // SAFETY: text is a C-API-owned UTF-8 string valid until the next call.
-        let text = unsafe {
-            copy_bounded_c_string(line.text, MAX_STREAMING_LINE_TEXT_BYTES)?
-        };
+        let text = unsafe { copy_bounded_c_string(line.text, MAX_STREAMING_LINE_TEXT_BYTES)? };
         let start = seconds_to_milliseconds(line.start_time);
         let duration = seconds_to_milliseconds(line.duration);
-        let end = start.zip(duration).map(|(start, duration)| start.saturating_add(duration));
+        let end = start
+            .zip(duration)
+            .map(|(start, duration)| start.saturating_add(duration));
         updates.push(StreamingLineUpdate::new(
             line.id,
             text,
