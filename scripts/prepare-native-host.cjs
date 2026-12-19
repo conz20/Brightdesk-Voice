@@ -121,11 +121,10 @@ function oneDnnCmakeArgs({
     // explicit so inherited universal2 settings cannot add the other slice.
     args.push("-DCMAKE_OSX_ARCHITECTURES:STRING=" + architecture);
     if (targetArchitecture === "arm64") {
-      // oneDNN 3.14.2 adds -march=armv8-a for a native AArch64 build. That
-      // flag is invalid when a macOS compiler invocation also carries an
-      // x86_64 slice. Apple Clang already selects the arm64 baseline from
-      // CMAKE_OSX_ARCHITECTURES, so retain -O3 without the cross-slice flag.
-      args.push("-DDNNL_ARCH_OPT_FLAGS=-O3");
+      // Keep the arm64 SDK portable across Intel-hosted and Apple-Silicon
+      // macOS runners. Apple Clang chooses the target from
+      // CMAKE_OSX_ARCHITECTURES; disable oneDNN host-tuned architecture flags.
+      args.push("-DDNNL_ARCH_OPT_FLAGS=");
     }
   } else if ((platform === "linux" || platform === "win32") && targetArchitecture === "x64") {
     args.push("-DDNNL_ENABLE_PRIMITIVE_CPU_ISA=AVX2");
@@ -145,8 +144,9 @@ function verifyVersionHash(sdkDirectory) {
 function stripMacArchitectureFlags(value) {
   if (typeof value !== "string" || value.length === 0) return "";
   return value
-    .replace(/(?:^|\s)-arch\s+(?:arm64|aarch64|x86_64|i386)(?=\s|$)/g, " ")
-    .replace(/\s+/g, " ")
+    .replace(/(?:^|\\s)-arch\\s+(?:arm64|aarch64|x86_64|i386)(?=\\s|$)/g, " ")
+    .replace(/(?:^|\\s)-(?:march|mcpu|mtune)=[^\\s]+/g, " ")
+    .replace(/\\s+/g, " ")
     .trim();
 }
 
