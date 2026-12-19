@@ -29,7 +29,8 @@ const ERROR_CODES = new Set([
   "capture-failed",
   "conversion-failed",
   "render-failed",
-  "shutdown-failed"
+  "shutdown-failed",
+  "consent-required"
 ]);
 
 function isRecord(value) {
