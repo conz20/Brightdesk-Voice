@@ -1,12 +1,12 @@
 use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
+use std::collections::HashSet;
 use std::{
     env, fs,
     io::Read,
     path::{Path, PathBuf},
     sync::{Arc, Mutex},
 };
-use sha2::{Digest, Sha256};
-use std::collections::HashSet;
 
 use vocal_audio::{RealtimeBufferConfig, StreamConfig};
 use vocal_runtime::{
@@ -170,9 +170,7 @@ impl ConversionHost {
             // Do not infer rights from filenames or model contents.
             let author_claim = String::new();
             let license_claim = String::new();
-            let size_bytes = fs::metadata(&path)
-                .map_err(|_| "model-unavailable")?
-                .len();
+            let size_bytes = fs::metadata(&path).map_err(|_| "model-unavailable")?.len();
             models.push(json!({
                 "modelId": model_id,
                 "displayName": safe_claim(&entry.model.display_name),
@@ -264,8 +262,7 @@ impl ConversionHost {
             .find_map(|entry| {
                 let path = Path::new(&entry.path);
                 let digest = model_file_digest(path).ok()?;
-                (content_model_id(&entry.model.id, &digest) == model_id)
-                    .then(|| entry.path.clone())
+                (content_model_id(&entry.model.id, &digest) == model_id).then(|| entry.path.clone())
             })
             .ok_or("model-unavailable")?;
         let model_path = fs::canonicalize(model_path).map_err(|_| "model-unavailable")?;
@@ -492,8 +489,7 @@ fn map_audio_error(kind: AudioStartFailure, direction: Option<&str>) -> &'static
 #[cfg(test)]
 mod tests {
     use super::*;
-    static MODEL_TEST_COUNTER: std::sync::atomic::AtomicU64 =
-        std::sync::atomic::AtomicU64::new(0);
+    static MODEL_TEST_COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
     fn event_capture() -> (EventSink, Arc<Mutex<Vec<Value>>>) {
         let events = Arc::new(Mutex::new(Vec::new()));
