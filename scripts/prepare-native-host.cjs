@@ -124,9 +124,13 @@ function oneDnnCmakeArgs({
     // kernels when CMake probes an x86_64-hosted Apple Clang toolchain:
     // the compiler otherwise parses -march=armv8-a as an x86 CPU name.
     // Set the compiler target explicitly for both C and C++ compilation.
-    const compilerTarget = architecture + "-apple-macos";
+    // Use an Apple Clang-recognised Darwin triple. The shorter
+    // "arm64-apple-macos" triple is not a reliable target triple and can
+    // leave Apple Clang using its x86 host target for ARM oneDNN sources.
+    const compilerTarget = architecture + "-apple-darwin";
     args.push("-DCMAKE_C_COMPILER_TARGET=" + compilerTarget);
     args.push("-DCMAKE_CXX_COMPILER_TARGET=" + compilerTarget);
+    args.push("-DCMAKE_SYSTEM_PROCESSOR=" + architecture);
     if (targetArchitecture === "arm64") {
       // Keep the arm64 SDK portable across Intel-hosted and Apple-Silicon
       // macOS runners. Apple Clang chooses the target from
