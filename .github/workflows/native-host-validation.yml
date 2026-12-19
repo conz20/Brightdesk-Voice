@@ -121,6 +121,7 @@ jobs:
         env:
           CARGO_NET_OFFLINE: "true"
           VOCAL_CPU_ONEDNN_ROOT: ${{ runner.temp }}/onednn-threadpool-sdk
+          LD_LIBRARY_PATH: ${{ runner.temp }}/onednn-threadpool-sdk/lib:${{ env.LD_LIBRARY_PATH }}
         run: |
           cargo test --manifest-path native-host/Cargo.toml --features rvc-cpu --locked
           cargo clippy --manifest-path native-host/Cargo.toml --features rvc-cpu --all-targets --locked -- -D warnings
