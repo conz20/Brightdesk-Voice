@@ -60,6 +60,25 @@ The following work remains outstanding:
 
 Do not treat a backend-neutral capture contract, a test recognizer, a language inventory entry or a candidate model as proof that dictation works.
 
+## Local voice conversion — implementation and release status
+
+Brightdesk Voice now has a separate audio-to-audio RVC conversion subsystem. It is kept independent from the speech-to-text recognizer and transcript event stream. The previous unlicensed Storytold prototype remains excluded.
+
+Draft PR [#68](https://github.com/conz20/Brightdesk-Voice/pull/68) contains the following work:
+
+- A separate V1 conversion contract and trusted Electron main/preload IPC boundary.
+- An opt-in `rvc-cpu` native runtime pinned to `MosRat/vocal-fast-rs` v0.4.1 at `5ffc3637f27af1cf74f57394a81a1096106adc48`, with upstream default/model-import network features disabled.
+- A native duplex microphone-to-speaker processing session with bounded worker buffers; it does not pass PCM audio or file paths through renderer IPC.
+- A content-derived SHA-256 local model catalogue. Replacing or removing a model invalidates its previous approval.
+- A sandboxed local manager that lists local models and audio devices, requires explicit confirmation of model licence rights and source-voice permission, and supports revoking approval.
+- A shared installer helper that builds pinned oneDNN 3.14.2 in THREADPOOL mode, builds the native host, stages the matching dynamic library and legal notices, and writes a SHA-256 runtime manifest.
+
+The product shells and Brightdesk Suite now have separate draft integration PRs that call the shared manager. Their installers call the shared staging helper so the trusted native host and matching oneDNN runtime are placed under `resources/native-host`. No voice model weights are bundled or downloaded.
+
+**Not yet release-verified:** the latest exact-head CI must pass the real RVC feature build and staged-runtime checks; each platform's installer must successfully bundle and launch the manager; and physical microphone/speaker acceptance is still required on Windows, macOS (including both Apple Silicon and Intel), and Linux. No claim of production-ready voice conversion is made until that evidence exists.
+
+See the [voice-conversion adoption and installer plan](docs/VOICE-CONVERSION-ADOPTION.md), [third-party notices](THIRD_PARTY_NOTICES.md), and [native-host CI workflow](.github/workflows/native-host-validation.yml).
+
 ## Native process and Electron bridge prototype
 
 The shared `@brightdesk/voice` package now contains fixed V1 IPC channel names, a narrow `contextBridge` API, a trusted main-process session owner, a bounded JSON-lines child-process adapter and a product-owned transcript insertion lease. The native Rust executable can enumerate input devices through CPAL and returns bounded device metadata.
@@ -196,6 +215,10 @@ The native host intentionally remains fail-closed: it returns `model-unavailable
 
 The current ASR investigation is recorded in [Moonshine Voice v0.1.6 candidate review](docs/MOONSHINE-VOICE-STREAMING-V0.1.6-CANDIDATE-REVIEW.md). This is a candidate only; no upstream code, native archive or model weights are included or approved yet.
 
+A separate audio-to-audio conversion implementation is now being developed on draft [PR #68](https://github.com/conz20/Brightdesk-Voice/pull/68). It adds an **opt-in** `rvc-cpu` native-host feature pinned to the reviewed `vocal-fast-rs` source revision, with upstream default features disabled so model-import/network support is not enabled. The trusted native process resolves opaque model IDs only inside an explicitly supplied local model directory, then uses the pinned runtime's duplex audio host and bounded worker session. The default native-host build remains fail-closed and dictation remains separate.
+
+The new CPU conversion path is not yet release-ready: its latest Linux feature build and native tests are still being validated, no voice model weights are bundled, the product-owned model catalogue/rights-and-consent admission UI is not yet connected, and no physical microphone/speaker or Windows/macOS acceptance has been completed. The ten product repositories do not yet consume the conversion API. Do not enable customer controls or claim voice conversion works until those gates pass.
+
 The ten product repositories still need main/preload wiring and stable editor-target insertion adapters. Pages and Sheets already have separate legacy capture paths; those must be replaced only when the native capture and recognizer path passes end-to-end acceptance. Decks, Notes, Database, Forms, Lists, Planner, To Do and Workspace need their own insertion-target tests. No product should enable the microphone UI before its own acceptance checks pass.
 
 ### Contribution and acceptance rules
@@ -232,6 +255,7 @@ The MIT licence does not grant rights to the archived
 
 - [Architecture](ARCHITECTURE.md)
 - [Realtime voice-conversion reference review](docs/REALTIME-VOICE-CONVERSION-REFERENCE-REVIEW.md)
+- [Local voice-conversion adoption and integration plan](docs/VOICE-CONVERSION-ADOPTION.md)
 - [Cross-platform dictation design and acceptance](docs/CROSS-PLATFORM-DICTATION-DESIGN.md)
 - [Shared product-facing dictation API](docs/DICTATION-PRODUCT-API.md)
 - [Trusted Electron V1 bridge package](packages/bridge-contract/README.md)
