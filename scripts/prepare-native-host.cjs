@@ -80,27 +80,14 @@ function rustTargets(platform, arch) {
   return [null];
 }
 
-function buildOneDnnSdk(platform, arch, environment) {
-  const workspace = fs.mkdtempSync(path.join(os.tmpdir(), "brightdesk-voice-onednn-"));
-  const sourceDirectory = path.join(workspace, "source");
-  const buildDirectory = path.join(workspace, "build");
-  const sdkDirectory = path.join(workspace, "sdk");
-
-  run("git", [
-    "clone", "--depth", "1", "--branch", "v3.14.2",
-    "https://github.com/uxlfoundation/oneDNN.git",
-    sourceDirectory
-  ], { cwd: workspace, env: environment });
-
-  const revision = run("git", ["rev-parse", "HEAD"], {
-    cwd: sourceDirectory,
-    env: environment
-  });
-  if (revision !== ONE_DNN_COMMIT) {
-    throw new Error("Pinned oneDNN source revision mismatch: " + revision);
-  }
-
-  const cmakeArgs = [
+function oneDnnCmakeArgs({
+  platform,
+  sourceDirectory,
+  buildDirectory,
+  sdkDirectory,
+  targetArchitecture
+}) {
+  const args = [
     "-S", sourceDirectory,
     "-B", buildDirectory,
     "-DCMAKE_BUILD_TYPE=Release",
@@ -118,28 +105,145 @@ function buildOneDnnSdk(platform, arch, environment) {
   ];
 
   if (platform === "darwin") {
-    cmakeArgs.push("-DCMAKE_OSX_ARCHITECTURES=x86_64;arm64");
-  } else if ((platform === "linux" || platform === "win32") && arch === "x64") {
-    cmakeArgs.push("-DDNNL_ENABLE_PRIMITIVE_CPU_ISA=AVX2");
+    const architecture = targetArchitecture === "arm64"
+      ? "arm64"
+      : targetArchitecture === "x64"
+        ? "x86_64"
+        : null;
+    if (!architecture) throw new Error("Unsupported macOS oneDNN architecture: " + targetArchitecture);
+    // oneDNN's AArch64 Xbyak sources need an ARM compiler target. A single
+    // universal CMake build applies -march=armv8-a to the x86_64 slice too.
+    // Build each architecture independently and lipo the finished dylibs.
+    args.push("-DCMAKE_OSX_ARCHITECTURES=" + architecture);
+  } else if ((platform === "linux" || platform === "win32") && targetArchitecture === "x64") {
+    args.push("-DDNNL_ENABLE_PRIMITIVE_CPU_ISA=AVX2");
   }
 
-  run("cmake", cmakeArgs, { cwd: workspace, env: environment });
-  run("cmake", ["--build", buildDirectory, "--config", "Release", "--parallel", "2"], {
-    cwd: workspace,
-    env: environment
-  });
-  run("cmake", ["--install", buildDirectory, "--config", "Release"], {
-    cwd: workspace,
-    env: environment
-  });
+  return args;
+}
 
+function verifyVersionHash(sdkDirectory) {
   const versionHash = path.join(sdkDirectory, "include", "oneapi", "dnnl", "dnnl_version_hash.h");
   if (!fs.existsSync(versionHash) ||
       !fs.readFileSync(versionHash, "utf8").includes(ONE_DNN_COMMIT)) {
     throw new Error("Installed oneDNN SDK does not match the pinned source commit");
   }
-  verifySdk(sdkDirectory, platform);
-  return sdkDirectory;
+}
+
+function buildOneDnnSdk(platform, arch, environment) {
+  const workspace = fs.mkdtempSync(path.join(os.tmpdir(), "brightdesk-voice-onednn-"));
+  const sourceDirectory = path.join(workspace, "source");
+
+  run("git", [
+    "clone", "--depth", "1", "--branch", "v3.14.2",
+    "https://github.com/uxlfoundation/oneDNN.git",
+    sourceDirectory
+  ], { cwd: workspace, env: environment });
+
+  const revision = run("git", ["rev-parse", "HEAD"], {
+    cwd: sourceDirectory,
+    env: environment
+  });
+  if (revision !== ONE_DNN_COMMIT) {
+    throw new Error("Pinned oneDNN source revision mismatch: " + revision);
+  }
+
+  const targetArchitectures = platform === "darwin"
+    ? ["arm64", "x64"]
+    : [arch];
+  const sdkDirectories = {};
+
+  for (const targetArchitecture of targetArchitectures) {
+    const buildDirectory = path.join(workspace, "build-" + targetArchitecture);
+    const sdkDirectory = path.join(workspace, "sdk-" + targetArchitecture);
+    const cmakeArgs = oneDnnCmakeArgs({
+      platform,
+      sourceDirectory,
+      buildDirectory,
+      sdkDirectory,
+      targetArchitecture
+    });
+
+    run("cmake", cmakeArgs, { cwd: workspace, env: environment });
+    run("cmake", ["--build", buildDirectory, "--config", "Release", "--parallel", "2"], {
+      cwd: workspace,
+      env: environment
+    });
+    run("cmake", ["--install", buildDirectory, "--config", "Release"], {
+      cwd: workspace,
+      env: environment
+    });
+
+    verifyVersionHash(sdkDirectory);
+    verifySdk(sdkDirectory, platform);
+
+    if (platform === "darwin") {
+      const lipoArchitecture = targetArchitecture === "arm64" ? "arm64" : "x86_64";
+      for (const library of runtimeLibraries(sdkDirectory, platform)) {
+        run("lipo", ["-verify_arch", lipoArchitecture, library], {
+          cwd: workspace,
+          env: environment
+        });
+      }
+    }
+    sdkDirectories[targetArchitecture] = sdkDirectory;
+  }
+
+  return platform === "darwin" ? sdkDirectories : sdkDirectories[arch];
+}
+
+function resolveSdkRoots(platform, sdkRoot) {
+  if (platform !== "darwin") {
+    if (typeof sdkRoot !== "string" || !path.isAbsolute(sdkRoot)) {
+      throw new Error("The pinned oneDNN 3.14.2 THREADPOOL SDK could not be resolved");
+    }
+    return { native: sdkRoot };
+  }
+
+  if (typeof sdkRoot === "string") {
+    if (!path.isAbsolute(sdkRoot)) {
+      throw new Error("The pinned oneDNN 3.14.2 THREADPOOL SDK could not be resolved");
+    }
+    // A caller-supplied universal SDK may be used for both Rust target builds.
+    return { arm64: sdkRoot, x64: sdkRoot };
+  }
+
+  if (!sdkRoot || typeof sdkRoot !== "object" ||
+      ![sdkRoot.arm64, sdkRoot.x64].every(value => typeof value === "string" && path.isAbsolute(value))) {
+    throw new Error("Separate arm64 and x86_64 oneDNN SDKs are required for a universal macOS build");
+  }
+  return { arm64: sdkRoot.arm64, x64: sdkRoot.x64 };
+}
+
+function stageMacUniversalLibraries(sdkRoots, destinationDirectory, packageRoot, environment) {
+  const armLibraries = runtimeLibraries(sdkRoots.arm64, "darwin");
+  const x64Libraries = runtimeLibraries(sdkRoots.x64, "darwin");
+  const byName = files => new Map(files.map(file => [path.basename(file), file]));
+  const armByName = byName(armLibraries);
+  const x64ByName = byName(x64Libraries);
+  const armNames = [...armByName.keys()].sort();
+  const x64Names = [...x64ByName.keys()].sort();
+
+  if (armNames.length === 0 || armNames.join("\n") !== x64Names.join("\n")) {
+    throw new Error("The arm64 and x86_64 oneDNN SDKs contain different dynamic libraries");
+  }
+
+  const staged = [];
+  for (const name of armNames) {
+    const destination = path.join(destinationDirectory, name);
+    run("lipo", [
+      "-create",
+      "-arch", "arm64", armByName.get(name),
+      "-arch", "x86_64", x64ByName.get(name),
+      "-output", destination
+    ], { cwd: packageRoot, env: environment });
+    run("lipo", ["-verify_arch", "arm64", "x86_64", destination], {
+      cwd: packageRoot,
+      env: environment
+    });
+    staged.push(destination);
+  }
+  return staged;
 }
 
 function prepareNativeHost(options = {}) {
@@ -155,11 +259,9 @@ function prepareNativeHost(options = {}) {
     throw new Error("Brightdesk Voice CPU conversion is not supported on " + platform);
   }
   if (!sdkRoot) sdkRoot = buildOneDnnSdk(platform, arch, environment);
-  if (typeof sdkRoot !== "string" || !path.isAbsolute(sdkRoot)) {
-    throw new Error("The pinned oneDNN 3.14.2 THREADPOOL SDK could not be resolved");
-  }
+  const sdkRoots = resolveSdkRoots(platform, sdkRoot);
+  for (const root of Object.values(sdkRoots)) verifySdk(root, platform);
 
-  verifySdk(sdkRoot, platform);
   const packageRoot = path.resolve(__dirname, "..");
   const nativeDirectory = path.join(packageRoot, "native-host");
   const manifestPath = path.join(nativeDirectory, "Cargo.toml");
@@ -168,13 +270,14 @@ function prepareNativeHost(options = {}) {
 
   const targetDirectory = options.cargoTargetDirectory ||
     path.join(os.tmpdir(), "brightdesk-voice-native-" + process.pid + "-" + platform + "-" + arch);
+  const defaultSdkRoot = platform === "darwin" ? sdkRoots.arm64 : sdkRoots.native;
   const cargoEnvironment = Object.assign({}, environment, {
     CARGO_TARGET_DIR: targetDirectory,
-    VOCAL_CPU_ONEDNN_ROOT: sdkRoot
+    VOCAL_CPU_ONEDNN_ROOT: defaultSdkRoot
   });
   if (platform === "linux") {
     cargoEnvironment.LD_LIBRARY_PATH = [
-      path.join(sdkRoot, "lib"),
+      path.join(sdkRoots.native, "lib"),
       environment.LD_LIBRARY_PATH || ""
     ].filter(Boolean).join(path.delimiter);
   }
@@ -196,6 +299,12 @@ function prepareNativeHost(options = {}) {
 
   const binaries = [];
   for (const target of targets) {
+    const targetSdkRoot = platform === "darwin"
+      ? (target === "aarch64-apple-darwin" ? sdkRoots.arm64 : sdkRoots.x64)
+      : sdkRoots.native;
+    const targetEnvironment = Object.assign({}, cargoEnvironment, {
+      VOCAL_CPU_ONEDNN_ROOT: targetSdkRoot
+    });
     const args = [
       "build",
       "--manifest-path", manifestPath,
@@ -204,7 +313,7 @@ function prepareNativeHost(options = {}) {
       "--locked"
     ];
     if (target) args.push("--target", target);
-    run("cargo", args, { cwd: packageRoot, env: cargoEnvironment });
+    run("cargo", args, { cwd: packageRoot, env: targetEnvironment });
 
     const profileDirectory = target
       ? path.join(targetDirectory, target, "release")
@@ -217,22 +326,34 @@ function prepareNativeHost(options = {}) {
   fs.mkdirSync(destinationDirectory, { recursive: true });
   const stagedBinary = path.join(destinationDirectory, executableName(platform));
   if (platform === "darwin") {
-    const lipoArgs = [
+    run("lipo", [
       "-create",
       "-arch", "arm64", binaries[0],
       "-arch", "x86_64", binaries[1],
       "-output", stagedBinary
-    ];
-    run("lipo", lipoArgs, { cwd: packageRoot, env: cargoEnvironment });
+    ], { cwd: packageRoot, env: cargoEnvironment });
+    run("lipo", ["-verify_arch", "arm64", "x86_64", stagedBinary], {
+      cwd: packageRoot,
+      env: cargoEnvironment
+    });
   } else {
     copyFile(binaries[0], stagedBinary);
   }
 
   const stagedFiles = [stagedBinary];
-  for (const library of runtimeLibraries(sdkRoot, platform)) {
-    const destination = path.join(destinationDirectory, path.basename(library));
-    copyFile(library, destination);
-    stagedFiles.push(destination);
+  if (platform === "darwin") {
+    stagedFiles.push(...stageMacUniversalLibraries(
+      sdkRoots,
+      destinationDirectory,
+      packageRoot,
+      cargoEnvironment
+    ));
+  } else {
+    for (const library of runtimeLibraries(sdkRoots.native, platform)) {
+      const destination = path.join(destinationDirectory, path.basename(library));
+      copyFile(library, destination);
+      stagedFiles.push(destination);
+    }
   }
 
   const license = path.join(packageRoot, "licenses", "ONEDNN-LICENSE.txt");
@@ -253,7 +374,7 @@ function prepareNativeHost(options = {}) {
     runtimeRevision: RVC_RUNTIME_COMMIT,
     oneDNNRevision: ONE_DNN_COMMIT,
     platform: platform,
-    arch: arch,
+    arch: platform === "darwin" ? "universal2" : arch,
     files: stagedFiles.map(file => ({
       name: path.basename(file),
       sha256: sha256(file)
