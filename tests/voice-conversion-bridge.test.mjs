@@ -64,7 +64,6 @@ function makeHost(overrides = {}) {
   usesF0: true,
   authorClaim: "",
   licenseClaim: "MIT (unverified)",
-  sourceClaim: "Local file metadata (unverified)",
   sizeBytes: 1024
 }];
     },
@@ -216,6 +215,11 @@ test("preload exposes only the separate conversion API and filters terminal even
   ipcRenderer.invoke = async (channel, ...args) => {
     calls.push({ channel, args });
     if (channel === VOICE_CONVERSION_IPC.start) return { sessionId: "conversion-session-preload" };
+    if (channel === VOICE_CONVERSION_IPC.listLocalModels) return [{
+      modelId: "a".repeat(64), displayName: "Local model", architecture: "v2", version: "2",
+      sampleRateHz: 40000, featureDims: 768, usesF0: true, authorClaim: "", licenseClaim: "",
+      sizeBytes: 1024
+    }];
     return [];
   };
   ipcRenderer.removeListener = ipcRenderer.removeListener.bind(ipcRenderer);
@@ -238,6 +242,9 @@ test("preload exposes only the separate conversion API and filters terminal even
     type: "metrics", inputFrames: 10, outputFrames: 10, processingMicros: 10
   });
   assert.deepEqual(received.map(value => value.type), ["started", "stopped"]);
+  const models = await bridge.listLocalModels();
+  assert.equal(models.length, 1);
+  assert.equal(models[0].displayName, "Local model");
   const startRequest = request();
   await bridge.start(startRequest);
   assert.equal(calls.at(-1).channel, VOICE_CONVERSION_IPC.start);
