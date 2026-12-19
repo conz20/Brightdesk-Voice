@@ -822,8 +822,36 @@ mod tests {
         assert_eq!(unsafe { free_stream_count() }, 2);
 
         drop(dictation);
-        drop(recognizer);
         assert_eq!(unsafe { free_stream_count() }, 2);
+
+        // Exercise explicit cancellation while capture is active. The
+        // DictationSession shuts the producer first, then the worker drops the
+        // recognizer stream without emitting a transcript or finalising it.
+        let cancel_backend = FixtureCaptureBackend::default();
+        let cancel_request = RecognitionRequest::new(
+            format,
+            RecognitionMode::Streaming,
+            LanguageSelection::Selected(LanguageTag::parse("en").unwrap()),
+            Confidence::ZERO,
+            false,
+        );
+        let mut cancelled = DictationSession::open(
+            &cancel_backend,
+            capture_config,
+            8_192,
+            cancel_request,
+            &recognizer,
+            1_024,
+        )
+        .unwrap();
+        cancelled.start().unwrap();
+        cancelled.cancel();
+        assert!(cancelled.worker_is_closed());
+        assert_eq!(unsafe { free_stream_count() }, 3);
+        drop(cancelled);
+
+        drop(recognizer);
+        assert_eq!(unsafe { free_stream_count() }, 3);
         assert_eq!(unsafe { free_transcriber_count() }, 1);
         drop(probe);
         fs::remove_dir_all(temporary).unwrap();
