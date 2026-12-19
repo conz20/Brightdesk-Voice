@@ -116,18 +116,6 @@ export function exposeVoiceConversionBridge({ contextBridge, ipcRenderer, approv
       }
       return models;
     },
-    approveLocalModel(modelId, consent) {
-      if (!validModelId(modelId) || consent === null || typeof consent !== "object" ||
-          consent.licenseConfirmed !== true || consent.voicePermissionConfirmed !== true ||
-          Object.keys(consent).sort().join(",") !== "licenseConfirmed,voicePermissionConfirmed") {
-        return Promise.reject(new TypeError("Both model licence and source-voice permission must be confirmed."));
-      }
-      return invokeSafe(ipcRenderer, VOICE_CONVERSION_IPC.approveLocalModel, Object.freeze({
-        modelId,
-        licenseConfirmed: true,
-        voicePermissionConfirmed: true
-      }));
-    },
     async approveLocalModel(modelId, consent) {
       if (!validModelId(modelId) || consent === null || typeof consent !== "object" ||
           consent.licenseConfirmed !== true || consent.voicePermissionConfirmed !== true ||
