@@ -15,6 +15,21 @@ export interface VoiceConversionStartRequest {
   readonly outputFormat: VoiceConversionAudioFormat;
 }
 
+export interface VoiceConversionModel {
+  /** Content-derived opaque ID. Replaced model files receive a different ID. */
+  readonly modelId: string;
+  readonly displayName: string;
+  readonly architecture: string;
+  readonly version: string;
+  readonly sampleRateHz: number;
+  readonly featureDims: number;
+  readonly usesF0: boolean;
+  /** Claims read from local model metadata; never verified by Brightdesk. */
+  readonly authorClaim: string;
+  readonly licenseClaim: string;
+  readonly sizeBytes: number;
+}
+
 export interface VoiceConversionDevice {
   readonly deviceId: string;
   readonly label: string;
