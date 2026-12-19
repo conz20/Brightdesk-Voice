@@ -1,0 +1,206 @@
+"use strict";
+
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const crypto = require("node:crypto");
+const { spawnSync } = require("node:child_process");
+
+const ONE_DNN_COMMIT = "4db284662a37cf46401655b5ee99391d9de52c00";
+const RVC_RUNTIME_COMMIT = "5ffc3637f27af1cf74f57394a81a1096106adc48";
+const EXECUTABLE = "brightdesk-voice-native-host";
+
+function run(program, args, options) {
+  const result = spawnSync(program, args, {
+    cwd: options.cwd,
+    env: options.env,
+    windowsHide: true,
+    encoding: "utf8",
+    stdio: "pipe"
+  });
+  if (result.error) throw result.error;
+  if (result.status !== 0) {
+    const output = [result.stdout, result.stderr].filter(Boolean).join("\n");
+    throw new Error(program + " failed (" + result.status + "): " + output.slice(-8000));
+  }
+  return result.stdout.trim();
+}
+
+function executableName(platform) {
+  return platform === "win32" ? EXECUTABLE + ".exe" : EXECUTABLE;
+}
+
+function sha256(filePath) {
+  const hash = crypto.createHash("sha256");
+  hash.update(fs.readFileSync(filePath));
+  return hash.digest("hex");
+}
+
+function runtimeLibraries(sdkRoot, platform) {
+  const directory = platform === "win32" ? path.join(sdkRoot, "bin") : path.join(sdkRoot, "lib");
+  if (!fs.existsSync(directory)) throw new Error("oneDNN runtime directory is missing: " + directory);
+
+  const pattern = platform === "win32"
+    ? /^dnnl\.dll$/i
+    : platform === "darwin"
+      ? /^libdnnl.*\.dylib(?:\.\d+)*$/i
+      : /^libdnnl\.so(?:\.\d+)*$/i;
+
+  const matches = fs.readdirSync(directory)
+    .filter(name => pattern.test(name))
+    .map(name => path.join(directory, name));
+
+  if (!matches.length) throw new Error("The pinned oneDNN dynamic library is missing from " + directory);
+  return matches;
+}
+
+function verifySdk(sdkRoot, platform) {
+  const header = path.join(sdkRoot, "include", "oneapi", "dnnl", "dnnl.hpp");
+  if (!fs.existsSync(header)) throw new Error("oneDNN headers are missing from " + sdkRoot);
+  if (platform === "win32" && !fs.existsSync(path.join(sdkRoot, "lib", "dnnl.lib"))) {
+    throw new Error("The oneDNN import library lib/dnnl.lib is missing");
+  }
+  runtimeLibraries(sdkRoot, platform);
+}
+
+function copyFile(source, destination) {
+  fs.mkdirSync(path.dirname(destination), { recursive: true });
+  fs.copyFileSync(source, destination);
+}
+
+function rustTargets(platform, arch) {
+  if (platform === "darwin") {
+    return [
+      "aarch64-apple-darwin",
+      "x86_64-apple-darwin"
+    ];
+  }
+  if (platform === "win32" && arch !== "x64") throw new Error("The Windows CPU runtime currently requires x64");
+  if (platform === "linux" && arch !== "x64") throw new Error("The Linux CPU runtime currently requires x64");
+  return [null];
+}
+
+function prepareNativeHost(options = {}) {
+  const platform = options.platform || process.platform;
+  const arch = options.arch || process.arch;
+  const environment = options.environment || process.env;
+  const sdkRoot = options.sdkRoot || environment.VOCAL_CPU_ONEDNN_ROOT || environment.ONEDNN_ROOT;
+  const destinationDirectory = options.destinationDirectory;
+  if (typeof destinationDirectory !== "string" || !path.isAbsolute(destinationDirectory)) {
+    throw new TypeError("destinationDirectory must be an absolute path");
+  }
+  if (!["win32", "linux", "darwin"].includes(platform)) {
+    throw new Error("Brightdesk Voice CPU conversion is not supported on " + platform);
+  }
+  if (typeof sdkRoot !== "string" || !path.isAbsolute(sdkRoot)) {
+    throw new Error("Set VOCAL_CPU_ONEDNN_ROOT to the pinned oneDNN 3.14.2 THREADPOOL SDK before packaging voice conversion");
+  }
+
+  verifySdk(sdkRoot, platform);
+  const packageRoot = path.resolve(__dirname, "..");
+  const nativeDirectory = path.join(packageRoot, "native-host");
+  const manifestPath = path.join(nativeDirectory, "Cargo.toml");
+  const lockPath = path.join(nativeDirectory, "Cargo.lock");
+  if (!fs.existsSync(manifestPath)) throw new Error("Brightdesk Voice native-host Cargo.toml is missing");
+
+  const targetDirectory = options.cargoTargetDirectory ||
+    path.join(os.tmpdir(), "brightdesk-voice-native-" + process.pid + "-" + platform + "-" + arch);
+  const cargoEnvironment = Object.assign({}, environment, {
+    CARGO_TARGET_DIR: targetDirectory,
+    VOCAL_CPU_ONEDNN_ROOT: sdkRoot
+  });
+  if (platform === "linux") {
+    cargoEnvironment.LD_LIBRARY_PATH = [
+      path.join(sdkRoot, "lib"),
+      environment.LD_LIBRARY_PATH || ""
+    ].filter(Boolean).join(path.delimiter);
+  }
+
+  if (!fs.existsSync(lockPath)) {
+    run("cargo", ["generate-lockfile", "--manifest-path", manifestPath], {
+      cwd: packageRoot,
+      env: cargoEnvironment
+    });
+  }
+
+  const targets = rustTargets(platform, arch);
+  if (platform === "darwin") {
+    run("rustup", ["target", "add", "aarch64-apple-darwin", "x86_64-apple-darwin"], {
+      cwd: packageRoot,
+      env: cargoEnvironment
+    });
+  }
+
+  const binaries = [];
+  for (const target of targets) {
+    const args = [
+      "build",
+      "--manifest-path", manifestPath,
+      "--features", "rvc-cpu",
+      "--release",
+      "--locked"
+    ];
+    if (target) args.push("--target", target);
+    run("cargo", args, { cwd: packageRoot, env: cargoEnvironment });
+
+    const profileDirectory = target
+      ? path.join(targetDirectory, target, "release")
+      : path.join(targetDirectory, "release");
+    const binaryPath = path.join(profileDirectory, executableName(platform));
+    if (!fs.existsSync(binaryPath)) throw new Error("Native host build output is missing: " + binaryPath);
+    binaries.push(binaryPath);
+  }
+
+  fs.mkdirSync(destinationDirectory, { recursive: true });
+  const stagedBinary = path.join(destinationDirectory, executableName(platform));
+  if (platform === "darwin") {
+    const lipoArgs = ["-create"];
+    for (const binary of binaries) lipoArgs.push("-arch", binary);
+    lipoArgs.push("-output", stagedBinary);
+    run("lipo", lipoArgs, { cwd: packageRoot, env: cargoEnvironment });
+  } else {
+    copyFile(binaries[0], stagedBinary);
+  }
+
+  const stagedFiles = [stagedBinary];
+  for (const library of runtimeLibraries(sdkRoot, platform)) {
+    const destination = path.join(destinationDirectory, path.basename(library));
+    copyFile(library, destination);
+    stagedFiles.push(destination);
+  }
+
+  const license = path.join(packageRoot, "licenses", "ONEDNN-LICENSE.txt");
+  if (!fs.existsSync(license)) {
+    throw new Error("The pinned oneDNN Apache-2.0 licence must be included at " + license);
+  }
+  copyFile(license, path.join(destinationDirectory, "LICENSE-ONEDNN.txt"));
+  stagedFiles.push(path.join(destinationDirectory, "LICENSE-ONEDNN.txt"));
+
+  const manifest = {
+    version: 1,
+    runtimeRevision: RVC_RUNTIME_COMMIT,
+    oneDNNRevision: ONE_DNN_COMMIT,
+    platform: platform,
+    arch: arch,
+    files: stagedFiles.map(file => ({
+      name: path.basename(file),
+      sha256: sha256(file)
+    })).sort((left, right) => left.name.localeCompare(right.name))
+  };
+  const manifestFile = path.join(destinationDirectory, "voice-runtime-manifest.json");
+  fs.writeFileSync(manifestFile, JSON.stringify(manifest, null, 2) + "\n", { mode: 0o600 });
+  return Object.freeze({
+    destinationDirectory: destinationDirectory,
+    executablePath: stagedBinary,
+    manifestPath: manifestFile,
+    manifest: manifest
+  });
+}
+
+module.exports = {
+  prepareNativeHost: prepareNativeHost,
+  verifySdk: verifySdk,
+  executableName: executableName,
+  ONE_DNN_COMMIT: ONE_DNN_COMMIT,
+  RVC_RUNTIME_COMMIT: RVC_RUNTIME_COMMIT
+};
