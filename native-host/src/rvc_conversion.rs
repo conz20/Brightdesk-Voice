@@ -369,3 +369,79 @@ fn map_audio_error(kind: AudioStartFailure, direction: Option<&str>) -> &'static
         }
     }
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn event_capture() -> (EventSink, Arc<Mutex<Vec<Value>>>) {
+        let events = Arc::new(Mutex::new(Vec::new()));
+        let captured = Arc::clone(&events);
+        let sink: EventSink = Arc::new(move |event| {
+            if let Ok(mut events) = captured.lock() {
+                events.push(event);
+            }
+        });
+        (sink, events)
+    }
+
+    #[test]
+    fn conversion_lifecycle_events_have_monotonic_sequences() {
+        let (sink, received) = event_capture();
+        let events = EventEmitter::new("session-a".into(), sink);
+        assert!(events.started());
+        events.failed();
+        events.terminal("stopped");
+
+        let received = received.lock().unwrap();
+        assert_eq!(received.len(), 2);
+        assert_eq!(received[0]["type"], "started");
+        assert_eq!(received[0]["eventSequence"], 1);
+        assert_eq!(received[1]["type"], "failed");
+        assert_eq!(received[1]["eventSequence"], 2);
+        assert_eq!(received[1]["code"], "conversion-failed");
+    }
+
+    #[test]
+    fn early_worker_failure_never_emits_started_after_failed() {
+        let (sink, received) = event_capture();
+        let events = EventEmitter::new("session-b".into(), sink);
+        events.failed();
+        assert!(!events.started());
+
+        let received = received.lock().unwrap();
+        assert_eq!(received.len(), 1);
+        assert_eq!(received[0]["type"], "failed");
+        assert_eq!(received[0]["eventSequence"], 1);
+    }
+
+    #[test]
+    fn conversion_audio_formats_are_bounded_before_runtime_use() {
+        let valid = json!({ "sampleRateHz": 48_000, "channelCount": 1 });
+        let parsed = parse_audio_format(Some(&valid)).unwrap();
+        assert_eq!(parsed.sample_rate, 48_000);
+        assert_eq!(parsed.channels, 1);
+
+        let invalid = json!({ "sampleRateHz": 384_000, "channelCount": 1 });
+        assert_eq!(
+            parse_audio_format(Some(&invalid)),
+            Err("unsupported-device-format")
+        );
+    }
+
+    #[test]
+    fn native_device_selection_preserves_system_default_or_opaque_id() {
+        assert_eq!(
+            parse_device_choice(Some(&json!({ "kind": "system-default" }))),
+            Ok(None)
+        );
+        assert_eq!(
+            parse_device_choice(Some(&json!({
+                "kind": "explicit",
+                "deviceId": "opaque-device"
+            }))),
+            Ok(Some("opaque-device".into()))
+        );
+    }
+}
