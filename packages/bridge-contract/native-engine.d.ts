@@ -5,6 +5,8 @@ export interface NativeVoiceEngineAdapterOptions {
   /** Absolute path to the one packaged Brightdesk Voice native-host executable. */
   readonly executablePath: string;
   readonly environment?: Readonly<Record<string, string>>;
+  /** Absolute local model-library directory, passed only to the trusted native process. */
+  readonly modelDirectory?: string;
   readonly startupTimeoutMs?: number;
   readonly requestTimeoutMs?: number;
   readonly maxPendingRequests?: number;
