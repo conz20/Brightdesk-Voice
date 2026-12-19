@@ -85,6 +85,24 @@ function cleanModels(models) {
   });
 }
 
+function cleanModelLibrary(models) {
+  if (!Array.isArray(models) || models.length > MAX_MODEL_COUNT) throw safeError("model-unavailable");
+  const baseKeys = "architecture,authorClaim,displayName,featureDims,licenseClaim,modelId,sampleRateHz,sizeBytes,usesF0,version";
+  return models.map(value => {
+    if (!isRecord(value) || typeof value.approved !== "boolean" ||
+        (value.approvedAt !== null &&
+          (typeof value.approvedAt !== "string" || !Number.isFinite(Date.parse(value.approvedAt))))) {
+      throw safeError("model-unavailable");
+    }
+    const { approved, approvedAt, ...model } = value;
+    if (Object.keys(model).sort().join(",") !== baseKeys) throw safeError("model-unavailable");
+    const [clean] = cleanModels([model]);
+    if (approved && !approvedAt) throw safeError("model-unavailable");
+    if (!approved && approvedAt !== null) throw safeError("model-unavailable");
+    return Object.freeze({ ...clean, approved, approvedAt });
+  });
+}
+
 function parseSessionCommand(command) {
   if (!isRecord(command) || Object.keys(command).length !== 1 ||
       !Object.hasOwn(command, "sessionId") ||
@@ -96,7 +114,8 @@ function parseSessionCommand(command) {
 }
 
 function mappedError(error, fallback = "conversion-failed") {
-  const code = typeof error?.code === "string" ? error.code : "";
+  const code = typeof error?.code === "string" ? error.code :
+    typeof error?.message === "string" ? error.message : "";
   return SAFE_ERRORS.has(code) ? code : fallback;
 }
 
@@ -105,6 +124,7 @@ function registerVoiceConversionIpcHost({
   engine,
   isTrustedSender,
   approvedModelIds,
+  modelLibrary = null,
   createSessionId = randomUUID
 }) {
   if (!ipcMain || typeof ipcMain.handle !== "function" ||
@@ -121,6 +141,11 @@ function registerVoiceConversionIpcHost({
   }
   if (!(approvedModelIds instanceof Set)) {
     throw new TypeError("approvedModelIds must be a main-process Set of admitted local model IDs");
+  }
+  if (modelLibrary !== null &&
+      (!["list", "approve", "revoke"].every(name => typeof modelLibrary[name] === "function") ||
+       modelLibrary.approvedModelIds !== approvedModelIds)) {
+    throw new TypeError("modelLibrary must share the trusted approvedModelIds Set");
   }
 
   let active = null;
@@ -243,7 +268,37 @@ function registerVoiceConversionIpcHost({
     [VOICE_CONVERSION_IPC.listLocalModels]: async (event) => {
       trustedSender(event);
       try {
-        return cleanModels(await engine.listLocalModels());
+        const models = modelLibrary
+          ? await modelLibrary.list()
+          : (await cleanModels(await engine.listLocalModels())).map(model =>
+              Object.freeze({ ...model, approved: approvedModelIds.has(model.modelId), approvedAt: null }));
+        return cleanModelLibrary(models);
+      } catch (error) {
+        throw safeError(mappedError(error, "model-unavailable"));
+      }
+    },
+    [VOICE_CONVERSION_IPC.approveLocalModel]: async (event, command) => {
+      trustedSender(event);
+      if (!modelLibrary) throw safeError("model-unavailable");
+      try {
+        const result = await modelLibrary.approve(command);
+        if (!isRecord(result) || result.approved !== true || typeof result.modelId !== "string") {
+          throw safeError("model-unavailable");
+        }
+        return Object.freeze({ modelId: result.modelId, approved: true });
+      } catch (error) {
+        throw safeError(mappedError(error, "model-unavailable"));
+      }
+    },
+    [VOICE_CONVERSION_IPC.revokeLocalModel]: async (event, command) => {
+      trustedSender(event);
+      if (!modelLibrary || !isRecord(command) ||
+          Object.keys(command).length !== 1 || typeof command.modelId !== "string") {
+        throw safeError("model-unavailable");
+      }
+      try {
+        const result = await modelLibrary.revoke(command.modelId);
+        return Object.freeze({ modelId: result.modelId, approved: false });
       } catch (error) {
         throw safeError(mappedError(error, "model-unavailable"));
       }
