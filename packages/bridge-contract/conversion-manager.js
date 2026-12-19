@@ -25,6 +25,8 @@ const elements = {
 let models = [];
 let selectedModel = null;
 let activeSessionId = null;
+let pendingStart = false;
+let terminalSessionId = null;
 let unsubscribe = null;
 let working = false;
 
@@ -193,18 +195,33 @@ function deviceChoice(value) {
 function subscribeEvents() {
   if (unsubscribe) unsubscribe();
   unsubscribe = api.onEvent(event => {
+    if (!activeSessionId && pendingStart &&
+        (event.type === "started" || event.type === "failed")) {
+      if (event.type === "started") activeSessionId = event.sessionId;
+      else {
+        terminalSessionId = event.sessionId;
+        pendingStart = false;
+        elements.status.textContent = "Conversion failed";
+        showError({ code: event.code });
+        updateControls();
+        return;
+      }
+    }
     if (event.sessionId !== activeSessionId) return;
     if (event.type === "started") {
       elements.status.textContent = "Converting audio locally";
     } else if (event.type === "stopped") {
+      terminalSessionId = event.sessionId;
       activeSessionId = null;
       elements.status.textContent = "Stopped";
       updateControls();
     } else if (event.type === "cancelled") {
+      terminalSessionId = event.sessionId;
       activeSessionId = null;
       elements.status.textContent = "Cancelled";
       updateControls();
     } else if (event.type === "failed") {
+      terminalSessionId = event.sessionId;
       activeSessionId = null;
       elements.status.textContent = "Conversion failed";
       showError({ code: event.code });
@@ -249,11 +266,14 @@ async function revokeSelectedModel() {
 }
 
 async function startConversion() {
-  if (!selectedModel?.approved || activeSessionId) return;
+  if (!selectedModel?.approved || activeSessionId || pendingStart) return;
   setWorking(true);
   clearError();
   try {
     await api.armMicrophone();
+    subscribeEvents();
+    pendingStart = true;
+    terminalSessionId = null;
     const result = await api.start({
       modelId: selectedModel.modelId,
       inputDevice: deviceChoice(elements.inputDevice.value),
@@ -261,10 +281,14 @@ async function startConversion() {
       inputFormat: { sampleRateHz: 48000, channelCount: 1 },
       outputFormat: { sampleRateHz: 48000, channelCount: 2 }
     });
-    activeSessionId = result.sessionId;
-    elements.status.textContent = "Starting local conversion";
-    subscribeEvents();
+    if (!activeSessionId && terminalSessionId !== result.sessionId) {
+      activeSessionId = result.sessionId;
+    }
+    pendingStart = false;
+    if (activeSessionId) elements.status.textContent = "Starting local conversion";
   } catch (error) {
+    pendingStart = false;
+    activeSessionId = null;
     showError(error);
     elements.status.textContent = "Not running";
   } finally {
