@@ -76,10 +76,8 @@ jobs:
           toolchain: 1.100.1
           components: rustfmt, clippy
 
-      - name: Install project dependencies and run contract tests
-        run: |
-          npm ci --no-audit --no-fund
-          npm run check
+      - name: Run source validators and contract tests
+        run: npm run check
 
       - name: Build and stage the native RVC runtime
         env:
