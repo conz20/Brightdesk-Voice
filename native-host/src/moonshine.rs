@@ -634,12 +634,12 @@ mod tests {
     use brightdesk_voice_audio::dictation::DictationSession;
     #[cfg(unix)]
     use brightdesk_voice_audio::spsc::SpscProducer;
+    use brightdesk_voice_core::SegmentFinality;
     #[cfg(unix)]
     use brightdesk_voice_core::{
         AudioChunk, AudioFormat, Confidence, LanguageSelection, PcmSampleFormat, PcmSamples,
         RecognitionMode, RecognitionRequest,
     };
-    use brightdesk_voice_core::SegmentFinality;
     use std::ffi::CString;
     use std::sync::atomic::{AtomicU64, Ordering};
     use std::sync::Mutex;
