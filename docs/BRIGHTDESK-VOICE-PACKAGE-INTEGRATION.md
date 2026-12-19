@@ -1,6 +1,6 @@
 # Brightdesk Voice package and ten-product consumption
 
-**Status:** the shared JavaScript/Electron bridge is merged in [PR #61](https://github.com/conz20/Brightdesk-Voice/pull/61). The native-host Moonshine adapter candidate and committed Cargo lockfile are in draft [PR #66](https://github.com/conz20/Brightdesk-Voice/pull/66). The exact locked Linux CI run [#50431607588](https://github.com/conz20/Brightdesk-Voice/actions/runs/50431257526) passed all checks. No consumer product repository has yet been changed to depend on the shared package.
+**Status:** the shared JavaScript/Electron bridge is merged in [PR #61](https://github.com/conz20/Brightdesk-Voice/pull/61). The native-host Moonshine adapter candidate and committed Cargo lockfile are in draft [PR #66](https://github.com/conz20/Brightdesk-Voice/pull/66). The exact locked Linux CI run [#50432125439](https://github.com/conz20/Brightdesk-Voice/actions/runs/50432125439) passed all checks. No consumer product repository has yet been changed to depend on the shared package.
 
 ## Package contract
 
@@ -44,8 +44,8 @@ Each product's preload should expose only the narrow `window.brightdeskDictation
 
 The package is not ready for product dependencies:
 - The native host can enumerate input devices, but Start returns `model-unavailable`.
-- PR #66 adds an isolated Moonshine Voice v0.1.6 streaming adapter candidate. It checks the loaded runtime version and is compiled/unit-tested, but has no runtime caller, signed local model pack or admitted model weights. It is not connected to CPAL microphone capture.
-- The exact locked Linux CI run passed 165 Node tests, 264 shared Rust tests, 19 native-host tests, formatting, warnings-denied Clippy and the offline release build. The native-host lockfile is committed and fetched with `--locked`.
+- PR #66 adds an isolated Moonshine Voice v0.1.6 streaming adapter candidate. It checks the loaded runtime version, validates streaming model directory files, and is compiled/unit-tested. A deterministic native C-ABI fixture verifies PCM submission, transcript revision mapping and resource cleanup. It has no runtime caller, signed local model pack or admitted model weights and is not connected to CPAL microphone capture.
+- The exact locked Linux CI run passed 165 Node tests, 264 shared Rust tests, 20 native-host tests, formatting, warnings-denied Clippy and the offline release build. The native-host lockfile is committed and fetched with `--locked`.
 - No product repository currently consumes this package.
 - Pages and Sheets still contain their older separate dictation prototypes; the other eight product repositories do not yet have this shared adapter wired in.
 
