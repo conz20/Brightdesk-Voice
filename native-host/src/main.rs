@@ -10,6 +10,29 @@ use cpal::traits::{DeviceTrait, HostTrait};
 use cpal::DeviceDirection;
 use serde_json::{json, Value};
 use std::io::{self, BufRead, BufReader, Read, Write};
+use std::sync::{Arc, Mutex};
+
+type EventSink = Arc<dyn Fn(Value) + Send + Sync>;
+
+#[cfg(feature = "rvc-cpu")]
+mod rvc_conversion;
+#[cfg(feature = "rvc-cpu")]
+use rvc_conversion::ConversionHost;
+
+#[cfg(not(feature = "rvc-cpu"))]
+#[derive(Default)]
+struct ConversionHost;
+
+#[cfg(not(feature = "rvc-cpu"))]
+impl ConversionHost {
+    fn start(&mut self, _payload: &Value, _sink: &EventSink) -> Result<Value, &'static str> {
+        Err("model-unavailable")
+    }
+
+    fn stop(&mut self, _session_id: &str, _event_type: &str) -> Result<Value, &'static str> {
+        Err("invalid-session")
+    }
+}
 
 const MAX_LINE_BYTES: usize = 64 * 1024;
 const MAX_REQUEST_ID_BYTES: usize = 128;
@@ -358,7 +381,12 @@ fn validate_session_payload(payload: &Value) -> Result<(), &'static str> {
     }
 }
 
-fn handle_request(method: &str, payload: &Value) -> Result<Value, &'static str> {
+fn handle_request_with_runtime(
+    method: &str,
+    payload: &Value,
+    conversion_host: &mut ConversionHost,
+    event_sink: &EventSink,
+) -> Result<Value, &'static str> {
     match method {
         "listInputDevices" => {
             if !exact_keys(payload, &[]) {
@@ -374,14 +402,17 @@ fn handle_request(method: &str, payload: &Value) -> Result<Value, &'static str> 
         }
         "startVoiceConversion" => {
             validate_voice_conversion_start_payload(payload)?;
-            // Validate the bounded request, but refuse to start until the
-            // reviewed local RVC runtime and approved model catalogue are
-            // connected. This build must never open capture/render streams.
-            Err("model-unavailable")
+            conversion_host.start(payload, event_sink)
         }
-        "stopVoiceConversion" | "cancelVoiceConversion" => {
+        "stopVoiceConversion" => {
             validate_session_payload(payload)?;
-            Err("invalid-session")
+            let session_id = payload["sessionId"].as_str().ok_or("invalid-session")?;
+            conversion_host.stop(session_id, "stopped")
+        }
+        "cancelVoiceConversion" => {
+            validate_session_payload(payload)?;
+            let session_id = payload["sessionId"].as_str().ok_or("invalid-session")?;
+            conversion_host.stop(session_id, "cancelled")
         }
         "start" => {
             validate_start_payload(payload)?;
@@ -401,7 +432,17 @@ fn handle_request(method: &str, payload: &Value) -> Result<Value, &'static str> 
     }
 }
 
-fn handle_message(value: Value) -> Result<Value, &'static str> {
+fn handle_request(method: &str, payload: &Value) -> Result<Value, &'static str> {
+    let mut conversion_host = ConversionHost::default();
+    let event_sink: EventSink = Arc::new(|_event| {});
+    handle_request_with_runtime(method, payload, &mut conversion_host, &event_sink)
+}
+
+fn handle_message_with_runtime(
+    value: Value,
+    conversion_host: &mut ConversionHost,
+    event_sink: &EventSink,
+) -> Result<Value, &'static str> {
     if !exact_keys(
         &value,
         &["protocol", "type", "requestId", "method", "payload"],
@@ -424,10 +465,26 @@ fn handle_message(value: Value) -> Result<Value, &'static str> {
         .ok_or("capture-failed")?;
     let payload = value.get("payload").ok_or("capture-failed")?;
 
-    Ok(match handle_request(method, payload) {
+    Ok(match handle_request_with_runtime(method, payload, conversion_host, event_sink) {
         Ok(payload) => response_ok(request_id, payload),
         Err(code) => response_error(request_id, code),
     })
+}
+
+fn handle_message(value: Value) -> Result<Value, &'static str> {
+    let mut conversion_host = ConversionHost::default();
+    let event_sink: EventSink = Arc::new(|_event| {});
+    handle_message_with_runtime(value, &mut conversion_host, &event_sink)
+}
+
+fn write_shared<W: Write>(
+    output: &Arc<Mutex<W>>,
+    message: &Value,
+) -> io::Result<()> {
+    let mut writer = output
+        .lock()
+        .map_err(|_| io::Error::other("native host stdout lock poisoned"))?;
+    write_line(&mut *writer, message)
 }
 
 fn read_bounded_line<R: BufRead>(reader: &mut R) -> io::Result<Option<Vec<u8>>> {
@@ -461,9 +518,10 @@ fn read_bounded_line<R: BufRead>(reader: &mut R) -> io::Result<Option<Vec<u8>>> 
     }
 }
 
-fn run_protocol<R: Read, W: Write>(input: R, mut output: W) -> io::Result<()> {
-    write_line(
-        &mut output,
+fn run_protocol<R: Read, W: Write + Send + 'static>(input: R, output: W) -> io::Result<()> {
+    let output = Arc::new(Mutex::new(output));
+    write_shared(
+        &output,
         &json!({
             "protocol": 1,
             "type": "ready",
@@ -471,13 +529,21 @@ fn run_protocol<R: Read, W: Write>(input: R, mut output: W) -> io::Result<()> {
         }),
     )?;
 
+    let event_output = Arc::clone(&output);
+    let event_sink: EventSink = Arc::new(move |event| {
+        let _ = write_shared(
+            &event_output,
+            &json!({ "protocol": 1, "type": "conversion-event", "event": event }),
+        );
+    });
+    let mut conversion_host = ConversionHost::default();
     let mut reader = BufReader::new(input);
     loop {
         let line = match read_bounded_line(&mut reader) {
             Ok(Some(line)) => line,
             Ok(None) => return Ok(()),
             Err(_) => {
-                let _ = write_line(&mut output, &fatal("resource-limit"));
+                let _ = write_shared(&output, &fatal("resource-limit"));
                 return Ok(());
             }
         };
@@ -485,15 +551,15 @@ fn run_protocol<R: Read, W: Write>(input: R, mut output: W) -> io::Result<()> {
         let message = match serde_json::from_slice::<Value>(&line) {
             Ok(message) => message,
             Err(_) => {
-                write_line(&mut output, &fatal("capture-failed"))?;
+                write_shared(&output, &fatal("capture-failed"))?;
                 return Ok(());
             }
         };
 
-        match handle_message(message) {
-            Ok(response) => write_line(&mut output, &response)?,
+        match handle_message_with_runtime(message, &mut conversion_host, &event_sink) {
+            Ok(response) => write_shared(&output, &response)?,
             Err(code) => {
-                write_line(&mut output, &fatal(code))?;
+                write_shared(&output, &fatal(code))?;
                 return Ok(());
             }
         }
@@ -508,7 +574,7 @@ fn main() {
         std::process::exit(64);
     }
 
-    if let Err(_error) = run_protocol(io::stdin().lock(), io::stdout().lock()) {
+    if let Err(_error) = run_protocol(io::stdin(), io::stdout()) {
         // Do not write audio, text, device labels or raw operating-system errors
         // to logs. The trusted Electron host maps process failure to a safe code.
         std::process::exit(1);
