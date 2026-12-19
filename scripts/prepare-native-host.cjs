@@ -186,7 +186,7 @@ function buildOneDnnSdk(platform, arch, environment) {
     if (platform === "darwin") {
       const lipoArchitecture = targetArchitecture === "arm64" ? "arm64" : "x86_64";
       for (const library of runtimeLibraries(sdkDirectory, platform)) {
-        run("lipo", ["-verify_arch", lipoArchitecture, library], {
+        run("lipo", [library, "-verify_arch", lipoArchitecture], {
           cwd: workspace,
           env: environment
         });
@@ -243,7 +243,7 @@ function stageMacUniversalLibraries(sdkRoots, destinationDirectory, packageRoot,
       "-arch", "x86_64", x64ByName.get(name),
       "-output", destination
     ], { cwd: packageRoot, env: environment });
-    runCommand("lipo", ["-verify_arch", "arm64", "x86_64", destination], {
+    runCommand("lipo", [destination, "-verify_arch", "arm64", "x86_64"], {
       cwd: packageRoot,
       env: environment
     });
@@ -338,7 +338,7 @@ function prepareNativeHost(options = {}) {
       "-arch", "x86_64", binaries[1],
       "-output", stagedBinary
     ], { cwd: packageRoot, env: cargoEnvironment });
-    run("lipo", ["-verify_arch", "arm64", "x86_64", stagedBinary], {
+    run("lipo", [stagedBinary, "-verify_arch", "arm64", "x86_64"], {
       cwd: packageRoot,
       env: cargoEnvironment
     });
