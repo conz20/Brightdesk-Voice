@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import * as conversionEsm from "@brightdesk/voice/conversion";
 import { VOICE_CONVERSION_IPC as channelsEsm } from "@brightdesk/voice/channels";
-import { registerVoiceConversionIpcHost as hostEsm } from "@brightdesk/voice/electron/conversion-main";
-import { exposeVoiceConversionBridge as preloadEsm } from "@brightdesk/voice/electron/conversion-preload";
+import * as hostEsm from "@brightdesk/voice/electron/conversion-main";
+import * as preloadEsm from "@brightdesk/voice/electron/conversion-preload";
 
 const require = createRequire(import.meta.url);
 const conversionCjs = require("@brightdesk/voice/conversion");
