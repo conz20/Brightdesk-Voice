@@ -1,10 +1,10 @@
 # Native-host CI verification and dependency evidence
 
-**Scope:** exact-head Linux build/test evidence for the shared Brightdesk Voice adapters, the isolated Moonshine streaming adapter candidate and the Rust native-host prototype. This does not prove physical microphone capture, model inference or cross-platform release readiness.
+**Scope:** exact-head Linux build/test evidence for the shared Brightdesk Voice adapters, the isolated Moonshine streaming adapter candidate and the Rust native-host prototype. This does not prove physical microphone capture, actual Moonshine model inference or cross-platform release readiness.
 
 ## Latest exact-head validation
 
-The latest fully successful locked workflow is [GitHub Actions run #50431607588](https://github.com/conz20/Brightdesk-Voice/actions/runs/50431257526), for commit `8702d15c1d94206321a2405a967722e5a88a79d6` on PR #66's branch.
+The latest fully successful locked workflow is [GitHub Actions run #50432125439](https://github.com/conz20/Brightdesk-Voice/actions/runs/50432125439), for commit `51721edbe3084d6a37d5b8bd279321fd443f5b4d` on PR #66's branch.
 
 The workflow used Node.js **26.14.0** and Rust/Cargo **1.100.1** on GitHub-hosted Ubuntu. Every step succeeded:
 
@@ -14,12 +14,15 @@ The workflow used Node.js **26.14.0** and Rust/Cargo **1.100.1** on GitHub-hoste
 4. Fetch all locked shared-workspace target dependencies.
 5. Formatting checks for both Cargo workspaces.
 6. Shared Rust workspace tests: **264 passed, 0 failed**.
-7. Native-host tests: **19 passed, 0 failed**.
-8. Clippy for both workspaces with warnings denied.
-9. Offline Linux release build of `brightdesk-voice-native-host`.
-10. Capture dependency metadata/tree and SHA-256 checksums; upload the evidence artifact.
+7. Native-host tests: **20 passed, 0 failed**.
+8. Compile the pinned Moonshine C-ABI fixture using warnings-as-errors.
+9. Clippy for both workspaces with warnings denied.
+10. Offline Linux release build of `brightdesk-voice-native-host`.
+11. Capture dependency metadata/tree and SHA-256 checksums; upload the evidence artifact.
 
-The run passed **283 Rust tests** in total (264 shared + 16 native-host) and 165 Node tests.
+The run passed **284 Rust tests** in total (264 shared + 20 native-host) and 165 Node tests.
+
+The new C-ABI integration test dynamically loads the compiled fixture through `libloading`, validates the expected C function symbols/version, submits a PCM block, observes a partial transcript then the final revision with the same line ID, and checks stream/transcriber cleanup happens exactly once. It tests Brightdesk's adapter call path and ABI layout using a deterministic fixture; it is not an inference run against Moonshine's actual runtime or model.
 
 ## Committed lockfile and build artifact
 
@@ -31,24 +34,19 @@ The separate native-host dependency lockfile is committed at `native-host/Cargo.
 
 CI does not run `cargo generate-lockfile`. It verifies the committed file is present, fetches exact locked dependencies with `cargo fetch --locked`, and uses `--locked` for tests, Clippy, metadata and the release build.
 
-GitHub uploaded artifact **17285804389**, named `brightdesk-voice-native-host-3c02aaa2543f735652559651f14f9d4357fcb5bc`. Its ZIP SHA-256 is:
+GitHub uploaded artifact **17286646623**, named `brightdesk-voice-native-host-95b1d2a5263775a72dbe90fe975982017e4ab78b`. Its archive SHA-256 is:
 
 ```text
-b26f67dc20fa0586b38aeff5c76b617f125245e4321a30a850a85fc36cfca682
+b2112ee7a328c2fa169c3fcd848b99779d386a25fc24c312f3f7f1d2f06632e1
 ```
 
-The artifact contains the 870-line lockfile, Cargo metadata/tree, Linux release executable and its checksum receipt. The receipt records:
-
-- `native-host/Cargo.lock`: `567a2eec200aef3d2836fb2ee318e008e09704b14b9d14021984f1ea5ff2d209`
-- Linux release executable: `7ad308b4c297e7fae524e5c6d3e55bee30ea95a646fede8505961fb59d2c9fee`
-
-The artifact expires on **26 December 2026**. It is temporary CI evidence, not a signed cross-platform release.
+The artifact contains the 870-line lockfile, Cargo metadata/tree, Linux release executable and its checksum receipt. The artifact expires on **26 December 2026**. It is temporary CI evidence, not a signed cross-platform release.
 
 ## Dependency metadata review
 
 The generated Cargo metadata contains **92 packages**: three Brightdesk workspace packages and 89 registry packages. All 92 packages have a non-empty declared licence expression. The declared expressions are permissive families (MIT, Apache-2.0, BSD, ISC, Zlib, Unlicense and Unicode-3.0 combinations); the metadata contains no GPL, LGPL or AGPL expression. The direct native-host dependencies include `libloading 0.9.0` (ISC) and `serde_json 1.0.157` (MIT OR Apache-2.0); CPAL is pinned at 0.18.2 (Apache-2.0) in the shared audio workspace.
 
-This is a metadata screening, not legal clearance. It does **not** verify the exact licence text shipped by every crate, copyright/notice obligations, security advisories, model redistribution terms or target-specific native system-library requirements. Linux ALSA development headers were installed on the runner. macOS and Windows native dependencies still need separate build, notice and packaging reviews.
+This is metadata screening, not legal clearance. It does **not** verify the exact licence text shipped by every crate, copyright/notice obligations, security advisories, model redistribution terms or target-specific native system-library requirements. Linux ALSA development headers were installed on the runner. macOS and Windows native dependencies still need separate build, notice and packaging reviews.
 
 Do not treat this record as a completed SBOM, security audit, complete third-party notice set or model redistribution approval.
 
@@ -58,10 +56,11 @@ Verified for the exact commit above on GitHub-hosted Linux:
 
 - The CommonJS/ESM package exports, TypeScript declarations, Electron main/preload bridge, trusted-origin and main-frame checks, owner navigation/destruction cancellation, event sequencing, bounded transcript tracking and product insertion lease tests pass.
 - The Moonshine candidate manifest and schema validator pass without treating the candidate as an admitted or installed model.
-- The isolated Moonshine adapter compiles; tests for required model-file layouts, missing assets, bounded transcript copying, timestamp mapping, Brightdesk segment revisions and rejection of older runtime versions pass.
-- Rust formatting, 264 shared Rust tests, 19 native-host tests and Clippy pass.
+- The isolated Moonshine adapter compiles; tests cover model-directory layouts, missing assets, bounded transcript copying, timestamp mapping, Brightdesk segment revisions, runtime-version compatibility and malformed transcript buffers.
+- The native C-ABI fixture exercises dynamic symbol resolution, library version check, native stream creation, PCM submission, partial/final transcript mapping and exactly-once resource cleanup.
+- Rust formatting, 264 shared Rust tests, 20 native-host tests and Clippy pass.
 - The native-host executable compiles in release mode using the committed lockfile after dependencies have been fetched; the build itself has Cargo network access disabled.
-- The lockfile hash and Linux binary hash are recorded in the CI artifact.
+- The lockfile and archive hashes are recorded in the artifact.
 
 ## What is not implemented or verified
 
