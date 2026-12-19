@@ -1,53 +1,26 @@
 # Brightdesk Voice package and ten-product consumption
 
-**Status:** the shared JavaScript/Electron bridge is merged in [PR #61](https://github.com/conz20/Brightdesk-Voice/pull/61). The Moonshine adapter candidate, native C-ABI fixture and committed Cargo lockfile are in draft [PR #66](https://github.com/conz20/Brightdesk-Voice/pull/66). Linux, Windows x64 and macOS Apple Silicon native-host workflows passed on commit `cf68af49f9da7483d37b4c747edb4534061f5c57`. No consumer product repository has yet been changed to depend on the shared package.
+**Status:** the shared JavaScript/Electron bridge is merged in [PR #61](https://github.com/conz20/Brightdesk-Voice/pull/61). The native-host Moonshine adapter, runtime/model pins and verification are in draft [PR #66](https://github.com/conz20/Brightdesk-Voice/pull/66). Linux, Windows x64 and macOS Apple Silicon native-host builds have passed. Official Moonshine v0.1.6 runtime archives and all eight Tiny English streaming model files have also passed hash/size checks.
 
-## Package contract
+## Shared package
 
-The root package is named `@brightdesk/voice` and exposes:
-- `@brightdesk/voice` — provider-neutral V1 request/event validation.
-- `@brightdesk/voice/channels` — fixed V1 Electron channel names.
-- `@brightdesk/voice/electron/main` — trusted Electron main-process session adapter.
-- `@brightdesk/voice/electron/preload` — narrow `contextBridge` adapter.
-- `@brightdesk/voice/electron/native-engine` — bounded process adapter for the packaged native executable.
-- `@brightdesk/voice/insertion` — product-owned insertion lease and transcript update contract.
-
-Each JavaScript export offers ESM and CommonJS entry points. Product renderers should consume only `window.brightdeskDictation`; renderer code must not import the main-process or native implementation.
+The root package is named @brightdesk/voice and exposes provider-neutral validation, fixed IPC channels, Electron main/preload adapters, bounded native engine process adapter and product-owned insertion lease contract. Product renderers should consume only window.brightdeskDictation.
 
 ## Stable dependency pin
 
-Do not add a Git dependency on draft PR #66 to product `package.json` files. Wait until the native host is release-ready, the runtime/model admission and release checks are complete, and the adapter is merged/tagged. Then install by immutable commit SHA or signed release tag, never by a moving branch name.
-
-Example after the stable revision has been approved:
-
-```json
-{
-  "dependencies": {
-    "@brightdesk/voice": "git+https://github.com/conz20/Brightdesk-Voice.git#<approved-immutable-commit>"
-  }
-}
-```
-
-The placeholder must be replaced with the reviewed merged commit or release tag. Regenerate each product's package lockfile with its pinned Node.js 26.14.0 toolchain and retain the exact resolved commit.
+Do not add a Git dependency on draft PR #66 to product package files. Wait until live native-host capture/inference, runtime/model admission, notices/security review and platform acceptance are complete. Then install the merged package by immutable commit SHA or signed release tag.
 
 ## Product wiring pattern
 
-Each product's trusted Electron main process should:
-1. Resolve its own packaged absolute native-host executable path.
-2. Create an engine adapter with `createNativeVoiceEngineAdapter({ executablePath })`.
-3. Register `registerDictationIpcHost` with the product's exact `BrowserWindow.webContents` identity and exact trusted application URL.
-4. Call `ownerDestroyed(webContents.id)` when the owner window is destroyed and `ownerNavigated(webContents.id)` when its main frame leaves the trusted editor document; call `dispose()` during app shutdown.
-
-Each product's preload should expose only the narrow `window.brightdeskDictation` interface with a locally approved language allow-list. Each product then owns its editor insertion adapter. The shared engine never receives editor contents, selected cells, record/task data, DOM nodes, selection offsets or product-private identifiers.
+Each product's trusted Electron main process resolves its packaged native host, creates the native engine adapter, registers the trusted main/preload bridge for its exact editor WebContents, and cancels on owner navigation/destruction. Each product owns only its editor insertion lease. The shared engine never receives document contents, cell data, task/list/record data or DOM selections.
 
 ## Current release boundary
 
-The package is not ready for product dependencies:
-- The native host can enumerate input devices, but Start returns `model-unavailable`.
-- PR #66 adds an isolated Moonshine Voice v0.1.6 streaming adapter candidate. It checks the loaded runtime version, validates streaming model directory files, and is compiled/unit-tested. Linux/macOS CI exercises the native C-ABI fixture and the full DictationSession capture-buffer/worker/recogniser pipeline. Windows x64 and macOS arm64 release builds pass.
-- No official runtime binary or model weights are included or loaded yet. Signed local asset admission, per-file SHA-256, archive notices, security review, and actual speech-inference checks remain open.
-- Linux, Windows and macOS verification passes against the pinned Node 26.14.0 and Rust 1.100.1 toolchains. The native-host lockfile is committed and fetched with `--locked`.
-- No product repository currently consumes this package.
-- Pages and Sheets still contain their older separate dictation prototypes; the other eight product repositories do not yet have this shared adapter wired in.
+- Native host enumerates devices, but Start remains model-unavailable; no live microphone is captured through the host.
+- Moonshine v0.1.6 adapter is unit-tested and C-ABI/pipeline tested with a deterministic fixture, but not connected to native-host Start and not tested against real model inference.
+- Official runtime archives and eight Tiny English model files are hash/size/CRC verified and committed to the asset manifest. Model bytes total 45,398,523; no binaries are included in the Brightdesk repo or product packages.
+- Linux runtime archive provides a shared Moonshine library; Windows provides static libraries plus an ONNX Runtime DLL; macOS provides a static archive. The current dynamic-loader path needs Windows/macOS platform link shims.
+- Runtime archives contain no separate licence/NOTICE files. Preliminary upstream licence texts are collected in THIRD-PARTY-NOTICES-MOONSHINE-v0.1.6.md; full ONNX third-party notice/security review remains open.
+- No product repo currently consumes the shared Voice package. Pages and Sheets still have their older separate prototypes; the other eight products do not yet have this shared engine wired in.
 
-Keep product adapters and customer dictation controls disabled until the native host actually captures and transcribes locally and packaged acceptance tests pass.
+Do not enable customer dictation controls or product adapters until platform-specific runtime linking, signed model admission, real offline inference, native-host IPC and microphone hardware acceptance all pass.
