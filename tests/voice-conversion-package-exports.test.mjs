@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import * as conversionEsm from "@brightdesk/voice/conversion";
-import { VOICE_CONVERSION_IPC as channelsEsm } from "@brightdesk/voice/channels";
+import * as channelsEsm from "@brightdesk/voice/channels";
 import * as hostEsm from "@brightdesk/voice/electron/conversion-main";
 import * as preloadEsm from "@brightdesk/voice/electron/conversion-preload";
 
