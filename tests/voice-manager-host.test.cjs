@@ -58,7 +58,7 @@ function makeIpcMain() {
   };
 }
 
-async function makeHost() {
+async function makeHost(options = {}) {
   const userData = await fs.mkdtemp(path.join(os.tmpdir(), "brightdesk-voice-host-"));
   FakeBrowserWindow.created = [];
   const ipcMain = makeIpcMain();
@@ -67,6 +67,24 @@ async function makeHost() {
     webContents: new FakeWebContents(11)
   };
   const openedPaths = [];
+  const dialogCalls = [];
+  const dialog = {
+    async showOpenDialog(_window, config) {
+      dialogCalls.push(config);
+      return options.dialogResult || { canceled: true, filePaths: [] };
+    }
+  };
+  const createNativeAdapter = options.createNativeAdapter || (() => ({
+    voiceConversion: {
+      async listInputDevices() { return []; },
+      async listOutputDevices() { return []; },
+      async listLocalModels() { return options.listLocalModels ? options.listLocalModels() : []; },
+      async start() { return { accepted: true }; },
+      async stop() { return { stopped: true }; },
+      async cancel() { return { cancelled: true }; }
+    },
+    async dispose() {}
+  }));
   const electron = {
     app: {
       getPath(name) {
@@ -80,19 +98,21 @@ async function makeHost() {
     BrowserWindow: FakeBrowserWindow,
     ipcMain,
     systemPreferences: { async askForMediaAccess() { return true; } },
-    shell: { async openPath(value) { openedPaths.push(value); return ""; } }
+    shell: { async openPath(value) { openedPaths.push(value); return ""; } },
+    dialog
   };
   const service = createVoiceManagerHost({
     electron,
     productName: "Brightdesk Pages",
     getMainWindow: () => mainWindow,
-    nativeHostPath: path.join(userData, "native-host", "brightdesk-voice-native-host")
+    nativeHostPath: path.join(userData, "native-host", "brightdesk-voice-native-host"),
+    createNativeAdapter
   });
   const mainEvent = {
     sender: mainWindow.webContents,
     senderFrame: { isMainFrame: true, url: "app://brightdesk/pages.html" }
   };
-  return { service, ipcMain, mainWindow, mainEvent, electron, openedPaths, userData };
+  return { service, ipcMain, mainWindow, mainEvent, electron, openedPaths, dialogCalls, userData, modelRoot: path.join(userData, ".local", "share", "Brightdesk", "Voice", "models") };
 }
 
 test("manager is created only for the owning product main frame", async () => {
@@ -214,4 +234,147 @@ test("voice model storage is shared in platform-local Brightdesk data directorie
     }),
     "/mnt/local-data/Brightdesk/Voice"
   );
+});
+
+
+test("local model import accepts a complete runtime-recognised VFRM through the trusted native file picker", async () => {
+  const sourceDirectory = await fs.mkdtemp(path.join(os.tmpdir(), "brightdesk-voice-source-"));
+  const sourcePath = path.join(sourceDirectory, "voice-model.vfrm");
+  await fs.writeFile(sourcePath, "complete local vfrm");
+  let catalogueCalls = 0;
+  const model = {
+    modelId: "a".repeat(64),
+    displayName: "Test local voice",
+    architecture: "RVC",
+    version: "v2",
+    sampleRateHz: 40000,
+    featureDims: 256,
+    usesF0: true,
+    authorClaim: "",
+    licenseClaim: "",
+    sizeBytes: Buffer.byteLength("complete local vfrm")
+  };
+  const value = await makeHost({
+    dialogResult: { canceled: false, filePaths: [sourcePath] },
+    listLocalModels: async () => {
+      catalogueCalls += 1;
+      return catalogueCalls === 1 ? [] : [model];
+    }
+  });
+  try {
+    await value.ipcMain.handlers.get(OPEN_MANAGER_CHANNEL)(value.mainEvent);
+    const managerWindow = FakeBrowserWindow.created[0];
+    const importModel = value.ipcMain.handlers.get("brightdesk:voice-conversion:import-model");
+    await assert.rejects(
+      importModel({
+        sender: value.mainWindow.webContents,
+        senderFrame: { isMainFrame: true }
+      }),
+      /invalid-session/
+    );
+    assert.equal(value.dialogCalls.length, 0);
+
+    const result = await importModel({
+      sender: managerWindow.webContents,
+      senderFrame: { isMainFrame: true, url: managerWindow.loadedFile }
+    });
+    assert.deepEqual(result, {
+      imported: true,
+      modelId: model.modelId,
+      displayName: model.displayName
+    });
+    assert.equal(value.dialogCalls.length, 1);
+    assert.deepEqual(value.dialogCalls[0].properties, ["openFile"]);
+    assert.deepEqual(value.dialogCalls[0].filters, [{
+      name: "Brightdesk Voice model",
+      extensions: ["vfr", "vfrm"]
+    }]);
+    assert.equal(catalogueCalls, 2);
+
+    const importedFiles = await fs.readdir(value.modelRoot);
+    assert.equal(importedFiles.length, 1);
+    assert.match(importedFiles[0], /^[0-9a-f-]{36}\.vfrm$/u);
+    assert.equal(await fs.readFile(path.join(value.modelRoot, importedFiles[0]), "utf8"), "complete local vfrm");
+  } finally {
+    FakeBrowserWindow.created.at(-1)?.destroy();
+    await value.service.dispose();
+    await fs.rm(value.userData, { recursive: true, force: true });
+    await fs.rm(sourceDirectory, { recursive: true, force: true });
+  }
+});
+
+test("local model import rejects unsupported extensions before copying files", async () => {
+  const sourceDirectory = await fs.mkdtemp(path.join(os.tmpdir(), "brightdesk-voice-source-"));
+  const sourcePath = path.join(sourceDirectory, "voice-model.pth");
+  await fs.writeFile(sourcePath, "raw checkpoint is not a complete VFRM package");
+  const value = await makeHost({
+    dialogResult: { canceled: false, filePaths: [sourcePath] }
+  });
+  try {
+    await value.ipcMain.handlers.get(OPEN_MANAGER_CHANNEL)(value.mainEvent);
+    const managerWindow = FakeBrowserWindow.created[0];
+    const importModel = value.ipcMain.handlers.get("brightdesk:voice-conversion:import-model");
+    await assert.rejects(
+      importModel({
+        sender: managerWindow.webContents,
+        senderFrame: { isMainFrame: true, url: managerWindow.loadedFile }
+      }),
+      error => error?.code === "model-invalid"
+    );
+    assert.deepEqual(await fs.readdir(value.modelRoot), []);
+  } finally {
+    FakeBrowserWindow.created.at(-1)?.destroy();
+    await value.service.dispose();
+    await fs.rm(value.userData, { recursive: true, force: true });
+    await fs.rm(sourceDirectory, { recursive: true, force: true });
+  }
+});
+
+test("cancelled model import does not touch the model library", async () => {
+  const value = await makeHost();
+  try {
+    await value.ipcMain.handlers.get(OPEN_MANAGER_CHANNEL)(value.mainEvent);
+    const managerWindow = FakeBrowserWindow.created[0];
+    const importModel = value.ipcMain.handlers.get("brightdesk:voice-conversion:import-model");
+    assert.deepEqual(
+      await importModel({
+        sender: managerWindow.webContents,
+        senderFrame: { isMainFrame: true, url: managerWindow.loadedFile }
+      }),
+      { imported: false, cancelled: true }
+    );
+    assert.deepEqual(await fs.readdir(value.modelRoot), []);
+  } finally {
+    FakeBrowserWindow.created.at(-1)?.destroy();
+    await value.service.dispose();
+    await fs.rm(value.userData, { recursive: true, force: true });
+  }
+});
+
+test("unrecognised model packages are removed after native catalog validation", async () => {
+  const sourceDirectory = await fs.mkdtemp(path.join(os.tmpdir(), "brightdesk-voice-source-"));
+  const sourcePath = path.join(sourceDirectory, "invalid.vfrm");
+  await fs.writeFile(sourcePath, "not a complete model package");
+  const value = await makeHost({
+    dialogResult: { canceled: false, filePaths: [sourcePath] },
+    listLocalModels: async () => []
+  });
+  try {
+    await value.ipcMain.handlers.get(OPEN_MANAGER_CHANNEL)(value.mainEvent);
+    const managerWindow = FakeBrowserWindow.created[0];
+    const importModel = value.ipcMain.handlers.get("brightdesk:voice-conversion:import-model");
+    await assert.rejects(
+      importModel({
+        sender: managerWindow.webContents,
+        senderFrame: { isMainFrame: true, url: managerWindow.loadedFile }
+      }),
+      error => error?.code === "model-invalid"
+    );
+    assert.deepEqual(await fs.readdir(value.modelRoot), []);
+  } finally {
+    FakeBrowserWindow.created.at(-1)?.destroy();
+    await value.service.dispose();
+    await fs.rm(value.userData, { recursive: true, force: true });
+    await fs.rm(sourceDirectory, { recursive: true, force: true });
+  }
 });
