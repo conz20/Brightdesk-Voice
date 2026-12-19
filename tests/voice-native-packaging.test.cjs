@@ -10,6 +10,7 @@ const {
   verifySdk,
   oneDnnCmakeArgs,
   stripMacArchitectureFlags,
+  macCompilerFlags,
   stageMacUniversalLibraries,
   ONE_DNN_COMMIT,
   RVC_RUNTIME_COMMIT
@@ -88,6 +89,17 @@ test("macOS SDK builds discard inherited architecture flags and use only the sel
     "-Wall"
   );
   assert.equal(stripMacArchitectureFlags(undefined), "");
+});
+
+test("macOS C and C++ flags force the selected target architecture", () => {
+  assert.equal(
+    macCompilerFlags("-O2 -arch x86_64 -mcpu=apple-m1 -isysroot /sdk", "arm64"),
+    "-O2 -isysroot /sdk -target arm64-apple-darwin -arch arm64"
+  );
+  assert.equal(
+    macCompilerFlags("-Wall -arch arm64 -march=native", "x64"),
+    "-Wall -target x86_64-apple-darwin -arch x86_64"
+  );
 });
 
 test("macOS oneDNN SDK configuration targets each architecture separately", () => {
