@@ -97,12 +97,42 @@ function makeHost(overrides = {}, options = {}) {
       event.senderFrame?.url === "app://brightdesk/pages.html",
     approvedModelIds,
     modelLibrary: options.modelLibrary ?? null,
+    armMicrophone: options.armMicrophone ?? (async () => true),
     createSessionId: () => "conversion-session-1"
   });
   const ownerEvent = { sender: owner, senderFrame: { isMainFrame: true, url: "app://brightdesk/pages.html" } };
   const otherEvent = { sender: other, senderFrame: { isMainFrame: true, url: "app://brightdesk/pages.html" } };
   return { ipcMain, owner, other, calls, engine, host, ownerEvent, otherEvent };
 }
+
+test("microphone permission is requested only through the trusted main-process arm action", async () => {
+  let permissionCalls = 0;
+  const { ipcMain, ownerEvent, otherEvent, host } = makeHost({}, {
+    armMicrophone: async () => {
+      permissionCalls += 1;
+      return true;
+    }
+  });
+  const arm = ipcMain.handlers.get(VOICE_CONVERSION_IPC.armMicrophone);
+  assert.deepEqual(await arm(ownerEvent), { granted: true });
+  await assert.rejects(
+    arm(otherEvent),
+    error => error.code === "invalid-session"
+  );
+  assert.equal(permissionCalls, 1);
+  await host.dispose();
+});
+
+test("denied microphone permission fails closed", async () => {
+  const { ipcMain, ownerEvent, host } = makeHost({}, {
+    armMicrophone: async () => false
+  });
+  await assert.rejects(
+    ipcMain.handlers.get(VOICE_CONVERSION_IPC.armMicrophone)(ownerEvent),
+    error => error.code === "permission-denied"
+  );
+  await host.dispose();
+});
 
 test("trusted host registers separate conversion channels and sanitizes device catalogues", async () => {
   const { ipcMain, ownerEvent, host } = makeHost();
