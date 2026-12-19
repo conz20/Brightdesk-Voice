@@ -241,6 +241,12 @@ function prepareNativeHost(options = {}) {
   }
   copyFile(license, path.join(destinationDirectory, "LICENSE-ONEDNN.txt"));
   stagedFiles.push(path.join(destinationDirectory, "LICENSE-ONEDNN.txt"));
+  const thirdPartyNotices = path.join(packageRoot, "licenses", "ONEDNN-THIRD-PARTY-PROGRAMS.txt");
+  if (!fs.existsSync(thirdPartyNotices)) {
+    throw new Error("The pinned oneDNN third-party notices are required for packaging");
+  }
+  copyFile(thirdPartyNotices, path.join(destinationDirectory, "THIRD-PARTY-PROGRAMS-ONEDNN.txt"));
+  stagedFiles.push(path.join(destinationDirectory, "THIRD-PARTY-PROGRAMS-ONEDNN.txt"));
 
   const manifest = {
     version: 1,
