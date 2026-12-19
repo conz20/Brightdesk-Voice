@@ -626,7 +626,7 @@ unsafe fn copy_transcript_updates(
 mod tests {
     use super::*;
     use brightdesk_voice_core::{
-        AudioChunk, AudioFormat, Confidence, LanguageSelection, PcmSamples, PcmSampleFormat,
+        AudioChunk, AudioFormat, Confidence, LanguageSelection, PcmSampleFormat, PcmSamples,
         RecognitionMode, RecognitionRequest, SegmentFinality,
     };
     use std::ffi::CString;
@@ -676,16 +676,12 @@ mod tests {
         };
         let free_stream_count = unsafe {
             *probe
-                .get::<unsafe extern "C" fn() -> u32>(
-                    b"moonshine_test_free_stream_count\0",
-                )
+                .get::<unsafe extern "C" fn() -> u32>(b"moonshine_test_free_stream_count\0")
                 .unwrap()
         };
         let free_transcriber_count = unsafe {
             *probe
-                .get::<unsafe extern "C" fn() -> u32>(
-                    b"moonshine_test_free_transcriber_count\0",
-                )
+                .get::<unsafe extern "C" fn() -> u32>(b"moonshine_test_free_transcriber_count\0")
                 .unwrap()
         };
         unsafe { reset() };
@@ -697,12 +693,8 @@ mod tests {
 
         let recognizer =
             MoonshineRecognizer::load_admitted(&library_path, &model_directory).unwrap();
-        let format = AudioFormat::new(
-            MOONSHINE_SAMPLE_RATE_HZ as u32,
-            1,
-            PcmSampleFormat::F32,
-        )
-        .unwrap();
+        let format =
+            AudioFormat::new(MOONSHINE_SAMPLE_RATE_HZ as u32, 1, PcmSampleFormat::F32).unwrap();
         let request = RecognitionRequest::new(
             format,
             RecognitionMode::Streaming,
