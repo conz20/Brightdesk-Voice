@@ -625,30 +625,30 @@ unsafe fn copy_transcript_updates(
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[cfg(unix)]
+    #[cfg(any(unix, windows))]
     use brightdesk_voice_audio::capture::{
         CaptureBackend, CaptureConfig, CaptureHealth, CaptureStreamControl, CaptureStreamError,
         InputSampleFormat,
     };
-    #[cfg(unix)]
+    #[cfg(any(unix, windows))]
     use brightdesk_voice_audio::dictation::DictationSession;
-    #[cfg(unix)]
+    #[cfg(any(unix, windows))]
     use brightdesk_voice_audio::spsc::SpscProducer;
     use brightdesk_voice_core::SegmentFinality;
-    #[cfg(unix)]
+    #[cfg(any(unix, windows))]
     use brightdesk_voice_core::{
         AudioChunk, AudioFormat, Confidence, LanguageSelection, PcmSampleFormat, PcmSamples,
         RecognitionMode, RecognitionRequest,
     };
     use std::ffi::CString;
     use std::sync::atomic::{AtomicU64, Ordering};
-    #[cfg(unix)]
+    #[cfg(any(unix, windows))]
     use std::sync::Mutex;
 
-    #[cfg(unix)]
+    #[cfg(any(unix, windows))]
     struct FixtureCaptureStream;
 
-    #[cfg(unix)]
+    #[cfg(any(unix, windows))]
     impl CaptureStreamControl for FixtureCaptureStream {
         fn play(&self) -> Result<(), CaptureStreamError> {
             Ok(())
@@ -659,13 +659,13 @@ mod tests {
         }
     }
 
-    #[cfg(unix)]
+    #[cfg(any(unix, windows))]
     #[derive(Default)]
     struct FixtureCaptureBackend {
         producer: Mutex<Option<SpscProducer>>,
     }
 
-    #[cfg(unix)]
+    #[cfg(any(unix, windows))]
     impl FixtureCaptureBackend {
         fn push_samples(&self, samples: &[f32]) {
             self.producer
@@ -678,7 +678,7 @@ mod tests {
         }
     }
 
-    #[cfg(unix)]
+    #[cfg(any(unix, windows))]
     impl CaptureBackend for FixtureCaptureBackend {
         type Stream = FixtureCaptureStream;
 
@@ -717,7 +717,7 @@ mod tests {
         }
     }
 
-    #[cfg(unix)]
+    #[cfg(any(unix, windows))]
     #[test]
     fn exercises_the_pinned_c_abi_stream_lifecycle_with_a_native_fixture() {
         let Some(library_path) = std::env::var_os("BRIGHTDESK_MOONSHINE_TEST_LIBRARY") else {
