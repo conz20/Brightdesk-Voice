@@ -11,7 +11,7 @@ const DEGRADED_CODES = new Set(["audio-xrun","input-discontinuity","output-under
 const ERROR_CODES = new Set([
   "permission-denied","no-input-device","no-output-device","device-busy","device-disappeared",
   "unsupported-device-format","model-unavailable","model-invalid","resource-limit",
-  "session-already-active","invalid-session","capture-failed","conversion-failed","render-failed","shutdown-failed"
+  "session-already-active","invalid-session","capture-failed","conversion-failed","render-failed","shutdown-failed","consent-required"
 ]);
 
 function isRecord(value) {
