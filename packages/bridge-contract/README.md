@@ -87,6 +87,18 @@ This package is a reusable bridge adapter, not a completed app integration:
 Do not display a working microphone button until the native host can capture and transcribe locally and the product's end-to-end tests pass.
 
 
+## Separate voice-conversion bridge
+
+The package now has a separate draft V1 conversion surface on Brightdesk Voice PR #68:
+
+- `@brightdesk/voice/conversion` — validates an opaque, locally approved model ID, separate input/output device selections, bounded audio-format metadata and ordered lifecycle/metrics events.
+- `@brightdesk/voice/electron/conversion-main` — registers fixed conversion-only IPC handlers and binds each session to the trusted originating WebContents. Owner navigation/destruction cancels the session.
+- `@brightdesk/voice/electron/conversion-preload` — exposes only `window.brightdeskVoiceConversion` with list/start/stop/cancel/event methods.
+
+Conversion events are metadata only. Do not pass PCM, voice samples, model paths, document contents or native handles through renderer IPC. The main process rechecks every model ID against its admitted local catalogue.
+
+**Current status:** the request/event contract and owner-bound main/preload boundary are implemented on the draft branch. There is not yet a native RVC engine adapter or conversion implementation in the Rust host. No product should expose these methods until the native engine, local model admission, duplex input/output device lifecycle, packaging and end-to-end platform checks are complete. This API is separate from the dictation bridge and does not change `window.brightdeskDictation`.
+
 ## Product-owned transcript insertion lease
 
 The package also exports `TranscriptInsertionSession` from `@brightdesk/voice/insertion`. It binds transcript segments to one product-owned insertion lease, applies provisional updates only at that fixed target, commits final segments, and rolls back unfinished provisional text on Cancel/failure. It stores only segment IDs/revisions—not transcript text or document content—and never chooses or retargets a product editor. Each product must implement the lease callbacks using its own editor/cell/record/task API and undo model. Eight fake-lease tests cover stable target use, revisions, finalization, cancellation, invalid targets and callback failure.
