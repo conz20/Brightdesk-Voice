@@ -45,7 +45,7 @@ jobs:
       - name: Install Linux audio development headers
         run: |
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends pkg-config libasound2-dev
+          sudo apt-get install --yes --no-install-recommends build-essential pkg-config libasound2-dev
 
       - name: Install Brightdesk Rust toolchain
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
@@ -66,8 +66,8 @@ jobs:
           rustc --version
           cargo --version
 
-      - name: Generate the isolated native-host Cargo lockfile
-        run: cargo generate-lockfile --manifest-path native-host/Cargo.toml
+      - name: Verify the committed native-host Cargo lockfile
+        run: test -s native-host/Cargo.lock
 
       - name: Fetch the exact locked dependency sources
         run: cargo fetch --manifest-path native-host/Cargo.toml --locked
@@ -87,9 +87,16 @@ jobs:
           CARGO_NET_OFFLINE: "true"
         run: cargo test --workspace --all-features --locked
 
+      - name: Compile the pinned Moonshine C ABI test fixture
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -fPIC -shared \
+            native-host/tests/fixtures/moonshine_stub.c \
+            -o "$RUNNER_TEMP/libbrightdesk_moonshine_stub.so"
+
       - name: Run the native-host tests offline
         env:
           CARGO_NET_OFFLINE: "true"
+          BRIGHTDESK_MOONSHINE_TEST_LIBRARY: ${{ runner.temp }}/libbrightdesk_moonshine_stub.so
         run: cargo test --manifest-path native-host/Cargo.toml --locked
 
       - name: Run Clippy with warnings denied

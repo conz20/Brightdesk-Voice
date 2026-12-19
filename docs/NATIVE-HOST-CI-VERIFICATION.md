@@ -1,76 +1,54 @@
-# Native-host CI verification and dependency evidence
+# Native-host CI, runtime asset and dependency evidence
 
-**Scope:** Linux build/test evidence for the shared Brightdesk Voice adapter and isolated Rust native-host prototype. It is not proof of physical microphone capture, speech recognition or cross-platform release readiness.
+**Scope:** Linux, Windows x64 and macOS Apple Silicon build/test evidence for Brightdesk Voice, plus independent checksums for official Moonshine v0.1.6 runtime/model inputs. This does not prove real microphone capture, inference against Moonshine weights or customer release readiness.
 
-## Latest exact-head validation
+## Native-host platform builds
 
-The latest complete exact-head run is [GitHub Actions run #50393623428](https://github.com/conz20/Brightdesk-Voice/actions/runs/50393623428), for commit `f02d5fa51bfaeea7265363105696084d59257275` on branch `integration/rust-native-host-current-bridge-2026-12-19`.
+Linux [run #50433738756](https://github.com/conz20/Brightdesk-Voice/actions/runs/50433738756) passed: 165 Node tests; 264 shared Rust tests; 20 native-host tests; formatting, locked dependencies, C-ABI fixture, warnings-denied Clippy and offline release build.
 
-The workflow used Node.js **26.14.0** and Rust/Cargo **1.100.1** on GitHub-hosted Ubuntu. Every job step succeeded:
+Windows x64 and macOS Apple Silicon [run #50433738762](https://github.com/conz20/Brightdesk-Voice/actions/runs/50433738762) passed:
+- Windows x64: 159 Node tests passed, 6 OS-specific Node tests skipped, 0 failed; 264 shared Rust tests; 19 native-host tests; formatting, warnings-denied Clippy and release build passed.
+- macOS arm64: 165 Node tests; 264 shared Rust tests; 20 native-host tests; C-ABI fixture, formatting, warnings-denied Clippy and release build passed.
 
-1. Node.js language/model validators and bridge tests: **158 passed, 0 failed**.
-2. Generate the separate native-host Cargo lock snapshot, then fetch its exact dependency sources with `--locked`.
-3. Fetch all locked shared-workspace target dependencies.
-4. Formatting checks for both Cargo workspaces.
-5. Shared Rust workspace: **255 tests passed, 0 failed**.
-6. Native-host Rust tests: **9 passed, 0 failed**.
-7. Clippy for both workspaces with warnings denied.
-8. Offline Linux release build of `brightdesk-voice-native-host`.
-9. Capture dependency metadata/tree and SHA-256 checksums; upload the evidence artifact.
+Windows currently does not run the native C-ABI fixture; its portable adapter tests and host build pass. The Windows static libraries still require a link/shim integration and a DLL fixture test.
 
-The total is 158 Node tests plus 264 Rust tests across the shared crates and native-host package. The workflow generates the separate `native-host/Cargo.lock` for each run, uses it with `--locked` for the remaining native-host steps, and stores it in the run artifact. It is **not committed** to the branch. Consequently, compatible transitive crate versions may change between runs until a fully verified exact lockfile is committed. This is a known reproducibility gap, not a completed dependency freeze.
+## Official runtime and model checksums
 
-## Captured artifact
+[Asset verification run #50434663952](https://github.com/conz20/Brightdesk-Voice/actions/runs/50434663952) passed on Node.js 26.14.0 for commit 86d942b85cdeb38e155cf33e4f8b59b0a386b081. It downloaded the official release/model files to a temporary runner directory, verified them and removed the temporary files. It did not execute the runtime or package any binary.
 
-GitHub uploaded artifact **17269058041**, named `brightdesk-voice-native-host-0491506409774d5fca49766e252c791fd1f667eb`. Its ZIP SHA-256 is:
+Official runtime archive pins:
 
-```text
-94f5584b60380ad12ce11845d0b7b119fba4f45a1eae3dfa0558d13f8a72c0d7
-```
+| Target | Archive size | SHA-256 |
+|---|---:|---|
+| Linux x86_64 | 14,692,231 bytes | 0e6074838d47f174b0188533f1819d502f376e77dccb771df5c09380737b76ec |
+| Windows x86_64 | 26,893,671 bytes | 9e33fa88c1dd627314072ffe005af94888515c534cc599617462bc72ed3770f3 |
+| macOS arm64 | 27,367,977 bytes | 809555a4e2c9a6972c0960a4cbf08b95121763ca17bce69f817adaac3b804fd0 |
 
-The artifact contains the generated 859-line `Cargo.lock`, `cargo-metadata.json`, `cargo-tree.txt`, the Linux release executable and its checksum receipt. The receipt records:
+The release archives differ by platform. Linux supplies libmoonshine.so and libonnxruntime.so.1; Windows supplies multiple static .lib dependencies and onnxruntime.dll; macOS arm64 supplies libmoonshine.a. The current Rust adapter dynamically loads a shared library, so native linking/shims are still required on Windows and macOS.
 
-- `native-host/Cargo.lock`: `1ef32462283b179aeb672cbe591ed2bd19f32b641b0859a78f826cb86d4398e7`
-- Linux release executable: `51886304593f103e6cec21d4b5ca755c2c4133ee21f651d2dc7eade3d415f9c0`
+The official Tiny English Streaming model contains eight files, totalling 45,398,523 bytes. The committed manifest data/moonshine-voice-v0.1.6-assets.json now records each file's exact size, upstream CRC32C and measured SHA-256. The verifier requires all three values on each subsequent run.
 
-The artifact is a temporary CI artifact, not a committed lockfile or signed cross-platform release.
+The verification artifact is 17286874985, SHA-256 d2d44316a9e208b0c09f254ab1deadfa598aedefde78ef04656e159ab522d80b; it expires 26 December 2026.
 
-## Dependency metadata review
+## Licensing and notices
 
-The generated Cargo metadata reported **91 packages**: three Brightdesk workspace packages and 88 registry packages. All 91 had a non-empty declared licence expression in the metadata snapshot. Expressions include MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, Zlib, Unlicense and Unicode-3.0 combinations. The direct native-host JSON dependency is `serde_json 1.0.157` (MIT OR Apache-2.0); CPAL 0.18.2 declares Apache-2.0.
+The official archives contain no separate licence/NOTICE entries. The pinned Moonshine LICENSE identifies source outside core/third-party as MIT and English streaming STT models as MIT. The repository now contains the exact pinned source-tree notice texts in [THIRD-PARTY-NOTICES-MOONSHINE-v0.1.6.md](../THIRD-PARTY-NOTICES-MOONSHINE-v0.1.6.md).
 
-This is a metadata completeness check only. It does **not** verify the exact licence text shipped by every crate, copyright/notice obligations, security advisories or the terms for target-specific native system libraries. Linux ALSA development headers were installed on the runner; the Linux executable still requires an appropriate runtime audio library. macOS and Windows native dependencies need separate build and notice reviews.
+That collection is preliminary, not a completed SBOM or redistribution clearance. ONNX Runtime transitive third-party notices, the precise binary contents/build provenance, target-native system dependencies and security advisories still need review. Runtime/model archives have not been bundled into Brightdesk.
 
-Do not treat this record as a completed SBOM, security audit, third-party notice set or redistribution approval.
+## What the current test suite proves
 
-## What this proves
+The deterministic native C-ABI fixture exercises symbol resolution, runtime version check, PCM submission, partial-to-final transcript revisions and exactly-once stream/transcriber cleanup. It also drives the existing capture-buffer → resampling worker → recogniser → final transcript path through DictationSession, plus active cancellation. It does not run inference against real Moonshine runtime/model files or capture physical microphone data.
 
-Verified for commit `f02d5fa51bfaeea7265363105696084d59257275` on GitHub-hosted Linux:
+## Still outstanding
 
-- Node validators, V1 bridge tests, native-engine adapter tests, ESM/CommonJS package-export tests, main-frame security checks, terminal-event replay guards, owner-navigation cancellation and bounded transcript-segment tracking passed.
-- Rust formatting, 255 shared-workspace tests, nine native-host tests and Clippy passed.
-- The native-host executable compiled in release mode with Cargo network access disabled after the dependency fetch.
-- The bounded JSON-lines protocol and CPAL input-device enumeration code compile and pass their current unit tests.
-- The native-host Cargo lock snapshot and its dependency metadata were captured in the run artifact.
+- Build/link the official Linux dynamic library and its ONNX runtime dependency into the application-managed directory with a safe loader path.
+- Add the Windows static link/shim with the bundled ONNX runtime DLL; add a real Windows native ABI fixture.
+- Add the macOS arm64 static link/shim and required Apple frameworks.
+- Complete runtime and ONNX third-party notice/security review.
+- Add signed local model-pack admission and per-file SHA-256 enforcement at runtime.
+- Connect the native-host JSON-lines Start/Stop/Cancel protocol to CPAL, DictationSession, the Moonshine recogniser and typed partial/final events.
+- Validate real inference against an approved local speech sample and test physical microphones/permissions/device loss/offline behavior on all three operating systems.
+- Add immutable shared-package dependencies and product-specific insertion adapters only after the shared engine is release-ready.
 
-## What is not implemented or verified
-
-- Physical microphone capture, permission prompts or opening a CPAL stream.
-- A running `DictationSession` inside the native process.
-- A production ASR provider, approved model weights, inference, transcript output or measured recognition accuracy.
-- Hardware acceptance on Linux, macOS or Windows.
-- macOS/Windows compilation, packaging, signing, installation, upgrade/uninstall or runtime dependency checks.
-- Production configuration in any Brightdesk product or any of the ten product editor insertion adapters.
-- A committed native-host lockfile and fixed transitive dependency graph.
-- Full dependency licence-text review, transitive notices, vulnerability review or model redistribution approval.
-
-The native executable deliberately returns `model-unavailable` for a valid Start request. It does not open the microphone while no approved local recognizer/model is installed.
-
-## Follow-up gates
-
-1. Reconcile the generated lockfile with the source tree and commit the exact verified file only after its Git blob/checksum is independently confirmed; then change CI to use that committed file without regenerating.
-2. Complete source-level licence, copyright/notice and security review of the full transitive crate graph and target-native libraries.
-3. Connect explicit device selection to real CPAL capture and the existing Rust dictation-session lifecycle.
-4. Admit an offline ASR runtime/model only after independent provenance, hash, licence, native dependency and language-quality review.
-5. Implement and test real partial/final transcript events and stop/cancel semantics.
-6. Run real hardware and packaging acceptance on Windows, macOS and Linux before any product exposes microphone controls.
+The native host's Start command therefore remains fail-closed with model-unavailable. It does not open the microphone until those gates pass.

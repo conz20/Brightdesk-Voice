@@ -994,10 +994,11 @@ impl Drop for ValidatedRecognitionSession {
     }
 }
 
-// Provider implementations are internal to Brightdesk-Voice. Product crates
-// consume the public safe LocalRecognizer interface and cannot call the raw
-// session factory or accidentally skip request validation.
-mod recognizer_backend {
+// Hidden provider hook for Brightdesk-Voice-owned runtime crates. Product
+// crates should consume the public safe LocalRecognizer interface and must not
+// implement recognizer backends or skip request validation.
+#[doc(hidden)]
+pub mod recognizer_backend {
     use super::{
         LocalRecognitionSession, RecognitionError, RecognitionRequest, RecognizerCapabilities,
     };
