@@ -1,7 +1,8 @@
 import type {
   VoiceConversionEvent,
   VoiceConversionStartRequest,
-  VoiceConversionDevice
+  VoiceConversionDevice,
+  VoiceConversionModel
 } from "./conversion";
 
 export interface VoiceConversionPreloadOptions {
@@ -19,6 +20,7 @@ export interface VoiceConversionPreloadOptions {
 export interface BrightdeskVoiceConversionBridgeV1 {
   listInputDevices(): Promise<readonly VoiceConversionDevice[]>;
   listOutputDevices(): Promise<readonly VoiceConversionDevice[]>;
+  listLocalModels(): Promise<readonly VoiceConversionModel[]>;
   start(request: VoiceConversionStartRequest): Promise<{ readonly sessionId: string }>;
   stop(sessionId: string): Promise<void>;
   cancel(sessionId: string): Promise<void>;
