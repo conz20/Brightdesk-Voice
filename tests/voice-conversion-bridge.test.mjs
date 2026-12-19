@@ -238,6 +238,7 @@ test("revoking an active model cancels its conversion session before removing ap
   assert.equal(calls.filter(item => item.method === "cancel").length, 1);
   assert.equal(owner.events.at(-1).event.type, "cancelled");
   assert.equal(approvedModelIds.has(modelId), false);
+  approvedModelIds.add(modelId);
   await host.dispose();
 });
 
