@@ -301,6 +301,12 @@ test("preload exposes only the separate conversion API and filters terminal even
   ipcRenderer.invoke = async (channel, ...args) => {
     calls.push({ channel, args });
     if (channel === VOICE_CONVERSION_IPC.start) return { sessionId: "conversion-session-preload" };
+    if (channel === VOICE_CONVERSION_IPC.approveLocalModel) {
+      return { modelId: args[0]?.modelId, approved: true };
+    }
+    if (channel === VOICE_CONVERSION_IPC.revokeLocalModel) {
+      return { modelId: args[0]?.modelId, approved: false };
+    }
     if (channel === VOICE_CONVERSION_IPC.listLocalModels) return [{
       modelId: "a".repeat(64), displayName: "Local model", architecture: "v2", version: "2",
       sampleRateHz: 40000, featureDims: 768, usesF0: true, authorClaim: "", licenseClaim: "",
