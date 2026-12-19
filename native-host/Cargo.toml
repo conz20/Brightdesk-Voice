@@ -13,6 +13,7 @@ path = "src/main.rs"
 [dependencies]
 brightdesk-voice-audio = { path = "../crates/brightdesk-voice-audio" }
 brightdesk-voice-core = { path = "../crates/brightdesk-voice-core" }
+cpal = { version = "=0.18.2", default-features = false }
 serde_json = "=1.0.157"
 
 [workspace]
