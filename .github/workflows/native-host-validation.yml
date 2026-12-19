@@ -66,8 +66,8 @@ jobs:
           rustc --version
           cargo --version
 
-      - name: Generate the isolated native-host Cargo lockfile
-        run: cargo generate-lockfile --manifest-path native-host/Cargo.toml
+      - name: Verify the committed native-host Cargo lockfile
+        run: test -s native-host/Cargo.lock
 
       - name: Fetch the exact locked dependency sources
         run: cargo fetch --manifest-path native-host/Cargo.toml --locked
