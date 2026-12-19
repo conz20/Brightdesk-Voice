@@ -99,6 +99,12 @@ Audio chunks are borrowed, not retained, and are rejected when empty, malformed,
 
 A feature-gated `testing::NoopRecognizer` exercises this interface without model weights, sample retention, or transcript output. There are 31 written core unit tests and seven no-op integration tests. These tests remain unverified until the pinned private Rust workflow executes. This crate is a contract, not a recognizer: it does not capture audio, load model weights, or perform inference. See [RECOGNITION-CONTRACT.md](docs/RECOGNITION-CONTRACT.md) and [ADR 0004](docs/DECISIONS/0004-provider-neutral-local-recognition-contract.md).
 
+## Separate local voice conversion
+
+Voice conversion is an audio-to-audio feature and must never reuse the speech-to-text recognizer or transcript event schema. Draft PR #68 adds a separate versioned conversion bridge and an opt-in `rvc-cpu` native-host feature pinned to the reviewed upstream Rust runtime. The optional feature uses a local duplex input/output stream and a bounded worker session; the default native-host build remains fail-closed. Upstream model-import/network features are disabled, and the model directory is supplied only by the trusted Electron main process. The renderer receives opaque model identifiers and lifecycle/performance metadata, never local paths or PCM.
+
+The integration remains draft and unverified for production. A trusted model catalogue with model licence and source-voice consent checks must populate the approved model-ID set before conversion can start. No model weights are included. The CPU feature must pass exact-head Linux compilation/tests/Clippy first, followed by model-backed hardware acceptance and separate Windows/macOS packaging and permission checks. Each of the ten products must then add its own visible user-initiated controls and device selection before enabling conversion.
+
 ## Product integration
 
 The shared renderer-facing command/event contract and text-target safety rules are specified in [the version-1 product dictation API](docs/DICTATION-PRODUCT-API.md). This is a design contract only; the TypeScript definitions, trusted Electron host/preload bridge, native binding, and product adapters remain to be implemented.
