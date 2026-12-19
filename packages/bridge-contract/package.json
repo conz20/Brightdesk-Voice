@@ -32,6 +32,9 @@
     "./model-library": {
       "import": "./model-library.mjs",
       "require": "./model-library.cjs"
+    },
+    "./electron/voice-manager": {
+      "require": "./voice-manager-host.cjs"
     }
   }
 }
