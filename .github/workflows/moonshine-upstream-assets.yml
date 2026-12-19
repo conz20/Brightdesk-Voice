@@ -1,0 +1,56 @@
+name: Verify official Moonshine v0.1.6 assets
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/moonshine-upstream-assets.yml"
+      - "data/moonshine-voice-v0.1.6-assets.json"
+      - "scripts/verify-moonshine-upstream-assets.mjs"
+      - "tests/moonshine-upstream-assets.test.mjs"
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/moonshine-upstream-assets.yml"
+      - "data/moonshine-voice-v0.1.6-assets.json"
+      - "scripts/verify-moonshine-upstream-assets.mjs"
+      - "tests/moonshine-upstream-assets.test.mjs"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: moonshine-assets-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-official-assets:
+    name: Verify upstream runtime archives and Tiny streaming model
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out Brightdesk Voice
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Install pinned Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 26.14.0
+
+      - name: Test manifest, CRC32C and archive path validation
+        run: node --test tests/moonshine-upstream-assets.test.mjs
+
+      - name: Download and verify official v0.1.6 runtime and model assets
+        run: |
+          node scripts/verify-moonshine-upstream-assets.mjs \
+            --output "$RUNNER_TEMP/moonshine-upstream-asset-evidence.json"
+
+      - name: Upload checksum and archive inspection evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: brightdesk-moonshine-v0.1.6-upstream-asset-evidence-${{ github.sha }}
+          path: ${{ runner.temp }}/moonshine-upstream-asset-evidence.json
+          if-no-files-found: error
+          retention-days: 7
