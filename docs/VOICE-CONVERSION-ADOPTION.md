@@ -37,6 +37,20 @@ The candidate's `vocal-cpu` native backend is not a drop-in pure-Rust build. Its
 
 The build must fail clearly when the approved local SDK is missing. Do not introduce a machine-specific absolute path, fetch native archives during ordinary application build/runtime, silently fall back to GPU backends, or claim support based only on a metadata-only build. The candidate's full crate and transitive dependency closure must be minimised and audited before source is imported.
 
+## Exact-head hosted verification — 19 December 2026
+
+The conversion bridge commit `9358ce6ee9dfd7a4a775e854b73c4829bd0d4333` passed GitHub-hosted workflow [#50435944926](https://github.com/conz20/Brightdesk-Voice/actions/runs/50435944926):
+
+- Node.js validation and bridge suite: **186 passed, 0 failed**.
+- Shared Rust workspace: **264 passed, 0 failed**.
+- Native-host Rust tests: **9 passed, 0 failed**.
+- Formatting for both Rust workspaces passed.
+- Clippy for the shared workspace and native host passed with warnings denied.
+- The native-host release executable built successfully offline using the generated lockfile.
+- Validation evidence artifact: [#17287937647](https://github.com/conz20/Brightdesk-Voice/actions/runs/50435944926).
+
+This evidence validates the current shared/native-host repository baseline and the conversion bridge's Node tests. It does **not** validate an RVC runtime, actual voice conversion, real audio I/O, model loading, or cross-platform conversion. The workflow target was GitHub-hosted Ubuntu; platform-specific CPU inference remains separately unverified.
+
 ## Implemented bridge foundation — 19 December 2026
 
 Draft PR [#68](https://github.com/conz20/Brightdesk-Voice/pull/68) now adds a separate V1 conversion bridge alongside (not inside) the existing dictation bridge:
@@ -107,6 +121,6 @@ No product should expose a working conversion control until the real native engi
 - The oneDNN SDK requirement is an unresolved native build and packaging gate.
 - Brightdesk's current native host enumerates input devices only; dictation Start still returns `model-unavailable`. This does not provide voice conversion or a complete capture/render graph.
 - The conversion request/event contract and trusted Electron main/preload bridge are implemented on draft PR #68, but the bridge has no native RVC provider behind it. Local model catalogue/import, model loading, real input-to-output conversion, product UI and ten-product adapters remain outstanding.
-- The current execution environment has no Cargo, rustc or rustfmt, and its Node.js is older than the repository-pinned Node.js version. The repository's manual, compute-gated workflow cannot be dispatched through the available GitHub connection. Therefore this change must not be described as compiled, tested or runtime-verified.
+- The local editing environment does not contain the repository-pinned Node.js/Rust toolchains; however, the exact bridge commit passed the GitHub-hosted Node/Rust validation recorded above. No actual RVC runtime, microphone capture, output rendering, or model inference was built or tested.
 
 This document establishes the separate implementation route and the admission gates. It is not a claim that Brightdesk voice conversion is complete or ready for customer use.
