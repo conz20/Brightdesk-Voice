@@ -9,6 +9,7 @@ const {
 const { VOICE_CONVERSION_IPC } = require("./channels.cjs");
 
 const MAX_DEVICE_COUNT = 64;
+const MAX_MODEL_COUNT = 64;
 const MAX_SETTLED_SESSIONS = 64;
 const SAFE_ERRORS = new Set(VOICE_CONVERSION_ERROR_CODES);
 
@@ -49,6 +50,32 @@ function cleanDevices(devices) {
   });
 }
 
+function cleanModels(models) {
+  if (!Array.isArray(models) || models.length > MAX_MODEL_COUNT) throw safeError("model-unavailable");
+  const seen = new Set();
+  return models.map(model => {
+    if (!isRecord(model) ||
+        Object.keys(model).sort().join(",") !== "architecture,authorClaim,displayName,featureDims,licenseClaim,modelId,sampleRateHz,sizeBytes,usesF0,version" ||
+        typeof model.modelId !== "string" || !/^[a-f0-9]{64}$/u.test(model.modelId) || seen.has(model.modelId) ||
+        typeof model.displayName !== "string" || model.displayName.length < 1 || model.displayName.length > 160 ||
+        typeof model.architecture !== "string" || model.architecture.length < 1 || model.architecture.length > 64 ||
+        typeof model.version !== "string" || model.version.length < 1 || model.version.length > 64 ||
+        !Number.isSafeInteger(model.sampleRateHz) || model.sampleRateHz < 8000 || model.sampleRateHz > 192000 ||
+        !Number.isSafeInteger(model.featureDims) || model.featureDims < 1 || model.featureDims > 2048 ||
+        typeof model.usesF0 !== "boolean" ||
+        typeof model.authorClaim !== "string" || model.authorClaim.length > 128 ||
+        typeof model.licenseClaim !== "string" || model.licenseClaim.length > 128 ||
+        typeof model.sizeBytes !== "number" || !Number.isSafeInteger(model.sizeBytes) ||
+        model.sizeBytes < 1 || model.sizeBytes > 17179869184 ||
+        [model.displayName, model.architecture, model.version, model.authorClaim, model.licenseClaim]
+          .some(value => /[\\/\\\\\\u0000-\\u001f\\u007f]/u.test(value))) {
+      throw safeError("model-unavailable");
+    }
+    seen.add(model.modelId);
+    return Object.freeze({ ...model });
+  });
+}
+
 function parseSessionCommand(command) {
   if (!isRecord(command) || Object.keys(command).length !== 1 ||
       !Object.hasOwn(command, "sessionId") || typeof command.sessionId !== "string" ||
@@ -68,7 +95,7 @@ function registerVoiceConversionIpcHost({
   if (!ipcMain || typeof ipcMain.handle !== "function" || typeof ipcMain.removeHandler !== "function") {
     throw new TypeError("ipcMain handle/removeHandler API is required");
   }
-  if (!engine || !["listInputDevices","listOutputDevices","start","stop","cancel"].every(
+  if (!engine || !["listInputDevices","listOutputDevices","listLocalModels","start","stop","cancel"].every(
     name => typeof engine[name] === "function")) {
     throw new TypeError("a complete trusted voice-conversion adapter is required");
   }
@@ -150,6 +177,11 @@ function registerVoiceConversionIpcHost({
       trustedSender(event);
       try { return cleanDevices(await engine.listOutputDevices()); }
       catch (error) { throw safeError(mappedError(error, "no-output-device")); }
+    },
+    [VOICE_CONVERSION_IPC.listLocalModels]: async event => {
+      trustedSender(event);
+      try { return cleanModels(await engine.listLocalModels()); }
+      catch (error) { throw safeError(mappedError(error, "model-unavailable")); }
     },
     [VOICE_CONVERSION_IPC.start]: async (event, request) => {
       const sender = trustedSender(event);
