@@ -120,11 +120,26 @@ BRIGHTDESK_VOICE_NATIVE_HOST=/path/to/brightdesk-voice-native-host \
   node --test tests/voice-native-host-integration.test.cjs
 ```
 
+### What has been tested
+
+| Check | Covers | Runs on |
+| --- | --- | --- |
+| `scripts/check-real-engine.cjs` | The real engine loads a model and converts a tone | Windows, macOS, Linux |
+| `scripts/check-virtual-audio.sh` | A full Start and Stop session through virtual devices | Linux |
+| `scripts/check-installed-product.cjs` | Installs the product, opens Voice, lists and approves a model, closes, and uninstalls | Windows, Linux |
+| The same check with a virtual microphone and speaker | Start and Stop inside the installed product | Linux |
+
+The installed-product check covers the Suite and every product except Brightdesk Lists, whose Voice
+integration is not merged yet. The model in all of these checks is made of random numbers. They show that
+the engine runs, not how a voice sounds.
+
 ### What has not been tested
 
-No automated test uses a real voice model, microphone or speaker. Conversion quality, latency, unplugging a
-real device and permission prompts still need a person, a licensed model and a physical computer on
-each platform.
+- A real voice with a licensed model, including its quality and delay
+- Physical microphones and speakers, unplugging them, and permission prompts
+- Installed products on macOS, signed macOS builds, and any Intel Mac
+
+These need a person and a physical computer on each platform.
 
 ## Troubleshooting
 
