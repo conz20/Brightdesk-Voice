@@ -73,7 +73,7 @@ Brightdesk Voice now has a separate audio-to-audio RVC conversion subsystem. It 
 - A sandboxed local manager that lists local models and audio devices, requires explicit confirmation of model licence rights and source-voice permission, and supports revoking approval.
 - A shared installer helper that builds pinned oneDNN 3.14.2 in THREADPOOL mode, builds the native host, stages the matching dynamic library and legal notices, and writes a SHA-256 runtime manifest.
 
-Brightdesk Suite and eight products (Pages, Sheets, Decks, Database, Forms, Planner, To Do and Workspace) use the shared manager in their `main` branches. Notes ([#129](https://github.com/conz20/Brightdesk-Notes/pull/129)) and Lists ([#61](https://github.com/conz20/Brightdesk-Lists/pull/61)) are still open pull requests. Installers place the native host and its oneDNN runtime under `resources/native-host`. No voice model weights are bundled or downloaded.
+Brightdesk Suite and nine products (Pages, Sheets, Decks, Notes, Database, Forms, Planner, To Do and Workspace) use the shared manager in their `main` branches. Lists ([#61](https://github.com/conz20/Brightdesk-Lists/pull/61)) is still an open pull request. Installers place the native host and its oneDNN runtime under `resources/native-host`. No voice model weights are bundled or downloaded.
 
 **Verified automatically:** the engine and the merged product installers build on Windows x64, macOS universal and Linux x64, and the adapter is tested against the compiled engine on each. **Not yet verified:** converting a real voice with a licensed model, physical microphones and speakers, running on an Intel Mac, and signed macOS builds. Do not describe voice conversion as ready for release until that evidence exists.
 
