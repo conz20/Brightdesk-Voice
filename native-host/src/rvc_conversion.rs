@@ -805,4 +805,120 @@ mod tests {
             Ok(Some("opaque-device".into()))
         );
     }
+
+    /// Runs the real engine, without audio devices, on a model made of fixed random numbers.
+    #[test]
+    fn the_real_engine_loads_a_model_and_converts_audio() {
+        let suffix = MODEL_TEST_COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let root = std::env::temp_dir().join(format!(
+            "brightdesk-voice-synthetic-{}-{suffix}",
+            std::process::id()
+        ));
+        fs::create_dir_all(&root).unwrap();
+        let model = crate::synthetic_model::write_synthetic_model(&root);
+
+        let format = AudioFormat {
+            sample_rate: 48_000,
+            channels: 1,
+        };
+        let runtime = RuntimeContext::new(RuntimeConfig {
+            backend: RuntimeBackend::RvcCpu,
+            backend_auto: false,
+            input_format: format,
+            output_format: format,
+            model_directory: Some(root.display().to_string()),
+            ..RuntimeConfig::default()
+        })
+        .unwrap();
+        runtime.load_model(model.display().to_string()).unwrap();
+        let frames = runtime.processing_batch_frames().unwrap();
+        runtime.start_processing().unwrap();
+
+        let mut spoken = Vec::new();
+        let mut converted = Vec::new();
+        for sequence in 0..4 {
+            let start = sequence as usize * frames;
+            let samples: Vec<f32> = (start..start + frames)
+                .map(|index| (index as f32 * std::f32::consts::TAU * 220.0 / 48_000.0).sin() * 0.5)
+                .collect();
+            spoken.extend_from_slice(&samples);
+            let output = runtime
+                .process(&vocal_types::AudioChunk {
+                    format,
+                    samples,
+                    sequence,
+                })
+                .unwrap();
+            output.validate().unwrap(); // Also rejects samples that are not finite.
+            assert_eq!(output.format, format);
+            assert_eq!(output.frames(), frames);
+            converted.extend(output.samples);
+        }
+        assert!(converted.iter().any(|sample| sample.abs() > 1e-4));
+        assert_ne!(converted, spoken);
+
+        runtime.stop_processing().unwrap();
+        runtime.unload_model().unwrap();
+        assert!(runtime.processing_batch_frames().is_err());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    /// The product's own Start and Stop, with ALSA's virtual devices instead of hardware.
+    ///
+    /// `scripts/check-virtual-audio.sh` prepares the devices and the model folder.
+    #[cfg(target_os = "linux")]
+    #[test]
+    #[ignore = "needs the virtual devices from scripts/check-virtual-audio.sh"]
+    fn a_session_converts_from_a_virtual_microphone_to_a_virtual_speaker() {
+        let root = local_model_directory().expect("the script sets the model folder");
+        crate::synthetic_model::write_synthetic_model(&root);
+        let speaker = PathBuf::from(env::var("VIRTUAL_SPEAKER_FILE").unwrap());
+
+        let mut host = ConversionHost::default();
+        let models = host.list_local_models().unwrap();
+        let model_id = models["models"][0]["modelId"].as_str().unwrap();
+        let request = |session: &str| {
+            json!({
+                "sessionId": session,
+                "modelId": model_id,
+                "inputFormat": { "sampleRateHz": 48_000, "channelCount": 1 },
+                "outputFormat": { "sampleRateHz": 48_000, "channelCount": 2 },
+                "inputDevice": { "kind": "system-default" },
+                "outputDevice": { "kind": "system-default" }
+            })
+        };
+        let heard = || {
+            fs::read(&speaker)
+                .unwrap_or_default()
+                .iter()
+                .any(|byte| *byte != 0)
+        };
+
+        // The second round proves that the first one released the devices and the model.
+        for session in ["first", "second"] {
+            let _ = fs::remove_file(&speaker);
+            let (sink, events) = event_capture();
+            host.start(&request(session), &sink).unwrap();
+            assert_eq!(
+                host.start(&request("other"), &sink),
+                Err("session-already-active")
+            );
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
+            while !heard() && std::time::Instant::now() < deadline {
+                host.release_failed();
+                assert!(host.is_active(), "{:?}", events.lock().unwrap());
+                std::thread::sleep(std::time::Duration::from_millis(50));
+            }
+            assert!(heard(), "the virtual speaker received only silence");
+            host.stop(session, "stopped").unwrap();
+            assert!(!host.is_active());
+            let types: Vec<_> = events
+                .lock()
+                .unwrap()
+                .iter()
+                .map(|event| event["type"].clone())
+                .collect();
+            assert_eq!(types, ["started", "stopped"]);
+        }
+    }
 }
