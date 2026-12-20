@@ -18,7 +18,7 @@ The workflow used Node.js **26.14.0** and Rust/Cargo **1.100.1** on GitHub-hoste
 8. Offline Linux release build of `brightdesk-voice-native-host`.
 9. Capture dependency metadata/tree and SHA-256 checksums; upload the evidence artifact.
 
-The total is 158 Node tests plus 264 Rust tests across the shared crates and native-host package. The workflow generates the separate `native-host/Cargo.lock` for each run, uses it with `--locked` for the remaining native-host steps, and stores it in the run artifact. It is **not committed** to the branch. Consequently, compatible transitive crate versions may change between runs until a fully verified exact lockfile is committed. This is a known reproducibility gap, not a completed dependency freeze.
+The total is 158 Node tests plus 264 Rust tests across the shared crates and native-host package. At that commit the workflow generated `native-host/Cargo.lock` for each run. The lockfile is now committed, taken from a passing CI run with Rust 1.100.1, and every native-host step and product build uses it with `--locked`.
 
 ## Captured artifact
 

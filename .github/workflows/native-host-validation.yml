@@ -91,9 +91,6 @@ jobs:
           rustc --version
           cargo --version
 
-      - name: Generate the isolated native-host Cargo lockfile
-        run: cargo generate-lockfile --manifest-path native-host/Cargo.toml
-
       - name: Fetch the exact locked dependency sources
         run: cargo fetch --manifest-path native-host/Cargo.toml --locked
 
@@ -157,9 +154,6 @@ jobs:
         env:
           BRIGHTDESK_VOICE_NATIVE_HOST: ${{ github.workspace }}/native-host/target/release/voice-runtime/brightdesk-voice-native-host
         run: node --test tests/voice-native-host-integration.test.cjs
-
-      - name: Print the resolved native-host lockfile
-        run: cat native-host/Cargo.lock
 
       - name: Record locked dependency metadata
         run: |

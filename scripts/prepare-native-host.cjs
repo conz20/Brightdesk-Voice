@@ -428,10 +428,7 @@ function prepareNativeHost(options = {}) {
   }
 
   if (!fs.existsSync(lockPath)) {
-    run("cargo", ["generate-lockfile", "--manifest-path", manifestPath], {
-      cwd: packageRoot,
-      env: cargoEnvironment
-    });
+    throw new Error("Brightdesk Voice native-host Cargo.lock is missing");
   }
 
   const targets = rustTargets(platform, arch);

@@ -101,7 +101,8 @@ Processing uses the CPU only. Signed macOS builds also need the
 ## Offline and online
 
 Everything above works without a connection, and the engine makes no network requests. Voice has no
-online features today. Any future model download must be optional and started by the user.
+online features. The product offline-first contract does not allow voice-model downloads, so adding one
+would need the owner to change that contract first.
 
 ## Build and test
 
