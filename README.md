@@ -255,6 +255,7 @@ The MIT licence does not grant rights to the archived
 
 - [Architecture](ARCHITECTURE.md)
 - [Realtime voice-conversion reference review](docs/REALTIME-VOICE-CONVERSION-REFERENCE-REVIEW.md)
+- [Voice adapter guide](docs/VOICE-ADAPTER.md)
 - [Local voice-conversion adoption and integration plan](docs/VOICE-CONVERSION-ADOPTION.md)
 - [Cross-platform dictation design and acceptance](docs/CROSS-PLATFORM-DICTATION-DESIGN.md)
 - [Shared product-facing dictation API](docs/DICTATION-PRODUCT-API.md)

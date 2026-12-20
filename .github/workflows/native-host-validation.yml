@@ -153,6 +153,14 @@ jobs:
           test -f native-host/target/release/voice-runtime/LICENSE-ONEDNN.txt
           test -f native-host/target/release/voice-runtime/THIRD-PARTY-PROGRAMS-ONEDNN.txt
 
+      - name: Test the shipped adapter against the staged engine
+        env:
+          BRIGHTDESK_VOICE_NATIVE_HOST: ${{ github.workspace }}/native-host/target/release/voice-runtime/brightdesk-voice-native-host
+        run: node --test tests/voice-native-host-integration.test.cjs
+
+      - name: Print the resolved native-host lockfile
+        run: cat native-host/Cargo.lock
+
       - name: Record locked dependency metadata
         run: |
           cargo metadata --manifest-path native-host/Cargo.toml --format-version 1 --locked > native-host/cargo-metadata.json

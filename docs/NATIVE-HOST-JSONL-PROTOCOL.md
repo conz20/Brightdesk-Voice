@@ -48,6 +48,16 @@ Every request has this exact envelope:
 - Unknown protocol versions, message types, methods, missing fields, extra fields and malformed payloads are rejected.
 - The native host must cap the number of outstanding requests and the size of each line independently; it must not trust Electron's limits alone.
 
+### getCapabilities
+
+Payload: `{}`. Success response payload:
+
+```json
+{"adapterVersion":1,"runtimeVersion":"0.1.0","platform":"linux","architecture":"x86_64","dictation":false,"voiceConversion":true,"hardwareAcceleration":false}
+```
+
+It describes the build and platform only. It never contains device names, model names or paths.
+
 ### listInputDevices
 
 Payload:

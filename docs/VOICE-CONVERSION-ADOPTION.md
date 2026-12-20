@@ -1,5 +1,7 @@
 # Local voice-conversion adoption and integration plan
 
+> For the current adapter API, integration steps and test status, see the [Voice adapter guide](VOICE-ADAPTER.md). This page records how the engine was chosen.
+
 **Status:** the opt-in local RVC native host has passed an earlier Windows/macOS/Linux hosted build baseline. The latest macOS universal-package cache fix is under exact-head revalidation, and all eleven integrations now have Windows x64, macOS universal2 and Linux x64 packaging checks. Model-backed inference and real hardware audio acceptance remain open.  
 **Scope:** an optional, fully local audio-to-audio voice-conversion capability for the ten existing Brightdesk products.  
 **Owner direction:** keep this separate from speech-to-text dictation.
