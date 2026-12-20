@@ -99,6 +99,7 @@ impl CpalDeviceSnapshot {
 
         let mut enumerated = Vec::new();
         let mut probes = Vec::new();
+        let mut busy_input_skipped = false;
 
         for device in devices {
             let id = audio_device_id(&device)?;
@@ -115,7 +116,17 @@ impl CpalDeviceSnapshot {
             // ALSA's virtual "default" handle cannot expose direction until
             // the requested capture direction is opened.
             let input_ranges = if should_probe_input(direction) {
-                supported_input_ranges(&device)?
+                match supported_input_ranges(&device) {
+                    Ok(ranges) => ranges,
+                    Err(error) if only_affects_one_device(&error) => {
+                        busy_input_skipped |= matches!(
+                            error,
+                            CpalDeviceError::Discovery(DeviceDiscoveryError::DeviceBusy)
+                        );
+                        Vec::new()
+                    }
+                    Err(error) => return Err(error),
+                }
             } else {
                 Vec::new()
             };
@@ -131,6 +142,11 @@ impl CpalDeviceSnapshot {
                 device,
                 input_ranges,
             });
+        }
+
+        // Say that the microphone is in use, rather than that there is none.
+        if busy_input_skipped && enumerated.iter().all(|entry| entry.input_ranges.is_empty()) {
+            return Err(CpalDeviceError::Discovery(DeviceDiscoveryError::DeviceBusy));
         }
 
         // A default can be returned separately from host.devices(). The
@@ -532,6 +548,23 @@ fn map_discovery_error(kind: ErrorKind) -> DeviceDiscoveryError {
 /// Maps CPAL's unified v0.18 error type into Brightdesk's stable, content-free
 /// capture error category. The wildcard is required because CPAL marks this
 /// enum non-exhaustive.
+/// Whether a failed probe says nothing about the other devices.
+///
+/// ALSA lists virtual devices that cannot be opened, and another program can hold one
+/// microphone. Neither may hide the rest. A permission or audio-service failure applies
+/// to every device, so it still fails the whole listing.
+fn only_affects_one_device(error: &CpalDeviceError) -> bool {
+    matches!(
+        error,
+        CpalDeviceError::Discovery(
+            DeviceDiscoveryError::DeviceNotAvailable
+                | DeviceDiscoveryError::DeviceBusy
+                | DeviceDiscoveryError::UnsupportedConfiguration
+                | DeviceDiscoveryError::BackendFailure
+        )
+    )
+}
+
 fn map_cpal_error(kind: ErrorKind) -> CaptureStreamError {
     match kind {
         ErrorKind::DeviceBusy => CaptureStreamError::DeviceBusy,
@@ -790,6 +823,28 @@ mod tests {
             classify_capability_error(ErrorKind::DeviceNotAvailable),
             Err(DeviceDiscoveryError::DeviceNotAvailable)
         );
+    }
+
+    #[test]
+    fn one_unusable_device_does_not_hide_the_others_but_a_permission_failure_does() {
+        for error in [
+            DeviceDiscoveryError::DeviceNotAvailable,
+            DeviceDiscoveryError::DeviceBusy,
+            DeviceDiscoveryError::UnsupportedConfiguration,
+            DeviceDiscoveryError::BackendFailure,
+        ] {
+            assert!(super::only_affects_one_device(
+                &super::CpalDeviceError::Discovery(error)
+            ));
+        }
+        for error in [
+            DeviceDiscoveryError::PermissionDenied,
+            DeviceDiscoveryError::HostUnavailable,
+        ] {
+            assert!(!super::only_affects_one_device(
+                &super::CpalDeviceError::Discovery(error)
+            ));
+        }
     }
 
     #[test]

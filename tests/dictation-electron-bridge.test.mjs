@@ -56,7 +56,7 @@ function setup() {
     isTrustedSender: (event) => event.senderFrame?.url === "app://brightdesk/index.html",
     createSessionId: () => "session-test-01"
   });
-  const event = { sender, senderFrame: { url: "app://brightdesk/index.html", isMainFrame: true } };
+  const event = { sender, senderFrame: { url: "app://brightdesk/index.html", parent: null } };
   return { ipcMain, engine, sender, host, event };
 }
 
@@ -185,7 +185,7 @@ test("main host rejects subframes even when they use the trusted application URL
   const { ipcMain, event } = setup();
   const subframe = {
     ...event,
-    senderFrame: { url: "app://brightdesk/index.html", isMainFrame: false }
+    senderFrame: { url: "app://brightdesk/index.html", parent: { url: "app://brightdesk/index.html" } }
   };
   await assert.rejects(
     ipcMain.invoke(DICTATION_IPC.listInputDevices, subframe),

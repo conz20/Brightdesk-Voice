@@ -35,6 +35,15 @@ This section is retained for the exact 2.0.1 release only. The current Rust runt
 
 The complete resolved dependency set and every native release asset still need to be added to the repository's generated provenance evidence before customer release.
 
+## Draft RVC runtime and CPU SDK
+
+| Item | Role | Source / exact version | Licence evidence | Decision and outstanding work |
+|---|---|---|---|---|
+| `vocal-fast-rs` 0.4.1 | Local real-time RVC audio-to-audio runtime | https://github.com/MosRat/vocal-fast-rs/tree/5ffc3637f27af1cf74f57394a81a1096106adc48 | Exact upstream Cargo workspace declares MIT | Draft optional integration in PR #68. Runtime default/model-import feature is disabled. Confirm native feature build, full resolved dependency licences, security, offline behavior and all target builds before admission. |
+| oneDNN 3.14.2 | Native CPU graph operators used by the RVC backend | https://github.com/uxlfoundation/oneDNN/tree/4db284662a37cf46401655b5ee99391d9de52c00 | Exact source LICENSE declares Apache-2.0. Standalone THREADPOOL runtime is required. | Draft CI builds exact commit with GPU off and inference-only primitive set. Verify exact feature compile, package notices, binary linkage, and cross-platform SDK distribution before release. |
+
+No RVC model weights or shared acoustic assets are included. Source runtime licences do not clear model weight, HuBERT, RMVPE, FAISS, training-data or source-voice rights. Model-specific provenance and explicit user permission remain mandatory.
+ 
 ## Speech model candidates
 
 | Candidate | Role | Licence / provenance evidence | Decision |

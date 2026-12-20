@@ -2,17 +2,70 @@
 
 use brightdesk_voice_audio::cpal_adapter::{CpalDeviceError, CpalDeviceSnapshot};
 use brightdesk_voice_audio::device::{
-    AudioDeviceCatalog, DeviceDiscoveryError, DeviceSelectionError,
+    AudioDeviceCatalog, AudioDeviceDescriptor, AudioDeviceId, DeviceDiscoveryError,
+    DeviceSelectionError,
 };
 use brightdesk_voice_core::LanguageTag;
+use cpal::traits::{DeviceTrait, HostTrait};
+use cpal::DeviceDirection;
 use serde_json::{json, Value};
 use std::io::{self, BufRead, BufReader, Read, Write};
+use std::sync::mpsc::{self, RecvTimeoutError};
+use std::sync::{Arc, Mutex};
+use std::thread;
+use std::time::Duration;
+
+type EventSink = Arc<dyn Fn(Value) + Send + Sync>;
+
+#[cfg(feature = "rvc-cpu")]
+mod rvc_conversion;
+#[cfg(feature = "rvc-cpu")]
+use rvc_conversion::ConversionHost;
+
+#[cfg(not(feature = "rvc-cpu"))]
+#[derive(Default)]
+struct ConversionHost;
+
+#[cfg(not(feature = "rvc-cpu"))]
+impl ConversionHost {
+    const AVAILABLE: bool = false;
+
+    fn is_active(&self) -> bool {
+        false
+    }
+
+    fn release_failed(&mut self) {}
+
+    fn list_local_models(&mut self) -> Result<Value, &'static str> {
+        Err("model-unavailable")
+    }
+
+    fn start(&mut self, _payload: &Value, _sink: &EventSink) -> Result<Value, &'static str> {
+        Err("model-unavailable")
+    }
+
+    fn stop(&mut self, _session_id: &str, _event_type: &str) -> Result<Value, &'static str> {
+        Err("invalid-session")
+    }
+}
+
+#[cfg(feature = "rvc-cpu")]
+fn new_conversion_host() -> ConversionHost {
+    ConversionHost::default()
+}
+
+#[cfg(not(feature = "rvc-cpu"))]
+fn new_conversion_host() -> ConversionHost {
+    ConversionHost
+}
 
 const MAX_LINE_BYTES: usize = 64 * 1024;
 const MAX_REQUEST_ID_BYTES: usize = 128;
 const MAX_SESSION_ID_BYTES: usize = 128;
 const MAX_DEVICE_ID_BYTES: usize = 256;
 const MAX_DEVICE_LABEL_CHARS: usize = 160;
+/// How soon a lost device or failed worker is noticed while a session is running.
+const SESSION_CHECK_INTERVAL: Duration = Duration::from_millis(100);
 
 fn exact_keys(value: &Value, expected: &[&str]) -> bool {
     let Some(object) = value.as_object() else {
@@ -114,9 +167,202 @@ fn input_devices_payload(catalogue: &AudioDeviceCatalog) -> Value {
     json!({ "devices": devices })
 }
 
+/// ALSA always lists a `null` device that records silence and discards playback. Offering
+/// it would make a computer with no microphone look as if it had one.
+fn is_silent_placeholder(device_id: &str) -> bool {
+    device_id == "alsa:null"
+}
+
 fn list_input_devices() -> Result<Value, &'static str> {
     let snapshot = CpalDeviceSnapshot::enumerate_default_host().map_err(map_device_error)?;
     Ok(input_devices_payload(snapshot.catalogue()))
+}
+
+fn output_devices_payload(catalogue: &AudioDeviceCatalog) -> Value {
+    let default_id = catalogue
+        .default_output_device()
+        .map(|device| device.id().as_str());
+
+    let devices = catalogue
+        .output_devices()
+        .filter_map(|device| {
+            let device_id = device.id().as_str();
+            let label = bounded_label(device.name());
+            if !valid_opaque_id(device_id, MAX_DEVICE_ID_BYTES)
+                || device_id.contains('/')
+                || device_id.contains('\\')
+                || label.is_empty()
+                || is_silent_placeholder(device_id)
+            {
+                return None;
+            }
+            Some(json!({
+                "deviceId": device_id,
+                "label": label,
+                "isSystemDefault": default_id == Some(device_id)
+            }))
+        })
+        .collect::<Vec<_>>();
+
+    json!({ "devices": devices })
+}
+
+fn list_output_devices() -> Result<Value, &'static str> {
+    let host = cpal::default_host();
+    let default_handle = host.default_output_device();
+    let default_id = default_handle
+        .as_ref()
+        .and_then(|device| device.id().ok())
+        .map(|id| id.to_string());
+
+    let mut handles = host
+        .devices()
+        .map_err(|_| "no-output-device")?
+        .collect::<Vec<_>>();
+    if let Some(default) = default_handle {
+        let default_handle_id = default.id().ok().map(|id| id.to_string());
+        if let Some(default_handle_id) = default_handle_id {
+            let already_present = handles.iter().any(|device| {
+                device
+                    .id()
+                    .ok()
+                    .is_some_and(|id| id.to_string() == default_handle_id)
+            });
+            if !already_present {
+                handles.push(default);
+            }
+        }
+    }
+
+    let mut descriptors = Vec::new();
+    for device in handles {
+        let Ok(id) = device.id() else {
+            continue;
+        };
+        let id = id.to_string();
+        if !valid_opaque_id(&id, MAX_DEVICE_ID_BYTES)
+            || id.contains('/')
+            || id.contains('\\')
+            || is_silent_placeholder(&id)
+        {
+            continue;
+        }
+        let Ok(description) = device.description() else {
+            continue;
+        };
+        // Do not ask a known input-only device for an output configuration.
+        // CPAL's ALSA backend can leak descriptors when probing an unsupported
+        // direction; Unknown is still probed because virtual "default" devices
+        // may not report direction until the requested output is queried.
+        if description.direction() == DeviceDirection::Input {
+            continue;
+        }
+        let label = bounded_label(description.name());
+        if label.is_empty() || device.default_output_config().is_err() {
+            continue;
+        }
+        let Ok(id) = AudioDeviceId::new(id) else {
+            continue;
+        };
+        if let Ok(descriptor) = AudioDeviceDescriptor::new(id, label, false, true) {
+            descriptors.push(descriptor);
+        }
+    }
+
+    let default_output = default_id.and_then(|id| {
+        descriptors
+            .iter()
+            .find(|device| device.id().as_str() == id)
+            .map(|device| device.id().clone())
+    });
+    let catalogue = AudioDeviceCatalog::new(descriptors, None, default_output)
+        .map_err(|_| "no-output-device")?;
+    Ok(output_devices_payload(&catalogue))
+}
+
+fn valid_conversion_device_choice(value: &Value) -> Result<(), &'static str> {
+    let Some(kind) = value.get("kind").and_then(Value::as_str) else {
+        return Err("conversion-failed");
+    };
+    match kind {
+        "system-default" if exact_keys(value, &["kind"]) => Ok(()),
+        "explicit" if exact_keys(value, &["kind", "deviceId"]) => {
+            let id = value
+                .get("deviceId")
+                .and_then(Value::as_str)
+                .ok_or("device-disappeared")?;
+            if valid_opaque_id(id, MAX_DEVICE_ID_BYTES) && !id.contains('/') && !id.contains('\\') {
+                Ok(())
+            } else {
+                Err("device-disappeared")
+            }
+        }
+        _ => Err("conversion-failed"),
+    }
+}
+
+fn valid_conversion_audio_format(value: &Value) -> Result<(), &'static str> {
+    if !exact_keys(value, &["sampleRateHz", "channelCount"]) {
+        return Err("unsupported-device-format");
+    }
+    let sample_rate = value
+        .get("sampleRateHz")
+        .and_then(Value::as_u64)
+        .ok_or("unsupported-device-format")?;
+    let channels = value
+        .get("channelCount")
+        .and_then(Value::as_u64)
+        .ok_or("unsupported-device-format")?;
+    if !(8_000..=192_000).contains(&sample_rate) || !(1..=2).contains(&channels) {
+        return Err("unsupported-device-format");
+    }
+    Ok(())
+}
+
+fn validate_voice_conversion_start_payload(payload: &Value) -> Result<(), &'static str> {
+    if !exact_keys(
+        payload,
+        &[
+            "sessionId",
+            "modelId",
+            "inputDevice",
+            "outputDevice",
+            "inputFormat",
+            "outputFormat",
+        ],
+    ) {
+        return Err("conversion-failed");
+    }
+
+    let session_id = payload
+        .get("sessionId")
+        .and_then(Value::as_str)
+        .ok_or("invalid-session")?;
+    if !valid_opaque_id(session_id, MAX_SESSION_ID_BYTES) {
+        return Err("invalid-session");
+    }
+
+    let model_id = payload
+        .get("modelId")
+        .and_then(Value::as_str)
+        .ok_or("model-unavailable")?;
+    if !valid_opaque_id(model_id, 128) || model_id.contains('/') || model_id.contains('\\') {
+        return Err("model-unavailable");
+    }
+
+    valid_conversion_device_choice(payload.get("inputDevice").ok_or("conversion-failed")?)?;
+    valid_conversion_device_choice(payload.get("outputDevice").ok_or("conversion-failed")?)?;
+    valid_conversion_audio_format(
+        payload
+            .get("inputFormat")
+            .ok_or("unsupported-device-format")?,
+    )?;
+    valid_conversion_audio_format(
+        payload
+            .get("outputFormat")
+            .ok_or("unsupported-device-format")?,
+    )?;
+    Ok(())
 }
 
 fn validate_start_payload(payload: &Value) -> Result<(), &'static str> {
@@ -173,13 +419,65 @@ fn validate_session_payload(payload: &Value) -> Result<(), &'static str> {
     }
 }
 
-fn handle_request(method: &str, payload: &Value) -> Result<Value, &'static str> {
+/// Describes this build without naming devices, models or paths.
+fn capabilities_payload() -> Value {
+    json!({
+        "adapterVersion": 1,
+        "runtimeVersion": env!("CARGO_PKG_VERSION"),
+        "platform": std::env::consts::OS,
+        "architecture": std::env::consts::ARCH,
+        // No reviewed speech-recognition model has been admitted to this build.
+        "dictation": false,
+        "voiceConversion": ConversionHost::AVAILABLE,
+        // Only the CPU runtime is compiled in.
+        "hardwareAcceleration": false
+    })
+}
+
+fn handle_request_with_runtime(
+    method: &str,
+    payload: &Value,
+    conversion_host: &mut ConversionHost,
+    event_sink: &EventSink,
+) -> Result<Value, &'static str> {
     match method {
+        "getCapabilities" => {
+            if !exact_keys(payload, &[]) {
+                return Err("conversion-failed");
+            }
+            Ok(capabilities_payload())
+        }
         "listInputDevices" => {
             if !exact_keys(payload, &[]) {
                 return Err("capture-failed");
             }
             list_input_devices()
+        }
+        "listOutputDevices" => {
+            if !exact_keys(payload, &[]) {
+                return Err("conversion-failed");
+            }
+            list_output_devices()
+        }
+        "listLocalModels" => {
+            if !exact_keys(payload, &[]) {
+                return Err("model-unavailable");
+            }
+            conversion_host.list_local_models()
+        }
+        "startVoiceConversion" => {
+            validate_voice_conversion_start_payload(payload)?;
+            conversion_host.start(payload, event_sink)
+        }
+        "stopVoiceConversion" => {
+            validate_session_payload(payload)?;
+            let session_id = payload["sessionId"].as_str().ok_or("invalid-session")?;
+            conversion_host.stop(session_id, "stopped")
+        }
+        "cancelVoiceConversion" => {
+            validate_session_payload(payload)?;
+            let session_id = payload["sessionId"].as_str().ok_or("invalid-session")?;
+            conversion_host.stop(session_id, "cancelled")
         }
         "start" => {
             validate_start_payload(payload)?;
@@ -199,7 +497,18 @@ fn handle_request(method: &str, payload: &Value) -> Result<Value, &'static str> 
     }
 }
 
-fn handle_message(value: Value) -> Result<Value, &'static str> {
+#[cfg(test)]
+fn handle_request(method: &str, payload: &Value) -> Result<Value, &'static str> {
+    let mut conversion_host = new_conversion_host();
+    let event_sink: EventSink = Arc::new(|_event| {});
+    handle_request_with_runtime(method, payload, &mut conversion_host, &event_sink)
+}
+
+fn handle_message_with_runtime(
+    value: Value,
+    conversion_host: &mut ConversionHost,
+    event_sink: &EventSink,
+) -> Result<Value, &'static str> {
     if !exact_keys(
         &value,
         &["protocol", "type", "requestId", "method", "payload"],
@@ -222,10 +531,26 @@ fn handle_message(value: Value) -> Result<Value, &'static str> {
         .ok_or("capture-failed")?;
     let payload = value.get("payload").ok_or("capture-failed")?;
 
-    Ok(match handle_request(method, payload) {
-        Ok(payload) => response_ok(request_id, payload),
-        Err(code) => response_error(request_id, code),
-    })
+    Ok(
+        match handle_request_with_runtime(method, payload, conversion_host, event_sink) {
+            Ok(payload) => response_ok(request_id, payload),
+            Err(code) => response_error(request_id, code),
+        },
+    )
+}
+
+#[cfg(test)]
+fn handle_message(value: Value) -> Result<Value, &'static str> {
+    let mut conversion_host = new_conversion_host();
+    let event_sink: EventSink = Arc::new(|_event| {});
+    handle_message_with_runtime(value, &mut conversion_host, &event_sink)
+}
+
+fn write_shared<W: Write>(output: &Arc<Mutex<W>>, message: &Value) -> io::Result<()> {
+    let mut writer = output
+        .lock()
+        .map_err(|_| io::Error::other("native host stdout lock poisoned"))?;
+    write_line(&mut *writer, message)
 }
 
 fn read_bounded_line<R: BufRead>(reader: &mut R) -> io::Result<Option<Vec<u8>>> {
@@ -259,9 +584,14 @@ fn read_bounded_line<R: BufRead>(reader: &mut R) -> io::Result<Option<Vec<u8>>> 
     }
 }
 
-fn run_protocol<R: Read, W: Write>(input: R, mut output: W) -> io::Result<()> {
-    write_line(
-        &mut output,
+fn run_protocol<R, W>(input: R, output: W) -> io::Result<()>
+where
+    R: Read + Send + 'static,
+    W: Write + Send + 'static,
+{
+    let output = Arc::new(Mutex::new(output));
+    write_shared(
+        &output,
         &json!({
             "protocol": 1,
             "type": "ready",
@@ -269,13 +599,43 @@ fn run_protocol<R: Read, W: Write>(input: R, mut output: W) -> io::Result<()> {
         }),
     )?;
 
-    let mut reader = BufReader::new(input);
+    let event_output = Arc::clone(&output);
+    let event_sink: EventSink = Arc::new(move |event| {
+        let _ = write_shared(
+            &event_output,
+            &json!({ "protocol": 1, "type": "conversion-event", "event": event }),
+        );
+    });
+    let mut conversion_host = new_conversion_host();
+    // Requests are read on their own thread so that a running session is still checked
+    // while no request arrives. Audio devices stay owned by this thread.
+    let (line_sender, lines) = mpsc::sync_channel(1);
+    thread::Builder::new()
+        .name("brightdesk-voice-requests".to_owned())
+        .spawn(move || {
+            let mut reader = BufReader::new(input);
+            loop {
+                let line = read_bounded_line(&mut reader);
+                let finished = !matches!(line, Ok(Some(_)));
+                if line_sender.send(line).is_err() || finished {
+                    return;
+                }
+            }
+        })?;
+
     loop {
-        let line = match read_bounded_line(&mut reader) {
-            Ok(Some(line)) => line,
-            Ok(None) => return Ok(()),
-            Err(_) => {
-                let _ = write_line(&mut output, &fatal("resource-limit"));
+        let received = if conversion_host.is_active() {
+            lines.recv_timeout(SESSION_CHECK_INTERVAL)
+        } else {
+            lines.recv().map_err(|_| RecvTimeoutError::Disconnected)
+        };
+        conversion_host.release_failed();
+        let line = match received {
+            Ok(Ok(Some(line))) => line,
+            Ok(Ok(None)) | Err(RecvTimeoutError::Disconnected) => return Ok(()),
+            Err(RecvTimeoutError::Timeout) => continue,
+            Ok(Err(_)) => {
+                let _ = write_shared(&output, &fatal("resource-limit"));
                 return Ok(());
             }
         };
@@ -283,15 +643,15 @@ fn run_protocol<R: Read, W: Write>(input: R, mut output: W) -> io::Result<()> {
         let message = match serde_json::from_slice::<Value>(&line) {
             Ok(message) => message,
             Err(_) => {
-                write_line(&mut output, &fatal("capture-failed"))?;
+                write_shared(&output, &fatal("capture-failed"))?;
                 return Ok(());
             }
         };
 
-        match handle_message(message) {
-            Ok(response) => write_line(&mut output, &response)?,
+        match handle_message_with_runtime(message, &mut conversion_host, &event_sink) {
+            Ok(response) => write_shared(&output, &response)?,
             Err(code) => {
-                write_line(&mut output, &fatal(code))?;
+                write_shared(&output, &fatal(code))?;
                 return Ok(());
             }
         }
@@ -306,7 +666,7 @@ fn main() {
         std::process::exit(64);
     }
 
-    if let Err(_error) = run_protocol(io::stdin().lock(), io::stdout().lock()) {
+    if let Err(_error) = run_protocol(io::stdin(), io::stdout()) {
         // Do not write audio, text, device labels or raw operating-system errors
         // to logs. The trusted Electron host maps process failure to a safe code.
         std::process::exit(1);
@@ -316,6 +676,12 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_silent_alsa_placeholder_is_not_offered_as_a_device() {
+        assert!(is_silent_placeholder("alsa:null"));
+        assert!(!is_silent_placeholder("alsa:default"));
+    }
     use brightdesk_voice_audio::device::{AudioDeviceDescriptor, AudioDeviceId};
     use std::io::Cursor;
 
@@ -446,12 +812,31 @@ mod tests {
         );
     }
 
+    #[derive(Clone)]
+    struct SharedTestOutput(Arc<Mutex<Vec<u8>>>);
+
+    impl Write for SharedTestOutput {
+        fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+            let mut output = self
+                .0
+                .lock()
+                .map_err(|_| io::Error::other("test output poisoned"))?;
+            output.extend_from_slice(bytes);
+            Ok(bytes.len())
+        }
+
+        fn flush(&mut self) -> io::Result<()> {
+            Ok(())
+        }
+    }
+
     #[test]
     fn protocol_emits_ready_before_processing_requests() {
         let input = b"{\"protocol\":1,\"type\":\"request\",\"requestId\":\"r1\",\"method\":\"start\",\"payload\":{\"sessionId\":\"s1\",\"languageTag\":\"en-AU\",\"device\":{\"kind\":\"system-default\"}}}\n";
-        let mut output = Vec::new();
-        run_protocol(&input[..], &mut output).unwrap();
-        let lines = std::str::from_utf8(&output)
+        let output = Arc::new(Mutex::new(Vec::new()));
+        run_protocol(&input[..], SharedTestOutput(Arc::clone(&output))).unwrap();
+        let captured = output.lock().unwrap();
+        let lines = std::str::from_utf8(&captured)
             .unwrap()
             .lines()
             .collect::<Vec<_>>();
@@ -460,5 +845,107 @@ mod tests {
         let response: Value = serde_json::from_str(lines[1]).unwrap();
         assert_eq!(ready["type"], "ready");
         assert_eq!(response["errorCode"], "model-unavailable");
+    }
+
+    #[test]
+    fn capabilities_describe_the_build_without_device_or_path_details() {
+        let capabilities = handle_request("getCapabilities", &json!({})).unwrap();
+        assert_eq!(capabilities["adapterVersion"], 1);
+        assert_eq!(capabilities["platform"], std::env::consts::OS);
+        assert_eq!(capabilities["voiceConversion"], cfg!(feature = "rvc-cpu"));
+        assert_eq!(capabilities["dictation"], false);
+        assert_eq!(capabilities.as_object().unwrap().len(), 7);
+        assert_eq!(
+            handle_request("getCapabilities", &json!({ "verbose": true })),
+            Err("conversion-failed")
+        );
+    }
+
+    fn valid_conversion_payload() -> Value {
+        json!({
+            "sessionId": "conversion-session-1",
+            "modelId": "locally-approved-model",
+            "inputDevice": { "kind": "system-default" },
+            "outputDevice": { "kind": "explicit", "deviceId": "opaque-speaker" },
+            "inputFormat": { "sampleRateHz": 48_000, "channelCount": 1 },
+            "outputFormat": { "sampleRateHz": 48_000, "channelCount": 2 }
+        })
+    }
+
+    #[test]
+    fn valid_voice_conversion_request_is_refused_until_a_local_rvc_provider_is_admitted() {
+        let payload = valid_conversion_payload();
+        assert_eq!(validate_voice_conversion_start_payload(&payload), Ok(()));
+        assert_eq!(
+            handle_request("startVoiceConversion", &payload),
+            Err("model-unavailable")
+        );
+    }
+
+    #[test]
+    fn conversion_request_rejects_filesystem_paths_and_raw_audio_fields() {
+        let mut payload = valid_conversion_payload();
+        payload["modelId"] = json!("../models/voice.vfrm");
+        assert_eq!(
+            validate_voice_conversion_start_payload(&payload),
+            Err("model-unavailable")
+        );
+
+        let mut payload = valid_conversion_payload();
+        payload["pcm"] = json!([0.0, 0.1, -0.1]);
+        assert_eq!(
+            validate_voice_conversion_start_payload(&payload),
+            Err("conversion-failed")
+        );
+    }
+
+    #[test]
+    fn conversion_request_rejects_invalid_device_and_audio_formats() {
+        let mut payload = valid_conversion_payload();
+        payload["outputDevice"] = json!({ "kind": "explicit", "deviceId": "../../speaker" });
+        assert_eq!(
+            validate_voice_conversion_start_payload(&payload),
+            Err("device-disappeared")
+        );
+
+        let mut payload = valid_conversion_payload();
+        payload["inputFormat"] = json!({ "sampleRateHz": 1, "channelCount": 2 });
+        assert_eq!(
+            validate_voice_conversion_start_payload(&payload),
+            Err("unsupported-device-format")
+        );
+    }
+
+    #[test]
+    fn conversion_stop_and_cancel_are_refused_without_an_accepted_session() {
+        let payload = json!({ "sessionId": "conversion-session-1" });
+        assert_eq!(
+            handle_request("stopVoiceConversion", &payload),
+            Err("invalid-session")
+        );
+        assert_eq!(
+            handle_request("cancelVoiceConversion", &payload),
+            Err("invalid-session")
+        );
+    }
+
+    #[test]
+    fn output_device_payload_filters_capture_only_devices_and_marks_default_output() {
+        let microphone_id = AudioDeviceId::new("mic-1").unwrap();
+        let speaker_id = AudioDeviceId::new("speaker-1").unwrap();
+        let microphone =
+            AudioDeviceDescriptor::new(microphone_id, "Built-in Microphone", true, false).unwrap();
+        let speaker =
+            AudioDeviceDescriptor::new(speaker_id.clone(), "Built-in Speakers", false, true)
+                .unwrap();
+        let catalogue =
+            AudioDeviceCatalog::new(vec![microphone, speaker], None, Some(speaker_id)).unwrap();
+
+        let payload = output_devices_payload(&catalogue);
+        let devices = payload["devices"].as_array().unwrap();
+        assert_eq!(devices.len(), 1);
+        assert_eq!(devices[0]["deviceId"], "speaker-1");
+        assert_eq!(devices[0]["label"], "Built-in Speakers");
+        assert_eq!(devices[0]["isSystemDefault"], true);
     }
 }

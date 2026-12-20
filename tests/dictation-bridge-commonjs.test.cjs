@@ -30,7 +30,7 @@ function makeHost() {
   const ipcMain = new FakeMain();
   const engine = new FakeEngine();
   const sender = new FakeSender(77);
-  const event = { sender, senderFrame: { url: "app://brightdesk/index.html", isMainFrame: true } };
+  const event = { sender, senderFrame: { url: "app://brightdesk/index.html", parent: null } };
   const host = registerDictationIpcHost({
     ipcMain, engine,
     approvedLanguageTags: new Set(["en-AU"]),
@@ -86,7 +86,7 @@ test("CommonJS host rejects subframes despite a matching trusted URL", async () 
   await assert.rejects(
     ipcMain.invoke(DICTATION_IPC.listInputDevices, {
       ...event,
-      senderFrame: { url: "app://brightdesk/index.html", isMainFrame: false }
+      senderFrame: { url: "app://brightdesk/index.html", parent: { url: "app://brightdesk/index.html" } }
     }),
     error => error.code === "invalid-session"
   );

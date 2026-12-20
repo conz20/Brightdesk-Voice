@@ -33,7 +33,7 @@ const bridge = registerDictationIpcHost({
   engine: trustedNativeVoiceAdapter,
   approvedLanguageTags: new Set(["en-AU"]),
   isTrustedSender(event) {
-    return event.senderFrame?.isMainFrame === true &&
+    return event.senderFrame?.parent === null &&
       event.senderFrame?.url === "app://brightdesk/index.html" &&
       event.sender === mainWindow.webContents;
   }
@@ -86,6 +86,19 @@ This package is a reusable bridge adapter, not a completed app integration:
 
 Do not display a working microphone button until the native host can capture and transcribe locally and the product's end-to-end tests pass.
 
+
+## Separate voice-conversion bridge
+
+The package now has a separate draft V1 conversion surface on Brightdesk Voice PR #68:
+
+- `@brightdesk/voice/conversion` — validates an opaque, locally approved model ID, separate input/output device selections, bounded audio-format metadata and ordered lifecycle/metrics events.
+- `@brightdesk/voice/electron/conversion-main` — registers fixed conversion-only IPC handlers and binds each session to the trusted originating WebContents. Owner navigation/destruction cancels the session.
+- `@brightdesk/voice/electron/conversion-preload` — exposes only `window.brightdeskVoiceConversion` with list/start/stop/cancel/event methods.
+
+Conversion events are metadata only. Do not pass PCM, voice samples, model paths, document contents or native handles through renderer IPC. The main process rechecks every model ID against its admitted local catalogue.
+
+**Current status:** the request/event contract and owner-bound main/preload boundary are implemented on the draft branch. There is not yet a native RVC engine adapter or conversion implementation in the Rust host. No product should expose these methods until the native engine, local model admission, duplex input/output device lifecycle, packaging and end-to-end platform checks are complete. This API is separate from the dictation bridge and does not change `window.brightdeskDictation`.
+The bridge commit passed GitHub-hosted validation [#50435944926](https://github.com/conz20/Brightdesk-Voice/actions/runs/50435944926): 186 Node tests, 264 shared Rust tests and 9 native-host tests passed, and formatting, Clippy and the offline native-host release build passed. This does not validate RVC inference, actual capture/render audio or product integration.
 
 ## Product-owned transcript insertion lease
 

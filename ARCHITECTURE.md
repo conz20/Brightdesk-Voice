@@ -8,6 +8,17 @@ Build one shared voice engine that provides speech-to-text dictation to the ten 
 
 Brightdesk-Voice is engineering infrastructure, not a customer product of its own. The first target is local dictation, not voice conversion, a remote voice assistant, or cloud transcription.
 
+## Separate local audio-to-audio conversion track
+
+An additional, optional RVC voice-conversion capability is being specified as a separate subsystem. The dictation pipeline below remains speech-to-text. Conversion transforms input audio into output audio and must not implement `LocalRecognizer`, emit transcript segments, or change dictation lifecycle and event semantics.
+
+The conversion subsystem requires its own provider-neutral contract, explicit input and output device graph, bounded duplex buffers, user-selected local model admission, model and source-voice rights metadata, trusted native-host commands, and independent product controls. It must remain on-device, user-initiated, visible while active, cancellable, and free of network access or automatic recording. It is not a new Brightdesk product.
+
+The reviewed source candidate is `MosRat/vocal-fast-rs` v0.4.1 at exact commit `5ffc3637f27af1cf74f57394a81a1096106adc48`, whose source code is MIT-licensed. This is a candidate only: the code licence does not cover external model weights, and its CPU backend requires a provisioned standalone oneDNN SDK. Its default model-import feature must not be enabled. The archived, unlicensed Storytold project remains excluded.
+
+No RVC runtime, model weights, conversion service, IPC commands or product controls are implemented by this architecture note. See [the local voice-conversion adoption and integration plan](docs/VOICE-CONVERSION-ADOPTION.md) for dependency, licensing, security, native-build and ten-product acceptance gates. Do not mix this work into the ASR crates or claim it works until actual local conversion and platform testing pass.
+
+
 ## Dictation pipeline
 
 1. **Product adapter:** a Brightdesk product requests dictation, provides the active insertion target, and receives transcript updates.
@@ -87,6 +98,12 @@ The contract structurally parses regular BCP 47 tags without collapsing specific
 Audio chunks are borrowed, not retained, and are rejected when empty, malformed, misaligned to channel frames, non-finite, or larger than 4 MiB. Transcript segments retain Unicode text, partial/final state, and optional language/timing metadata without translation or forced normalization. Active sessions cancel on drop, finalisation errors trigger one cleanup call, and cancellation is idempotent.
 
 A feature-gated `testing::NoopRecognizer` exercises this interface without model weights, sample retention, or transcript output. There are 31 written core unit tests and seven no-op integration tests. These tests remain unverified until the pinned private Rust workflow executes. This crate is a contract, not a recognizer: it does not capture audio, load model weights, or perform inference. See [RECOGNITION-CONTRACT.md](docs/RECOGNITION-CONTRACT.md) and [ADR 0004](docs/DECISIONS/0004-provider-neutral-local-recognition-contract.md).
+
+## Separate local voice conversion
+
+Voice conversion is an audio-to-audio feature and must never reuse the speech-to-text recognizer or transcript event schema. Draft PR #68 adds a separate versioned conversion bridge and an opt-in `rvc-cpu` native-host feature pinned to the reviewed upstream Rust runtime. The optional feature uses a local duplex input/output stream and a bounded worker session; the default native-host build remains fail-closed. Upstream model-import/network features are disabled, and the model directory is supplied only by the trusted Electron main process. The renderer receives opaque model identifiers and lifecycle/performance metadata, never local paths or PCM.
+
+The integration remains draft and unverified for production. A trusted model catalogue with model licence and source-voice consent checks must populate the approved model-ID set before conversion can start. No model weights are included. The CPU feature must pass exact-head Linux compilation/tests/Clippy first, followed by model-backed hardware acceptance and separate Windows/macOS packaging and permission checks. Each of the ten products must then add its own visible user-initiated controls and device selection before enabling conversion.
 
 ## Product integration
 

@@ -84,7 +84,7 @@ jobs:
           components: rustfmt, clippy
 
       - name: Run cross-platform Voice conversion contract tests
-        run: node --test tests/voice-conversion-bridge.test.mjs tests/voice-conversion-contract.test.mjs tests/voice-conversion-model-library.test.mjs tests/voice-conversion-native-engine.test.cjs tests/voice-conversion-package-exports.test.mjs tests/voice-manager-host.test.cjs tests/voice-native-packaging.test.cjs
+        run: node --test tests/voice-conversion-bridge.test.mjs tests/voice-conversion-contract.test.mjs tests/voice-conversion-model-library.test.mjs tests/voice-conversion-native-engine.test.cjs tests/voice-conversion-package-exports.test.mjs tests/voice-engine-recovery.test.cjs tests/voice-manager-host.test.cjs tests/voice-native-packaging.test.cjs
 
       - name: Build and stage the native RVC runtime
         env:
@@ -96,6 +96,14 @@ jobs:
       - name: Verify staged hashes and launch the native host
         run: |
           node -e "const fs=require('node:fs'); const path=require('node:path'); const {spawnSync}=require('node:child_process'); const {createHash}=require('node:crypto'); const root=path.resolve('release/voice-runtime'); const manifest=JSON.parse(fs.readFileSync(path.join(root,'voice-runtime-manifest.json'),'utf8')); if(manifest.platform!==process.platform) throw new Error('Manifest platform mismatch'); if(process.platform==='darwin' && manifest.arch!=='universal2') throw new Error('macOS runtime is not universal2'); for(const file of manifest.files){const actual=createHash('sha256').update(fs.readFileSync(path.join(root,file.name))).digest('hex'); if(actual!==file.sha256) throw new Error('SHA-256 mismatch: '+file.name);} const exe=path.join(root,process.platform==='win32'?'brightdesk-voice-native-host.exe':'brightdesk-voice-native-host'); const result=spawnSync(exe,['--protocol=v1'],{input:'',encoding:'utf8'}); if(result.error) throw result.error; if(result.status!==0) throw new Error('Native host exit '+result.status+': '+result.stderr); const ready=JSON.parse(result.stdout.trim().split(String.fromCharCode(10))[0]); if(ready.protocol!==1 || ready.type!=='ready') throw new Error('Native host did not emit the V1 ready handshake'); console.log('Validated '+manifest.platform+' '+manifest.arch+' runtime and V1 startup handshake');"
+
+      - name: Test the shipped adapter against the staged engine
+        shell: bash
+        run: |
+          suffix=""
+          if [ "${{ matrix.native_platform }}" = "win32" ]; then suffix=".exe"; fi
+          export BRIGHTDESK_VOICE_NATIVE_HOST="$(node -p "require('node:path').resolve('release/voice-runtime/brightdesk-voice-native-host')")${suffix}"
+          node --test tests/voice-native-host-integration.test.cjs
 
       - name: Upload platform runtime evidence
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
