@@ -33,7 +33,7 @@ const bridge = registerDictationIpcHost({
   engine: trustedNativeVoiceAdapter,
   approvedLanguageTags: new Set(["en-AU"]),
   isTrustedSender(event) {
-    return event.senderFrame?.isMainFrame === true &&
+    return event.senderFrame?.parent === null &&
       event.senderFrame?.url === "app://brightdesk/index.html" &&
       event.sender === mainWindow.webContents;
   }

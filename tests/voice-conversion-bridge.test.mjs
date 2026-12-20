@@ -103,15 +103,15 @@ function makeHost(overrides = {}, options = {}) {
     ipcMain,
     engine,
     isTrustedSender: event => event.sender === owner &&
-      event.senderFrame?.isMainFrame === true &&
+      event.senderFrame?.parent === null &&
       event.senderFrame?.url === "app://brightdesk/pages.html",
     approvedModelIds,
     modelLibrary: options.modelLibrary ?? null,
     armMicrophone: options.armMicrophone ?? (async () => true),
     createSessionId: () => "conversion-session-1"
   });
-  const ownerEvent = { sender: owner, senderFrame: { isMainFrame: true, url: "app://brightdesk/pages.html" } };
-  const otherEvent = { sender: other, senderFrame: { isMainFrame: true, url: "app://brightdesk/pages.html" } };
+  const ownerEvent = { sender: owner, senderFrame: { parent: null, url: "app://brightdesk/pages.html" } };
+  const otherEvent = { sender: other, senderFrame: { parent: null, url: "app://brightdesk/pages.html" } };
   return { ipcMain, owner, other, calls, engine, host, ownerEvent, otherEvent };
 }
 
@@ -289,7 +289,7 @@ test("CommonJS host cancels an active conversion before model approval revocatio
     ipcMain,
     engine,
     isTrustedSender: event => event.sender === owner &&
-      event.senderFrame?.isMainFrame === true &&
+      event.senderFrame?.parent === null &&
       event.senderFrame?.url === "app://brightdesk/pages.html",
     approvedModelIds: localApprovedModelIds,
     modelLibrary,
@@ -297,7 +297,7 @@ test("CommonJS host cancels an active conversion before model approval revocatio
   });
   const ownerEvent = {
     sender: owner,
-    senderFrame: { isMainFrame: true, url: "app://brightdesk/pages.html" }
+    senderFrame: { parent: null, url: "app://brightdesk/pages.html" }
   };
 
   try {
@@ -338,7 +338,7 @@ test("rejects an untrusted renderer and a subframe before touching the engine", 
   );
   await assert.rejects(
     ipcMain.handlers.get(VOICE_CONVERSION_IPC.start)(
-      { ...ownerEvent, senderFrame: { isMainFrame: false, url: "app://brightdesk/pages.html" } },
+      { ...ownerEvent, senderFrame: { parent: { url: "app://brightdesk/index.html" }, url: "app://brightdesk/pages.html" } },
       request()
     ),
     error => error.code === "invalid-session"

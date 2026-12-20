@@ -32,7 +32,8 @@ let unsubscribe = null;
 let working = false;
 
 function showError(error) {
-  const code = typeof error?.code === "string" ? error.code : "conversion-failed";
+  // contextBridge keeps only the message of a thrown error, and the preload sets it to the code.
+  const code = typeof error?.code === "string" ? error.code : error?.message;
   const messages = {
     "permission-denied": "Microphone permission was not granted. Check your operating system's microphone settings.",
     "no-input-device": "No microphone is available.",
@@ -306,11 +307,12 @@ async function startConversion() {
       inputFormat: { sampleRateHz: 48000, channelCount: 1 },
       outputFormat: { sampleRateHz: 48000, channelCount: 2 }
     });
+    // The "started" event usually arrives first and has already set the running status.
     if (!activeSessionId && terminalSessionId !== result.sessionId) {
       activeSessionId = result.sessionId;
+      elements.status.textContent = "Starting local conversion";
     }
     pendingStart = false;
-    if (activeSessionId) elements.status.textContent = "Starting local conversion";
   } catch (error) {
     pendingStart = false;
     activeSessionId = null;

@@ -32,7 +32,11 @@ function validModelId(value) {
   return typeof value === "string" && /^[a-f0-9]{64}$/u.test(value);
 }
 function safeError(error, fallback = "conversion-failed") {
-  const candidate = typeof error?.code === "string" ? error.code : error?.message;
+  // Electron drops error.code and prefixes the message when an invoke handler throws.
+  const message = typeof error?.message === "string" ? error.message : "";
+  const candidate = errors.has(error?.code)
+    ? error.code
+    : /(?:^|:\s)([a-z]+(?:-[a-z]+)+)$/u.exec(message)?.[1];
   const code = errors.has(candidate) ? candidate : fallback;
   const value = new Error(code);
   value.code = code;

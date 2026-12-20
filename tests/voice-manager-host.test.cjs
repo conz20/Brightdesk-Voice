@@ -131,7 +131,7 @@ async function makeHost(options = {}) {
   });
   const mainEvent = {
     sender: mainWindow.webContents,
-    senderFrame: { isMainFrame: true, url: "app://brightdesk/pages.html" }
+    senderFrame: { parent: null, url: "app://brightdesk/pages.html" }
   };
   return { service, ipcMain, mainWindow, mainEvent, electron, openedPaths, dialogCalls, userData, modelRoot };
 }
@@ -142,7 +142,7 @@ test("manager is created only for the owning product main frame", async () => {
     await assert.rejects(
       value.ipcMain.handlers.get(OPEN_MANAGER_CHANNEL)({
         sender: { id: 22 },
-        senderFrame: { isMainFrame: true, url: "app://brightdesk/pages.html" }
+        senderFrame: { parent: null, url: "app://brightdesk/pages.html" }
       }),
       /invalid-session/
     );
@@ -172,13 +172,13 @@ test("model folder can be opened only by the trusted manager frame", async () =>
     const managerWindow = FakeBrowserWindow.created[0];
     const openFolder = value.ipcMain.handlers.get(OPEN_MODELS_FOLDER_CHANNEL);
     await assert.rejects(
-      openFolder({ sender: value.mainWindow.webContents, senderFrame: { isMainFrame: true } }),
+      openFolder({ sender: value.mainWindow.webContents, senderFrame: { parent: null } }),
       /invalid-session/
     );
     assert.deepEqual(
       await openFolder({
         sender: managerWindow.webContents,
-        senderFrame: { isMainFrame: true, url: managerWindow.loadedFile }
+        senderFrame: { parent: null, url: managerWindow.loadedFile }
       }),
       { opened: true }
     );
@@ -289,7 +289,7 @@ test("local model import accepts a complete runtime-recognised VFRM through the 
     await assert.rejects(
       importModel({
         sender: value.mainWindow.webContents,
-        senderFrame: { isMainFrame: true }
+        senderFrame: { parent: null }
       }),
       /invalid-session/
     );
@@ -297,7 +297,7 @@ test("local model import accepts a complete runtime-recognised VFRM through the 
 
     const result = await importModel({
       sender: managerWindow.webContents,
-      senderFrame: { isMainFrame: true, url: managerWindow.loadedFile }
+      senderFrame: { parent: null, url: managerWindow.loadedFile }
     });
     assert.deepEqual(result, {
       imported: true,
@@ -338,7 +338,7 @@ test("local model import rejects unsupported extensions before copying files", a
     await assert.rejects(
       importModel({
         sender: managerWindow.webContents,
-        senderFrame: { isMainFrame: true, url: managerWindow.loadedFile }
+        senderFrame: { parent: null, url: managerWindow.loadedFile }
       }),
       error => error?.code === "model-invalid"
     );
@@ -360,7 +360,7 @@ test("cancelled model import does not touch the model library", async () => {
     assert.deepEqual(
       await importModel({
         sender: managerWindow.webContents,
-        senderFrame: { isMainFrame: true, url: managerWindow.loadedFile }
+        senderFrame: { parent: null, url: managerWindow.loadedFile }
       }),
       { imported: false, cancelled: true }
     );
@@ -387,7 +387,7 @@ test("unrecognised model packages are removed after native catalog validation", 
     await assert.rejects(
       importModel({
         sender: managerWindow.webContents,
-        senderFrame: { isMainFrame: true, url: managerWindow.loadedFile }
+        senderFrame: { parent: null, url: managerWindow.loadedFile }
       }),
       error => error?.code === "model-invalid"
     );

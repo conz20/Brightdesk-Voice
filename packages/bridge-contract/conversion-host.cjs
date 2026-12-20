@@ -7,6 +7,7 @@ const {
   VOICE_CONVERSION_ERROR_CODES
 } = require("./conversion.cjs");
 const { VOICE_CONVERSION_IPC } = require("./channels.cjs");
+const { isMainFrameEvent } = require("./trusted-sender.cjs");
 
 const MAX_DEVICE_COUNT = 64;
 const MAX_MODEL_COUNT = 64;
@@ -27,9 +28,8 @@ function safeError(code) {
 
 function requireTrustedSender(event, predicate) {
   const sender = event?.sender;
-  const frame = event?.senderFrame;
   if (!sender || !Number.isSafeInteger(sender.id) || sender.id <= 0 ||
-      !frame || frame.isMainFrame !== true) throw safeError("invalid-session");
+      !isMainFrameEvent(event)) throw safeError("invalid-session");
   let trusted = false;
   try { trusted = predicate(event) === true; } catch { /* fail closed */ }
   if (!trusted || sender.isDestroyed?.()) throw safeError("invalid-session");

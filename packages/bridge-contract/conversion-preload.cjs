@@ -7,6 +7,7 @@ const {
   validateVoiceConversionStartRequest,
   VOICE_CONVERSION_ERROR_CODES
 } = require("./conversion.cjs");
+const { errorCodeFromIpc } = require("./ipc-error.cjs");
 
 const SAFE_ERRORS = new Set(VOICE_CONVERSION_ERROR_CODES);
 const MAX_SETTLED_SESSIONS = 64;
@@ -51,15 +52,14 @@ async function invokeSafe(ipcRenderer, channel, ...args) {
   try {
     return await ipcRenderer.invoke(channel, ...args);
   } catch (error) {
-    const candidate = typeof error?.code === "string" ? error.code : error?.message;
-    const code = SAFE_ERRORS.has(candidate) ? candidate : "conversion-failed";
+    const code = errorCodeFromIpc(error, SAFE_ERRORS, "conversion-failed");
     const safe = new Error(code);
     safe.code = code;
     throw safe;
   }
 }
 
-function exposeVoiceConversionBridge({ contextBridge, ipcRenderer, approvedModelIds }) {
+function exposeVoiceConversionBridge({ contextBridge, ipcRenderer, approvedModelIds = new Set() }) {
   if (!contextBridge || typeof contextBridge.exposeInMainWorld !== "function" ||
       !ipcRenderer || typeof ipcRenderer.invoke !== "function" ||
       typeof ipcRenderer.on !== "function" || typeof ipcRenderer.removeListener !== "function") {
@@ -67,6 +67,8 @@ function exposeVoiceConversionBridge({ contextBridge, ipcRenderer, approvedModel
   }
   if (!(approvedModelIds instanceof Set)) throw new TypeError("approvedModelIds must be a locally approved model Set");
 
+  // Renderer-side copy for early validation only. The main process holds the real approvals.
+  const locallyApprovedModelIds = new Set(approvedModelIds);
   const listeners = new Set();
   const streams = new Map();
   const settledSessions = new Set();

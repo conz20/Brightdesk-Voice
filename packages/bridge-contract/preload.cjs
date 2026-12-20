@@ -1,6 +1,7 @@
 "use strict";
 
 const { DICTATION_IPC } = require("./channels.cjs");
+const { errorCodeFromIpc } = require("./ipc-error.cjs");
 const { DictationEventStream, validateDictationEvent, validateDictationStartRequest } = require("./index.cjs");
 const SAFE_ERROR_CODES = new Set(["permission-denied","no-input-device","device-busy","device-disappeared","unsupported-device-format","unsupported-language","model-unavailable","model-invalid","resource-limit","session-already-active","invalid-session","capture-failed","recognition-failed","shutdown-failed"]);
 const MAX_SETTLED_SESSIONS = 64;
@@ -9,8 +10,7 @@ async function invokeSafe(ipcRenderer, channel, ...args) {
   try {
     return await ipcRenderer.invoke(channel, ...args);
   } catch (error) {
-    const candidate = typeof error?.code === "string" ? error.code : error?.message;
-    const code = SAFE_ERROR_CODES.has(candidate) ? candidate : "capture-failed";
+    const code = errorCodeFromIpc(error, SAFE_ERROR_CODES, "capture-failed");
     const safe = new Error(code);
     safe.code = code;
     throw safe;

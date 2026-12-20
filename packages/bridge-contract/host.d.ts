@@ -8,7 +8,8 @@ export interface DictationIpcMainEvent {
   };
   readonly senderFrame?: {
     readonly url?: string;
-    readonly isMainFrame?: boolean;
+    /** Null for the top-level frame. Electron has no isMainFrame property here. */
+    readonly parent: object | null;
   } | null;
 }
 

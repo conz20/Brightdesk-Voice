@@ -6,6 +6,7 @@ const { randomUUID } = require("node:crypto");
 const { createNativeVoiceEngineAdapter } = require("./native-engine.cjs");
 const { registerVoiceConversionIpcHost } = require("./conversion-host.cjs");
 const { createLocalVoiceModelLibrary } = require("./model-library.cjs");
+const { isMainFrameEvent } = require("./trusted-sender.cjs");
 const {
   OPEN_MANAGER_CHANNEL,
   OPEN_MODELS_FOLDER_CHANNEL,
@@ -101,12 +102,11 @@ function createVoiceManagerHost({
   let disposed = false;
 
   const trustedManagerSender = event => {
-    const frame = event?.senderFrame;
     return Boolean(
       managerWindow &&
       !managerWindow.isDestroyed() &&
       event.sender === managerWindow.webContents &&
-      frame?.isMainFrame === true
+      isMainFrameEvent(event)
     );
   };
 
@@ -159,7 +159,7 @@ function createVoiceManagerHost({
       ipcMain,
       engine,
       isTrustedSender: event => event.sender === current.webContents &&
-        event.senderFrame?.isMainFrame === true,
+        isMainFrameEvent(event),
       approvedModelIds,
       modelLibrary,
       armMicrophone: async () => {
@@ -308,9 +308,8 @@ function createVoiceManagerHost({
 
   ipcMain.handle(OPEN_MANAGER_CHANNEL, async event => {
     const mainWindow = getMainWindow();
-    const frame = event?.senderFrame;
     if (!mainWindow || mainWindow.isDestroyed() ||
-        event.sender !== mainWindow.webContents || frame?.isMainFrame !== true) {
+        event.sender !== mainWindow.webContents || !isMainFrameEvent(event)) {
       throw new Error("invalid-session");
     }
     if (openPromise) {
