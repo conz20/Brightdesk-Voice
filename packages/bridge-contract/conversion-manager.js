@@ -170,18 +170,27 @@ async function refresh() {
   setWorking(true);
   clearError();
   try {
-    const [foundModels, inputs, outputs] = await Promise.all([
+    // Each list is shown on its own, so a missing microphone does not hide the user's models.
+    const [foundModels, inputs, outputs] = await Promise.allSettled([
       api.listLocalModels(),
       api.listInputDevices(),
       api.listOutputDevices()
     ]);
-    models = foundModels;
-    renderModels();
-    fillDevices(elements.inputDevice, inputs, "microphone");
-    fillDevices(elements.outputDevice, outputs, "output");
-    elements.modelMessage.textContent = models.length
-      ? "Local model catalogue refreshed."
-      : "No complete compatible model files were found. No models are downloaded.";
+    if (foundModels.status === "fulfilled") {
+      models = foundModels.value;
+      renderModels();
+      elements.modelMessage.textContent = models.length
+        ? "Local model catalogue refreshed."
+        : "No complete compatible model files were found. No models are downloaded.";
+    }
+    const inputDevices = inputs.status === "fulfilled" ? inputs.value : [];
+    const outputDevices = outputs.status === "fulfilled" ? outputs.value : [];
+    fillDevices(elements.inputDevice, inputDevices, "microphone");
+    fillDevices(elements.outputDevice, outputDevices, "output");
+    const failed = [foundModels, inputs, outputs].find(result => result.status === "rejected");
+    if (failed) throw failed.reason;
+    if (inputDevices.length === 0) showError({ code: "no-input-device" });
+    else if (outputDevices.length === 0) showError({ code: "no-output-device" });
   } catch (error) {
     showError(error);
   } finally {

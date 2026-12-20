@@ -167,6 +167,12 @@ fn input_devices_payload(catalogue: &AudioDeviceCatalog) -> Value {
     json!({ "devices": devices })
 }
 
+/// ALSA always lists a `null` device that records silence and discards playback. Offering
+/// it would make a computer with no microphone look as if it had one.
+fn is_silent_placeholder(device_id: &str) -> bool {
+    device_id == "alsa:null"
+}
+
 fn list_input_devices() -> Result<Value, &'static str> {
     let snapshot = CpalDeviceSnapshot::enumerate_default_host().map_err(map_device_error)?;
     Ok(input_devices_payload(snapshot.catalogue()))
@@ -186,6 +192,7 @@ fn output_devices_payload(catalogue: &AudioDeviceCatalog) -> Value {
                 || device_id.contains('/')
                 || device_id.contains('\\')
                 || label.is_empty()
+                || is_silent_placeholder(device_id)
             {
                 return None;
             }
@@ -233,7 +240,11 @@ fn list_output_devices() -> Result<Value, &'static str> {
             continue;
         };
         let id = id.to_string();
-        if !valid_opaque_id(&id, MAX_DEVICE_ID_BYTES) || id.contains('/') || id.contains('\\') {
+        if !valid_opaque_id(&id, MAX_DEVICE_ID_BYTES)
+            || id.contains('/')
+            || id.contains('\\')
+            || is_silent_placeholder(&id)
+        {
             continue;
         }
         let Ok(description) = device.description() else {
@@ -665,6 +676,12 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_silent_alsa_placeholder_is_not_offered_as_a_device() {
+        assert!(is_silent_placeholder("alsa:null"));
+        assert!(!is_silent_placeholder("alsa:default"));
+    }
     use brightdesk_voice_audio::device::{AudioDeviceDescriptor, AudioDeviceId};
     use std::io::Cursor;
 
