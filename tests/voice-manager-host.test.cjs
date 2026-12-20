@@ -87,6 +87,12 @@ async function makeHost(options = {}) {
   };
   const createNativeAdapter = options.createNativeAdapter || (() => ({
     voiceConversion: {
+      async getCapabilities() {
+        return {
+          adapterVersion: 1, runtimeVersion: "test", platform: "linux", architecture: "x86_64",
+          dictation: false, voiceConversion: true, hardwareAcceleration: false
+        };
+      },
       async listInputDevices() { return []; },
       async listOutputDevices() { return []; },
       async listLocalModels() { return options.listLocalModels ? options.listLocalModels() : []; },

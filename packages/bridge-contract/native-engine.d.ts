@@ -9,6 +9,8 @@ export interface NativeVoiceEngineAdapterOptions {
   readonly modelDirectory?: string;
   readonly startupTimeoutMs?: number;
   readonly requestTimeoutMs?: number;
+  /** Limit for listing and loading local models, which can be several gigabytes. */
+  readonly modelRequestTimeoutMs?: number;
   readonly maxPendingRequests?: number;
   readonly maxLineBytes?: number;
   /** Trusted main-process IDs for local RVC models admitted by the app's catalogue. */

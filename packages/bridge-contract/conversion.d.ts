@@ -36,6 +36,18 @@ export interface VoiceConversionDevice {
   readonly isSystemDefault: boolean;
 }
 
+/** What the packaged native engine can do on this platform. Contains no device or user data. */
+export interface VoiceCapabilities {
+  readonly adapterVersion: 1;
+  readonly runtimeVersion: string;
+  readonly platform: string;
+  readonly architecture: string;
+  /** False until a reviewed local speech-recognition model is admitted. */
+  readonly dictation: boolean;
+  readonly voiceConversion: boolean;
+  readonly hardwareAcceleration: boolean;
+}
+
 export type VoiceConversionErrorCode =
   | "permission-denied" | "no-input-device" | "no-output-device"
   | "device-busy" | "device-disappeared" | "unsupported-device-format"

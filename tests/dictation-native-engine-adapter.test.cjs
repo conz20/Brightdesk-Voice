@@ -178,7 +178,8 @@ test("native adapter terminates the native child after a protocol fatal message"
     type: "fatal",
     code: "model-invalid"
   }) + "\n"));
-  await assert.rejects(engine.listInputDevices(), error => error.code === "shutdown-failed");
+  // Recovery with a replacement process is covered in voice-engine-recovery.test.cjs.
   assert.equal(child.killed, true);
   await engine.dispose();
+  await assert.rejects(engine.listInputDevices(), error => error.code === "shutdown-failed");
 });

@@ -1,4 +1,5 @@
 import type {
+  VoiceCapabilities,
   VoiceConversionDevice,
   VoiceConversionEvent,
   VoiceConversionModel,
@@ -20,6 +21,7 @@ export interface VoiceConversionIpcMainEvent {
 }
 
 export interface VoiceConversionEngineAdapter {
+  getCapabilities(): Promise<VoiceCapabilities>;
   listInputDevices(): Promise<readonly VoiceConversionDevice[]>;
   listOutputDevices(): Promise<readonly VoiceConversionDevice[]>;
   listLocalModels(): Promise<readonly VoiceConversionModel[]>;

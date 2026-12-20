@@ -102,6 +102,9 @@ function exposeVoiceConversionBridge({ contextBridge, ipcRenderer, approvedModel
     armMicrophone() {
       return invokeSafe(ipcRenderer, VOICE_CONVERSION_IPC.armMicrophone);
     },
+    getCapabilities() {
+      return invokeSafe(ipcRenderer, VOICE_CONVERSION_IPC.getCapabilities);
+    },
     listInputDevices() {
       return invokeSafe(ipcRenderer, VOICE_CONVERSION_IPC.listInputDevices);
     },

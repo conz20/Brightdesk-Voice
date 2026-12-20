@@ -54,6 +54,12 @@ function makeHost(overrides = {}, options = {}) {
   const other = makeSender(12);
   const calls = [];
   const engine = {
+    async getCapabilities() {
+      return {
+        adapterVersion: 1, runtimeVersion: "test", platform: "linux", architecture: "x86_64",
+        dictation: false, voiceConversion: true, hardwareAcceleration: false
+      };
+    },
     async listInputDevices() {
       return [{ deviceId: "mic-1", label: "Microphone", isSystemDefault: true }];
     },
@@ -260,6 +266,12 @@ test("CommonJS host cancels an active conversion before model approval revocatio
   const calls = [];
   let emitActiveEvent = null;
   const engine = {
+    async getCapabilities() {
+      return {
+        adapterVersion: 1, runtimeVersion: "test", platform: "linux", architecture: "x86_64",
+        dictation: false, voiceConversion: true, hardwareAcceleration: false
+      };
+    },
     async listInputDevices() { return []; },
     async listOutputDevices() { return []; },
     async listLocalModels() { return []; },

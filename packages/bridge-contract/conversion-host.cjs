@@ -8,6 +8,7 @@ const {
 } = require("./conversion.cjs");
 const { VOICE_CONVERSION_IPC } = require("./channels.cjs");
 const { isMainFrameEvent } = require("./trusted-sender.cjs");
+const { validateVoiceCapabilities } = require("./capabilities.cjs");
 
 const MAX_DEVICE_COUNT = 64;
 const MAX_MODEL_COUNT = 64;
@@ -115,7 +116,7 @@ function registerVoiceConversionIpcHost({
   if (!ipcMain || typeof ipcMain.handle !== "function" || typeof ipcMain.removeHandler !== "function") {
     throw new TypeError("ipcMain handle/removeHandler API is required");
   }
-  if (!engine || !["listInputDevices","listOutputDevices","listLocalModels","start","stop","cancel"].every(
+  if (!engine || !["getCapabilities","listInputDevices","listOutputDevices","listLocalModels","start","stop","cancel"].every(
     name => typeof engine[name] === "function")) {
     throw new TypeError("a complete trusted voice-conversion adapter is required");
   }
@@ -201,6 +202,14 @@ function registerVoiceConversionIpcHost({
       catch { throw safeError("permission-denied"); }
       if (!granted) throw safeError("permission-denied");
       return Object.freeze({ granted: true });
+    },
+    [VOICE_CONVERSION_IPC.getCapabilities]: async event => {
+      trustedSender(event);
+      try {
+        const capabilities = await engine.getCapabilities();
+        if (validateVoiceCapabilities(capabilities).length) throw safeError("conversion-failed");
+        return Object.freeze({ ...capabilities });
+      } catch (error) { throw safeError(mappedError(error)); }
     },
     [VOICE_CONVERSION_IPC.listInputDevices]: async event => {
       trustedSender(event);

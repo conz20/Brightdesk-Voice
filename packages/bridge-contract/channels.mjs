@@ -7,6 +7,7 @@ export const DICTATION_IPC = Object.freeze({
 });
 
 export const VOICE_CONVERSION_IPC = Object.freeze({
+  getCapabilities: "brightdesk:voice-conversion:v1:get-capabilities",
   listInputDevices: "brightdesk:voice-conversion:v1:list-input-devices",
   listOutputDevices: "brightdesk:voice-conversion:v1:list-output-devices",
   armMicrophone: "brightdesk:voice-conversion:v1:arm-microphone",
