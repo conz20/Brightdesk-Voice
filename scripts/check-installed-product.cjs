@@ -108,15 +108,20 @@ async function check() {
 
   let voice;
   try {
-    const terms = await until("the terms window", () => pageWhere(`Boolean(document.getElementById("agree") && document.getElementById("accept"))`));
-    await click(terms, "agree");
-    await until("the accept button", () => enabled(terms, "accept"));
-    // The window closes while it handles the click, so there may be no reply.
-    await click(terms, "accept").catch(() => {});
-    step("opened, and accepted the terms");
-
     const button = `(document.getElementById("manage-voice-conversion") || document.getElementById("voice-conversion-nav"))`;
-    const home = await until("the main window", () => pageWhere(`document.readyState === "complete" && Boolean(${button})`));
+    const isHome = `document.readyState === "complete" && Boolean(${button})`;
+    const isTerms = `document.readyState === "complete" && Boolean(document.getElementById("decline") && document.getElementById("accept"))`;
+    const first = await until("the first window", async () => await pageWhere(isTerms) || await pageWhere(isHome));
+    if (await evaluate(first, isTerms)) {
+      // The Suite has no tick box. On Windows its installer shows the terms instead.
+      await evaluate(first, `document.getElementById("agree")?.click()`);
+      await until("the accept button", () => enabled(first, "accept"));
+      // The window closes while it handles the click, so there may be no reply.
+      await click(first, "accept").catch(() => {});
+      step("accepted the terms");
+    }
+    const home = await until("the main window", () => pageWhere(isHome));
+    step("opened");
     await wait(1500);
     await evaluate(home, button + ".click()");
     voice = await until("the Voice window", () => pageWhere(`Boolean(document.getElementById("model-message")?.textContent)`));

@@ -64,10 +64,10 @@ jobs:
         system:
           - label: Linux
             runner: ubuntu-latest
-            artifact: -linux-voice-native
+            artifact: linux
           - label: Windows
             runner: windows-latest
-            artifact: -win-voice-native
+            artifact: win
     runs-on: ${{ matrix.system.runner }}
     timeout-minutes: 30
     defaults:
@@ -91,10 +91,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: conz20/Brightdesk-${{ matrix.product }}
-          SUFFIX: ${{ matrix.system.artifact }}
+          SYSTEM: ${{ matrix.system.artifact }}
         run: |
           read -r run name < <(gh api "repos/$REPOSITORY/actions/artifacts?per_page=100" \
-            --jq "[.artifacts[] | select((.expired | not) and (.name | endswith(\"$SUFFIX\")))] | sort_by(.created_at) | last | \"\(.workflow_run.id) \(.name)\"")
+            --jq "[.artifacts[] | select((.expired | not) and (.name | test(\"-$SYSTEM(-voice-native)?$\")))] | sort_by(.created_at) | last | \"\(.workflow_run.id) \(.name)\"")
           echo "Testing $name from https://github.com/$REPOSITORY/actions/runs/$run" | tee -a "$GITHUB_STEP_SUMMARY"
           gh run download "$run" --repo "$REPOSITORY" --name "$name" --dir installer
 
