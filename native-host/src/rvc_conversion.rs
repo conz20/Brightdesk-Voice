@@ -5,9 +5,14 @@ use std::{
     env, fs,
     io::Read,
     path::{Path, PathBuf},
-    sync::{Arc, Mutex},
+    sync::{
+        atomic::{AtomicU8, Ordering},
+        Arc, Mutex,
+    },
 };
 
+#[cfg(windows)]
+use vocal_audio::StreamLifecycle;
 use vocal_audio::{RealtimeBufferConfig, StreamConfig};
 use vocal_runtime::{
     audio_host::{open_audio_stream, AudioStartFailure, AudioStream},
@@ -23,6 +28,62 @@ const WORKER_NAME: &str = "brightdesk-voice-conversion";
 const DEFAULT_BLOCK_MILLIS: u32 = 10;
 const MAX_MODEL_FILE_BYTES: u64 = 8 * 1024 * 1024 * 1024;
 const MAX_LISTED_MODELS: usize = 64;
+
+/// The first fatal audio-stream fault of a session, shared with device callbacks.
+///
+/// Callbacks may run on a real-time thread, so they only store a number here. The
+/// protocol thread reads it, closes the devices and then reports the failure.
+#[derive(Clone, Default)]
+struct StreamFault(Arc<AtomicU8>);
+
+impl StreamFault {
+    const NONE: u8 = 0;
+    const DEVICE_LOST: u8 = 1;
+    const STREAM_BROKEN: u8 = 2;
+
+    fn record(&self, message: &str) {
+        let fault = classify_stream_error(message);
+        if fault != Self::NONE {
+            let _ = self
+                .0
+                .compare_exchange(Self::NONE, fault, Ordering::AcqRel, Ordering::Acquire);
+        }
+    }
+
+    fn code(&self) -> Option<&'static str> {
+        match self.0.load(Ordering::Acquire) {
+            Self::NONE => None,
+            Self::DEVICE_LOST => Some("device-disappeared"),
+            _ => Some("capture-failed"),
+        }
+    }
+}
+
+/// Separates lost devices from glitches that CPAL 0.18.2 recovers from by itself.
+///
+/// The audio runtime forwards only the error text. These strings belong to the exactly
+/// pinned CPAL release, and the tests build the standard ones from `cpal::ErrorKind`.
+fn classify_stream_error(message: &str) -> u8 {
+    use cpal::ErrorKind;
+
+    let is = |kind: ErrorKind| message == kind.to_string();
+    let recoverable = is(ErrorKind::Xrun)
+        || is(ErrorKind::DeviceChanged)
+        || is(ErrorKind::RealtimeDenied)
+        || message == "default output device changed"
+        || message == "Device does not support suspend/resume"
+        || message.starts_with("Failed to promote audio thread to real-time priority");
+    if recoverable {
+        StreamFault::NONE
+    } else if is(ErrorKind::DeviceNotAvailable)
+        || message == "Device disconnected"
+        || message == "no default output device"
+    {
+        StreamFault::DEVICE_LOST
+    } else {
+        StreamFault::STREAM_BROKEN
+    }
+}
 
 #[derive(Default)]
 struct EventState {
@@ -82,7 +143,7 @@ impl EventEmitter {
         }
     }
 
-    fn failed(&self) {
+    fn failed(&self, code: &str) {
         let Ok(mut state) = self.state.lock() else {
             return;
         };
@@ -94,7 +155,7 @@ impl EventEmitter {
             return;
         }
         state.terminal = true;
-        let event = self.next_event(&mut state, "failed", Some("conversion-failed"));
+        let event = self.next_event(&mut state, "failed", Some(code));
         (self.sink)(event);
     }
 
@@ -117,6 +178,28 @@ struct ActiveConversion {
     stream: Option<AudioStream>,
     session: Option<ProcessingSession>,
     events: EventEmitter,
+    fault: StreamFault,
+}
+
+impl ActiveConversion {
+    /// The reason this session can no longer run, if any.
+    fn failure(&self) -> Option<&'static str> {
+        // Native WASAPI records faults on the stream instead of calling back.
+        #[cfg(windows)]
+        if let Some(AudioStream::Wasapi(stream)) = self.stream.as_ref() {
+            if stream.status().lifecycle == StreamLifecycle::Failed {
+                return Some("device-disappeared");
+            }
+        }
+        if let Some(code) = self.fault.code() {
+            return Some(code);
+        }
+        let worker_ended = self
+            .session
+            .as_ref()
+            .is_some_and(|session| !session.is_alive());
+        worker_ended.then_some("conversion-failed")
+    }
 }
 
 #[derive(Default)]
@@ -125,8 +208,26 @@ pub struct ConversionHost {
 }
 
 impl ConversionHost {
+    pub const AVAILABLE: bool = true;
+
+    pub fn is_active(&self) -> bool {
+        self.active.is_some()
+    }
+
+    /// Closes the microphone and speaker of a session that can no longer run, then
+    /// reports why. Devices are released before the app is told the session ended.
+    pub fn release_failed(&mut self) {
+        let Some(code) = self.active.as_ref().and_then(ActiveConversion::failure) else {
+            return;
+        };
+        if let Some(mut active) = self.active.take() {
+            close_active(&mut active);
+            active.events.failed(code);
+        }
+    }
+
     pub fn list_local_models(&mut self) -> Result<Value, &'static str> {
-        self.reap_finished();
+        self.release_failed();
         if self.active.is_some() {
             return Err("session-already-active");
         }
@@ -204,7 +305,7 @@ impl ConversionHost {
     }
 
     pub fn start(&mut self, payload: &Value, sink: &EventSink) -> Result<Value, &'static str> {
-        self.reap_finished();
+        self.release_failed();
         if self.active.is_some() {
             return Err("session-already-active");
         }
@@ -289,11 +390,13 @@ impl ConversionHost {
 
         runtime.start_processing().map_err(|_| "model-invalid")?;
 
+        let fault = StreamFault::default();
+        let reported_fault = fault.clone();
         let opened = match open_audio_stream(
             &config,
             stream_config,
             buffering.queues,
-            Arc::new(|_message| {}),
+            Arc::new(move |message: String| reported_fault.record(&message)),
         ) {
             Ok(opened) => opened,
             Err(error) => {
@@ -306,7 +409,8 @@ impl ConversionHost {
 
         let events = EventEmitter::new(session_id.clone(), Arc::clone(sink));
         let failed_events = events.clone();
-        let on_failure: FailureCallback = Arc::new(move |_message| failed_events.failed());
+        let on_failure: FailureCallback =
+            Arc::new(move |_message| failed_events.failed("conversion-failed"));
 
         let session = match ProcessingSession::start_with_worker_io(
             runtime.clone(),
@@ -343,6 +447,7 @@ impl ConversionHost {
             stream: Some(opened.stream),
             session: Some(session),
             events,
+            fault,
         });
         Ok(json!({ "accepted": true }))
     }
@@ -363,17 +468,12 @@ impl ConversionHost {
             json!({ "stopped": true })
         })
     }
+}
 
-    fn reap_finished(&mut self) {
-        let finished = self
-            .active
-            .as_ref()
-            .and_then(|active| active.session.as_ref())
-            .is_some_and(|session| !session.is_alive());
-        if finished {
-            if let Some(mut active) = self.active.take() {
-                close_active(&mut active);
-            }
+impl Drop for ConversionHost {
+    fn drop(&mut self) {
+        if let Some(mut active) = self.active.take() {
+            close_active(&mut active);
         }
     }
 }
@@ -616,7 +716,7 @@ mod tests {
         let (sink, received) = event_capture();
         let events = EventEmitter::new("session-a".into(), sink);
         assert!(events.started());
-        events.failed();
+        events.failed("device-disappeared");
         events.terminal("stopped");
 
         let received = received.lock().unwrap();
@@ -625,20 +725,56 @@ mod tests {
         assert_eq!(received[0]["eventSequence"], 1);
         assert_eq!(received[1]["type"], "failed");
         assert_eq!(received[1]["eventSequence"], 2);
-        assert_eq!(received[1]["code"], "conversion-failed");
+        assert_eq!(received[1]["code"], "device-disappeared");
     }
 
     #[test]
     fn early_worker_failure_never_emits_started_after_failed() {
         let (sink, received) = event_capture();
         let events = EventEmitter::new("session-b".into(), sink);
-        events.failed();
+        events.failed("conversion-failed");
         assert!(!events.started());
 
         let received = received.lock().unwrap();
         assert_eq!(received.len(), 1);
         assert_eq!(received[0]["type"], "failed");
         assert_eq!(received[0]["eventSequence"], 1);
+    }
+
+    #[test]
+    fn audio_glitches_and_rerouting_do_not_end_a_session() {
+        let fault = StreamFault::default();
+        for kind in [
+            cpal::ErrorKind::Xrun,
+            cpal::ErrorKind::DeviceChanged,
+            cpal::ErrorKind::RealtimeDenied,
+        ] {
+            fault.record(&cpal::Error::new(kind).to_string());
+        }
+        fault.record("default output device changed");
+        fault.record("Device does not support suspend/resume");
+        fault.record("Failed to promote audio thread to real-time priority: denied");
+        assert_eq!(fault.code(), None);
+    }
+
+    #[test]
+    fn a_lost_device_is_reported_even_after_glitches_and_stays_the_first_fault() {
+        let fault = StreamFault::default();
+        fault.record(&cpal::ErrorKind::Xrun.to_string());
+        fault.record("Device disconnected");
+        fault.record("something else broke");
+        assert_eq!(fault.code(), Some("device-disappeared"));
+
+        let standard = StreamFault::default();
+        standard.record(&cpal::ErrorKind::DeviceNotAvailable.to_string());
+        assert_eq!(standard.code(), Some("device-disappeared"));
+    }
+
+    #[test]
+    fn an_unrecognised_stream_error_fails_closed() {
+        let fault = StreamFault::default();
+        fault.record("Device sample rate changed");
+        assert_eq!(fault.code(), Some("capture-failed"));
     }
 
     #[test]

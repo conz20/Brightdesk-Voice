@@ -373,6 +373,10 @@ function createNativeVoiceEngineAdapter({
     });
   };
 
+  // The engine refuses a stop that crossed with its own final event, such as a lost
+  // device. The session is already closed and the app has been told why.
+  const endedByItself = (session, error) => error?.code === "invalid-session" && session.terminal;
+
   const awaitTerminal = (session) => new Promise((resolve, reject) => {
     if (session.terminal) return resolve();
     session.resolveTerminal = resolve;
@@ -443,7 +447,8 @@ function createNativeVoiceEngineAdapter({
         await sendRequest("stopVoiceConversion", { sessionId });
         await awaitTerminal(session);
         if (session.terminalTimer) clearTimeout(session.terminalTimer);
-      } catch {
+      } catch (error) {
+        if (endedByItself(session, error)) return;
         failProcess("shutdown-failed");
         stopChild();
         throw safeError("shutdown-failed");
@@ -456,7 +461,8 @@ function createNativeVoiceEngineAdapter({
         await sendRequest("cancelVoiceConversion", { sessionId });
         await awaitTerminal(session);
         if (session.terminalTimer) clearTimeout(session.terminalTimer);
-      } catch {
+      } catch (error) {
+        if (endedByItself(session, error)) return;
         failProcess("shutdown-failed");
         stopChild();
         throw safeError("shutdown-failed");
@@ -502,7 +508,8 @@ function createNativeVoiceEngineAdapter({
         await sendRequest("stop", { sessionId });
         await awaitTerminal(session);
         if (session.terminalTimer) clearTimeout(session.terminalTimer);
-      } catch {
+      } catch (error) {
+        if (endedByItself(session, error)) return;
         failProcess("shutdown-failed");
         stopChild();
         throw safeError("shutdown-failed");
@@ -516,7 +523,8 @@ function createNativeVoiceEngineAdapter({
         await sendRequest("cancel", { sessionId });
         await awaitTerminal(session);
         if (session.terminalTimer) clearTimeout(session.terminalTimer);
-      } catch {
+      } catch (error) {
+        if (endedByItself(session, error)) return;
         failProcess("shutdown-failed");
         stopChild();
         throw safeError("shutdown-failed");

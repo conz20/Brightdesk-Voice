@@ -17,9 +17,9 @@ send({ type: "ready", runtimeVersion: "test" });
 readline.createInterface({ input: process.stdin }).on("line", line => {
   const { requestId, method, payload } = JSON.parse(line);
   const reply = value => send({ type: "response", requestId, ok: true, payload: value });
-  const event = (type, eventSequence) => send({
+  const event = (type, eventSequence, extra = {}) => send({
     type: "conversion-event",
-    event: { version: 1, sessionId: payload.sessionId, eventSequence, type }
+    event: { version: 1, sessionId: payload.sessionId, eventSequence, type, ...extra }
   });
   if (method === "listInputDevices") {
     reply({ devices: [{ deviceId: String(process.pid), label: "Test", isSystemDefault: true }] });
@@ -36,6 +36,10 @@ readline.createInterface({ input: process.stdin }).on("line", line => {
   } else if (method === "startVoiceConversion" && behaviour !== "never-starts") {
     event("started", 1);
     reply({ accepted: true });
+  } else if (method === "stopVoiceConversion") {
+    // The device was lost just before this stop arrived.
+    event("failed", 2, { code: "device-disappeared" });
+    send({ type: "response", requestId, ok: false, errorCode: "invalid-session" });
   } else if (method === "cancelVoiceConversion") {
     event("cancelled", 2);
     reply({ cancelled: true });

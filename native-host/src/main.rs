@@ -10,7 +10,10 @@ use cpal::traits::{DeviceTrait, HostTrait};
 use cpal::DeviceDirection;
 use serde_json::{json, Value};
 use std::io::{self, BufRead, BufReader, Read, Write};
+use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::{Arc, Mutex};
+use std::thread;
+use std::time::Duration;
 
 type EventSink = Arc<dyn Fn(Value) + Send + Sync>;
 
@@ -25,6 +28,14 @@ struct ConversionHost;
 
 #[cfg(not(feature = "rvc-cpu"))]
 impl ConversionHost {
+    const AVAILABLE: bool = false;
+
+    fn is_active(&self) -> bool {
+        false
+    }
+
+    fn release_failed(&mut self) {}
+
     fn list_local_models(&mut self) -> Result<Value, &'static str> {
         Err("model-unavailable")
     }
@@ -53,6 +64,8 @@ const MAX_REQUEST_ID_BYTES: usize = 128;
 const MAX_SESSION_ID_BYTES: usize = 128;
 const MAX_DEVICE_ID_BYTES: usize = 256;
 const MAX_DEVICE_LABEL_CHARS: usize = 160;
+/// How soon a lost device or failed worker is noticed while a session is running.
+const SESSION_CHECK_INTERVAL: Duration = Duration::from_millis(100);
 
 fn exact_keys(value: &Value, expected: &[&str]) -> bool {
     let Some(object) = value.as_object() else {
@@ -395,6 +408,21 @@ fn validate_session_payload(payload: &Value) -> Result<(), &'static str> {
     }
 }
 
+/// Describes this build without naming devices, models or paths.
+fn capabilities_payload() -> Value {
+    json!({
+        "adapterVersion": 1,
+        "runtimeVersion": env!("CARGO_PKG_VERSION"),
+        "platform": std::env::consts::OS,
+        "architecture": std::env::consts::ARCH,
+        // No reviewed speech-recognition model has been admitted to this build.
+        "dictation": false,
+        "voiceConversion": ConversionHost::AVAILABLE,
+        // Only the CPU runtime is compiled in.
+        "hardwareAcceleration": false
+    })
+}
+
 fn handle_request_with_runtime(
     method: &str,
     payload: &Value,
@@ -402,6 +430,12 @@ fn handle_request_with_runtime(
     event_sink: &EventSink,
 ) -> Result<Value, &'static str> {
     match method {
+        "getCapabilities" => {
+            if !exact_keys(payload, &[]) {
+                return Err("conversion-failed");
+            }
+            Ok(capabilities_payload())
+        }
         "listInputDevices" => {
             if !exact_keys(payload, &[]) {
                 return Err("capture-failed");
@@ -539,7 +573,11 @@ fn read_bounded_line<R: BufRead>(reader: &mut R) -> io::Result<Option<Vec<u8>>> 
     }
 }
 
-fn run_protocol<R: Read, W: Write + Send + 'static>(input: R, output: W) -> io::Result<()> {
+fn run_protocol<R, W>(input: R, output: W) -> io::Result<()>
+where
+    R: Read + Send + 'static,
+    W: Write + Send + 'static,
+{
     let output = Arc::new(Mutex::new(output));
     write_shared(
         &output,
@@ -558,12 +596,34 @@ fn run_protocol<R: Read, W: Write + Send + 'static>(input: R, output: W) -> io::
         );
     });
     let mut conversion_host = new_conversion_host();
-    let mut reader = BufReader::new(input);
+    // Requests are read on their own thread so that a running session is still checked
+    // while no request arrives. Audio devices stay owned by this thread.
+    let (line_sender, lines) = mpsc::sync_channel(1);
+    thread::Builder::new()
+        .name("brightdesk-voice-requests".to_owned())
+        .spawn(move || {
+            let mut reader = BufReader::new(input);
+            loop {
+                let line = read_bounded_line(&mut reader);
+                let finished = !matches!(line, Ok(Some(_)));
+                if line_sender.send(line).is_err() || finished {
+                    return;
+                }
+            }
+        })?;
+
     loop {
-        let line = match read_bounded_line(&mut reader) {
-            Ok(Some(line)) => line,
-            Ok(None) => return Ok(()),
-            Err(_) => {
+        let received = if conversion_host.is_active() {
+            lines.recv_timeout(SESSION_CHECK_INTERVAL)
+        } else {
+            lines.recv().map_err(|_| RecvTimeoutError::Disconnected)
+        };
+        conversion_host.release_failed();
+        let line = match received {
+            Ok(Ok(Some(line))) => line,
+            Ok(Ok(None)) | Err(RecvTimeoutError::Disconnected) => return Ok(()),
+            Err(RecvTimeoutError::Timeout) => continue,
+            Ok(Err(_)) => {
                 let _ = write_shared(&output, &fatal("resource-limit"));
                 return Ok(());
             }
@@ -768,6 +828,20 @@ mod tests {
         let response: Value = serde_json::from_str(lines[1]).unwrap();
         assert_eq!(ready["type"], "ready");
         assert_eq!(response["errorCode"], "model-unavailable");
+    }
+
+    #[test]
+    fn capabilities_describe_the_build_without_device_or_path_details() {
+        let capabilities = handle_request("getCapabilities", &json!({})).unwrap();
+        assert_eq!(capabilities["adapterVersion"], 1);
+        assert_eq!(capabilities["platform"], std::env::consts::OS);
+        assert_eq!(capabilities["voiceConversion"], cfg!(feature = "rvc-cpu"));
+        assert_eq!(capabilities["dictation"], false);
+        assert_eq!(capabilities.as_object().unwrap().len(), 7);
+        assert_eq!(
+            handle_request("getCapabilities", &json!({ "verbose": true })),
+            Err("conversion-failed")
+        );
     }
 
     fn valid_conversion_payload() -> Value {

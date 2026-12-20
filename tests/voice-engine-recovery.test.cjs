@@ -67,6 +67,16 @@ test("a crash ends the active session once and a new session can start", async t
   assert.deepEqual(events.slice(2).map(event => event.type), ["started", "cancelled"]);
 });
 
+test("stopping as a device disappears reports the lost device and keeps the engine running", async t => {
+  const { engine, spawned } = setup(t);
+  const events = [];
+  await engine.voiceConversion.start({ sessionId: "one", request: request(), emit: event => events.push(event) });
+  await engine.voiceConversion.stop("one");
+  assert.equal(events.at(-1).code, "device-disappeared");
+  await engine.listInputDevices();
+  assert.equal(spawned.length, 1);
+});
+
 test("requests made together after a crash share one replacement process", async t => {
   const { engine, spawned } = setup(t);
   await assert.rejects(engine.voiceConversion.listOutputDevices());
