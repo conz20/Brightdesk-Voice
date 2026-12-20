@@ -15,7 +15,7 @@ on:
       - "package.json"
       - "packages/**"
       - "tests/**"
-      - "scripts/test-virtual-audio.sh"
+      - "scripts/check-virtual-audio.sh"
   workflow_dispatch:
     inputs:
       confirm_included_compute_available:
@@ -130,7 +130,7 @@ jobs:
           CARGO_NET_OFFLINE: "true"
           VOCAL_CPU_ONEDNN_ROOT: ${{ runner.temp }}/onednn-threadpool-sdk
           LD_LIBRARY_PATH: ${{ runner.temp }}/onednn-threadpool-sdk/lib:${{ env.LD_LIBRARY_PATH }}
-        run: bash scripts/test-virtual-audio.sh --locked
+        run: bash scripts/check-virtual-audio.sh --locked
 
       - name: Run Clippy with warnings denied
         env:

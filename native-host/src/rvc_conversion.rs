@@ -865,10 +865,10 @@ mod tests {
 
     /// The product's own Start and Stop, with ALSA's virtual devices instead of hardware.
     ///
-    /// `scripts/test-virtual-audio.sh` prepares the devices and the model folder.
+    /// `scripts/check-virtual-audio.sh` prepares the devices and the model folder.
     #[cfg(target_os = "linux")]
     #[test]
-    #[ignore = "needs the virtual devices from scripts/test-virtual-audio.sh"]
+    #[ignore = "needs the virtual devices from scripts/check-virtual-audio.sh"]
     fn a_session_converts_from_a_virtual_microphone_to_a_virtual_speaker() {
         let root = local_model_directory().expect("the script sets the model folder");
         crate::synthetic_model::write_synthetic_model(&root);

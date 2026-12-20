@@ -9,7 +9,7 @@ on:
       - "native-host/**"
       - "packages/bridge-contract/**"
       - "scripts/prepare-native-host.cjs"
-      - "scripts/test-real-engine.cjs"
+      - "scripts/check-real-engine.cjs"
       - "tests/voice-*.test.*"
 
 permissions:
@@ -95,7 +95,7 @@ jobs:
           node -e "require('./scripts/prepare-native-host.cjs').prepareNativeHost({ destinationDirectory: require('node:path').resolve('release/voice-runtime'), platform: process.env.BRIGHTDESK_NATIVE_PLATFORM, arch: process.env.BRIGHTDESK_NATIVE_ARCH })"
 
       - name: Convert audio with the real engine and a synthetic model
-        run: node scripts/test-real-engine.cjs
+        run: node scripts/check-real-engine.cjs
 
       - name: Verify staged hashes and launch the native host
         run: |
