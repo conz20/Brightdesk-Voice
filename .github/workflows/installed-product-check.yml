@@ -94,7 +94,7 @@ jobs:
           SYSTEM: ${{ matrix.system.artifact }}
         run: |
           read -r run name < <(gh api "repos/$REPOSITORY/actions/artifacts?per_page=100" \
-            --jq "[.artifacts[] | select((.expired | not) and (.name | test(\"-$SYSTEM(-voice-native)?$\")))] | sort_by(.created_at) | last | \"\(.workflow_run.id) \(.name)\"")
+            --jq "[.artifacts[] | select((.expired | not) and (.name | contains(\"document-engine\") | not) and (.name | test(\"-$SYSTEM(-voice-native)?$\")))] | sort_by(.created_at) | last | \"\(.workflow_run.id) \(.name)\"")
           echo "Testing $name from https://github.com/$REPOSITORY/actions/runs/$run" | tee -a "$GITHUB_STEP_SUMMARY"
           gh run download "$run" --repo "$REPOSITORY" --name "$name" --dir installer
 
