@@ -15,6 +15,7 @@ on:
       - "package.json"
       - "packages/**"
       - "tests/**"
+      - "scripts/test-virtual-audio.sh"
   workflow_dispatch:
     inputs:
       confirm_included_compute_available:
@@ -123,6 +124,13 @@ jobs:
           cargo test --manifest-path native-host/Cargo.toml --features rvc-cpu --locked
           cargo clippy --manifest-path native-host/Cargo.toml --features rvc-cpu --all-targets --locked -- -D warnings
           cargo build --manifest-path native-host/Cargo.toml --features rvc-cpu --release --locked
+
+      - name: Run a full conversion session through virtual audio devices
+        env:
+          CARGO_NET_OFFLINE: "true"
+          VOCAL_CPU_ONEDNN_ROOT: ${{ runner.temp }}/onednn-threadpool-sdk
+          LD_LIBRARY_PATH: ${{ runner.temp }}/onednn-threadpool-sdk/lib:${{ env.LD_LIBRARY_PATH }}
+        run: bash scripts/test-virtual-audio.sh --locked
 
       - name: Run Clippy with warnings denied
         env:

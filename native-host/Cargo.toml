@@ -34,4 +34,8 @@ vocal-runtime = { git = "https://github.com/MosRat/vocal-fast-rs", rev = "5ffc36
 vocal-session = { git = "https://github.com/MosRat/vocal-fast-rs", rev = "5ffc3637f27af1cf74f57394a81a1096106adc48", default-features = false, optional = true }
 vocal-types = { git = "https://github.com/MosRat/vocal-fast-rs", rev = "5ffc3637f27af1cf74f57394a81a1096106adc48", default-features = false, optional = true }
 
+[dev-dependencies]
+# Builds a synthetic model, so tests can run the real conversion engine.
+vocal-model = { git = "https://github.com/MosRat/vocal-fast-rs", rev = "5ffc3637f27af1cf74f57394a81a1096106adc48" }
+
 [workspace]
