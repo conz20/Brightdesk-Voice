@@ -287,3 +287,11 @@ pub fn write_synthetic_model(directory: &Path) -> PathBuf {
     std::fs::remove_dir_all(parts).expect("remove parts");
     output
 }
+
+/// Gives the installed-product check its model: `SYNTHETIC_MODEL_FOLDER=... cargo test -- --ignored`.
+#[test]
+#[ignore = "writes a file for scripts/check-installed-product.cjs"]
+fn writes_the_model_for_the_installed_product_check() {
+    let folder = std::env::var("SYNTHETIC_MODEL_FOLDER").expect("SYNTHETIC_MODEL_FOLDER");
+    assert!(write_synthetic_model(Path::new(&folder)).is_file());
+}

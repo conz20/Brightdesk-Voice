@@ -24,6 +24,7 @@ function setup(t, { behaviour = "normal", ...options } = {}) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "brightdesk-voice-recovery-"));
   const logFile = path.join(directory, "lifecycle.log");
   const spawned = [];
+  const exits = [];
   const engine = createNativeVoiceEngineAdapter({
     executablePath: process.execPath,
     environment: { ...process.env, TEMP: logFile, XDG_RUNTIME_DIR: "/run/user/1000", PRIVATE_VALUE: "no" },
@@ -31,12 +32,16 @@ function setup(t, { behaviour = "normal", ...options } = {}) {
     approvedModelIds: new Set([MODEL_ID]),
     spawnImpl: (executable, _args, spawnOptions) => {
       spawned.push(spawnOptions);
-      return spawn(executable, [HOST, behaviour], spawnOptions);
+      const child = spawn(executable, [HOST, behaviour], spawnOptions);
+      exits.push(new Promise(resolve => child.once("close", resolve)));
+      return child;
     },
     ...options
   });
   t.after(async () => {
     await engine.dispose();
+    // dispose() does not wait for the process, which writes to this folder as it exits.
+    await Promise.all(exits);
     fs.rmSync(directory, { recursive: true, force: true });
   });
   const lifecycle = () => fs.readFileSync(logFile, "utf8").trim().split("\n").map(line => {

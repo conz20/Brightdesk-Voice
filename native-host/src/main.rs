@@ -19,7 +19,7 @@ type EventSink = Arc<dyn Fn(Value) + Send + Sync>;
 
 #[cfg(feature = "rvc-cpu")]
 mod rvc_conversion;
-#[cfg(all(test, feature = "rvc-cpu"))]
+#[cfg(test)]
 mod synthetic_model;
 #[cfg(feature = "rvc-cpu")]
 use rvc_conversion::ConversionHost;

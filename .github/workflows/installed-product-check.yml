@@ -1,0 +1,139 @@
+name: Brightdesk Voice installed product check
+
+# Installs each product's newest built installer, uses voice conversion through its windows,
+# and uninstalls it. The model is made of random numbers and contains no voice.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/installed-product-check.yml"
+      - "scripts/check-installed-product.cjs"
+      - "scripts/with-virtual-sound-server.sh"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: voice-installed-product-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  model:
+    name: Write the synthetic test model
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out Brightdesk Voice
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Linux audio build headers
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends pkg-config libasound2-dev
+
+      - name: Install pinned Rust toolchain
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 1.100.1
+        with:
+          toolchain: 1.100.1
+
+      - name: Write the model
+        run: |
+          mkdir model
+          SYNTHETIC_MODEL_FOLDER="$PWD/model" cargo test --manifest-path native-host/Cargo.toml --locked -- --ignored writes_the_model
+          test -s model/synthetic.vfrm
+
+      - name: Share the model with the other jobs
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: synthetic-test-model
+          path: model/synthetic.vfrm
+          if-no-files-found: error
+          retention-days: 1
+
+  installed:
+    name: ${{ matrix.product }} on ${{ matrix.system.label }}
+    needs: model
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        product: [Pages, Sheets, Decks, Notes, Database, Forms, Planner, To-Do, Workspace, suite]
+        system:
+          - label: Linux
+            runner: ubuntu-latest
+            artifact: linux
+          - label: Windows
+            runner: windows-latest
+            artifact: win
+    runs-on: ${{ matrix.system.runner }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out Brightdesk Voice
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Node.js 26.14.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.14.0
+
+      - name: Get the synthetic test model
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name synthetic-test-model --dir model
+
+      - name: Get the newest built installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: conz20/Brightdesk-${{ matrix.product }}
+          SYSTEM: ${{ matrix.system.artifact }}
+        run: |
+          read -r run name < <(gh api "repos/$REPOSITORY/actions/artifacts?per_page=100" \
+            --jq "[.artifacts[] | select((.expired | not) and (.name | contains(\"document-engine\") | not) and (.name | test(\"-$SYSTEM(-voice-native)?$\")))] | sort_by(.created_at) | last | \"\(.workflow_run.id) \(.name)\"")
+          echo "Testing $name from https://github.com/$REPOSITORY/actions/runs/$run" | tee -a "$GITHUB_STEP_SUMMARY"
+          gh run download "$run" --repo "$REPOSITORY" --name "$name" --dir installer
+
+      - name: Install, use and uninstall on Linux
+        if: matrix.system.label == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends xvfb pulseaudio pulseaudio-utils libasound2-plugins
+          deb="$(find "$PWD/installer" -name '*.deb' | head -1)"
+          package="$(dpkg-deb --field "$deb" Package)"
+          sudo apt-get install --yes "$deb"
+          desktop="$(dpkg -L "$package" | grep '\.desktop$')"
+          program="$(sed -n 's/^Exec=//p' "$desktop" | head -1 | sed 's/ *%[A-Za-z]//g; s/^"//; s/"$//')"
+          echo "Installed $package at $program"
+          SYNTHETIC_MODEL="$PWD/model/synthetic.vfrm" xvfb-run -a \
+            scripts/with-virtual-sound-server.sh node scripts/check-installed-product.cjs "$program"
+          sudo apt-get remove --yes "$package"
+          test ! -e "$program"
+          test ! -e "$desktop"
+          echo "✓ uninstalled"
+
+      - name: Install, use and uninstall on Windows
+        if: matrix.system.label == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = Get-ChildItem installer -Recurse -Filter 'Brightdesk-*.exe' | Where-Object { $_.FullName -notmatch 'unpacked' } | Select-Object -First 1
+          Start-Process $setup.FullName -ArgumentList '/S', '/currentuser' -Wait
+          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*'
+          $entry = Get-ItemProperty $key | Where-Object { $_.DisplayName -like 'Brightdesk*' } | Select-Object -First 1
+          if (-not $entry) { throw 'The installer did not register the product' }
+          $program = $entry.DisplayIcon -replace ',\d+$', ''
+          Write-Output "Installed $($entry.DisplayName) at $program"
+          $env:SYNTHETIC_MODEL = "$PWD\model\synthetic.vfrm"
+          node scripts/check-installed-product.cjs $program
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $folder = Split-Path $program
+          $uninstaller = Get-ChildItem $folder -Filter 'Uninstall*.exe' | Select-Object -First 1
+          Start-Process $uninstaller.FullName -ArgumentList '/S', '/currentuser', "_?=$folder" -Wait
+          if (Test-Path $program) { throw 'The product is still there after uninstalling' }
+          if (Get-ItemProperty $key | Where-Object { $_.DisplayName -like 'Brightdesk*' }) { throw 'The product is still registered' }
+          Write-Output '✓ uninstalled'
