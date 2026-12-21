@@ -60,14 +60,14 @@ jobs:
       fail-fast: false
       max-parallel: 6
       matrix:
-        product: [Pages, Sheets, Decks, Notes, Database, Forms, Planner, To-Do, Workspace, suite]
+        product: [Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To-Do, Workspace, suite]
         system:
           - label: Linux
             runner: ubuntu-latest
             artifact: linux
           - label: Windows
             runner: windows-latest
-            artifact: win
+            artifact: win(dows)?
     runs-on: ${{ matrix.system.runner }}
     timeout-minutes: 30
     defaults:
@@ -87,14 +87,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name synthetic-test-model --dir model
 
-      - name: Get the newest built installer
+      - name: Get the newest installer built from main
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: conz20/Brightdesk-${{ matrix.product }}
           SYSTEM: ${{ matrix.system.artifact }}
         run: |
           read -r run name < <(gh api "repos/$REPOSITORY/actions/artifacts?per_page=100" \
-            --jq "[.artifacts[] | select((.expired | not) and (.name | contains(\"document-engine\") | not) and (.name | test(\"-$SYSTEM(-voice-native)?$\")))] | sort_by(.created_at) | last | \"\(.workflow_run.id) \(.name)\"")
+            --jq "[.artifacts[] | select((.expired | not) and .workflow_run.head_branch == \"main\" and (.name | contains(\"document-engine\") | not) and (.name | test(\"-($SYSTEM)(-voice-native)?$\"; \"i\")))] | sort_by(.created_at) | last | \"\(.workflow_run.id) \(.name)\"")
+          [ -n "$run" ] && [ "$run" != null ] || { echo "No installer built from main"; exit 1; }
           echo "Testing $name from https://github.com/$REPOSITORY/actions/runs/$run" | tee -a "$GITHUB_STEP_SUMMARY"
           gh run download "$run" --repo "$REPOSITORY" --name "$name" --dir installer
 
@@ -103,7 +104,10 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends xvfb pulseaudio pulseaudio-utils libasound2-plugins
-          deb="$(find "$PWD/installer" -name '*.deb' | head -1)"
+          pattern='*.deb'
+          if [ "${{ matrix.product }}" = suite ]; then pattern='brightdesk-office-suite-*.deb'; fi
+          deb="$(find "$PWD/installer" -name "$pattern" | head -1)"
+          test -n "$deb" || { echo "No $pattern installer in the download"; exit 1; }
           package="$(dpkg-deb --field "$deb" Package)"
           sudo apt-get install --yes "$deb"
           desktop="$(dpkg -L "$package" | grep '\.desktop$')"
@@ -121,7 +125,9 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $setup = Get-ChildItem installer -Recurse -Filter 'Brightdesk-*.exe' | Where-Object { $_.FullName -notmatch 'unpacked' } | Select-Object -First 1
+          $pattern = if ('${{ matrix.product }}' -eq 'suite') { 'Brightdesk-Office-Suite-*.exe' } else { 'Brightdesk-*.exe' }
+          $setup = Get-ChildItem installer -Recurse -Filter $pattern | Where-Object { $_.FullName -notmatch 'unpacked' } | Select-Object -First 1
+          if (-not $setup) { throw "No $pattern installer in the download" }
           Start-Process $setup.FullName -ArgumentList '/S', '/currentuser' -Wait
           $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*'
           $entry = Get-ItemProperty $key | Where-Object { $_.DisplayName -like 'Brightdesk*' } | Select-Object -First 1
