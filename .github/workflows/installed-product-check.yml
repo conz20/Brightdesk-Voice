@@ -68,6 +68,14 @@ jobs:
           - label: Windows
             runner: windows-latest
             artifact: win(dows)?
+          - label: macOS
+            runner: macos-latest
+            artifact: mac(os)?
+        exclude:
+          # The Suite's macOS download holds all eleven macOS installers (about 14 GB),
+          # more than a hosted Mac has room for.
+          - product: suite
+            system: { label: macOS, runner: macos-latest, artifact: mac(os)? }
     runs-on: ${{ matrix.system.runner }}
     timeout-minutes: 30
     defaults:
@@ -118,6 +126,26 @@ jobs:
           sudo apt-get remove --yes "$package"
           test ! -e "$program"
           test ! -e "$desktop"
+          echo "✓ uninstalled"
+
+      - name: Install, use and uninstall on macOS
+        if: matrix.system.label == 'macOS'
+        run: |
+          dmg="$(find "$PWD/installer" -name 'Brightdesk-*.dmg' | head -1)"
+          test -n "$dmg" || { echo "No disk image in the download"; exit 1; }
+          mount="$(mktemp -d)"
+          hdiutil attach -nobrowse -readonly -mountpoint "$mount" "$dmg"
+          bundle="$(find "$mount" -maxdepth 1 -name 'Brightdesk*.app' | head -1)"
+          test -n "$bundle" || { echo "No product in the disk image"; exit 1; }
+          installed="/Applications/$(basename "$bundle")"
+          cp -R "$bundle" "$installed"
+          hdiutil detach "$mount"
+          executable="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$installed/Contents/Info.plist")"
+          program="$installed/Contents/MacOS/$executable"
+          echo "Installed $(basename "$installed") at $program"
+          SYNTHETIC_MODEL="$PWD/model/synthetic.vfrm" node scripts/check-installed-product.cjs "$program"
+          rm -rf "$installed"
+          test ! -e "$installed"
           echo "✓ uninstalled"
 
       - name: Install, use and uninstall on Windows

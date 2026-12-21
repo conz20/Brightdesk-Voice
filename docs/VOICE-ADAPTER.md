@@ -126,11 +126,12 @@ BRIGHTDESK_VOICE_NATIVE_HOST=/path/to/brightdesk-voice-native-host \
 | --- | --- | --- |
 | `scripts/check-real-engine.cjs` | The real engine loads a model and converts a tone | Windows, macOS, Linux |
 | `scripts/check-virtual-audio.sh` | A full Start and Stop session through virtual devices | Linux |
-| `scripts/check-installed-product.cjs` | Installs the product, opens Voice, lists and approves a model, closes, and uninstalls | Windows, Linux |
+| `scripts/check-installed-product.cjs` | Installs the product, opens Voice, lists and approves a model, closes, and uninstalls | Windows, Linux, macOS |
 | The same check with a virtual microphone and speaker | Start and Stop inside the installed product | Linux |
 
 The installed-product check covers the Suite and all ten products, using each one's newest installer
-built from `main`. The model in all of these checks is made of random numbers. They show that
+built from `main`. On macOS it covers the ten products: the Suite's macOS download holds all eleven
+installers, about 14 GB, more than a hosted Mac has room for. The model in all of these checks is made of random numbers. They show that
 the engine runs, not how a voice sounds.
 
 ### What has not been tested
