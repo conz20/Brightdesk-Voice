@@ -129,8 +129,8 @@ BRIGHTDESK_VOICE_NATIVE_HOST=/path/to/brightdesk-voice-native-host \
 | `scripts/check-installed-product.cjs` | Installs the product, opens Voice, lists and approves a model, closes, and uninstalls | Windows, Linux |
 | The same check with a virtual microphone and speaker | Start and Stop inside the installed product | Linux |
 
-The installed-product check covers the Suite and every product except Brightdesk Lists, whose Voice
-integration is not merged yet. The model in all of these checks is made of random numbers. They show that
+The installed-product check covers the Suite and all ten products, using each one's newest installer
+built from `main`. The model in all of these checks is made of random numbers. They show that
 the engine runs, not how a voice sounds.
 
 ### What has not been tested

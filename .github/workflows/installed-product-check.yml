@@ -60,7 +60,7 @@ jobs:
       fail-fast: false
       max-parallel: 6
       matrix:
-        product: [Pages, Sheets, Decks, Notes, Database, Forms, Planner, To-Do, Workspace, suite]
+        product: [Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To-Do, Workspace, suite]
         system:
           - label: Linux
             runner: ubuntu-latest
@@ -87,14 +87,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name synthetic-test-model --dir model
 
-      - name: Get the newest built installer
+      - name: Get the newest installer built from main
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: conz20/Brightdesk-${{ matrix.product }}
           SYSTEM: ${{ matrix.system.artifact }}
         run: |
           read -r run name < <(gh api "repos/$REPOSITORY/actions/artifacts?per_page=100" \
-            --jq "[.artifacts[] | select((.expired | not) and (.name | contains(\"document-engine\") | not) and (.name | test(\"-$SYSTEM(-voice-native)?$\")))] | sort_by(.created_at) | last | \"\(.workflow_run.id) \(.name)\"")
+            --jq "[.artifacts[] | select((.expired | not) and .workflow_run.head_branch == \"main\" and (.name | contains(\"document-engine\") | not) and (.name | test(\"-$SYSTEM(-voice-native)?$\")))] | sort_by(.created_at) | last | \"\(.workflow_run.id) \(.name)\"")
+          [ -n "$run" ] && [ "$run" != null ] || { echo "No installer built from main"; exit 1; }
           echo "Testing $name from https://github.com/$REPOSITORY/actions/runs/$run" | tee -a "$GITHUB_STEP_SUMMARY"
           gh run download "$run" --repo "$REPOSITORY" --name "$name" --dir installer
 
