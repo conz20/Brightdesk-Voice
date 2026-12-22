@@ -54,29 +54,30 @@ jobs:
           retention-days: 1
 
   installed:
-    name: ${{ matrix.product }} on ${{ matrix.system.label }}
+    name: ${{ matrix.product }} on ${{ matrix.os }}
     needs: model
     strategy:
       fail-fast: false
       max-parallel: 6
       matrix:
         product: [Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To-Do, Workspace, suite]
-        system:
-          - label: Linux
+        os: [Linux, Windows, macOS]
+        include:
+          - os: Linux
             runner: ubuntu-latest
-            artifact: linux
-          - label: Windows
+            artifact: "linux"
+          - os: Windows
             runner: windows-latest
-            artifact: win(dows)?
-          - label: macOS
+            artifact: "win(dows)?"
+          - os: macOS
             runner: macos-latest
-            artifact: mac(os)?
+            artifact: "mac(os)?"
         exclude:
           # The Suite's macOS download holds all eleven macOS installers (about 14 GB),
           # more than a hosted Mac has room for.
           - product: suite
-            system: { label: macOS, runner: macos-latest, artifact: mac(os)? }
-    runs-on: ${{ matrix.system.runner }}
+            os: macOS
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     defaults:
       run:
@@ -99,7 +100,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: conz20/Brightdesk-${{ matrix.product }}
-          SYSTEM: ${{ matrix.system.artifact }}
+          SYSTEM: ${{ matrix.artifact }}
         run: |
           read -r run name < <(gh api "repos/$REPOSITORY/actions/artifacts?per_page=100" \
             --jq "[.artifacts[] | select((.expired | not) and .workflow_run.head_branch == \"main\" and (.name | contains(\"document-engine\") | not) and (.name | test(\"-($SYSTEM)(-voice-native)?$\"; \"i\")))] | sort_by(.created_at) | last | \"\(.workflow_run.id) \(.name)\"")
@@ -108,7 +109,7 @@ jobs:
           gh run download "$run" --repo "$REPOSITORY" --name "$name" --dir installer
 
       - name: Install, use and uninstall on Linux
-        if: matrix.system.label == 'Linux'
+        if: matrix.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends xvfb pulseaudio pulseaudio-utils libasound2-plugins
@@ -129,7 +130,7 @@ jobs:
           echo "✓ uninstalled"
 
       - name: Install, use and uninstall on macOS
-        if: matrix.system.label == 'macOS'
+        if: matrix.os == 'macOS'
         run: |
           dmg="$(find "$PWD/installer" -name 'Brightdesk-*.dmg' | head -1)"
           test -n "$dmg" || { echo "No disk image in the download"; exit 1; }
@@ -149,7 +150,7 @@ jobs:
           echo "✓ uninstalled"
 
       - name: Install, use and uninstall on Windows
-        if: matrix.system.label == 'Windows'
+        if: matrix.os == 'Windows'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
