@@ -83,7 +83,7 @@ The packaged engine is in `resources/native-host` on Windows and Linux, and in
 | Platform | Status |
 | --- | --- |
 | Windows x64 | Built and started in CI |
-| macOS Apple Silicon and Intel | Built as one universal program; CI starts it on Apple Silicon only |
+| macOS Apple Silicon and Intel | Built as one universal program; CI runs it on both |
 | Linux x64 | Built and started in CI |
 | Linux ARM64, Windows ARM64 | Not supported. The packaging script refuses to build them |
 
@@ -139,7 +139,7 @@ the engine runs, not how a voice sounds.
 
 - A real voice with a licensed model, including its quality and delay
 - Physical microphones and speakers, unplugging them, and permission prompts
-- The Suite installed on macOS, signed macOS builds, and any Intel Mac
+- The Suite installed on macOS, and signed macOS builds
 
 These need a person and a physical computer on each platform.
 
