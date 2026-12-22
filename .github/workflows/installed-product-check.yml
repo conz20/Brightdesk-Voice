@@ -10,6 +10,7 @@ on:
     paths:
       - ".github/workflows/installed-product-check.yml"
       - "scripts/check-installed-product.cjs"
+      - "scripts/check-installed-on-mac.sh"
       - "scripts/with-virtual-sound-server.sh"
 
 permissions:
@@ -64,7 +65,7 @@ jobs:
       max-parallel: 6
       matrix:
         product: [Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To-Do, Workspace, suite]
-        os: [Linux, Windows, macOS]
+        os: [Linux, Windows]
         include:
           - os: Linux
             runner: ubuntu-latest
@@ -72,14 +73,6 @@ jobs:
           - os: Windows
             runner: windows-latest
             artifact: "win(dows)?"
-          - os: macOS
-            runner: macos-latest
-            artifact: "mac(os)?"
-        exclude:
-          # The Suite's macOS download holds all eleven macOS installers (about 14 GB),
-          # more than a hosted Mac has room for.
-          - product: suite
-            os: macOS
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     defaults:
@@ -136,28 +129,6 @@ jobs:
           test ! -e "$desktop"
           echo "✓ uninstalled"
 
-      - name: Install, use and uninstall on macOS
-        if: matrix.os == 'macOS'
-        run: |
-          dmg="$(find "$PWD/installer" -name 'Brightdesk-*.dmg' | head -1)"
-          test -n "$dmg" || { echo "No disk image in the download"; exit 1; }
-          mount="$(mktemp -d)"
-          # A disk image can show the Brightdesk terms and wait for agreement, as a person sees them.
-          # Answer Y; reading from `yes` this way keeps its broken-pipe exit out of the step's result.
-          PAGER=true hdiutil attach -nobrowse -readonly -mountpoint "$mount" "$dmg" < <(yes Y)
-          bundle="$(find "$mount" -maxdepth 1 -name 'Brightdesk*.app' | head -1)"
-          test -n "$bundle" || { echo "No product in the disk image"; exit 1; }
-          installed="/Applications/$(basename "$bundle")"
-          cp -R "$bundle" "$installed"
-          hdiutil detach "$mount"
-          executable="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$installed/Contents/Info.plist")"
-          program="$installed/Contents/MacOS/$executable"
-          echo "Installed $(basename "$installed") at $program"
-          SYNTHETIC_MODEL="$PWD/model/synthetic.vfrm" node scripts/check-installed-product.cjs "$program"
-          rm -rf "$installed"
-          test ! -e "$installed"
-          echo "✓ uninstalled"
-
       - name: Install, use and uninstall on Windows
         if: matrix.os == 'Windows'
         shell: pwsh
@@ -181,3 +152,49 @@ jobs:
           if (Test-Path $program) { throw 'The product is still there after uninstalling' }
           if (Get-ItemProperty $key | Where-Object { $_.DisplayName -like 'Brightdesk*' }) { throw 'The product is still registered' }
           Write-Output '✓ uninstalled'
+
+  installed-macos:
+    # One Mac checks the ten products in turn. Hosted Macs are scarce on the free plan, and
+    # GitHub dropped most of ten separate Mac jobs after hours of waiting for a machine.
+    # The Suite is left out: its macOS download holds all eleven installers (about 14 GB),
+    # more than a hosted Mac has room for.
+    name: Ten products on macOS
+    needs: model
+    runs-on: macos-latest
+    timeout-minutes: 150
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out Brightdesk Voice
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Node.js 26.14.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.14.0
+
+      - name: Get the synthetic test model
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name synthetic-test-model --dir model
+
+      - name: Install, use and uninstall each product on macOS
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          failed=()
+          for product in Pages Sheets Decks Notes Database Forms Lists Planner To-Do Workspace; do
+            echo "::group::Brightdesk $product"
+            if scripts/check-installed-on-mac.sh "$product" "$PWD/model/synthetic.vfrm"; then
+              echo "✓ Brightdesk $product on macOS" >> "$GITHUB_STEP_SUMMARY"
+            else
+              failed+=("$product")
+              echo "✗ Brightdesk $product on macOS" >> "$GITHUB_STEP_SUMMARY"
+            fi
+            echo "::endgroup::"
+          done
+          if [ "${#failed[@]}" -gt 0 ]; then
+            echo "::error::Failed on macOS: ${failed[*]}"
+            exit 1
+          fi

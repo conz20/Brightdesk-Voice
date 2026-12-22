@@ -6,20 +6,47 @@ const workflow = fs.readFileSync(
   new URL('../.github/workflows/installed-product-check.yml', import.meta.url),
   'utf8'
 );
+const macScriptUrl = new URL('../scripts/check-installed-on-mac.sh', import.meta.url);
+const macScript = fs.readFileSync(macScriptUrl, 'utf8');
+const products = ['Pages', 'Sheets', 'Decks', 'Notes', 'Database', 'Forms', 'Lists', 'Planner', 'To-Do', 'Workspace'];
 
 test('the macOS check answers the terms a disk image can ask a person to accept', () => {
-  const attach = workflow.split('\n').find((line) => /hdiutil attach/.test(line));
-  assert.ok(attach, 'the macOS step opens the disk image with hdiutil attach');
+  const attach = macScript.split('\n').find((line) => /hdiutil attach/.test(line));
+  assert.ok(attach, 'the macOS check opens the disk image with hdiutil attach');
   // Without an answer on its input, hdiutil cancels a disk image that carries terms.
   assert.match(attach, /<\s*<\(yes Y\)/);
   // The pager would otherwise wait on the terms text before the question is asked.
   assert.match(attach, /PAGER=true/);
 });
 
-test('the installed check covers Windows, Linux and macOS, leaving only the Suite out on macOS', () => {
-  assert.match(workflow, /os:\s*\[Linux, Windows, macOS\]/);
-  assert.match(workflow, /exclude:\s*\n(?:\s*#.*\n)*\s*- product: suite\s*\n\s*os: macOS/);
+test('Windows and Linux check each product in its own job, the Suite included', () => {
+  assert.match(workflow, /os:\s*\[Linux, Windows\]/);
+  assert.match(workflow, /product:\s*\[Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To-Do, Workspace, suite\]/);
+  assert.doesNotMatch(workflow, /matrix\.os == 'macOS'/);
   assert.doesNotMatch(workflow, /matrix\.system/);
+});
+
+test('one Mac job checks all ten products in turn and reports every failure', () => {
+  const start = workflow.indexOf('\n  installed-macos:\n');
+  assert.notEqual(start, -1, 'the workflow has a single macOS job');
+  const job = workflow.slice(start);
+  // Hosted Macs are scarce; GitHub dropped most of ten separate Mac jobs before they started.
+  assert.match(job, /runs-on: macos-latest/);
+  assert.doesNotMatch(job, /strategy:/);
+  assert.match(job, new RegExp(`for product in ${products.join(' ')}; do`));
+  assert.match(job, /scripts\/check-installed-on-mac\.sh "\$product"/);
+  // One product failing must not hide the others: the loop records it and fails at the end.
+  assert.match(job, /failed\+=\("\$product"\)/);
+  assert.match(job, /if \[ "\$\{#failed\[@\]\}" -gt 0 \]; then/);
+  assert.doesNotMatch(job, /\bsuite\b/);
+});
+
+test('the macOS script can be run directly and stops on the first error', () => {
+  assert.ok(fs.statSync(macScriptUrl).mode & 0o111, 'scripts/check-installed-on-mac.sh is executable');
+  assert.match(macScript, /^#!\/usr\/bin\/env bash\n/);
+  assert.match(macScript, /^set -euo pipefail$/m);
+  // The product is removed even when the check fails part-way.
+  assert.match(macScript, /^trap cleanup EXIT$/m);
 });
 
 test('each package update ignores the Microsoft package server the runner lists', () => {
@@ -33,10 +60,13 @@ test('each package update ignores the Microsoft package server the runner lists'
 });
 
 test('the installer search reads every page of build results, newest first', () => {
-  const lookup = workflow.split('\n').find((line) => /read -r .*run name/.test(line));
-  assert.ok(lookup, 'the check looks up the newest installer');
-  // Other builds have pushed an installer past the first 100 results, hiding it.
-  assert.match(lookup, /gh api --paginate /);
-  const filter = workflow.split('\n')[workflow.split('\n').indexOf(lookup) + 1];
-  assert.match(filter, /\| sort \| tail -n 1\)$/);
+  for (const [where, text] of [['workflow', workflow], ['macOS script', macScript]]) {
+    const lines = text.split('\n');
+    const index = lines.findIndex((line) => /read -r .*run name/.test(line));
+    assert.notEqual(index, -1, `the ${where} looks up the newest installer`);
+    // Other builds have pushed an installer past the first 100 results, hiding it.
+    assert.match(lines[index], /gh api --paginate /, where);
+    const rest = lines.slice(index, index + 3).join('\n');
+    assert.match(rest, /\| sort \| tail -n 1\)/, where);
+  }
 });
