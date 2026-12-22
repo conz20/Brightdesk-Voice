@@ -31,3 +31,12 @@ test('each package update ignores the Microsoft package server the runner lists'
     assert.match(lines[index - 1], /find \/etc\/apt\/sources\.list\.d -name 'microsoft\*' -delete/);
   }
 });
+
+test('the installer search reads every page of build results, newest first', () => {
+  const lookup = workflow.split('\n').find((line) => /read -r .*run name/.test(line));
+  assert.ok(lookup, 'the check looks up the newest installer');
+  // Other builds have pushed an installer past the first 100 results, hiding it.
+  assert.match(lookup, /gh api --paginate /);
+  const filter = workflow.split('\n')[workflow.split('\n').indexOf(lookup) + 1];
+  assert.match(filter, /\| sort \| tail -n 1\)$/);
+});

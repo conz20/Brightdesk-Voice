@@ -105,8 +105,9 @@ jobs:
           REPOSITORY: conz20/Brightdesk-${{ matrix.product }}
           SYSTEM: ${{ matrix.artifact }}
         run: |
-          read -r run name < <(gh api "repos/$REPOSITORY/actions/artifacts?per_page=100" \
-            --jq "[.artifacts[] | select((.expired | not) and .workflow_run.head_branch == \"main\" and (.name | contains(\"document-engine\") | not) and (.name | test(\"-($SYSTEM)(-voice-native)?$\"; \"i\")))] | sort_by(.created_at) | last | \"\(.workflow_run.id) \(.name)\"")
+          # Look through every page: other builds can push an installer past the newest 100 results.
+          read -r _ run name < <(gh api --paginate "repos/$REPOSITORY/actions/artifacts?per_page=100" \
+            --jq ".artifacts[] | select((.expired | not) and .workflow_run.head_branch == \"main\" and (.name | contains(\"document-engine\") | not) and (.name | test(\"-($SYSTEM)(-voice-native)?$\"; \"i\"))) | \"\(.created_at) \(.workflow_run.id) \(.name)\"" | sort | tail -n 1)
           [ -n "$run" ] && [ "$run" != null ] || { echo "No installer built from main"; exit 1; }
           echo "Testing $name from https://github.com/$REPOSITORY/actions/runs/$run" | tee -a "$GITHUB_STEP_SUMMARY"
           gh run download "$run" --repo "$REPOSITORY" --name "$name" --dir installer
