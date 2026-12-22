@@ -158,9 +158,19 @@ jobs:
     # GitHub dropped most of ten separate Mac jobs after hours of waiting for a machine.
     # The Suite is left out: its macOS download holds all eleven installers (about 14 GB),
     # more than a hosted Mac has room for.
-    name: Ten products on macOS
+    # Apple Silicon and Intel Macs come from separate pools, and the product is one universal
+    # build, so the check runs once on each.
+    name: Ten products on macOS (${{ matrix.chip }})
     needs: model
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - chip: Apple Silicon
+            runner: macos-latest
+          - chip: Intel
+            runner: macos-15-intel
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 150
     defaults:
       run:
@@ -187,14 +197,14 @@ jobs:
           for product in Pages Sheets Decks Notes Database Forms Lists Planner To-Do Workspace; do
             echo "::group::Brightdesk $product"
             if scripts/check-installed-on-mac.sh "$product" "$PWD/model/synthetic.vfrm"; then
-              echo "✓ Brightdesk $product on macOS" >> "$GITHUB_STEP_SUMMARY"
+              echo "✓ Brightdesk $product on macOS (${{ matrix.chip }})" >> "$GITHUB_STEP_SUMMARY"
             else
               failed+=("$product")
-              echo "✗ Brightdesk $product on macOS" >> "$GITHUB_STEP_SUMMARY"
+              echo "✗ Brightdesk $product on macOS (${{ matrix.chip }})" >> "$GITHUB_STEP_SUMMARY"
             fi
             echo "::endgroup::"
           done
           if [ "${#failed[@]}" -gt 0 ]; then
-            echo "::error::Failed on macOS: ${failed[*]}"
+            echo "::error::Failed on macOS (${{ matrix.chip }}): ${failed[*]}"
             exit 1
           fi

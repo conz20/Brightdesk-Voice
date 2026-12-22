@@ -26,13 +26,16 @@ test('Windows and Linux check each product in its own job, the Suite included', 
   assert.doesNotMatch(workflow, /matrix\.system/);
 });
 
-test('one Mac job checks all ten products in turn and reports every failure', () => {
+test('each Mac checks all ten products in turn and reports every failure', () => {
   const start = workflow.indexOf('\n  installed-macos:\n');
   assert.notEqual(start, -1, 'the workflow has a single macOS job');
   const job = workflow.slice(start);
   // Hosted Macs are scarce; GitHub dropped most of ten separate Mac jobs before they started.
-  assert.match(job, /runs-on: macos-latest/);
-  assert.doesNotMatch(job, /strategy:/);
+  // One job per kind of Mac, each looping over the products, needs only two machines.
+  assert.match(job, /- chip: Apple Silicon\n\s+runner: macos-latest/);
+  assert.match(job, /- chip: Intel\n\s+runner: macos-15-intel/);
+  assert.match(job, /runs-on: \$\{\{ matrix\.runner \}\}/);
+  assert.doesNotMatch(job, /product:/);
   assert.match(job, new RegExp(`for product in ${products.join(' ')}; do`));
   assert.match(job, /scripts\/check-installed-on-mac\.sh "\$product"/);
   // One product failing must not hide the others: the loop records it and fails at the end.
