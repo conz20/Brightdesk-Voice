@@ -135,7 +135,9 @@ jobs:
           dmg="$(find "$PWD/installer" -name 'Brightdesk-*.dmg' | head -1)"
           test -n "$dmg" || { echo "No disk image in the download"; exit 1; }
           mount="$(mktemp -d)"
-          hdiutil attach -nobrowse -readonly -mountpoint "$mount" "$dmg"
+          # A disk image can show the Brightdesk terms and wait for agreement, as a person sees them.
+          # Answer Y; reading from `yes` this way keeps its broken-pipe exit out of the step's result.
+          PAGER=true hdiutil attach -nobrowse -readonly -mountpoint "$mount" "$dmg" < <(yes Y)
           bundle="$(find "$mount" -maxdepth 1 -name 'Brightdesk*.app' | head -1)"
           test -n "$bundle" || { echo "No product in the disk image"; exit 1; }
           installed="/Applications/$(basename "$bundle")"
