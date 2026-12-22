@@ -73,3 +73,19 @@ test('the installer search reads every page of build results, newest first', () 
     assert.match(rest, /\| sort \| tail -n 1\)/, where);
   }
 });
+
+test('each product on a Mac starts without approvals left by the product before it', () => {
+  // Products share one Voice folder; Pages approved the model and nine later products found the
+  // approve button already off, so the check timed out for all of them.
+  const shared = 'shared_voice="$HOME/Library/Application Support/Brightdesk/Voice"';
+  assert.ok(macScript.includes(shared), 'the script names the shared Voice folder');
+  const lines = macScript.split('\n');
+  const cleared = lines.findIndex((line) => line === 'rm -rf "$shared_voice"');
+  const checked = lines.findIndex((line) => line.includes('node scripts/check-installed-product.cjs'));
+  assert.ok(cleared !== -1 && cleared < checked, 'the folder is cleared before the product is checked');
+  assert.match(macScript, /rm -rf "\$work" "\$shared_voice"/, 'and again when the script exits');
+  // It is the same folder the check puts the model in, as if it were the first one installed.
+  const check = fs.readFileSync(new URL('../scripts/check-installed-product.cjs', import.meta.url), 'utf8');
+  assert.match(check, /path\.join\(os\.homedir\(\), "Library", "Application Support"\)/);
+  assert.match(check, /path\.join\(data, "Brightdesk", "Voice", "models"\)/);
+});

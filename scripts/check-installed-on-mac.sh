@@ -11,12 +11,16 @@ repository="conz20/Brightdesk-$product"
 work="$(mktemp -d)"
 mount="$work/mount"
 installed=""
+# All Brightdesk products share one Voice folder, and an approval saved there by one product
+# carries over to the next. Each product is checked as if it were the first one installed.
+shared_voice="$HOME/Library/Application Support/Brightdesk/Voice"
+rm -rf "$shared_voice"
 
 cleanup() {
   # Detaching fails harmlessly when the disk image was never attached or is already detached.
   if [ -d "$mount" ]; then hdiutil detach -quiet "$mount" 2>/dev/null || true; fi
   if [ -n "$installed" ]; then rm -rf "$installed"; fi
-  rm -rf "$work"
+  rm -rf "$work" "$shared_voice"
 }
 trap cleanup EXIT
 
