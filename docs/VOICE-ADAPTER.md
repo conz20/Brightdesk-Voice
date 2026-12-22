@@ -138,7 +138,7 @@ the engine runs, not how a voice sounds.
 
 - A real voice with a licensed model, including its quality and delay
 - Physical microphones and speakers, unplugging them, and permission prompts
-- Installed products on macOS, signed macOS builds, and any Intel Mac
+- The Suite installed on macOS, signed macOS builds, and any Intel Mac
 
 These need a person and a physical computer on each platform.
 
