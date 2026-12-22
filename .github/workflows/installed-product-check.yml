@@ -31,6 +31,9 @@ jobs:
 
       - name: Install Linux audio build headers
         run: |
+          # Only Ubuntu's own packages are needed. The runner also lists Microsoft's package server,
+          # and an outage there would otherwise fail this update.
+          sudo find /etc/apt/sources.list.d -name 'microsoft*' -delete
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends pkg-config libasound2-dev
 
@@ -111,6 +114,9 @@ jobs:
       - name: Install, use and uninstall on Linux
         if: matrix.os == 'Linux'
         run: |
+          # Only Ubuntu's own packages are needed. The runner also lists Microsoft's package server,
+          # and an outage there would otherwise fail this update.
+          sudo find /etc/apt/sources.list.d -name 'microsoft*' -delete
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends xvfb pulseaudio pulseaudio-utils libasound2-plugins
           pattern='*.deb'

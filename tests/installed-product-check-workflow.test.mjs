@@ -21,3 +21,13 @@ test('the installed check covers Windows, Linux and macOS, leaving only the Suit
   assert.match(workflow, /exclude:\s*\n(?:\s*#.*\n)*\s*- product: suite\s*\n\s*os: macOS/);
   assert.doesNotMatch(workflow, /matrix\.system/);
 });
+
+test('each package update ignores the Microsoft package server the runner lists', () => {
+  const lines = workflow.split('\n');
+  const updates = lines.flatMap((line, index) => (/apt-get update/.test(line) ? [index] : []));
+  assert.ok(updates.length > 0, 'the check updates its package list');
+  for (const index of updates) {
+    // An outage on that server has failed the update even though no package comes from it.
+    assert.match(lines[index - 1], /find \/etc\/apt\/sources\.list\.d -name 'microsoft\*' -delete/);
+  }
+});
