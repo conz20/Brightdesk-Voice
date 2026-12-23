@@ -1,10 +1,9 @@
 //! Isolated Moonshine Voice v0.1.6 streaming C-API adapter.
-#![allow(dead_code)] // Kept isolated until signed local model-pack admission is implemented.
+#![allow(dead_code)] // Keeps the complete pinned C ABI, including fields Brightdesk does not read.
 //!
-//! This module is intentionally not wired into the native-host Start command.
-//! Loading requires an already-present runtime library and a complete local
-//! streaming model directory. The caller must first admit the model pack using
-//! Brightdesk's signed-manifest and per-file hash verifier. No downloader,
+//! The dictation host loads this adapter only after it has checked every model
+//! file against the sizes and SHA-256 hashes pinned in the asset manifest, and
+//! only from the runtime folder installed with the product. No downloader,
 //! network client, document context, or audio persistence exists here.
 //!
 //! ABI declarations are pinned to upstream revision
@@ -197,6 +196,14 @@ impl Drop for SharedTranscriber {
         // exactly once. Every live stream is released by its owning session.
         unsafe { (self.api.free_transcriber)(self.handle) };
     }
+}
+
+/// Loads a library the runtime depends on from the checked runtime folder, before the
+/// runtime itself, so the system never searches anywhere else for it.
+pub(crate) fn load_runtime_dependency(path: &Path) -> Result<Library, RecognitionError> {
+    // SAFETY: the caller passes a regular file inside the product's own runtime folder. Loading
+    // it runs only its initialisers; no symbol from it is called here.
+    unsafe { Library::new(path) }.map_err(|_| RecognitionError::ModelLoadFailed)
 }
 
 /// One reusable local Moonshine model. It permits one active stream at a time.
