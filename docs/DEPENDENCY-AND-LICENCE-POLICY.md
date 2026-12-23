@@ -13,10 +13,12 @@ A package README badge or repository-level licence label is not enough. Review t
 | Dependency | Role | Current prototype direction |
 |---|---|---|
 | CPAL 0.18.2 | Cross-platform microphone/device I/O | Approved for engineering implementation; exact resolved tree and platform verification required |
-| Sherpa-ONNX 2.0.3 | Local ASR runtime and Rust API candidate | Source/API/build-script audit recorded; not admitted. Native licences, resolved dependencies, security, offline build, and packaging checks remain required; see the [2.0.3 audit](SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md). |
+| Sherpa-ONNX 2.0.4 | Local ASR runtime and Rust API candidate | Exact tag/API/build-script review recorded; not admitted. Wrapper/sys declare Apache-2.0. Native licences, resolved dependencies, security, verified archives, offline build and packaging remain required; see the [2.0.4 audit](SHERPA-ONNX-2.0.4-CANDIDATE-AUDIT.md). |
 | Brightdesk bounded audio buffer | Bounded transfer between audio callback and worker | Internal implementation under review; tests have not yet executed |
+| `vocal-fast-rs 0.4.1` | Optional local RVC audio-to-audio conversion runtime | Exact Git commit `5ffc3637f27af1cf74f57394a81a1096106adc48`; upstream workspace declares MIT | Draft engineering integration in PR #68; model-import/default network feature disabled; actual feature build and full dependency review remain open |
+| oneDNN 3.14.2 | Native CPU inference operators for RVC | Exact source commit `4db284662a37cf46401655b5ee99391d9de52c00`; Apache-2.0; must use THREADPOOL runtime | Draft CI builds an offline SDK from pinned source; no release packaging approval. Generic OpenMP distro package was proven incompatible |
 
-The Sherpa-ONNX 2.0.3 Rust wrapper defaults to static linking. Its build script can download a version-matched native archive through `ureq` when a usable local native input is not present. This is build-time acquisition, not runtime inference or audio upload, but Brightdesk must block that fallback. Use a fresh isolated Cargo target directory, a pre-provisioned archive supplied through `SHERPA_ONNX_ARCHIVE_DIR`, independent SHA-256 verification, and network-blocked compilation. The build script does not verify archive hashes or extracted library contents. See the [2.0.3 candidate audit](SHERPA-ONNX-2.0.3-CANDIDATE-AUDIT.md).
+The Sherpa-ONNX 2.0.4 Rust wrapper defaults to static linking; shared linking is an explicit alternative. Its sys build script can download a version-matched native archive through `ureq` when a usable local input is not present. This is build-time acquisition, not runtime inference or audio upload, but Brightdesk must block that fallback. Use a fresh isolated Cargo target directory, a pre-provisioned archive supplied through `SHERPA_ONNX_ARCHIVE_DIR` or `SHERPA_ONNX_LIB_DIR`, independent SHA-256 verification, and network-blocked compilation. `CARGO_NET_OFFLINE=true` alone does not stop the custom build-script download. The build process does not itself establish archive provenance or licence compliance. See the [2.0.4 candidate audit](SHERPA-ONNX-2.0.4-CANDIDATE-AUDIT.md).
 
 CPAL's native backends and development requirements must be recorded per target OS. Do not enable optional backends such as ASIO, JACK, PipeWire, or PulseAudio unless a measured product requirement needs them and the relevant SDK/system-library obligations are documented.
 
@@ -48,7 +50,7 @@ Do not bundle or offer a model resource until the rights and complete artefact s
 
 ## Candidate register
 
-See [MODEL-AND-DEPENDENCY-PROVENANCE.md](MODEL-AND-DEPENDENCY-PROVENANCE.md) for exact evidence and decisions. CPAL 0.18.2 remains the audio-I/O candidate under review; Sherpa-ONNX 2.0.3 is the current ASR runtime candidate, not an admitted dependency. No speech model is approved for redistribution yet.
+See [MODEL-AND-DEPENDENCY-PROVENANCE.md](MODEL-AND-DEPENDENCY-PROVENANCE.md) for exact evidence and decisions. CPAL 0.18.2 is the current audio-I/O implementation candidate in draft PR #55; physical-device acceptance and full native dependency review remain open. Sherpa-ONNX 2.0.4 is the current ASR runtime candidate, not an admitted dependency. Moonshine Tiny English is an English utterance-model candidate only. No speech model is approved for redistribution yet.
 
 ## Toolchain
 
@@ -56,11 +58,34 @@ Recheck the live Brightdesk toolchain contract before changing manifests or buil
 
 ## Licence decision
 
-No open-source licence is selected for Brightdesk-Voice. Do not add a licence file or publish releases under an assumed licence. The owner must approve the repository's licence and contribution terms before public release or external redistribution.
+The repository owner approved the **MIT License** for original Brightdesk-authored
+material on 18 December 2026. Cargo workspace packages and the private Node
+catalogue-tools package declare `MIT` metadata. The standard terms are in the
+root [LICENSE](../LICENSE); the covered Brightdesk materials and exclusions
+are defined in [LICENSE-SCOPE.md](../LICENSE-SCOPE.md). Third-party data and
+runtime/model candidates retain their separate terms in
+[THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
 
-Third-party dependencies may be used under their own licences, with complete source/attribution notices and compliance with their redistribution conditions.
+This grant does not cover third-party source, datasets, pretrained model
+weights, native libraries, assets, or other material with separate notices.
+Those items retain their own terms and must pass their own provenance,
+security, attribution and redistribution review. A runtime-library licence
+does not clear model weights or training data.
+
+The archived Storytold realtime-voice-conversion project remains reference-only:
+no code, models, assets or dependencies from it are included, and the
+Brightdesk MIT licence does not extend to that upstream repository.
+
+Third-party dependencies may be used under their own licences, with complete
+source/attribution notices and compliance with their redistribution conditions.
 
 
 ## Provider-neutral recognition contract
 
 The internal `brightdesk-voice-core` crate defines the provider-neutral local recognition API and has no third-party Rust dependency. It does not capture audio or load speech models. Its 31 core unit tests and seven feature-gated no-op integration tests are written but remain unverified until the pinned Rust workflow executes. The contract and its exact scope are documented in [RECOGNITION-CONTRACT.md](RECOGNITION-CONTRACT.md).
+
+## Voice-conversion dependency gate
+
+Draft PR #68 pins the MIT-licensed `vocal-fast-rs` v0.4.1 runtime and oneDNN 3.14.2 at their exact source commits. The upstream runtime's default `model-import` feature is not enabled; model selection must use locally provisioned assets only. The CPU backend requires a standalone oneDNN THREADPOOL SDK, not a generic OpenMP package. CI must build the SDK from the pinned oneDNN source, verify its commit, and compile/test/clippy/build the optional feature. Keep this dependency opt-in until that evidence exists.
+
+The source code licence is not a model licence. Each RVC package, HuBERT/RMVPE component, FAISS index, source/reference voice, and training dataset needs its own exact provenance, permission, use and redistribution review. No RVC model weights are included or approved by PR #68.

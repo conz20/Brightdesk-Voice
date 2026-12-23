@@ -4,6 +4,10 @@
 //! This crate defines types and boundaries only; it does not capture audio,
 //! load model weights, perform inference, translate speech, or access a network.
 
+pub mod commands;
+pub mod dictation_button;
+pub mod streaming_transcript;
+
 use std::collections::HashSet;
 use std::fmt;
 
@@ -684,6 +688,8 @@ pub enum SegmentFinality {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TranscriptSegment {
     sequence_number: u64,
+    segment_id: String,
+    revision: u32,
     text: String,
     language: Option<LanguageTag>,
     finality: SegmentFinality,
@@ -701,6 +707,42 @@ impl TranscriptSegment {
         start_offset_ms: Option<u64>,
         end_offset_ms: Option<u64>,
     ) -> Result<Self, RecognitionError> {
+        Self::try_new_with_identity(
+            sequence_number,
+            sequence_number.to_string(),
+            1,
+            text,
+            language,
+            finality,
+            start_offset_ms,
+            end_offset_ms,
+        )
+    }
+
+    /// Creates a transcript update with a stable segment ID and positive
+    /// revision. Sequence numbers order updates; segment IDs identify the
+    /// recognizer line across revisions.
+    #[allow(clippy::too_many_arguments)]
+    pub fn try_new_with_identity(
+        sequence_number: u64,
+        segment_id: impl Into<String>,
+        revision: u32,
+        text: impl Into<String>,
+        language: Option<LanguageTag>,
+        finality: SegmentFinality,
+        start_offset_ms: Option<u64>,
+        end_offset_ms: Option<u64>,
+    ) -> Result<Self, RecognitionError> {
+        let segment_id = segment_id.into();
+        if segment_id.is_empty()
+            || segment_id.len() > 128
+            || segment_id.chars().any(char::is_control)
+        {
+            return Err(RecognitionError::InvalidSegmentId);
+        }
+        if revision == 0 {
+            return Err(RecognitionError::InvalidSegmentRevision);
+        }
         if let (Some(start), Some(end)) = (start_offset_ms, end_offset_ms) {
             if end < start {
                 return Err(RecognitionError::InvalidSegmentTiming);
@@ -708,6 +750,8 @@ impl TranscriptSegment {
         }
         Ok(Self {
             sequence_number,
+            segment_id,
+            revision,
             text: text.into(),
             language,
             finality,
@@ -715,9 +759,20 @@ impl TranscriptSegment {
             end_offset_ms,
         })
     }
-    /// Returns the segment sequence number.
+
+    /// Returns the monotonically increasing update sequence number.
     pub fn sequence_number(&self) -> u64 {
         self.sequence_number
+    }
+
+    /// Returns the stable identity of the recognizer line being updated.
+    pub fn segment_id(&self) -> &str {
+        &self.segment_id
+    }
+
+    /// Returns the positive revision number for this segment.
+    pub fn revision(&self) -> u32 {
+        self.revision
     }
     /// Returns transcript text unchanged.
     pub fn text(&self) -> &str {
@@ -780,6 +835,14 @@ pub enum RecognitionError {
     InvalidConfidence,
     /// End offset precedes start offset.
     InvalidSegmentTiming,
+    /// Streaming transcript line IDs are invalid.
+    InvalidSegmentId,
+    /// Streaming transcript revision numbers must be positive.
+    InvalidSegmentRevision,
+    /// Transcript text exceeds the per-line limit.
+    TranscriptTooLarge,
+    /// A provider attempted to revise a final transcript line.
+    TranscriptAfterFinality,
     /// The approved model resource is missing.
     ModelResourceMissing,
     /// The model resource failed integrity or format validation.
@@ -819,6 +882,10 @@ impl fmt::Display for RecognitionError {
             Self::NonFiniteSample => "floating-point audio contains a non-finite sample",
             Self::InvalidConfidence => "confidence must be between 0 and 10,000 basis points",
             Self::InvalidSegmentTiming => "transcript segment end precedes its start",
+            Self::InvalidSegmentId => "transcript segment ID is invalid",
+            Self::InvalidSegmentRevision => "transcript segment revision must be positive",
+            Self::TranscriptTooLarge => "transcript line exceeds the text-size limit",
+            Self::TranscriptAfterFinality => "provider attempted to revise a final transcript line",
             Self::ModelResourceMissing => "approved model resource is missing",
             Self::ModelResourceCorrupt => "model resource failed integrity or format validation",
             Self::ModelLoadFailed => "local model could not be loaded",

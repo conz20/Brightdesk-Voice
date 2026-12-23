@@ -1,5 +1,5 @@
 {
-  "name": "brightdesk-voice-language-catalogue-tools",
+  "name": "@brightdesk/voice",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -10,9 +10,73 @@
     "validate:languages": "node scripts/validate-language-coverage.mjs",
     "validate:model-packs": "node scripts/validate-model-pack.mjs",
     "test": "node --test",
-    "check": "npm run validate:languages && npm run validate:model-packs && npm test",
+    "check": "npm run validate:languages && npm run validate:model-packs && npm run validate:moonshine-model-packs && npm test",
     "build:global-language-inventory": "node scripts/build-global-language-inventory.mjs",
     "import:glottolog": "node scripts/import-glottolog-inventory.mjs",
-    "publish:glottolog": "node scripts/publish-glottolog-snapshot.mjs"
-  }
+    "publish:glottolog": "node scripts/publish-glottolog-snapshot.mjs",
+    "validate:moonshine-model-packs": "node scripts/validate-model-pack.mjs data/moonshine-streaming-model-pack.example.json --schema schemas/moonshine-streaming-model-pack.schema.json"
+  },
+  "license": "MIT",
+  "description": "Brightdesk shared local dictation and voice-conversion infrastructure",
+  "exports": {
+    ".": {
+      "types": "./packages/bridge-contract/index.d.ts",
+      "import": "./packages/bridge-contract/index.mjs",
+      "require": "./packages/bridge-contract/index.cjs"
+    },
+    "./channels": {
+      "types": "./packages/bridge-contract/channels.d.ts",
+      "import": "./packages/bridge-contract/channels.mjs",
+      "require": "./packages/bridge-contract/channels.cjs"
+    },
+    "./electron/main": {
+      "types": "./packages/bridge-contract/host.d.ts",
+      "import": "./packages/bridge-contract/host.mjs",
+      "require": "./packages/bridge-contract/host.cjs"
+    },
+    "./electron/preload": {
+      "types": "./packages/bridge-contract/preload.d.ts",
+      "import": "./packages/bridge-contract/preload.mjs",
+      "require": "./packages/bridge-contract/preload.cjs"
+    },
+    "./electron/native-engine": {
+      "types": "./packages/bridge-contract/native-engine.d.ts",
+      "import": "./packages/bridge-contract/native-engine.mjs",
+      "require": "./packages/bridge-contract/native-engine.cjs"
+    },
+    "./insertion": {
+      "types": "./packages/bridge-contract/insertion.d.ts",
+      "import": "./packages/bridge-contract/insertion.mjs",
+      "require": "./packages/bridge-contract/insertion.cjs"
+    },
+    "./conversion": {
+      "types": "./packages/bridge-contract/conversion.d.ts",
+      "import": "./packages/bridge-contract/conversion.mjs",
+      "require": "./packages/bridge-contract/conversion.cjs"
+    },
+    "./electron/conversion-main": {
+      "types": "./packages/bridge-contract/conversion-host.d.ts",
+      "import": "./packages/bridge-contract/conversion-host.mjs",
+      "require": "./packages/bridge-contract/conversion-host.cjs"
+    },
+    "./electron/conversion-preload": {
+      "types": "./packages/bridge-contract/conversion-preload.d.ts",
+      "import": "./packages/bridge-contract/conversion-preload.mjs",
+      "require": "./packages/bridge-contract/conversion-preload.cjs"
+    },
+    "./electron/model-library": {
+      "types": "./packages/bridge-contract/model-library.d.ts",
+      "import": "./packages/bridge-contract/model-library.mjs",
+      "require": "./packages/bridge-contract/model-library.cjs"
+    },
+    "./electron/voice-manager": {
+      "types": "./packages/bridge-contract/voice-manager-host.d.ts",
+      "require": "./packages/bridge-contract/voice-manager-host.cjs"
+    },
+    "./prepare-native-host": {
+      "types": "./packages/bridge-contract/prepare-native-host.d.ts",
+      "require": "./scripts/prepare-native-host.cjs"
+    }
+  },
+  "types": "./packages/bridge-contract/index.d.ts"
 }

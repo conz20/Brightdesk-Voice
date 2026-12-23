@@ -1,0 +1,61 @@
+{
+  "schema_version": "1.0.0",
+  "pack_id": "moonshine-voice-streaming-en-tiny",
+  "pack_version": "0.1.6",
+  "display_name": "Moonshine Voice English Tiny Streaming (review candidate only)",
+  "status": "research-candidate",
+  "runtime": {
+    "name": "moonshine-voice",
+    "version": "0.1.6",
+    "api": "c",
+    "recognition_mode": "online-streaming"
+  },
+  "model_profile": {
+    "model_family": "moonshine-streaming",
+    "model_size": "tiny",
+    "parameter_count": 34000000,
+    "upstream_language": "en"
+  },
+  "audio_contract": {
+    "sample_format": "f32le",
+    "sample_rate_hz": 16000,
+    "channels": 1
+  },
+  "language_claims": [
+    {
+      "tag": "en",
+      "claim_status": "upstream-claimed",
+      "evidence_urls": [
+        "https://github.com/moonshine-ai/moonshine/blob/v0.1.6/docs/models/available-models.md"
+      ]
+    }
+  ],
+  "artifacts": [],
+  "total_size_bytes": 0,
+  "licensing": {
+    "spdx_id": "MIT",
+    "review_status": "upstream-declared",
+    "evidence_urls": [
+      "https://github.com/moonshine-ai/moonshine/blob/v0.1.6/docs/license.md"
+    ]
+  },
+  "provenance": {
+    "upstream_project": "Moonshine Voice",
+    "source_urls": [
+      "https://github.com/moonshine-ai/moonshine/releases/tag/v0.1.6"
+    ],
+    "revision": "d8d8fa29d05ca67441a7719e70099f9f48917a93",
+    "reviewed_at": "2026-12-19"
+  },
+  "authenticity": {
+    "signature_algorithm": "ed25519",
+    "signature_path": null,
+    "signing_key_id": null
+  },
+  "installation": {
+    "optional": true,
+    "enabled_by_default": false,
+    "delivery": "brightdesk-controlled-local-resource",
+    "network_required": false
+  }
+}

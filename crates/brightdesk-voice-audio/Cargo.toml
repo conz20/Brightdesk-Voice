@@ -3,6 +3,7 @@ name = "brightdesk-voice-audio"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
 description = "Bounded, local audio pipeline primitives for Brightdesk-Voice"
 
 [lib]
@@ -10,6 +11,7 @@ path = "src/lib.rs"
 
 [dependencies]
 brightdesk-voice-core = { path = "../brightdesk-voice-core" }
+cpal = { version = "=0.18.2", default-features = false }
 
 [dev-dependencies]
 brightdesk-voice-core = { path = "../brightdesk-voice-core", features = ["test-support"] }
