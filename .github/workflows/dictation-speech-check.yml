@@ -1,0 +1,92 @@
+name: Brightdesk Voice dictation speech check
+
+# Speaks a synthetic sentence into a virtual microphone and checks that the packaged dictation
+# runtime and model write it down. The runtime and model are downloaded here at build time from
+# the official Moonshine Voice v0.1.6 locations and kept only if they match their pinned hashes.
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/dictation-speech-check.yml"
+      - "crates/**"
+      - "data/moonshine-voice-v0.1.6-assets.json"
+      - "native-host/**"
+      - "packages/bridge-contract/native-engine.cjs"
+      - "scripts/check-dictation-speech.cjs"
+      - "scripts/prepare-dictation-pack.cjs"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/dictation-speech-check.yml"
+      - "crates/**"
+      - "data/moonshine-voice-v0.1.6-assets.json"
+      - "native-host/**"
+      - "packages/bridge-contract/native-engine.cjs"
+      - "scripts/check-dictation-speech.cjs"
+      - "scripts/prepare-dictation-pack.cjs"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dictation-speech-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  speech:
+    name: Dictation writes down spoken English on Linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      XDG_RUNTIME_DIR: /tmp/brightdesk-dictation-runtime
+      SPEECH: The quick brown fox jumps over the lazy dog
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install the audio server, speech synthesiser and build tools
+        run: |
+          sudo find /etc/apt/sources.list.d -name 'microsoft*' -delete
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends \
+            build-essential pkg-config libasound2-dev libasound2-plugins \
+            pulseaudio pulseaudio-utils espeak-ng
+
+      - name: Install Node.js 26.14.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.14.0
+
+      - name: Install Brightdesk Rust toolchain
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 1.100.1
+        with:
+          toolchain: 1.100.1
+
+      - name: Build the native host
+        run: cargo build --manifest-path native-host/Cargo.toml --release --locked
+
+      - name: Stage the pinned dictation runtime and model
+        run: node scripts/prepare-dictation-pack.cjs "$PWD/release/voice-runtime"
+
+      - name: Make a virtual speaker the default microphone
+        run: |
+          mkdir -p "$XDG_RUNTIME_DIR"
+          chmod 700 "$XDG_RUNTIME_DIR"
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=dictation_speaker
+          pactl set-default-source dictation_speaker.monitor
+          printf 'pcm.!default { type pulse }\nctl.!default { type pulse }\n' > "$HOME/.asoundrc"
+          pactl info | grep -E '^(Server Name|Default Source)'
+
+      - name: Speak the sentence
+        run: espeak-ng -v en-us -s 140 -w "$RUNNER_TEMP/speech.wav" "$SPEECH"
+
+      - name: Check that dictation writes it down
+        run: |
+          node scripts/check-dictation-speech.cjs \
+            native-host/target/release/brightdesk-voice-native-host \
+            release/voice-runtime/dictation \
+            "$RUNNER_TEMP/speech.wav" \
+            dictation_speaker \
+            "$SPEECH"

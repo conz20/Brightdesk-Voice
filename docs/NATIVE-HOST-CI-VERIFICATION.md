@@ -53,4 +53,4 @@ The deterministic native C-ABI fixture exercises symbol resolution, runtime vers
 - Validate real inference against an approved local speech sample and test physical microphones/permissions/device loss/offline behavior on all three operating systems.
 - Add immutable shared-package dependencies and product-specific insertion adapters only after the shared engine is release-ready.
 
-The native host's Start command therefore remains fail-closed with model-unavailable. It does not open the microphone until those gates pass.
+The native host's Start command now runs dictation when the product passes its installed dictation folder, and checks every model file against its pinned hash first; without the folder it still returns model-unavailable and the microphone stays closed. See [Offline dictation](../README.md#offline-dictation--implementation-and-release-status).

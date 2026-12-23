@@ -1,6 +1,6 @@
 # Brightdesk Voice native-host JSON-lines protocol V1
 
-**Status:** Electron-side transport is implemented in `packages/bridge-contract/native-engine.cjs`. A Rust executable prototype exists in `native-host/src/main.rs`: it emits the V1 ready message, parses bounded JSON-lines requests, and performs CPAL input-device enumeration. Its Start handler validates BCP 47 syntax and device-choice shape, then deliberately returns `model-unavailable`; it does not re-resolve a selected device, open a microphone, create a `DictationSession` or run ASR. Exact-head Linux formatting, tests, Clippy and offline release build passed on commit `f02d5fa51bfaeea7265363105696084d59257275`; see [CI evidence](NATIVE-HOST-CI-VERIFICATION.md). `native-host/Cargo.lock` is committed, and every build uses it with `--locked`. This document is the normative wire contract.
+**Status:** Electron-side transport is implemented in `packages/bridge-contract/native-engine.cjs`. A Rust executable prototype exists in `native-host/src/main.rs`: it emits the V1 ready message, parses bounded JSON-lines requests, and performs CPAL input-device enumeration. Its Start handler validates BCP 47 syntax and device-choice shape, checks the installed dictation model against its pinned hashes, then resolves the selected device, opens it and streams transcript events from the local Moonshine recogniser. Without the installed dictation folder it returns `model-unavailable` and opens nothing. Exact-head Linux formatting, tests, Clippy and offline release build passed on commit `f02d5fa51bfaeea7265363105696084d59257275`; see [CI evidence](NATIVE-HOST-CI-VERIFICATION.md). `native-host/Cargo.lock` is committed, and every build uses it with `--locked`. This document is the normative wire contract.
 
 ## Process model
 
@@ -88,7 +88,7 @@ or:
 {"sessionId":"host-created-session-id","languageTag":"en-AU","device":{"kind":"explicit","deviceId":"opaque-device-id"}}
 ```
 
-The current Rust prototype validates BCP 47 syntax and the device-choice shape, but does not yet compare an explicit device ID against a fresh CPAL enumeration snapshot. It deliberately does not reserve a session, open a microphone, or pretend to recognise speech: because no production recognizer/model is admitted, it returns `model-unavailable`. A later admitted implementation must re-enumerate and resolve the selected input, reserve the one active session, prepare the recognizer, open capture only after the trusted user-start request, and emit `started` only after microphone startup succeeds.
+The host validates BCP 47 syntax and the device-choice shape. English (`en` and any English region) is the only language the installed model offers; others return `unsupported-language`. It then checks every model file against its pinned size and SHA-256 and loads the recogniser (`model-unavailable` when the dictation folder is missing, `model-invalid` when a file differs). Only then does it take a fresh device snapshot, resolve the selected input, reserve the one active session and open capture. It emits `started` once the microphone is running. Dictation and voice conversion refuse to run at the same time (`session-already-active`).
 
 Success response payload:
 

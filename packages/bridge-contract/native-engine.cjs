@@ -20,13 +20,14 @@ const MODEL_METHODS = new Set(["listLocalModels", "startVoiceConversion"]);
 function safeError(code) { const e = new Error(code); e.code = code; return e; }
 function isRecord(v) { return v !== null && typeof v === "object" && !Array.isArray(v) && (Object.getPrototypeOf(v) === Object.prototype || Object.getPrototypeOf(v) === null); }
 function exact(v, required, optional = []) { const allowed = new Set([...required, ...optional]); return isRecord(v) && required.every(k => Object.hasOwn(v, k)) && Object.keys(v).every(k => allowed.has(k)); }
-function approvedEnv(source = process.env, modelDirectory) {
+function approvedEnv(source = process.env, modelDirectory, dictationDirectory) {
   const output = {};
   // XDG_RUNTIME_DIR is how ALSA's default device reaches PipeWire or PulseAudio on Linux.
   for (const key of ["PATH","SYSTEMROOT","WINDIR","TEMP","TMP","HOME","LANG","LC_ALL","XDG_RUNTIME_DIR"]) {
     if (typeof source[key] === "string") output[key] = source[key];
   }
   if (modelDirectory !== undefined) output.BRIGHTDESK_VOICE_MODEL_DIRECTORY = modelDirectory;
+  if (dictationDirectory !== undefined) output.BRIGHTDESK_VOICE_DICTATION_DIRECTORY = dictationDirectory;
   return output;
 }
 
@@ -35,6 +36,7 @@ function createNativeVoiceEngineAdapter({
   spawnImpl = defaultSpawn,
   environment = process.env,
   modelDirectory,
+  dictationDirectory,
   startupTimeoutMs = 8000,
   requestTimeoutMs = 15000,
   modelRequestTimeoutMs = 180000,
@@ -50,7 +52,12 @@ function createNativeVoiceEngineAdapter({
       (typeof modelDirectory !== "string" || !path.isAbsolute(modelDirectory) || modelDirectory.includes("\0"))) {
     throw new TypeError("modelDirectory must be an absolute local model-library path");
   }
-  const childEnvironment = approvedEnv(environment, modelDirectory);
+  // The dictation runtime and model installed with the product, checked by the host before use.
+  if (dictationDirectory !== undefined &&
+      (typeof dictationDirectory !== "string" || !path.isAbsolute(dictationDirectory) || dictationDirectory.includes("\0"))) {
+    throw new TypeError("dictationDirectory must be an absolute path to the installed dictation folder");
+  }
+  const childEnvironment = approvedEnv(environment, modelDirectory, dictationDirectory);
   if (!Number.isSafeInteger(startupTimeoutMs) || startupTimeoutMs < 1000 ||
       !Number.isSafeInteger(requestTimeoutMs) || requestTimeoutMs < 1000 ||
       !Number.isSafeInteger(modelRequestTimeoutMs) || modelRequestTimeoutMs < 1000 ||

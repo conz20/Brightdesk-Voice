@@ -114,7 +114,7 @@ No product should expose a working conversion control until the real native engi
 - The archived Storytold implementation is not reusable under the reviewed licence evidence.
 - The MIT-licensed candidate is pinned as an external Git dependency with default features disabled; no upstream source tree or model weights are copied into Brightdesk.
 - The oneDNN source build and runtime staging pass on Windows, macOS and Linux.
-- The shared dictation native host remains a separate foundation and its recognizer Start path still returns `model-unavailable` until a reviewed ASR provider/model is admitted. This must not be confused with audio-to-audio conversion.
+- Dictation is a separate feature of the same native host, using the installed Moonshine model; see [Offline dictation](../README.md#offline-dictation--implementation-and-release-status). This must not be confused with audio-to-audio conversion.
 - PR #68, now merged, contains a separate opt-in `rvc-cpu` provider path, a content-derived local model catalogue, trusted approval store, duplex capture/render session handling and dedicated conversion IPC.
 - Automated tests load a synthetic model and convert a tone. Voice quality, a licensed model and physical devices remain unverified.
 

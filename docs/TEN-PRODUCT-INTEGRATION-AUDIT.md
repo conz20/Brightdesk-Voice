@@ -160,7 +160,7 @@ Migrate Decks, Notes, Database, Forms, Lists, Planner, To Do and Workspace one p
 | One-button/session prototypes | On stacked draft branches; exact-head validation remains open |
 | Production local ASR provider/model | Not admitted |
 | Trusted Electron main/preload V1 adapter | Implemented as reusable ESM/CommonJS package on a draft Voice integration branch; not installed in product repositories |
-| Rust native-host JSON-lines executable / CPAL adapter | Rust prototype enumerates input devices and validates protocol; Start safely returns `model-unavailable`. No capture/session/ASR yet. Cargo lock/test pending |
+| Rust native-host JSON-lines executable / CPAL adapter | Enumerates input devices, runs offline dictation with the installed Moonshine model (Linux x64 packaged), and refuses Start with `model-unavailable` where no dictation folder is installed. See [Offline dictation](../README.md#offline-dictation--implementation-and-release-status) |
 | Production local ASR provider/model | Not admitted |
 | Pages shared-engine adapter | Not implemented; legacy prototype only |
 | Sheets shared-engine adapter | Not implemented; legacy prototype only |
