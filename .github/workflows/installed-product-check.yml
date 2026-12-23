@@ -10,6 +10,7 @@ on:
     paths:
       - ".github/workflows/installed-product-check.yml"
       - "scripts/check-installed-product.cjs"
+      - "scripts/check-installed-on-mac.sh"
       - "scripts/with-virtual-sound-server.sh"
 
 permissions:
@@ -31,6 +32,9 @@ jobs:
 
       - name: Install Linux audio build headers
         run: |
+          # Only Ubuntu's own packages are needed. The runner also lists Microsoft's package server,
+          # and an outage there would otherwise fail this update.
+          sudo find /etc/apt/sources.list.d -name 'microsoft*' -delete
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends pkg-config libasound2-dev
 
@@ -54,21 +58,22 @@ jobs:
           retention-days: 1
 
   installed:
-    name: ${{ matrix.product }} on ${{ matrix.system.label }}
+    name: ${{ matrix.product }} on ${{ matrix.os }}
     needs: model
     strategy:
       fail-fast: false
       max-parallel: 6
       matrix:
         product: [Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To-Do, Workspace, suite]
-        system:
-          - label: Linux
+        os: [Linux, Windows]
+        include:
+          - os: Linux
             runner: ubuntu-latest
-            artifact: linux
-          - label: Windows
+            artifact: "linux"
+          - os: Windows
             runner: windows-latest
-            artifact: win(dows)?
-    runs-on: ${{ matrix.system.runner }}
+            artifact: "win(dows)?"
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     defaults:
       run:
@@ -91,17 +96,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: conz20/Brightdesk-${{ matrix.product }}
-          SYSTEM: ${{ matrix.system.artifact }}
+          SYSTEM: ${{ matrix.artifact }}
         run: |
-          read -r run name < <(gh api "repos/$REPOSITORY/actions/artifacts?per_page=100" \
-            --jq "[.artifacts[] | select((.expired | not) and .workflow_run.head_branch == \"main\" and (.name | contains(\"document-engine\") | not) and (.name | test(\"-($SYSTEM)(-voice-native)?$\"; \"i\")))] | sort_by(.created_at) | last | \"\(.workflow_run.id) \(.name)\"")
+          # Look through every page: other builds can push an installer past the newest 100 results.
+          read -r _ run name < <(gh api --paginate "repos/$REPOSITORY/actions/artifacts?per_page=100" \
+            --jq ".artifacts[] | select((.expired | not) and .workflow_run.head_branch == \"main\" and (.name | contains(\"document-engine\") | not) and (.name | test(\"-($SYSTEM)(-voice-native)?$\"; \"i\"))) | \"\(.created_at) \(.workflow_run.id) \(.name)\"" | sort | tail -n 1)
           [ -n "$run" ] && [ "$run" != null ] || { echo "No installer built from main"; exit 1; }
           echo "Testing $name from https://github.com/$REPOSITORY/actions/runs/$run" | tee -a "$GITHUB_STEP_SUMMARY"
           gh run download "$run" --repo "$REPOSITORY" --name "$name" --dir installer
 
       - name: Install, use and uninstall on Linux
-        if: matrix.system.label == 'Linux'
+        if: matrix.os == 'Linux'
         run: |
+          # Only Ubuntu's own packages are needed. The runner also lists Microsoft's package server,
+          # and an outage there would otherwise fail this update.
+          sudo find /etc/apt/sources.list.d -name 'microsoft*' -delete
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends xvfb pulseaudio pulseaudio-utils libasound2-plugins
           pattern='*.deb'
@@ -121,7 +130,7 @@ jobs:
           echo "✓ uninstalled"
 
       - name: Install, use and uninstall on Windows
-        if: matrix.system.label == 'Windows'
+        if: matrix.os == 'Windows'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -143,3 +152,59 @@ jobs:
           if (Test-Path $program) { throw 'The product is still there after uninstalling' }
           if (Get-ItemProperty $key | Where-Object { $_.DisplayName -like 'Brightdesk*' }) { throw 'The product is still registered' }
           Write-Output '✓ uninstalled'
+
+  installed-macos:
+    # One Mac checks the ten products in turn. Hosted Macs are scarce on the free plan, and
+    # GitHub dropped most of ten separate Mac jobs after hours of waiting for a machine.
+    # The Suite is left out: its macOS download holds all eleven installers (about 14 GB),
+    # more than a hosted Mac has room for.
+    # Apple Silicon and Intel Macs come from separate pools, and the product is one universal
+    # build, so the check runs once on each.
+    name: Ten products on macOS (${{ matrix.chip }})
+    needs: model
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - chip: Apple Silicon
+            runner: macos-latest
+          - chip: Intel
+            runner: macos-15-intel
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 150
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out Brightdesk Voice
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Node.js 26.14.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.14.0
+
+      - name: Get the synthetic test model
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name synthetic-test-model --dir model
+
+      - name: Install, use and uninstall each product on macOS
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          failed=()
+          for product in Pages Sheets Decks Notes Database Forms Lists Planner To-Do Workspace; do
+            echo "::group::Brightdesk $product"
+            if scripts/check-installed-on-mac.sh "$product" "$PWD/model/synthetic.vfrm"; then
+              echo "✓ Brightdesk $product on macOS (${{ matrix.chip }})" >> "$GITHUB_STEP_SUMMARY"
+            else
+              failed+=("$product")
+              echo "✗ Brightdesk $product on macOS (${{ matrix.chip }})" >> "$GITHUB_STEP_SUMMARY"
+            fi
+            echo "::endgroup::"
+          done
+          if [ "${#failed[@]}" -gt 0 ]; then
+            echo "::error::Failed on macOS (${{ matrix.chip }}): ${failed[*]}"
+            exit 1
+          fi

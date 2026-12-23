@@ -93,6 +93,7 @@ async function until(description, check, seconds = 60) {
 const click = (page, id) => evaluate(page, `document.getElementById("${id}").click()`);
 const text = (page, id) => evaluate(page, `document.getElementById("${id}").textContent.trim()`);
 const enabled = (page, id) => evaluate(page, `!document.getElementById("${id}").disabled`);
+const tick = (page, id) => evaluate(page, `(() => { const box = document.getElementById("${id}"); if (!box.checked) box.click(); return box.checked; })()`);
 
 async function check() {
   fs.mkdirSync(modelFolder(), { recursive: true });
@@ -130,9 +131,12 @@ async function check() {
     await until("the model list", async () => await text(voice, "model-count") === "1 model");
     step("the installed engine read the model");
 
-    await click(voice, "license-confirmed");
-    await click(voice, "voice-confirmed");
-    await until("the approve button", () => enabled(voice, "approve-model"));
+    // Redrawing the selected model clears both boxes, and a slow machine can still be redrawing
+    // after they are ticked, so tick any box that is clear on every try.
+    await until("the approve button", async () =>
+      await tick(voice, "license-confirmed") &&
+      await tick(voice, "voice-confirmed") &&
+      await enabled(voice, "approve-model"));
     await click(voice, "approve-model");
     await until("the approval", () => enabled(voice, "start"));
     step("approved the model");

@@ -83,7 +83,7 @@ The packaged engine is in `resources/native-host` on Windows and Linux, and in
 | Platform | Status |
 | --- | --- |
 | Windows x64 | Built and started in CI |
-| macOS Apple Silicon and Intel | Built as one universal program; CI starts it on Apple Silicon only |
+| macOS Apple Silicon and Intel | Built as one universal program; CI runs it on both |
 | Linux x64 | Built and started in CI |
 | Linux ARM64, Windows ARM64 | Not supported. The packaging script refuses to build them |
 
@@ -126,18 +126,20 @@ BRIGHTDESK_VOICE_NATIVE_HOST=/path/to/brightdesk-voice-native-host \
 | --- | --- | --- |
 | `scripts/check-real-engine.cjs` | The real engine loads a model and converts a tone | Windows, macOS, Linux |
 | `scripts/check-virtual-audio.sh` | A full Start and Stop session through virtual devices | Linux |
-| `scripts/check-installed-product.cjs` | Installs the product, opens Voice, lists and approves a model, closes, and uninstalls | Windows, Linux |
+| `scripts/check-installed-product.cjs` | Installs the product, opens Voice, lists and approves a model, closes, and uninstalls | Windows, Linux, macOS |
 | The same check with a virtual microphone and speaker | Start and Stop inside the installed product | Linux |
 
 The installed-product check covers the Suite and all ten products, using each one's newest installer
-built from `main`. The model in all of these checks is made of random numbers. They show that
+built from `main`. On macOS an Apple Silicon Mac and an Intel Mac each check the ten products in turn
+with `scripts/check-installed-on-mac.sh`, because hosted Macs are scarce on the free plan. The Suite is left
+out there: its macOS download holds all eleven installers, about 14 GB, more than a hosted Mac has room for. The model in all of these checks is made of random numbers. They show that
 the engine runs, not how a voice sounds.
 
 ### What has not been tested
 
 - A real voice with a licensed model, including its quality and delay
 - Physical microphones and speakers, unplugging them, and permission prompts
-- Installed products on macOS, signed macOS builds, and any Intel Mac
+- The Suite installed on macOS, and signed macOS builds
 
 These need a person and a physical computer on each platform.
 
