@@ -1,0 +1,118 @@
+name: Brightdesk Voice Windows and macOS RVC validation
+
+on:
+  push:
+    branches: [validation/rvc-windows-macos-2026-12-20]
+  pull_request:
+    branches: [main]
+    paths:
+      - "native-host/**"
+      - "packages/bridge-contract/**"
+      - "scripts/prepare-native-host.cjs"
+      - "scripts/check-real-engine.cjs"
+      - "tests/voice-*.test.*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: voice-rvc-platform-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native-rvc:
+    name: Build and smoke-test ${{ matrix.label }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: Windows x64
+            runner: windows-latest
+            native_platform: win32
+            native_arch: x64
+          - label: macOS universal2 (Apple Silicon + Intel)
+            runner: macos-latest
+            native_platform: darwin
+            native_arch: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    steps:
+      - name: Check out validation branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Node.js 26.14.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.14.0
+
+      - name: Enable MSVC x64 developer environment
+        if: matrix.native_platform == 'win32'
+        uses: step-security/msvc-dev-cmd@056a7c31c64556ca3f1e5f948d0b7f990a5b71ab
+        with:
+          arch: amd64
+
+      - name: Install Ninja on Windows
+        if: matrix.native_platform == 'win32'
+        shell: pwsh
+        run: choco install ninja --yes --no-progress
+
+      - name: Install CMake and Ninja on macOS
+        if: matrix.native_platform == 'darwin'
+        run: brew install cmake ninja
+
+      - name: Verify Windows native build tools
+        if: matrix.native_platform == 'win32'
+        shell: pwsh
+        run: |
+          cmake --version
+          ninja --version
+          git --version
+          cl
+
+      - name: Verify macOS native build tools
+        if: matrix.native_platform == 'darwin'
+        shell: bash
+        run: |
+          cmake --version
+          ninja --version
+          git --version
+          xcodebuild -version
+
+      - name: Install pinned Rust toolchain
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # 1.100.1
+        with:
+          toolchain: 1.100.1
+          components: rustfmt, clippy
+
+      - name: Run cross-platform Voice conversion contract tests
+        run: node --test tests/voice-conversion-bridge.test.mjs tests/voice-conversion-contract.test.mjs tests/voice-conversion-model-library.test.mjs tests/voice-conversion-native-engine.test.cjs tests/voice-conversion-package-exports.test.mjs tests/voice-engine-recovery.test.cjs tests/voice-manager-host.test.cjs tests/voice-native-packaging.test.cjs
+
+      - name: Build and stage the native RVC runtime
+        env:
+          BRIGHTDESK_NATIVE_PLATFORM: ${{ matrix.native_platform }}
+          BRIGHTDESK_NATIVE_ARCH: ${{ matrix.native_arch }}
+        run: |
+          node -e "require('./scripts/prepare-native-host.cjs').prepareNativeHost({ destinationDirectory: require('node:path').resolve('release/voice-runtime'), platform: process.env.BRIGHTDESK_NATIVE_PLATFORM, arch: process.env.BRIGHTDESK_NATIVE_ARCH })"
+
+      - name: Convert audio with the real engine and a synthetic model
+        run: node scripts/check-real-engine.cjs
+
+      - name: Verify staged hashes and launch the native host
+        run: |
+          node -e "const fs=require('node:fs'); const path=require('node:path'); const {spawnSync}=require('node:child_process'); const {createHash}=require('node:crypto'); const root=path.resolve('release/voice-runtime'); const manifest=JSON.parse(fs.readFileSync(path.join(root,'voice-runtime-manifest.json'),'utf8')); if(manifest.platform!==process.platform) throw new Error('Manifest platform mismatch'); if(process.platform==='darwin' && manifest.arch!=='universal2') throw new Error('macOS runtime is not universal2'); for(const file of manifest.files){const actual=createHash('sha256').update(fs.readFileSync(path.join(root,file.name))).digest('hex'); if(actual!==file.sha256) throw new Error('SHA-256 mismatch: '+file.name);} const exe=path.join(root,process.platform==='win32'?'brightdesk-voice-native-host.exe':'brightdesk-voice-native-host'); const result=spawnSync(exe,['--protocol=v1'],{input:'',encoding:'utf8'}); if(result.error) throw result.error; if(result.status!==0) throw new Error('Native host exit '+result.status+': '+result.stderr); const ready=JSON.parse(result.stdout.trim().split(String.fromCharCode(10))[0]); if(ready.protocol!==1 || ready.type!=='ready') throw new Error('Native host did not emit the V1 ready handshake'); console.log('Validated '+manifest.platform+' '+manifest.arch+' runtime and V1 startup handshake');"
+
+      - name: Test the shipped adapter against the staged engine
+        shell: bash
+        run: |
+          suffix=""
+          if [ "${{ matrix.native_platform }}" = "win32" ]; then suffix=".exe"; fi
+          export BRIGHTDESK_VOICE_NATIVE_HOST="$(node -p "require('node:path').resolve('release/voice-runtime/brightdesk-voice-native-host')")${suffix}"
+          node --test tests/voice-native-host-integration.test.cjs
+
+      - name: Upload platform runtime evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: brightdesk-voice-rvc-${{ matrix.native_platform }}-${{ matrix.native_arch }}
+          path: release/voice-runtime/**
+          if-no-files-found: error
+          retention-days: 7

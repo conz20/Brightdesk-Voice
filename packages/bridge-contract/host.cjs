@@ -3,13 +3,14 @@
 const { randomUUID } = require("node:crypto");
 const { DictationEventStream, validateDictationStartRequest } = require("./index.cjs");
 const { DICTATION_IPC } = require("./channels.cjs");
+const { isMainFrameEvent } = require("./trusted-sender.cjs");
 const MAX_DEVICE_LABEL = 160;
 const MAX_SETTLED_SESSIONS = 64;
 const HOST_ERROR_CODES = new Set(["permission-denied","no-input-device","device-busy","device-disappeared","unsupported-device-format","unsupported-language","model-unavailable","model-invalid","resource-limit","session-already-active","invalid-session","capture-failed","recognition-failed","shutdown-failed"]);
 function isRecord(value){if(value===null||typeof value!=="object"||Array.isArray(value))return false;const prototype=Object.getPrototypeOf(value);return prototype===Object.prototype||prototype===null;}
 function safeError(code){const error=new Error(code);error.code=code;return error;}
 function canonicalLanguageTag(value){if(typeof value!=="string"||value.length===0||value.length>255)return null;try{return Intl.getCanonicalLocales(value)[0]??null;}catch{return null;}}
-function requireTrustedSender(event,predicate){const sender=event?.sender,frame=event?.senderFrame;if(!sender||!Number.isSafeInteger(sender.id)||sender.id<=0||!frame||frame.isMainFrame!==true)throw safeError("invalid-session");let trusted=false;try{trusted=predicate(event)===true;}catch{}if(!trusted||sender.isDestroyed?.())throw safeError("invalid-session");return sender;}
+function requireTrustedSender(event,predicate){const sender=event?.sender;if(!sender||!Number.isSafeInteger(sender.id)||sender.id<=0||!isMainFrameEvent(event))throw safeError("invalid-session");let trusted=false;try{trusted=predicate(event)===true;}catch{}if(!trusted||sender.isDestroyed?.())throw safeError("invalid-session");return sender;}
 function cleanDevices(devices){if(!Array.isArray(devices))throw safeError("no-input-device");const seen=new Set();return devices.map(device=>{if(!isRecord(device)||typeof device.deviceId!=="string"||device.deviceId.length===0||device.deviceId.length>256||seen.has(device.deviceId)||typeof device.label!=="string"||device.label.length>MAX_DEVICE_LABEL||typeof device.isSystemDefault!=="boolean")throw safeError("capture-failed");seen.add(device.deviceId);return Object.freeze({deviceId:device.deviceId,label:device.label,isSystemDefault:device.isSystemDefault});});}
 function parseSessionCommand(command){if(!isRecord(command)||Object.keys(command).length!==1||!Object.hasOwn(command,"sessionId")||typeof command.sessionId!=="string"||command.sessionId.length===0||command.sessionId.length>128||/[\u0000-\u001f\u007f]/u.test(command.sessionId))throw safeError("invalid-session");return command.sessionId;}
 function registerDictationIpcHost({ipcMain,engine,isTrustedSender,approvedLanguageTags,createSessionId=randomUUID}){

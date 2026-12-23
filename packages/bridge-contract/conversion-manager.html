@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Brightdesk Voice Conversion</title>
+  <link rel="stylesheet" href="conversion-manager.css">
+  <script type="module" src="conversion-manager.js"></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="header">
+      <div>
+        <p class="eyebrow">BRIGHTDESK VOICE</p>
+        <h1>Voice conversion</h1>
+        <p class="subtitle">Run local voice-to-voice conversion on this device.</p>
+      </div>
+      <div class="header-actions">
+        <button id="import-model" class="secondary" type="button">Import local model</button>
+        <button id="open-model-folder" class="secondary" type="button">Open model folder</button>
+        <button id="refresh" class="secondary" type="button">Refresh</button>
+      </div>
+    </header>
+
+    <section class="notice" aria-label="Privacy information">
+      <strong>Local processing</strong>
+      <span>Microphone audio stays in the native process on this device. No model downloads or audio uploads are used.</span>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading">
+        <div>
+          <h2>Local voice models</h2>
+          <p>Import a complete .vfr or .vfrm package. Raw checkpoints are not accepted by the runtime.</p>
+        </div>
+        <span id="model-count" class="count">0 models</span>
+      </div>
+      <label for="model-select">Model</label>
+      <select id="model-select">
+        <option value="">Refresh to find local models</option>
+      </select>
+      <div id="model-details" class="model-details" aria-live="polite">
+        <p class="muted">Place supported .vfr or .vfrm model files in your local model folder, then refresh.</p>
+      </div>
+
+      <div id="consent-panel" class="consent" hidden>
+        <h3>Rights confirmation required</h3>
+        <p>Brightdesk cannot verify model metadata or source-voice permissions. Review the model's licence and your rights before approval.</p>
+        <label class="check-row">
+          <input id="license-confirmed" type="checkbox">
+          <span>I have the rights to use this model under its licence.</span>
+        </label>
+        <label class="check-row">
+          <input id="voice-confirmed" type="checkbox">
+          <span>I have permission to use the source voice and generate converted speech.</span>
+        </label>
+        <button id="approve-model" type="button" disabled>Confirm rights and approve model</button>
+      </div>
+      <div id="approved-panel" class="approved" hidden>
+        <span class="approved-label">Model approved on this device</span>
+        <button id="revoke-model" class="text-button" type="button">Revoke approval</button>
+      </div>
+      <p class="footnote">Author and licence labels are claims from local model metadata; they are not independently verified by Brightdesk.</p>
+      <p id="model-message" class="message" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="panel">
+      <div class="section-heading">
+        <div>
+          <h2>Audio devices</h2>
+          <p>Select where audio is captured and played.</p>
+        </div>
+      </div>
+      <div class="device-grid">
+        <div>
+          <label for="input-device">Microphone</label>
+          <select id="input-device">
+            <option value="default">System default microphone</option>
+          </select>
+        </div>
+        <div>
+          <label for="output-device">Speakers / output</label>
+          <select id="output-device">
+            <option value="default">System default output</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel controls-panel">
+      <div>
+        <h2>Conversion</h2>
+        <p id="status" class="status" role="status" aria-live="polite">Not running</p>
+      </div>
+      <div class="controls">
+        <button id="start" type="button" disabled>Start conversion</button>
+        <button id="stop" class="secondary" type="button" disabled>Stop</button>
+        <button id="cancel" class="danger" type="button" disabled>Cancel</button>
+      </div>
+    </section>
+    <p id="error" class="error" role="alert" aria-live="assertive"></p>
+    <footer>Voice conversion is separate from dictation. Closing this window stops the local conversion session.</footer>
+  </main>
+</body>
+</html>

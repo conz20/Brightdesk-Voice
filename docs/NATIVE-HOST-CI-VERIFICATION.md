@@ -12,6 +12,8 @@ Windows x64 and macOS Apple Silicon [run #50433738762](https://github.com/conz20
 
 Windows currently does not run the native C-ABI fixture; its portable adapter tests and host build pass. The Windows static libraries still require a link/shim integration and a DLL fixture test.
 
+`native-host/Cargo.lock` is committed, and every native-host step and product build uses it with `--locked`.
+
 ## Official runtime and model checksums
 
 [Asset verification run #50434663952](https://github.com/conz20/Brightdesk-Voice/actions/runs/50434663952) passed on Node.js 26.14.0 for commit 86d942b85cdeb38e155cf33e4f8b59b0a386b081. It downloaded the official release/model files to a temporary runner directory, verified them and removed the temporary files. It did not execute the runtime or package any binary.
