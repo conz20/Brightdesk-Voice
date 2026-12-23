@@ -16,11 +16,11 @@ Each product's trusted Electron main process resolves its packaged native host, 
 
 ## Current release boundary
 
-- Native host enumerates devices, but Start remains model-unavailable; no live microphone is captured through the host.
-- Moonshine v0.1.6 adapter is unit-tested and C-ABI/pipeline tested with a deterministic fixture, but not connected to native-host Start and not tested against real model inference.
+- The native host runs dictation with the installed Moonshine model when the product passes `dictationDirectory`; see [Offline dictation](../README.md#offline-dictation--implementation-and-release-status). Without that folder Start still returns `model-unavailable`.
+- `prepareNativeHost` stages the runtime and model in `dictation/` at build time, each file checked against its pin. Linux x64 is the only build with a loadable runtime so far.
 - Official runtime archives and eight Tiny English model files are hash/size/CRC verified and committed to the asset manifest. Model bytes total 45,398,523; no binaries are included in the Brightdesk repo or product packages.
 - Linux runtime archive provides a shared Moonshine library; Windows provides static libraries plus an ONNX Runtime DLL; macOS provides a static archive. The current dynamic-loader path needs Windows/macOS platform link shims.
-- Runtime archives contain no separate licence/NOTICE files. Preliminary upstream licence texts are collected in THIRD-PARTY-NOTICES-MOONSHINE-v0.1.6.md; full ONNX third-party notice/security review remains open.
+- Runtime archives contain no separate licence/NOTICE files. Upstream licence texts are collected in THIRD-PARTY-NOTICES-MOONSHINE-v0.1.6.md, and the ONNX Runtime 1.23.2 licence and third-party notices are in `licenses/`; the pack ships all three. Binary provenance review remains open.
 - No product repo currently consumes the shared Voice package. Pages and Sheets still have their older separate prototypes; the other eight products do not yet have this shared engine wired in.
 
-Do not enable customer dictation controls or product adapters until platform-specific runtime linking, signed model admission, real offline inference, native-host IPC and microphone hardware acceptance all pass.
+Show a product's Dictation control only when `getCapabilities` reports `dictation: true`, and only once that product's text insertion passes its own tests. Physical-microphone acceptance and the macOS and Windows runtime builds are still open.

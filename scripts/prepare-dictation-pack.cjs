@@ -15,7 +15,13 @@ const { spawnSync } = require("node:child_process");
 
 const PACKAGE_ROOT = path.resolve(__dirname, "..");
 const ASSET_MANIFEST = path.join(PACKAGE_ROOT, "data", "moonshine-voice-v0.1.6-assets.json");
-const NOTICES = path.join(PACKAGE_ROOT, "THIRD-PARTY-NOTICES-MOONSHINE-v0.1.6.md");
+// Shipped beside the runtime: Moonshine and its sources, and the ONNX Runtime library it loads
+// (version 1.23.2, read from the library in the pinned Linux archive) with its own notices.
+const NOTICES = Object.freeze({
+  "THIRD-PARTY-NOTICES-MOONSHINE.md": path.join(PACKAGE_ROOT, "THIRD-PARTY-NOTICES-MOONSHINE-v0.1.6.md"),
+  "LICENSE-ONNXRUNTIME.txt": path.join(PACKAGE_ROOT, "licenses", "ONNXRUNTIME-1.23.2-LICENSE.txt"),
+  "THIRD-PARTY-NOTICES-ONNXRUNTIME.txt": path.join(PACKAGE_ROOT, "licenses", "ONNXRUNTIME-1.23.2-THIRD-PARTY-NOTICES.txt")
+});
 const PACK_MANIFEST = "dictation-manifest.json";
 const MAX_DOWNLOAD_BYTES = 256 * 1024 * 1024;
 
@@ -210,7 +216,9 @@ async function prepareDictationPack({
     writeFileExclusive(path.join(modelDirectory, file.name), buffer);
   }
 
-  fs.copyFileSync(NOTICES, path.join(packDirectory, "THIRD-PARTY-NOTICES-MOONSHINE.md"));
+  for (const [name, source] of Object.entries(NOTICES)) {
+    fs.copyFileSync(source, path.join(packDirectory, name));
+  }
   const files = [];
   for (const folder of ["runtime", "model"]) {
     for (const name of fs.readdirSync(path.join(packDirectory, folder)).sort()) {
@@ -232,6 +240,7 @@ async function prepareDictationPack({
 
 module.exports = {
   prepareDictationPack,
+  NOTICES,
   verifyExistingPack,
   validateArchiveMemberPaths,
   DYNAMIC_RUNTIMES

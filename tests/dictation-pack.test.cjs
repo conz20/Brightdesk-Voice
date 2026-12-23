@@ -87,7 +87,10 @@ test("the Linux pack holds the runtime and every pinned model file, and is reuse
   for (const [name, bytes] of Object.entries(f.model)) {
     assert.deepEqual(fs.readFileSync(path.join(pack, "model", name)), bytes);
   }
-  assert.ok(fs.existsSync(path.join(pack, "THIRD-PARTY-NOTICES-MOONSHINE.md")));
+  for (const notice of ["THIRD-PARTY-NOTICES-MOONSHINE.md", "LICENSE-ONNXRUNTIME.txt",
+    "THIRD-PARTY-NOTICES-ONNXRUNTIME.txt"]) {
+    assert.ok(fs.statSync(path.join(pack, notice)).size > 0, notice + " ships with the runtime");
+  }
   assert.equal(result.manifest.files.length, 4);
   assert.ok(verifyExistingPack(pack));
 
