@@ -9,7 +9,7 @@
 //! `data/moonshine-voice-v0.1.6-assets.json` before the runtime is asked to load it. The runtime
 //! library is loaded only from inside that folder, by its exact name.
 
-use crate::moonshine::{load_runtime_dependency, MoonshineRecognizer};
+use crate::moonshine::{load_runtime_dependency, plain_path, MoonshineRecognizer};
 use crate::EventSink;
 use brightdesk_voice_audio::capture::{CaptureStreamControl, CaptureStreamError};
 use brightdesk_voice_audio::cpal_adapter::CpalDeviceSnapshot;
@@ -127,23 +127,6 @@ fn pinned_model_files(manifest: &str) -> Result<Vec<PinnedFile>, &'static str> {
         return Err("model-invalid");
     }
     Ok(pinned)
-}
-
-/// Drops Windows' `\\?\` prefix from a plain drive path such as `\\?\C:\Program Files\...`.
-/// `fs::canonicalize` adds it, and the Moonshine and ONNX Runtime file APIs cannot open it.
-/// Other paths, including network shares, are returned unchanged.
-fn plain_path(path: PathBuf) -> PathBuf {
-    if cfg!(windows) {
-        if let Some(text) = path.to_str() {
-            if let Some(rest) = text.strip_prefix(r"\\?\") {
-                let bytes = rest.as_bytes();
-                if bytes.len() >= 3 && bytes[0].is_ascii_alphabetic() && &bytes[1..3] == br":\" {
-                    return PathBuf::from(rest);
-                }
-            }
-        }
-    }
-    path
 }
 
 /// Resolves `name` inside `folder` and requires a regular file, not a link to somewhere else.
@@ -1164,7 +1147,12 @@ mod tests {
         )
         .unwrap();
         host.begin("speech-1".to_owned(), session);
-        let block = (rate / 10).max(1) as usize;
+        // Block size in milliseconds; CI also tries the smaller blocks a microphone delivers.
+        let block_ms: u32 = env::var("BRIGHTDESK_DICTATION_SPEECH_BLOCK_MS")
+            .ok()
+            .and_then(|value| value.parse().ok())
+            .unwrap_or(100);
+        let block = (rate * block_ms / 1000).max(1) as usize;
         // A second of quiet either side, as a microphone would hear before and after speech.
         let silence = vec![0.0; rate as usize];
         println!(
@@ -1180,7 +1168,7 @@ mod tests {
             .chain(silence.chunks(block))
         {
             // Delivered at the pace a microphone would deliver it.
-            std::thread::sleep(std::time::Duration::from_millis(100));
+            std::thread::sleep(std::time::Duration::from_millis(u64::from(block_ms)));
             backend.push(chunk);
             host.poll();
         }

@@ -508,6 +508,25 @@ impl Drop for MoonshineSession {
     }
 }
 
+/// Drops Windows' `\\?\` prefix from a plain drive path such as `\\?\C:\Program Files\...`.
+/// `fs::canonicalize` adds it, and the Moonshine and ONNX Runtime file APIs cannot open it.
+/// Other paths, including network shares, are returned unchanged.
+pub(crate) fn plain_path(path: PathBuf) -> PathBuf {
+    if cfg!(windows) {
+        if let Some(plain) = path.to_str().and_then(strip_verbatim_drive) {
+            return PathBuf::from(plain);
+        }
+    }
+    path
+}
+
+/// The plain form of a verbatim drive path (`\\?\C:\...` gives `C:\...`), or `None` for any other path.
+fn strip_verbatim_drive(text: &str) -> Option<&str> {
+    let rest = text.strip_prefix(r"\\?\")?;
+    let bytes = rest.as_bytes();
+    (bytes.len() >= 3 && bytes[0].is_ascii_alphabetic() && &bytes[1..3] == br":\").then_some(rest)
+}
+
 fn validate_streaming_model_directory(path: &Path) -> Result<PathBuf, RecognitionError> {
     if !path.is_absolute() || path.as_os_str().len() > MAX_MODEL_PATH_BYTES {
         return Err(RecognitionError::ModelResourceMissing);
@@ -517,7 +536,9 @@ fn validate_streaming_model_directory(path: &Path) -> Result<PathBuf, Recognitio
     if !metadata.file_type().is_dir() {
         return Err(RecognitionError::ModelResourceCorrupt);
     }
-    let canonical = fs::canonicalize(path).map_err(|_| RecognitionError::ModelResourceMissing)?;
+    // Moonshine opens the model files itself, and cannot open a `\\?\` path on Windows.
+    let canonical =
+        plain_path(fs::canonicalize(path).map_err(|_| RecognitionError::ModelResourceMissing)?);
     let canonical_text = canonical
         .to_str()
         .ok_or(RecognitionError::ModelResourceCorrupt)?;
@@ -735,6 +756,21 @@ mod tests {
     }
 
     #[cfg(any(unix, windows))]
+    #[test]
+    fn only_verbatim_drive_paths_lose_their_prefix() {
+        assert_eq!(
+            strip_verbatim_drive(r"\\?\C:\Program Files\Brightdesk\dictation"),
+            Some(r"C:\Program Files\Brightdesk\dictation")
+        );
+        assert_eq!(strip_verbatim_drive(r"\\?\D:\"), Some(r"D:\"));
+        // Network shares and device paths keep their verbatim form.
+        assert_eq!(strip_verbatim_drive(r"\\?\UNC\server\share\model"), None);
+        assert_eq!(strip_verbatim_drive(r"\\?\Volume{0}\model"), None);
+        assert_eq!(strip_verbatim_drive(r"\\?\C:"), None);
+        assert_eq!(strip_verbatim_drive(r"C:\already\plain"), None);
+        assert_eq!(strip_verbatim_drive("/opt/brightdesk/dictation"), None);
+    }
+
     #[test]
     fn exercises_the_pinned_c_abi_stream_lifecycle_with_a_native_fixture() {
         let Some(library_path) = std::env::var_os("BRIGHTDESK_MOONSHINE_TEST_LIBRARY") else {

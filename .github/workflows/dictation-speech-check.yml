@@ -94,6 +94,36 @@ jobs:
             dictation_speaker \
             "$SPEECH"
 
+      # Diagnostic (temporary): what the virtual microphone hears, through the same direct test.
+      - name: Diagnostic (temporary) - record what the microphone hears
+        continue-on-error: true
+        run: |
+          parecord --device=dictation_speaker.monitor --file-format=wav --format=s16le --rate=44100 --channels=2 "$RUNNER_TEMP/heard.wav" &
+          recorder=$!
+          sleep 1
+          paplay --device=dictation_speaker "$RUNNER_TEMP/speech.wav"
+          sleep 1
+          kill -INT "$recorder"
+          wait "$recorder" || true
+          ls -la "$RUNNER_TEMP/heard.wav"
+
+      - name: Diagnostic (temporary) - the recording, through the direct test
+        continue-on-error: true
+        env:
+          BRIGHTDESK_DICTATION_SPEECH_PACK: ${{ github.workspace }}/release/voice-runtime/dictation
+          BRIGHTDESK_DICTATION_SPEECH_WAV: ${{ runner.temp }}/heard.wav
+          BRIGHTDESK_DICTATION_SPEECH_TEXT: ${{ env.SPEECH }}
+        run: cargo test --manifest-path native-host/Cargo.toml --locked --release the_installed_model_writes_down_synthetic_speech -- --nocapture
+
+      - name: Diagnostic (temporary) - the speech file in 40 ms blocks
+        continue-on-error: true
+        env:
+          BRIGHTDESK_DICTATION_SPEECH_PACK: ${{ github.workspace }}/release/voice-runtime/dictation
+          BRIGHTDESK_DICTATION_SPEECH_WAV: ${{ runner.temp }}/speech.wav
+          BRIGHTDESK_DICTATION_SPEECH_TEXT: ${{ env.SPEECH }}
+          BRIGHTDESK_DICTATION_SPEECH_BLOCK_MS: "40"
+        run: cargo test --manifest-path native-host/Cargo.toml --locked --release the_installed_model_writes_down_synthetic_speech -- --nocapture
+
       - name: Check the staged model with the same speech, without a microphone
         env:
           BRIGHTDESK_DICTATION_SPEECH_PACK: ${{ github.workspace }}/release/voice-runtime/dictation
