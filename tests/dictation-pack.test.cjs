@@ -9,7 +9,8 @@ const path = require("node:path");
 const {
   prepareDictationPack,
   verifyExistingPack,
-  validateArchiveMemberPaths
+  validateArchiveMemberPaths,
+  EXPORTED_FUNCTIONS
 } = require("../scripts/prepare-dictation-pack.cjs");
 const { wordMatch } = require("../scripts/check-dictation-speech.cjs");
 
@@ -56,11 +57,22 @@ function fixture() {
     return ["moonshine-voice/lib/libmoonshine.so", "moonshine-voice/lib/libonnxruntime.so.1",
       "moonshine-voice/lib/libonnxruntime.so.1.20.1"];
   };
-  return { root, manifestPath, served, requests, fetchImpl, extractArchive, model };
+  return { root, manifestPath, served, requests, fetchImpl, extractArchive, model, manifest, archive };
 }
 
-test("a build with no loadable Moonshine runtime reports dictation as unavailable", async () => {
-  for (const [platform, arch] of [["darwin", "arm64"], ["darwin", "x64"], ["win32", "x64"], ["win32", "arm64"]]) {
+// Adds the static macOS and Windows archives to a fixture, served with the same bytes.
+function withStaticArchives(f) {
+  for (const platform of ["macos-arm64", "windows-x86_64"]) {
+    const url = "https://example.invalid/" + platform + ".tar.gz";
+    f.manifest.runtimeArchives.push({ platform, url, sizeBytes: f.archive.length, sha256: sha256(f.archive), static: true });
+    f.served.set(url, f.archive);
+  }
+  fs.writeFileSync(f.manifestPath, JSON.stringify(f.manifest));
+  return f;
+}
+
+test("a build Moonshine v0.1.6 cannot serve reports dictation as unavailable", async () => {
+  for (const [platform, arch] of [["darwin", "x64"], ["win32", "arm64"], ["linux", "arm64"]]) {
     const result = await prepareDictationPack({ destinationDirectory: os.tmpdir(), platform, arch });
     assert.equal(result.available, false);
     assert.match(result.reason, new RegExp(platform + "-" + arch));
@@ -105,6 +117,47 @@ test("the Linux pack holds the runtime and every pinned model file, and is reuse
   fs.appendFileSync(path.join(pack, "model", "encoder.ort"), "x");
   assert.equal(verifyExistingPack(pack), null, "an altered staged file is not reused");
   fs.rmSync(f.root, { recursive: true, force: true });
+});
+
+test("macOS and Windows builds link their own runtime library from the static release", async () => {
+  for (const [platform, arch, kind, files] of [
+    ["darwin", "universal2", "link-macos", ["libmoonshine.dylib"]],
+    ["darwin", "arm64", "link-macos", ["libmoonshine.dylib"]],
+    ["win32", "x64", "link-windows", ["moonshine.dll", "onnxruntime.dll", "vcruntime140.dll"]]
+  ]) {
+    const f = withStaticArchives(fixture());
+    const calls = [];
+    const linker = ({ runtimeDirectory, members }) => {
+      calls.push(members.length);
+      for (const file of files) fs.writeFileSync(path.join(runtimeDirectory, file), file);
+    };
+    const result = await prepareDictationPack({
+      destinationDirectory: f.root, platform, arch,
+      fetchImpl: f.fetchImpl, extractArchive: f.extractArchive, assetManifestPath: f.manifestPath,
+      linkers: { [kind]: linker }
+    });
+    assert.equal(result.available, true, platform + "-" + arch);
+    assert.equal(calls.length, 1, "the linker runs once for " + platform + "-" + arch);
+    const staged = result.manifest.files.map(entry => entry.path);
+    for (const file of files) assert.ok(staged.includes("runtime/" + file), file + " is in the manifest");
+    assert.ok(staged.includes("model/encoder.ort"));
+    fs.rmSync(f.root, { recursive: true, force: true });
+  }
+});
+
+test("a linked runtime only exports the functions Brightdesk calls", () => {
+  assert.deepEqual([...EXPORTED_FUNCTIONS].sort(), [
+    "moonshine_create_stream", "moonshine_free_stream", "moonshine_free_transcriber", "moonshine_get_version",
+    "moonshine_load_transcriber_from_files", "moonshine_start_stream", "moonshine_stop_stream",
+    "moonshine_transcribe_add_audio_to_stream", "moonshine_transcribe_stream"
+  ]);
+  // Every function the adapter resolves by name is one the linked library exports.
+  const adapter = fs.readFileSync(path.join(__dirname, "..", "native-host", "src", "moonshine.rs"), "utf8");
+  const loaded = new Set([...adapter.matchAll(/b"(moonshine_[a-z_]+)\\0"/g)].map(match => match[1]));
+  for (const name of loaded) {
+    if (!name.startsWith("moonshine_test_")) assert.ok(EXPORTED_FUNCTIONS.includes(name), name);
+  }
+  assert.ok(loaded.size >= EXPORTED_FUNCTIONS.length);
 });
 
 test("a model file that differs from its pin stops the build without retrying", async () => {

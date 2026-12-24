@@ -96,10 +96,12 @@ Dictation turns speech into text on the device with the Moonshine Voice v0.1.6 T
 
 | Platform | Dictation in the build |
 | --- | --- |
-| Linux x64 | Packaged; checked with synthetic speech in CI |
-| macOS, Windows, Linux ARM64 | Not yet. Moonshine v0.1.6 ships static libraries there, which still need linking into a loadable library; `getCapabilities` reports `dictation: false` |
+| Linux x64 | Packaged; checked in CI with synthetic speech through a virtual microphone, and through the model directly |
+| macOS on Apple Silicon | Packaged; the runtime library is linked at build time from Moonshine's official static library. Checked in CI with speech from the system voice |
+| Windows x64 | Packaged; linked the same way, and ships Microsoft's C++ runtime files beside it. Checked in CI with speech from the system voice |
+| macOS on Intel, Windows ARM64, Linux ARM64 | Not available: Moonshine v0.1.6 has no build for them. `getCapabilities` reports `dictation: false` |
 
-Not yet done: the ten products' Dictation buttons and text insertion, a person speaking into a physical microphone, and the macOS and Windows runtime builds.
+Not yet done: the ten products' Dictation buttons and text insertion, and a person speaking into a physical microphone.
 
 See [the native-host protocol](docs/NATIVE-HOST-JSONL-PROTOCOL.md), [package integration guide](docs/BRIGHTDESK-VOICE-PACKAGE-INTEGRATION.md), and [native-host CI evidence](docs/NATIVE-HOST-CI-VERIFICATION.md).
 

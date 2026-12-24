@@ -25,17 +25,114 @@ const NOTICES = Object.freeze({
 const PACK_MANIFEST = "dictation-manifest.json";
 const MAX_DOWNLOAD_BYTES = 256 * 1024 * 1024;
 
-// Moonshine publishes a loadable runtime library for these builds. The others ship static
-// libraries only, which need linking into a library of their own before they can be used.
-const DYNAMIC_RUNTIMES = Object.freeze({
+// The C functions the Brightdesk adapter calls. A library linked here exports these and nothing else.
+const EXPORTED_FUNCTIONS = Object.freeze([
+  "moonshine_get_version",
+  "moonshine_load_transcriber_from_files",
+  "moonshine_free_transcriber",
+  "moonshine_create_stream",
+  "moonshine_free_stream",
+  "moonshine_start_stream",
+  "moonshine_stop_stream",
+  "moonshine_transcribe_add_audio_to_stream",
+  "moonshine_transcribe_stream"
+]);
+
+// Microsoft's C++ runtime, which the Windows ONNX Runtime and Moonshine libraries were built
+// against. Microsoft allows these files to ship beside a program that uses them.
+const WINDOWS_CPP_RUNTIME = Object.freeze(["vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll", "msvcp140_1.dll"]);
+
+// How each build gets a loadable Moonshine library from the official v0.1.6 release.
+// Linux ships one ready to use. macOS and Windows ship static libraries, linked here into a
+// library of their own; the macOS archive's Intel slice holds no Moonshine code, so a macOS build
+// links Apple Silicon only, and Intel Macs report dictation as unavailable.
+const RUNTIMES = Object.freeze({
   "linux-x64": Object.freeze({
     archivePlatform: "linux-x86_64",
+    kind: "copy",
     libraries: Object.freeze({
       "libmoonshine.so": "lib/libmoonshine.so",
       "libonnxruntime.so.1": "lib/libonnxruntime.so.1"
     })
-  })
+  }),
+  "darwin-arm64": Object.freeze({ archivePlatform: "macos-arm64", kind: "link-macos" }),
+  // prepareNativeHost builds one universal2 macOS host; its Apple Silicon half uses this library.
+  "darwin-universal2": Object.freeze({ archivePlatform: "macos-arm64", kind: "link-macos" }),
+  "win32-x64": Object.freeze({ archivePlatform: "windows-x86_64", kind: "link-windows" })
 });
+const DYNAMIC_RUNTIMES = RUNTIMES;
+
+function runChecked(program, args, options = {}) {
+  const result = spawnSync(program, args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, ...options });
+  if (result.error) throw new Error(program + " could not run: " + result.error.message);
+  if (result.status !== 0) {
+    throw new Error(program + " failed (" + result.status + "):\n" + (result.stdout || "") + (result.stderr || ""));
+  }
+  return result.stdout || "";
+}
+
+function linkMacos({ extractedRoot, members, runtimeDirectory, scratch }) {
+  const archive = memberFile(extractedRoot, members, "lib/libmoonshine.a");
+  const exportsFile = path.join(scratch, "exports.txt");
+  fs.writeFileSync(exportsFile, EXPORTED_FUNCTIONS.map(name => "_" + name).join("\n") + "\n");
+  const output = path.join(runtimeDirectory, "libmoonshine.dylib");
+  runChecked("xcrun", [
+    "clang", "-dynamiclib", "-arch", "arm64", "-mmacosx-version-min=12.0",
+    "-install_name", "@rpath/libmoonshine.dylib",
+    "-Wl,-exported_symbols_list," + exportsFile,
+    ...EXPORTED_FUNCTIONS.map(name => "-Wl,-u,_" + name),
+    archive,
+    "-framework", "CoreML", "-framework", "Foundation", "-framework", "CoreFoundation",
+    "-lc++", "-o", output
+  ]);
+}
+
+function visualStudioRoot() {
+  const vswhere = path.join(process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)",
+    "Microsoft Visual Studio", "Installer", "vswhere.exe");
+  const root = runChecked(vswhere, ["-latest", "-products", "*", "-requires",
+    "Microsoft.VisualStudio.Component.VC.Tools.x86.x64", "-property", "installationPath"]).trim();
+  if (!root) throw new Error("No Visual Studio installation with the x64 C++ tools was found");
+  return root;
+}
+
+function windowsCppRuntimeFolder(root) {
+  const redist = path.join(root, "VC", "Redist", "MSVC");
+  for (const version of fs.readdirSync(redist).filter(name => /^\d+\./.test(name)).sort().reverse()) {
+    const x64 = path.join(redist, version, "x64");
+    if (!fs.existsSync(x64)) continue;
+    const crt = fs.readdirSync(x64).find(name => /^Microsoft\.VC\d+\.CRT$/.test(name));
+    if (crt && WINDOWS_CPP_RUNTIME.every(file => fs.existsSync(path.join(x64, crt, file)))) {
+      return path.join(x64, crt);
+    }
+  }
+  throw new Error("The Visual Studio x64 C++ runtime redistributable was not found under " + redist);
+}
+
+function linkWindows({ extractedRoot, members, runtimeDirectory, scratch }) {
+  const lib = name => memberFile(extractedRoot, members, "lib/" + name);
+  const definition = path.join(scratch, "moonshine.def");
+  fs.writeFileSync(definition, "LIBRARY moonshine\r\nEXPORTS\r\n" +
+    EXPORTED_FUNCTIONS.map(name => "  " + name).join("\r\n") + "\r\n");
+  const root = visualStudioRoot();
+  const vcvars = path.join(root, "VC", "Auxiliary", "Build", "vcvars64.bat");
+  const output = path.join(runtimeDirectory, "moonshine.dll");
+  const inputs = ["moonshine.lib", "moonshine-utils.lib", "bin-tokenizer.lib", "ort-utils.lib", "onnxruntime.lib"]
+    .map(name => "\"" + lib(name) + "\"").join(" ");
+  const script = path.join(scratch, "link.cmd");
+  fs.writeFileSync(script, "@echo off\r\ncall \"" + vcvars + "\" >nul || exit /b 1\r\n" +
+    "link /NOLOGO /DLL /MACHINE:X64 /OUT:\"" + output + "\" /DEF:\"" + definition + "\" " + inputs + "\r\n");
+  runChecked("cmd.exe", ["/d", "/c", script], { cwd: scratch });
+  // The import library and export file are build leftovers, not part of the runtime.
+  for (const leftover of ["moonshine.lib", "moonshine.exp"]) {
+    fs.rmSync(path.join(runtimeDirectory, leftover), { force: true });
+  }
+  fs.copyFileSync(lib("onnxruntime.dll"), path.join(runtimeDirectory, "onnxruntime.dll"));
+  const crt = windowsCppRuntimeFolder(root);
+  for (const file of WINDOWS_CPP_RUNTIME) fs.copyFileSync(path.join(crt, file), path.join(runtimeDirectory, file));
+}
+
+const LINKERS = Object.freeze({ "link-macos": linkMacos, "link-windows": linkWindows });
 
 function sha256Of(buffer) {
   return crypto.createHash("sha256").update(buffer).digest("hex");
@@ -105,12 +202,17 @@ function writeFileExclusive(filePath, buffer) {
   fs.writeFileSync(filePath, buffer, { flag: "wx", mode: 0o644 });
 }
 
+// Windows' own tar, never one found first on PATH: Git's GNU tar reads "D:\\..." as a remote host.
+const TAR = process.platform === "win32"
+  ? path.join(process.env.SystemRoot || "C:\\Windows", "System32", "tar.exe")
+  : "tar";
+
 function defaultExtractArchive(archivePath, intoDirectory) {
-  const listing = spawnSync("tar", ["-tzf", archivePath], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  const listing = spawnSync(TAR, ["-tzf", archivePath], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   if (listing.status !== 0) throw new Error("The runtime archive could not be listed: " + listing.stderr);
   const members = listing.stdout.split(/\r?\n/).filter(Boolean);
   validateArchiveMemberPaths(members);
-  const extracted = spawnSync("tar", ["-xzf", archivePath, "--no-same-owner", "-C", intoDirectory], { encoding: "utf8" });
+  const extracted = spawnSync(TAR, ["-xzf", archivePath, "--no-same-owner", "-C", intoDirectory], { encoding: "utf8" });
   if (extracted.status !== 0) throw new Error("The runtime archive could not be extracted: " + extracted.stderr);
   return members;
 }
@@ -155,12 +257,13 @@ async function prepareDictationPack({
   arch = process.arch,
   fetchImpl = globalThis.fetch,
   extractArchive = defaultExtractArchive,
+  linkers = LINKERS,
   assetManifestPath = ASSET_MANIFEST
 } = {}) {
   if (typeof destinationDirectory !== "string" || !path.isAbsolute(destinationDirectory)) {
     throw new TypeError("destinationDirectory must be an absolute path");
   }
-  const runtime = DYNAMIC_RUNTIMES[platform + "-" + arch];
+  const runtime = RUNTIMES[platform + "-" + arch];
   if (!runtime) {
     return Object.freeze({
       available: false,
@@ -173,8 +276,8 @@ async function prepareDictationPack({
 
   const assets = readAssets(assetManifestPath);
   const archive = assets.runtimeArchives.find(entry => entry.platform === runtime.archivePlatform);
-  if (!archive || archive.static !== false) {
-    throw new Error("The asset manifest has no dynamic runtime archive for " + runtime.archivePlatform);
+  if (!archive || archive.static !== (runtime.kind !== "copy")) {
+    throw new Error("The asset manifest has no matching runtime archive for " + runtime.archivePlatform);
   }
 
   fs.rmSync(packDirectory, { recursive: true, force: true });
@@ -197,9 +300,13 @@ async function prepareDictationPack({
     fs.mkdirSync(extractedRoot);
     const members = extractArchive(archivePath, extractedRoot);
     validateArchiveMemberPaths(members);
-    for (const [name, member] of Object.entries(runtime.libraries)) {
-      // A library link in the archive is copied as the file it names.
-      fs.copyFileSync(memberFile(extractedRoot, members, member), path.join(runtimeDirectory, name));
+    if (runtime.kind === "copy") {
+      for (const [name, member] of Object.entries(runtime.libraries)) {
+        // A library link in the archive is copied as the file it names.
+        fs.copyFileSync(memberFile(extractedRoot, members, member), path.join(runtimeDirectory, name));
+      }
+    } else {
+      linkers[runtime.kind]({ extractedRoot, members, runtimeDirectory, scratch });
     }
   } finally {
     fs.rmSync(scratch, { recursive: true, force: true });
@@ -243,7 +350,10 @@ module.exports = {
   NOTICES,
   verifyExistingPack,
   validateArchiveMemberPaths,
-  DYNAMIC_RUNTIMES
+  DYNAMIC_RUNTIMES,
+  RUNTIMES,
+  EXPORTED_FUNCTIONS,
+  WINDOWS_CPP_RUNTIME
 };
 
 if (require.main === module) {
