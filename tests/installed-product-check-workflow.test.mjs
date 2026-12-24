@@ -1,13 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 
-const workflow = fs.readFileSync(
-  new URL('../.github/workflows/installed-product-check.yml', import.meta.url),
-  'utf8'
-);
-const macScriptUrl = new URL('../scripts/check-installed-on-mac.sh', import.meta.url);
-const macScript = fs.readFileSync(macScriptUrl, 'utf8');
+// A Windows checkout can turn line endings into CRLF; the files are checked as committed.
+const readText = (url) => fs.readFileSync(url, 'utf8').replace(/\r\n/g, '\n');
+const workflow = readText(new URL('../.github/workflows/installed-product-check.yml', import.meta.url));
+const macScript = readText(new URL('../scripts/check-installed-on-mac.sh', import.meta.url));
 const products = ['Pages', 'Sheets', 'Decks', 'Notes', 'Database', 'Forms', 'Lists', 'Planner', 'To-Do', 'Workspace'];
 
 test('the macOS check answers the terms a disk image can ask a person to accept', () => {
@@ -45,7 +44,14 @@ test('each Mac checks all ten products in turn and reports every failure', () =>
 });
 
 test('the macOS script can be run directly and stops on the first error', () => {
-  assert.ok(fs.statSync(macScriptUrl).mode & 0o111, 'scripts/check-installed-on-mac.sh is executable');
+  // Git records the execute flag the Mac gets; Windows file modes carry none.
+  const environment = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')));
+  const entry = execFileSync('git', ['ls-files', '--stage', '--', 'scripts/check-installed-on-mac.sh'], {
+    cwd: new URL('..', import.meta.url),
+    env: environment,
+    encoding: 'utf8'
+  });
+  assert.match(entry, /^100755 /, 'scripts/check-installed-on-mac.sh is executable');
   assert.match(macScript, /^#!\/usr\/bin\/env bash\n/);
   assert.match(macScript, /^set -euo pipefail$/m);
   // The product is removed even when the check fails part-way.
@@ -85,7 +91,7 @@ test('each product on a Mac starts without approvals left by the product before 
   assert.ok(cleared !== -1 && cleared < checked, 'the folder is cleared before the product is checked');
   assert.match(macScript, /rm -rf "\$work" "\$shared_voice"/, 'and again when the script exits');
   // It is the same folder the check puts the model in, as if it were the first one installed.
-  const check = fs.readFileSync(new URL('../scripts/check-installed-product.cjs', import.meta.url), 'utf8');
+  const check = readText(new URL('../scripts/check-installed-product.cjs', import.meta.url));
   assert.match(check, /path\.join\(os\.homedir\(\), "Library", "Application Support"\)/);
   assert.match(check, /path\.join\(data, "Brightdesk", "Voice", "models"\)/);
 });

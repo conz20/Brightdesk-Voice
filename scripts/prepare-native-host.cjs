@@ -511,6 +511,19 @@ function prepareNativeHost(options = {}) {
   copyFile(thirdPartyNotices, path.join(destinationDirectory, "THIRD-PARTY-PROGRAMS-ONEDNN.txt"));
   stagedFiles.push(path.join(destinationDirectory, "THIRD-PARTY-PROGRAMS-ONEDNN.txt"));
 
+  // Build time only: stage the pinned dictation runtime and model, each file checked against its
+  // pinned hash. The installed product never downloads them, and the host checks them again.
+  let dictation = { available: false, reason: "not staged" };
+  if (options.dictation !== false) {
+    const output = run(process.execPath, [
+      path.join(__dirname, "prepare-dictation-pack.cjs"),
+      destinationDirectory,
+      platform,
+      platform === "darwin" ? "universal2" : arch
+    ], { cwd: packageRoot, env: environment });
+    dictation = JSON.parse(output.split("\n").pop());
+  }
+
   const manifest = {
     version: 1,
     runtimeRevision: RVC_RUNTIME_COMMIT,
@@ -528,7 +541,8 @@ function prepareNativeHost(options = {}) {
     destinationDirectory: destinationDirectory,
     executablePath: stagedBinary,
     manifestPath: manifestFile,
-    manifest: manifest
+    manifest: manifest,
+    dictation: Object.freeze(dictation)
   });
 }
 

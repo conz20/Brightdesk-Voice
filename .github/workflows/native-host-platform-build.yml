@@ -1,0 +1,190 @@
+name: Brightdesk Voice Windows and Apple Silicon builds
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/native-host-platform-build.yml"
+      - ".github/workflows/native-host-validation.yml"
+      - "native-host/**"
+      - "crates/brightdesk-voice-audio/**"
+      - "crates/brightdesk-voice-core/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "package.json"
+      - "packages/**"
+      - "tests/**"
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/native-host-platform-build.yml"
+      - "native-host/**"
+      - "crates/brightdesk-voice-audio/**"
+      - "crates/brightdesk-voice-core/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "package.json"
+      - "packages/**"
+      - "tests/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: voice-native-platform-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-x64:
+    name: Windows x64 native-host tests and release build
+    runs-on: windows-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out Brightdesk Voice
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Install Brightdesk Rust toolchain
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        with:
+          toolchain: 1.100.1
+          components: rustfmt, clippy
+
+      - name: Install Brightdesk Node.js toolchain
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 26.14.0
+
+      - name: Run Brightdesk validators and bridge tests
+        run: npm run check
+
+      - name: Verify and fetch committed dependencies
+        run: |
+          test -s native-host/Cargo.lock
+          cargo fetch --manifest-path native-host/Cargo.toml --locked
+          cargo fetch --locked
+
+      - name: Check Rust formatting
+        env:
+          CARGO_NET_OFFLINE: "true"
+        run: |
+          cargo fmt --all -- --check
+          cargo fmt --manifest-path native-host/Cargo.toml -- --check
+
+      - name: Run shared Rust workspace tests
+        env:
+          CARGO_NET_OFFLINE: "true"
+        run: cargo test --workspace --all-features --locked
+
+      - name: Compile the pinned Moonshine C ABI fixture with MSVC
+        shell: pwsh
+        run: |
+          ./native-host/tests/build-moonshine-stub-windows.ps1 -OutputPath "$env:RUNNER_TEMP\\libbrightdesk_moonshine_stub.dll"
+
+      - name: Run native-host tests and Moonshine ABI integration
+        env:
+          CARGO_NET_OFFLINE: "true"
+          BRIGHTDESK_MOONSHINE_TEST_LIBRARY: ${{ runner.temp }}/libbrightdesk_moonshine_stub.dll
+        run: cargo test --manifest-path native-host/Cargo.toml --locked
+
+      - name: Run Clippy with warnings denied
+        env:
+          CARGO_NET_OFFLINE: "true"
+        run: |
+          cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
+          cargo clippy --manifest-path native-host/Cargo.toml --all-targets --locked -- -D warnings
+
+      - name: Build Windows x64 native host
+        env:
+          CARGO_NET_OFFLINE: "true"
+        run: cargo build --manifest-path native-host/Cargo.toml --release --locked
+
+      - name: Upload Windows x64 evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: brightdesk-voice-native-host-windows-x64-${{ github.sha }}
+          path: |
+            native-host/Cargo.lock
+            native-host/target/release/brightdesk-voice-native-host.exe
+          if-no-files-found: error
+          retention-days: 7
+
+  macos-arm64:
+    name: macOS Apple Silicon native-host tests and release build
+    runs-on: macos-15
+    timeout-minutes: 35
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out Brightdesk Voice
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Install Brightdesk Rust toolchain
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        with:
+          toolchain: 1.100.1
+          components: rustfmt, clippy
+
+      - name: Install Brightdesk Node.js toolchain
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 26.14.0
+
+      - name: Run Brightdesk validators and bridge tests
+        run: npm run check
+
+      - name: Verify and fetch committed dependencies
+        run: |
+          test -s native-host/Cargo.lock
+          cargo fetch --manifest-path native-host/Cargo.toml --locked
+          cargo fetch --locked
+
+      - name: Check Rust formatting
+        env:
+          CARGO_NET_OFFLINE: "true"
+        run: |
+          cargo fmt --all -- --check
+          cargo fmt --manifest-path native-host/Cargo.toml -- --check
+
+      - name: Run shared Rust workspace tests
+        env:
+          CARGO_NET_OFFLINE: "true"
+        run: cargo test --workspace --all-features --locked
+
+      - name: Compile the Moonshine C ABI fixture
+        run: cc -std=c11 -Wall -Wextra -Werror -dynamiclib native-host/tests/fixtures/moonshine_stub.c -o "$RUNNER_TEMP/libbrightdesk_moonshine_stub.dylib"
+
+      - name: Run native-host tests and Moonshine ABI integration
+        env:
+          CARGO_NET_OFFLINE: "true"
+          BRIGHTDESK_MOONSHINE_TEST_LIBRARY: ${{ runner.temp }}/libbrightdesk_moonshine_stub.dylib
+        run: cargo test --manifest-path native-host/Cargo.toml --locked
+
+      - name: Run Clippy with warnings denied
+        env:
+          CARGO_NET_OFFLINE: "true"
+        run: |
+          cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
+          cargo clippy --manifest-path native-host/Cargo.toml --all-targets --locked -- -D warnings
+
+      - name: Build Apple Silicon native host
+        env:
+          CARGO_NET_OFFLINE: "true"
+        run: cargo build --manifest-path native-host/Cargo.toml --release --locked
+
+      - name: Upload Apple Silicon evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: brightdesk-voice-native-host-macos-arm64-${{ github.sha }}
+          path: |
+            native-host/Cargo.lock
+            native-host/target/release/brightdesk-voice-native-host
+          if-no-files-found: error
+          retention-days: 7

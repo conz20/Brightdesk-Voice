@@ -71,6 +71,7 @@ function setup(options = {}) {
     executablePath: "/resources/brightdesk-voice-host",
     environment: { PATH: "/usr/bin", ...(options.environment || {}) },
     modelDirectory: options.modelDirectory,
+    dictationDirectory: options.dictationDirectory,
     startupTimeoutMs: 1000,
     requestTimeoutMs: 1000,
     approvedModelIds,
@@ -82,6 +83,9 @@ function setup(options = {}) {
       assert.equal(spawnOptions.stdio[2], "ignore");
       const expectedEnvironment = { PATH: "/usr/bin" };
       if (options.modelDirectory) expectedEnvironment.BRIGHTDESK_VOICE_MODEL_DIRECTORY = options.modelDirectory;
+      if (options.dictationDirectory) {
+        expectedEnvironment.BRIGHTDESK_VOICE_DICTATION_DIRECTORY = options.dictationDirectory;
+      }
       assert.deepEqual(spawnOptions.env, expectedEnvironment);
       queueMicrotask(() => child.stdout.emit("data", Buffer.from(
         JSON.stringify({ protocol: 1, type: "ready", runtimeVersion: "test" }) + "\n"
@@ -230,6 +234,27 @@ test("trusted model directory is passed explicitly to the child process environm
   await engine.voiceConversion.listInputDevices();
   assert.equal(child.requests[0].method, "listInputDevices");
   await engine.dispose();
+});
+
+test("the installed dictation folder is passed to the host, never one from the inherited environment", async () => {
+  const dictationDirectory = "/opt/Brightdesk Pages/resources/native-host/dictation";
+  const { engine, child } = setup({
+    dictationDirectory,
+    environment: { BRIGHTDESK_VOICE_DICTATION_DIRECTORY: "/untrusted/from-env" }
+  });
+  await engine.voiceConversion.listInputDevices();
+  assert.equal(child.requests[0].method, "listInputDevices");
+  await engine.dispose();
+});
+
+test("the dictation folder must be an absolute path", () => {
+  for (const dictationDirectory of ["native-host/dictation", "/opt/dictation\u0000x", 42]) {
+    assert.throws(() => createNativeVoiceEngineAdapter({
+      executablePath: "/resources/brightdesk-voice-host",
+      dictationDirectory,
+      approvedModelIds
+    }), TypeError);
+  }
 });
 
 test("native voice model directory must be an absolute trusted main-process path", () => {

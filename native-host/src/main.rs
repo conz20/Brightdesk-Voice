@@ -1,4 +1,10 @@
-#![forbid(unsafe_code)]
+#![deny(unsafe_code)]
+
+// Only the isolated C-ABI adapter may use unsafe calls. The rest of the host
+// remains subject to the crate-level deny(unsafe_code) policy.
+mod dictation_host;
+#[allow(unsafe_code)]
+pub mod moonshine;
 
 use brightdesk_voice_audio::cpal_adapter::{CpalDeviceError, CpalDeviceSnapshot};
 use brightdesk_voice_audio::device::{
@@ -16,6 +22,8 @@ use std::thread;
 use std::time::Duration;
 
 type EventSink = Arc<dyn Fn(Value) + Send + Sync>;
+
+use dictation_host::DictationHost;
 
 #[cfg(feature = "rvc-cpu")]
 mod rvc_conversion;
@@ -68,6 +76,8 @@ const MAX_DEVICE_ID_BYTES: usize = 256;
 const MAX_DEVICE_LABEL_CHARS: usize = 160;
 /// How soon a lost device or failed worker is noticed while a session is running.
 const SESSION_CHECK_INTERVAL: Duration = Duration::from_millis(100);
+/// How often queued microphone audio is handed to the recogniser during dictation.
+const DICTATION_POLL_INTERVAL: Duration = Duration::from_millis(40);
 
 fn exact_keys(value: &Value, expected: &[&str]) -> bool {
     let Some(object) = value.as_object() else {
@@ -422,14 +432,14 @@ fn validate_session_payload(payload: &Value) -> Result<(), &'static str> {
 }
 
 /// Describes this build without naming devices, models or paths.
-fn capabilities_payload() -> Value {
+fn capabilities_payload(dictation: bool) -> Value {
     json!({
         "adapterVersion": 1,
         "runtimeVersion": env!("CARGO_PKG_VERSION"),
         "platform": std::env::consts::OS,
         "architecture": std::env::consts::ARCH,
-        // No reviewed speech-recognition model has been admitted to this build.
-        "dictation": false,
+        // True when the installed product carries the dictation runtime and model.
+        "dictation": dictation,
         "voiceConversion": ConversionHost::AVAILABLE,
         // Only the CPU runtime is compiled in.
         "hardwareAcceleration": false
@@ -440,6 +450,7 @@ fn handle_request_with_runtime(
     method: &str,
     payload: &Value,
     conversion_host: &mut ConversionHost,
+    dictation_host: &mut DictationHost,
     event_sink: &EventSink,
 ) -> Result<Value, &'static str> {
     match method {
@@ -447,7 +458,7 @@ fn handle_request_with_runtime(
             if !exact_keys(payload, &[]) {
                 return Err("conversion-failed");
             }
-            Ok(capabilities_payload())
+            Ok(capabilities_payload(dictation_host.available()))
         }
         "listInputDevices" => {
             if !exact_keys(payload, &[]) {
@@ -469,6 +480,9 @@ fn handle_request_with_runtime(
         }
         "startVoiceConversion" => {
             validate_voice_conversion_start_payload(payload)?;
+            if dictation_host.is_active() {
+                return Err("session-already-active");
+            }
             conversion_host.start(payload, event_sink)
         }
         "stopVoiceConversion" => {
@@ -483,17 +497,17 @@ fn handle_request_with_runtime(
         }
         "start" => {
             validate_start_payload(payload)?;
-            // Deliberately refuse capture until a reviewed, offline recognizer
-            // and its exact model artifacts are admitted into this executable.
-            // Never open a microphone stream when no transcription provider is
-            // available: this avoids silent audio capture with no useful result.
-            Err("model-unavailable")
+            if conversion_host.is_active() {
+                return Err("session-already-active");
+            }
+            // The model is checked before the microphone opens, so a missing or altered
+            // model never leaves capture running with nothing to transcribe it.
+            dictation_host.start(payload)
         }
         "stop" | "cancel" => {
             validate_session_payload(payload)?;
-            // V1 start never accepts a session in this build, so there is no
-            // active native session to stop or cancel.
-            Err("invalid-session")
+            let session_id = payload["sessionId"].as_str().ok_or("invalid-session")?;
+            dictation_host.stop(session_id, method == "cancel")
         }
         _ => Err("capture-failed"),
     }
@@ -503,12 +517,20 @@ fn handle_request_with_runtime(
 fn handle_request(method: &str, payload: &Value) -> Result<Value, &'static str> {
     let mut conversion_host = new_conversion_host();
     let event_sink: EventSink = Arc::new(|_event| {});
-    handle_request_with_runtime(method, payload, &mut conversion_host, &event_sink)
+    let mut dictation_host = DictationHost::with_directory(Arc::clone(&event_sink), None);
+    handle_request_with_runtime(
+        method,
+        payload,
+        &mut conversion_host,
+        &mut dictation_host,
+        &event_sink,
+    )
 }
 
 fn handle_message_with_runtime(
     value: Value,
     conversion_host: &mut ConversionHost,
+    dictation_host: &mut DictationHost,
     event_sink: &EventSink,
 ) -> Result<Value, &'static str> {
     if !exact_keys(
@@ -534,7 +556,13 @@ fn handle_message_with_runtime(
     let payload = value.get("payload").ok_or("capture-failed")?;
 
     Ok(
-        match handle_request_with_runtime(method, payload, conversion_host, event_sink) {
+        match handle_request_with_runtime(
+            method,
+            payload,
+            conversion_host,
+            dictation_host,
+            event_sink,
+        ) {
             Ok(payload) => response_ok(request_id, payload),
             Err(code) => response_error(request_id, code),
         },
@@ -545,7 +573,13 @@ fn handle_message_with_runtime(
 fn handle_message(value: Value) -> Result<Value, &'static str> {
     let mut conversion_host = new_conversion_host();
     let event_sink: EventSink = Arc::new(|_event| {});
-    handle_message_with_runtime(value, &mut conversion_host, &event_sink)
+    let mut dictation_host = DictationHost::with_directory(Arc::clone(&event_sink), None);
+    handle_message_with_runtime(
+        value,
+        &mut conversion_host,
+        &mut dictation_host,
+        &event_sink,
+    )
 }
 
 fn write_shared<W: Write>(output: &Arc<Mutex<W>>, message: &Value) -> io::Result<()> {
@@ -608,6 +642,14 @@ where
             &json!({ "protocol": 1, "type": "conversion-event", "event": event }),
         );
     });
+    let dictation_output = Arc::clone(&output);
+    let dictation_sink: EventSink = Arc::new(move |event| {
+        let _ = write_shared(
+            &dictation_output,
+            &json!({ "protocol": 1, "type": "event", "event": event }),
+        );
+    });
+    let mut dictation_host = DictationHost::from_environment(dictation_sink);
     let mut conversion_host = new_conversion_host();
     // Requests are read on their own thread so that a running session is still checked
     // while no request arrives. Audio devices stay owned by this thread.
@@ -626,12 +668,15 @@ where
         })?;
 
     loop {
-        let received = if conversion_host.is_active() {
+        let received = if dictation_host.is_active() {
+            lines.recv_timeout(DICTATION_POLL_INTERVAL)
+        } else if conversion_host.is_active() {
             lines.recv_timeout(SESSION_CHECK_INTERVAL)
         } else {
             lines.recv().map_err(|_| RecvTimeoutError::Disconnected)
         };
         conversion_host.release_failed();
+        dictation_host.poll();
         let line = match received {
             Ok(Ok(Some(line))) => line,
             Ok(Ok(None)) | Err(RecvTimeoutError::Disconnected) => return Ok(()),
@@ -650,7 +695,12 @@ where
             }
         };
 
-        match handle_message_with_runtime(message, &mut conversion_host, &event_sink) {
+        match handle_message_with_runtime(
+            message,
+            &mut conversion_host,
+            &mut dictation_host,
+            &event_sink,
+        ) {
             Ok(response) => write_shared(&output, &response)?,
             Err(code) => {
                 write_shared(&output, &fatal(code))?;
@@ -855,6 +905,7 @@ mod tests {
         assert_eq!(capabilities["adapterVersion"], 1);
         assert_eq!(capabilities["platform"], std::env::consts::OS);
         assert_eq!(capabilities["voiceConversion"], cfg!(feature = "rvc-cpu"));
+        // These tests run without the installed dictation folder.
         assert_eq!(capabilities["dictation"], false);
         assert_eq!(capabilities.as_object().unwrap().len(), 7);
         assert_eq!(

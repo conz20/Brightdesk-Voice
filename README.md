@@ -44,7 +44,7 @@ The audio pipeline is structured so that microphone callbacks perform bounded ha
 
 The backend-neutral capture layer defines device discovery, supported input-configuration selection, explicit start/stop/cancel behavior, callback-state checks, error handling and capture-health diagnostics. Fake-backend tests exercise lifecycle and failure cases without opening real hardware.
 
-The recognition worker connects queued PCM to the provider-neutral recognizer session and handles resampling, bounded scratch storage, finish and cancellation. The coordinated dictation session owns the capture and worker lifecycles together. It also owns Off/Starting/Listening/Stopping state and provides one `activate_button()` operation for start and stop. The fixed-channel Electron main/preload bridge, bounded local native-process client, product-owned insertion lease and Rust JSON-lines host with CPAL input-device enumeration are now merged to `main` as shared infrastructure. Exact-head Linux CI passed in [run #50393623428](https://github.com/conz20/Brightdesk-Voice/actions/runs/50393623428). The host still returns `model-unavailable` for Start and does not open the microphone; this is not yet a working dictation feature.
+The recognition worker connects queued PCM to the provider-neutral recognizer session and handles resampling, bounded scratch storage, finish and cancellation. The coordinated dictation session owns the capture and worker lifecycles together. It also owns Off/Starting/Listening/Stopping state and provides one `activate_button()` operation for start and stop. The fixed-channel Electron main/preload bridge, bounded local native-process client, product-owned insertion lease and Rust JSON-lines host with CPAL input-device enumeration are now merged to `main` as shared infrastructure. Exact-head Linux CI passed in [run #50393623428](https://github.com/conz20/Brightdesk-Voice/actions/runs/50393623428). The host now runs dictation with the installed Moonshine model; see [Offline dictation](#offline-dictation--implementation-and-release-status).
 
 **These components are engineering foundations, not a working microphone-to-transcript feature yet.** The current tests use fake capture backends and test recognizers, including a no-op recognizer and scripted transcript fixtures. They do not demonstrate real speech recognition.
 
@@ -83,7 +83,23 @@ See the [voice-conversion adoption and installer plan](docs/VOICE-CONVERSION-ADO
 
 The shared `@brightdesk/voice` package now contains fixed V1 IPC channel names, a narrow `contextBridge` API, a trusted main-process session owner, a bounded JSON-lines child-process adapter and a product-owned transcript insertion lease. The native Rust executable can enumerate input devices through CPAL and returns bounded device metadata.
 
-The native process deliberately returns `model-unavailable` for every valid Start request. It does not open the microphone, start `DictationSession`, load a recognizer or emit transcript events. The bridge package is therefore an integration foundation, not a working dictation feature. Keep product buttons hidden/disabled until a reviewed offline recognizer/model, actual native capture and the product's insertion adapter pass end-to-end tests.
+The native process runs dictation when the product passes its installed dictation folder; without that folder, Start still returns `model-unavailable` and the microphone stays closed. See [Offline dictation](#offline-dictation--implementation-and-release-status) for what is built and tested. Keep product buttons hidden until `getCapabilities` reports `dictation: true` and the product's insertion adapter passes its own end-to-end tests.
+
+## Offline dictation — implementation and release status
+
+Dictation turns speech into text on the device with the Moonshine Voice v0.1.6 Tiny English streaming model. Nothing is sent anywhere, and nothing is downloaded by the installed product.
+
+- **Packaging.** `prepareNativeHost` stages the runtime and model in `dictation/` beside the host, at build time only. Every file comes from the official Moonshine locations pinned in [the asset manifest](data/moonshine-voice-v0.1.6-assets.json) and is kept only if its size and SHA-256 match ([`scripts/prepare-dictation-pack.cjs`](scripts/prepare-dictation-pack.cjs)).
+- **Loading.** The product passes that folder to the host as `dictationDirectory`. Before the microphone opens, the host checks every model file against the same pinned size and SHA-256, and loads the runtime library from that folder only. A missing folder reports `model-unavailable`; an altered file reports `model-invalid`.
+- **Sessions.** Start opens the chosen microphone and sends partial and final transcript events. Stop sends the remaining final text, then `stopped`; Cancel discards it. A lost microphone ends the session with one `failed` event. Dictation and voice conversion never run at the same time. English is the only language this model offers.
+- **Checks.** Rust tests drive a whole session through a scripted recogniser without a microphone. The [speech check](.github/workflows/dictation-speech-check.yml) speaks a synthetic sentence into a virtual microphone on Linux and checks that the packaged host writes it down.
+
+| Platform | Dictation in the build |
+| --- | --- |
+| Linux x64 | Packaged; checked with synthetic speech in CI |
+| macOS, Windows, Linux ARM64 | Not yet. Moonshine v0.1.6 ships static libraries there, which still need linking into a loadable library; `getCapabilities` reports `dictation: false` |
+
+Not yet done: the ten products' Dictation buttons and text insertion, a person speaking into a physical microphone, and the macOS and Windows runtime builds.
 
 See [the native-host protocol](docs/NATIVE-HOST-JSONL-PROTOCOL.md), [package integration guide](docs/BRIGHTDESK-VOICE-PACKAGE-INTEGRATION.md), and [native-host CI evidence](docs/NATIVE-HOST-CI-VERIFICATION.md).
 
@@ -215,7 +231,7 @@ The native host intentionally remains fail-closed: it returns `model-unavailable
 
 The current ASR investigation is recorded in [Moonshine Voice v0.1.6 candidate review](docs/MOONSHINE-VOICE-STREAMING-V0.1.6-CANDIDATE-REVIEW.md). This is a candidate only; no upstream code, native archive or model weights are included or approved yet.
 
-Audio-to-audio conversion is a separate, opt-in `rvc-cpu` feature of the native host. See [Local voice conversion](#local-voice-conversion--implementation-and-release-status) for its status. Dictation stays fail-closed.
+Audio-to-audio conversion is a separate, opt-in `rvc-cpu` feature of the native host. See [Local voice conversion](#local-voice-conversion--implementation-and-release-status) for its status. Dictation is described in [Offline dictation](#offline-dictation--implementation-and-release-status).
 
 The ten product repositories still need main/preload wiring and stable editor-target insertion adapters. Pages and Sheets already have separate legacy capture paths; those must be replaced only when the native capture and recognizer path passes end-to-end acceptance. Decks, Notes, Database, Forms, Lists, Planner, To Do and Workspace need their own insertion-target tests. No product should enable the microphone UI before its own acceptance checks pass.
 

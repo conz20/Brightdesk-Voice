@@ -749,7 +749,7 @@ test("rejects malformed size and SHA-256 declarations in direct artifact verific
   }
 });
 
-test("rejects an artifact pathname replaced while its opened file is being hashed", { timeout: 5000 }, async () => {
+test("rejects an artifact pathname replaced while its opened file is being hashed", { skip: process.platform === "win32" ? "Windows does not allow renaming a directory containing the open artifact; in-place mutation is covered separately" : false, timeout: 5000 }, async () => {
   const original = Buffer.alloc(16 * 1024 * 1024, 0x41);
   const replacement = Buffer.alloc(original.length, 0x42);
   const { pack } = makeApprovedPack(original);

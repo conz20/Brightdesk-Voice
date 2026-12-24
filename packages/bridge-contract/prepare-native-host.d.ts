@@ -15,6 +15,11 @@ export interface PrepareNativeHostOptions {
   readonly destinationDirectory: string;
   /** Optional isolated Cargo target directory. */
   readonly cargoTargetDirectory?: string;
+  /**
+   * Stage the pinned offline dictation runtime and model in `dictation/` (default true).
+   * They are downloaded at build time only and kept only if every file matches its pinned hash.
+   */
+  readonly dictation?: boolean;
 }
 
 export interface NativeHostStagedFile {
@@ -36,6 +41,8 @@ export interface PrepareNativeHostResult {
   readonly executablePath: string;
   readonly manifestPath: string;
   readonly manifest: NativeHostManifest;
+  /** Whether this build carries dictation; `reason` says why not where it does not. */
+  readonly dictation?: { readonly available: boolean; readonly reason?: string };
 }
 
 export declare function prepareNativeHost(
