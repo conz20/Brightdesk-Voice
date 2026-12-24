@@ -33,7 +33,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: dictation-speech-${{ github.ref }}
+  group: dictation-speech-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
@@ -94,35 +94,25 @@ jobs:
             dictation_speaker \
             "$SPEECH"
 
-      # Diagnostic (temporary): what the virtual microphone hears, through the same direct test.
-      - name: Diagnostic (temporary) - record what the microphone hears
+      # Diagnostic (temporary): is it the file's format or the espeak voice?
+      - name: Diagnostic (temporary) - formats and voices
         continue-on-error: true
+        env:
+          BRIGHTDESK_DICTATION_SPEECH_PACK: ${{ github.workspace }}/release/voice-runtime/dictation
+          BRIGHTDESK_DICTATION_SPEECH_TEXT: ${{ env.SPEECH }}
         run: |
-          parecord --device=dictation_speaker.monitor --file-format=wav --format=s16le --rate=44100 --channels=2 "$RUNNER_TEMP/heard.wav" &
-          recorder=$!
-          sleep 1
-          paplay --device=dictation_speaker "$RUNNER_TEMP/speech.wav"
-          sleep 1
-          kill -INT "$recorder"
-          wait "$recorder" || true
-          ls -la "$RUNNER_TEMP/heard.wav"
-
-      - name: Diagnostic (temporary) - the recording, through the direct test
-        continue-on-error: true
-        env:
-          BRIGHTDESK_DICTATION_SPEECH_PACK: ${{ github.workspace }}/release/voice-runtime/dictation
-          BRIGHTDESK_DICTATION_SPEECH_WAV: ${{ runner.temp }}/heard.wav
-          BRIGHTDESK_DICTATION_SPEECH_TEXT: ${{ env.SPEECH }}
-        run: cargo test --manifest-path native-host/Cargo.toml --locked --release the_installed_model_writes_down_synthetic_speech -- --nocapture
-
-      - name: Diagnostic (temporary) - the speech file in 40 ms blocks
-        continue-on-error: true
-        env:
-          BRIGHTDESK_DICTATION_SPEECH_PACK: ${{ github.workspace }}/release/voice-runtime/dictation
-          BRIGHTDESK_DICTATION_SPEECH_WAV: ${{ runner.temp }}/speech.wav
-          BRIGHTDESK_DICTATION_SPEECH_TEXT: ${{ env.SPEECH }}
-          BRIGHTDESK_DICTATION_SPEECH_BLOCK_MS: "40"
-        run: cargo test --manifest-path native-host/Cargo.toml --locked --release the_installed_model_writes_down_synthetic_speech -- --nocapture
+          sudo apt-get install --yes --no-install-recommends sox libttspico-utils || true
+          t="$RUNNER_TEMP"
+          sox "$t/speech.wav" -r 16000 -c 1 -b 16 "$t/espeak-16k-mono.wav"
+          sox "$t/speech.wav" -r 44100 -c 2 -b 16 "$t/espeak-44k-stereo.wav"
+          sox "$t/speech.wav" -r 48000 -c 1 -b 16 "$t/espeak-48k-mono.wav"
+          pico2wave -l en-US -w "$t/pico-16k.wav" "$SPEECH" || echo "pico2wave unavailable"
+          for f in espeak-16k-mono espeak-44k-stereo espeak-48k-mono pico-16k; do
+            [ -f "$t/$f.wav" ] || continue
+            echo "===== $f"
+            BRIGHTDESK_DICTATION_SPEECH_WAV="$t/$f.wav" cargo test --manifest-path native-host/Cargo.toml --locked --release \
+              the_installed_model_writes_down_synthetic_speech -- --nocapture 2>&1 | grep -E "^(Speech|Event|Transcript|Word match):" || true
+          done
 
       - name: Check the staged model with the same speech, without a microphone
         env:
