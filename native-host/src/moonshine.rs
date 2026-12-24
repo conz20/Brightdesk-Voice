@@ -928,7 +928,7 @@ mod tests {
         write_model_files(&path, false);
         assert_eq!(
             validate_streaming_model_directory(&path).unwrap(),
-            fs::canonicalize(&path).unwrap()
+            plain_path(fs::canonicalize(&path).unwrap())
         );
         fs::remove_dir_all(path).unwrap();
     }
