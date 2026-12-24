@@ -206,6 +206,16 @@ pub(crate) fn load_runtime_dependency(path: &Path) -> Result<Library, Recognitio
     unsafe { Library::new(path) }.map_err(|_| RecognitionError::ModelLoadFailed)
 }
 
+/// Test-only: the operating system's own words when `path` cannot be loaded as a library.
+#[cfg(test)]
+pub(crate) fn describe_library_load(path: &Path) -> String {
+    // SAFETY: a diagnostic in tests only, on a file the test has already checked; no symbol is called.
+    match unsafe { Library::new(path) } {
+        Ok(_) => "loads".to_owned(),
+        Err(error) => error.to_string(),
+    }
+}
+
 /// One reusable local Moonshine model. It permits one active stream at a time.
 pub(crate) struct MoonshineRecognizer {
     shared: Arc<Mutex<SharedTranscriber>>,

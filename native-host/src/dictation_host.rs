@@ -129,6 +129,23 @@ fn pinned_model_files(manifest: &str) -> Result<Vec<PinnedFile>, &'static str> {
     Ok(pinned)
 }
 
+/// Drops Windows' `\\?\` prefix from a plain drive path such as `\\?\C:\Program Files\...`.
+/// `fs::canonicalize` adds it, and the Moonshine and ONNX Runtime file APIs cannot open it.
+/// Other paths, including network shares, are returned unchanged.
+fn plain_path(path: PathBuf) -> PathBuf {
+    if cfg!(windows) {
+        if let Some(text) = path.to_str() {
+            if let Some(rest) = text.strip_prefix(r"\\?\") {
+                let bytes = rest.as_bytes();
+                if bytes.len() >= 3 && bytes[0].is_ascii_alphabetic() && &bytes[1..3] == br":\" {
+                    return PathBuf::from(rest);
+                }
+            }
+        }
+    }
+    path
+}
+
 /// Resolves `name` inside `folder` and requires a regular file, not a link to somewhere else.
 fn regular_file_inside(folder: &Path, name: &str) -> Result<PathBuf, &'static str> {
     let path = folder.join(name);
@@ -197,9 +214,9 @@ fn admit_pack(root: &Path, pinned: &[PinnedFile]) -> Result<AdmittedPack, &'stat
         verify_file(&path, expected)?;
     }
     Ok(AdmittedPack {
-        runtime_library,
-        companions,
-        model_directory,
+        runtime_library: plain_path(runtime_library),
+        companions: companions.into_iter().map(plain_path).collect(),
+        model_directory: plain_path(model_directory),
     })
 }
 
@@ -714,6 +731,94 @@ mod tests {
         host.begin("session-1".to_owned(), session);
     }
 
+    /// Keeps every sample the session hands to the recogniser.
+    struct CapturingRecognizer {
+        capabilities: RecognizerCapabilities,
+        received: Arc<Mutex<Vec<f32>>>,
+    }
+
+    struct CapturingSession {
+        received: Arc<Mutex<Vec<f32>>>,
+    }
+
+    impl LocalRecognitionSession for CapturingSession {
+        fn push_audio(
+            &mut self,
+            chunk: AudioChunk<'_>,
+        ) -> Result<Vec<TranscriptSegment>, RecognitionError> {
+            if let brightdesk_voice_core::PcmSamples::F32(samples) = chunk.samples() {
+                self.received.lock().unwrap().extend_from_slice(samples);
+            }
+            Ok(Vec::new())
+        }
+
+        fn finish(&mut self) -> Result<Vec<TranscriptSegment>, RecognitionError> {
+            Ok(Vec::new())
+        }
+
+        fn cancel(&mut self) {}
+    }
+
+    impl RecognizerBackend for CapturingRecognizer {
+        fn capabilities(&self) -> &RecognizerCapabilities {
+            &self.capabilities
+        }
+
+        fn create_session(
+            &self,
+            _request: RecognitionRequest,
+        ) -> Result<Box<dyn LocalRecognitionSession>, RecognitionError> {
+            Ok(Box::new(CapturingSession {
+                received: Arc::clone(&self.received),
+            }))
+        }
+    }
+
+    #[test]
+    fn a_22050_hz_source_reaches_the_recogniser_as_16_khz_audio_at_the_same_level() {
+        let received = Arc::new(Mutex::new(Vec::new()));
+        let recognizer = CapturingRecognizer {
+            capabilities: ScriptedRecognizer::new().capabilities,
+            received: Arc::clone(&received),
+        };
+        let (mut host, _events) = recording_host();
+        let backend = FixtureBackend::default();
+        let rate = 22_050;
+        let session = open_session(
+            &backend,
+            config(rate),
+            LanguageTag::parse("en").unwrap(),
+            &recognizer,
+        )
+        .unwrap();
+        host.begin("session-1".to_owned(), session);
+        let tone: Vec<f32> = (0..rate * 2)
+            .map(|index| 0.5 * (std::f32::consts::TAU * 440.0 * index as f32 / rate as f32).sin())
+            .collect();
+        for chunk in tone.chunks(rate as usize / 10) {
+            backend.push(chunk);
+            host.poll();
+        }
+        host.stop("session-1", false).unwrap();
+
+        let received = received.lock().unwrap();
+        println!(
+            "received {} samples for 2 s of 22,050 Hz audio",
+            received.len()
+        );
+        assert!(
+            (31_000..=33_000).contains(&received.len()),
+            "about 32,000 samples, got {}",
+            received.len()
+        );
+        // Skip the resampler's settling time, then compare the level with the 0.5 sine's.
+        let steady = &received[1_000..received.len() - 1_000];
+        let rms =
+            (steady.iter().map(|sample| sample * sample).sum::<f32>() / steady.len() as f32).sqrt();
+        println!("steady RMS {rms:.3} (0.354 expected)");
+        assert!((0.32..=0.39).contains(&rms), "RMS {rms}");
+    }
+
     #[test]
     fn stop_sends_partials_then_the_final_text_then_stopped() {
         let (mut host, events) = recording_host();
@@ -1035,6 +1140,17 @@ mod tests {
         let pinned = pinned_model_files(ASSET_MANIFEST).unwrap();
         let admitted =
             admit_pack(Path::new(&pack), &pinned).expect("the staged pack passes its checks");
+        for library in admitted
+            .companions
+            .iter()
+            .chain([&admitted.runtime_library])
+        {
+            println!(
+                "Library {}: {}",
+                library.display(),
+                crate::moonshine::describe_library_load(library)
+            );
+        }
         let runtime = load_runtime(&admitted).expect("the staged runtime loads");
         let (rate, samples) = read_wav(Path::new(&speech));
 
@@ -1063,6 +1179,8 @@ mod tests {
             .chain(samples.chunks(block))
             .chain(silence.chunks(block))
         {
+            // Delivered at the pace a microphone would deliver it.
+            std::thread::sleep(std::time::Duration::from_millis(100));
             backend.push(chunk);
             host.poll();
         }
