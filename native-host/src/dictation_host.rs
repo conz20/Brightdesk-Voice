@@ -991,12 +991,16 @@ mod tests {
         let channels = usize::from(channels.max(1));
         let frames: Vec<f32> = match (format, bits) {
             (1, 16) => data
-                .chunks_exact(2)
-                .map(|pair| f32::from(i16::from_le_bytes([pair[0], pair[1]])) / 32_768.0)
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .map(|pair| f32::from(i16::from_le_bytes(*pair)) / 32_768.0)
                 .collect(),
             (3, 32) => data
-                .chunks_exact(4)
-                .map(|quad| f32::from_le_bytes(quad.try_into().unwrap()))
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .map(|quad| f32::from_le_bytes(*quad))
                 .collect(),
             other => panic!("unsupported WAV format {other:?}"),
         };
@@ -1045,14 +1049,33 @@ mod tests {
         .unwrap();
         host.begin("speech-1".to_owned(), session);
         let block = (rate / 10).max(1) as usize;
+        // A second of quiet either side, as a microphone would hear before and after speech.
         let silence = vec![0.0; rate as usize];
-        for chunk in samples.chunks(block).chain(silence.chunks(block)) {
+        println!(
+            "Speech: {} samples at {rate} Hz, peak {:.2}",
+            samples.len(),
+            samples
+                .iter()
+                .fold(0.0f32, |peak, sample| peak.max(sample.abs()))
+        );
+        for chunk in silence
+            .chunks(block)
+            .chain(samples.chunks(block))
+            .chain(silence.chunks(block))
+        {
             backend.push(chunk);
             host.poll();
         }
         host.stop("speech-1", false).unwrap();
 
         let events = events.lock().unwrap();
+        for event in events.iter() {
+            println!(
+                "Event: {} {}",
+                event["type"],
+                event.get("text").unwrap_or(&Value::Null)
+            );
+        }
         let partials = events
             .iter()
             .filter(|event| event["type"] == "partial")

@@ -109,24 +109,45 @@ function windowsCppRuntimeFolder(root) {
   throw new Error("The Visual Studio x64 C++ runtime redistributable was not found under " + redist);
 }
 
+// The newest folder in `parent` whose name starts with a version number and holds `probe`.
+function newestVersionFolder(parent, probe) {
+  const versions = fs.existsSync(parent)
+    ? fs.readdirSync(parent).filter(name => /^\d+(\.\d+)+$/.test(name))
+    : [];
+  versions.sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+  const found = versions.find(version => fs.existsSync(path.join(parent, version, probe)));
+  if (!found) throw new Error("No folder under " + parent + " holds " + probe);
+  return path.join(parent, found);
+}
+
+// Finds the x64 linker and the MSVC and Windows SDK library folders directly. Visual Studio's
+// vcvars script is not used: it fails with "The input line is too long" under a long PATH.
+function windowsToolchain(root) {
+  const msvc = newestVersionFolder(path.join(root, "VC", "Tools", "MSVC"), path.join("bin", "Hostx64", "x64", "link.exe"));
+  const kits = path.join(process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)", "Windows Kits", "10", "Lib");
+  const sdk = newestVersionFolder(kits, path.join("um", "x64", "kernel32.lib"));
+  return {
+    linker: path.join(msvc, "bin", "Hostx64", "x64", "link.exe"),
+    libraryFolders: [path.join(msvc, "lib", "x64"), path.join(sdk, "um", "x64"), path.join(sdk, "ucrt", "x64")]
+  };
+}
+
 function linkWindows({ extractedRoot, members, runtimeDirectory, scratch }) {
   const lib = name => memberFile(extractedRoot, members, "lib/" + name);
   const definition = path.join(scratch, "moonshine.def");
   fs.writeFileSync(definition, "LIBRARY moonshine\r\nEXPORTS\r\n" +
     EXPORTED_FUNCTIONS.map(name => "  " + name).join("\r\n") + "\r\n");
   const root = visualStudioRoot();
-  const vcvars = path.join(root, "VC", "Auxiliary", "Build", "vcvars64.bat");
+  const { linker, libraryFolders } = windowsToolchain(root);
   const output = path.join(runtimeDirectory, "moonshine.dll");
-  const inputs = ["moonshine.lib", "moonshine-utils.lib", "bin-tokenizer.lib", "ort-utils.lib", "onnxruntime.lib"]
-    .map(name => "\"" + lib(name) + "\"").join(" ");
-  const script = path.join(scratch, "link.cmd");
-  fs.writeFileSync(script, "@echo off\r\ncall \"" + vcvars + "\" >nul || exit /b 1\r\n" +
-    "link /NOLOGO /DLL /MACHINE:X64 /OUT:\"" + output + "\" /DEF:\"" + definition + "\" " + inputs + "\r\n");
-  runChecked("cmd.exe", ["/d", "/c", script], { cwd: scratch });
-  // The import library and export file are build leftovers, not part of the runtime.
-  for (const leftover of ["moonshine.lib", "moonshine.exp"]) {
-    fs.rmSync(path.join(runtimeDirectory, leftover), { force: true });
-  }
+  runChecked(linker, [
+    "/NOLOGO", "/DLL", "/MACHINE:X64", "/OUT:" + output, "/DEF:" + definition,
+    "/IMPLIB:" + path.join(scratch, "moonshine-import.lib"),
+    ...libraryFolders.map(folder => "/LIBPATH:" + folder),
+    ...["moonshine.lib", "moonshine-utils.lib", "bin-tokenizer.lib", "ort-utils.lib", "onnxruntime.lib"].map(lib)
+  ], { cwd: scratch });
+  // The export file is a build leftover, not part of the runtime.
+  fs.rmSync(path.join(runtimeDirectory, "moonshine.exp"), { force: true });
   fs.copyFileSync(lib("onnxruntime.dll"), path.join(runtimeDirectory, "onnxruntime.dll"));
   const crt = windowsCppRuntimeFolder(root);
   for (const file of WINDOWS_CPP_RUNTIME) fs.copyFileSync(path.join(crt, file), path.join(runtimeDirectory, file));
