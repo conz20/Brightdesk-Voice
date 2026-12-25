@@ -9,7 +9,7 @@
 //! `data/moonshine-voice-v0.1.6-assets.json` before the runtime is asked to load it. The runtime
 //! library is loaded only from inside that folder, by its exact name.
 
-use crate::moonshine::{load_runtime_dependency, MoonshineRecognizer};
+use crate::moonshine::{load_runtime_dependency, plain_path, MoonshineRecognizer};
 use crate::EventSink;
 use brightdesk_voice_audio::capture::{CaptureStreamControl, CaptureStreamError};
 use brightdesk_voice_audio::cpal_adapter::CpalDeviceSnapshot;
@@ -42,19 +42,32 @@ const MAX_MODEL_FILE_BYTES: u64 = 512 * 1024 * 1024;
 
 #[cfg(target_os = "linux")]
 const RUNTIME_LIBRARY: Option<&str> = Some("libmoonshine.so");
-#[cfg(target_os = "macos")]
+// Moonshine v0.1.6 has no Intel macOS build, so only the Apple Silicon half of a macOS host
+// offers dictation.
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 const RUNTIME_LIBRARY: Option<&str> = Some("libmoonshine.dylib");
-#[cfg(windows)]
+#[cfg(all(windows, target_arch = "x86_64"))]
 const RUNTIME_LIBRARY: Option<&str> = Some("moonshine.dll");
-#[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
+#[cfg(not(any(
+    target_os = "linux",
+    all(target_os = "macos", target_arch = "aarch64"),
+    all(windows, target_arch = "x86_64")
+)))]
 const RUNTIME_LIBRARY: Option<&str> = None;
 
 // Libraries the runtime needs, loaded first from the same folder so the system never searches
 // elsewhere for them.
 #[cfg(target_os = "linux")]
 const COMPANION_LIBRARIES: &[&str] = &["libonnxruntime.so.1"];
+// Microsoft's C++ runtime first, then ONNX Runtime, which needs it.
 #[cfg(windows)]
-const COMPANION_LIBRARIES: &[&str] = &["onnxruntime.dll"];
+const COMPANION_LIBRARIES: &[&str] = &[
+    "vcruntime140.dll",
+    "vcruntime140_1.dll",
+    "msvcp140.dll",
+    "msvcp140_1.dll",
+    "onnxruntime.dll",
+];
 #[cfg(not(any(target_os = "linux", windows)))]
 const COMPANION_LIBRARIES: &[&str] = &[];
 
@@ -184,9 +197,9 @@ fn admit_pack(root: &Path, pinned: &[PinnedFile]) -> Result<AdmittedPack, &'stat
         verify_file(&path, expected)?;
     }
     Ok(AdmittedPack {
-        runtime_library,
-        companions,
-        model_directory,
+        runtime_library: plain_path(runtime_library),
+        companions: companions.into_iter().map(plain_path).collect(),
+        model_directory: plain_path(model_directory),
     })
 }
 
@@ -701,6 +714,94 @@ mod tests {
         host.begin("session-1".to_owned(), session);
     }
 
+    /// Keeps every sample the session hands to the recogniser.
+    struct CapturingRecognizer {
+        capabilities: RecognizerCapabilities,
+        received: Arc<Mutex<Vec<f32>>>,
+    }
+
+    struct CapturingSession {
+        received: Arc<Mutex<Vec<f32>>>,
+    }
+
+    impl LocalRecognitionSession for CapturingSession {
+        fn push_audio(
+            &mut self,
+            chunk: AudioChunk<'_>,
+        ) -> Result<Vec<TranscriptSegment>, RecognitionError> {
+            if let brightdesk_voice_core::PcmSamples::F32(samples) = chunk.samples() {
+                self.received.lock().unwrap().extend_from_slice(samples);
+            }
+            Ok(Vec::new())
+        }
+
+        fn finish(&mut self) -> Result<Vec<TranscriptSegment>, RecognitionError> {
+            Ok(Vec::new())
+        }
+
+        fn cancel(&mut self) {}
+    }
+
+    impl RecognizerBackend for CapturingRecognizer {
+        fn capabilities(&self) -> &RecognizerCapabilities {
+            &self.capabilities
+        }
+
+        fn create_session(
+            &self,
+            _request: RecognitionRequest,
+        ) -> Result<Box<dyn LocalRecognitionSession>, RecognitionError> {
+            Ok(Box::new(CapturingSession {
+                received: Arc::clone(&self.received),
+            }))
+        }
+    }
+
+    #[test]
+    fn a_22050_hz_source_reaches_the_recogniser_as_16_khz_audio_at_the_same_level() {
+        let received = Arc::new(Mutex::new(Vec::new()));
+        let recognizer = CapturingRecognizer {
+            capabilities: ScriptedRecognizer::new().capabilities,
+            received: Arc::clone(&received),
+        };
+        let (mut host, _events) = recording_host();
+        let backend = FixtureBackend::default();
+        let rate = 22_050;
+        let session = open_session(
+            &backend,
+            config(rate),
+            LanguageTag::parse("en").unwrap(),
+            &recognizer,
+        )
+        .unwrap();
+        host.begin("session-1".to_owned(), session);
+        let tone: Vec<f32> = (0..rate * 2)
+            .map(|index| 0.5 * (std::f32::consts::TAU * 440.0 * index as f32 / rate as f32).sin())
+            .collect();
+        for chunk in tone.chunks(rate as usize / 10) {
+            backend.push(chunk);
+            host.poll();
+        }
+        host.stop("session-1", false).unwrap();
+
+        let received = received.lock().unwrap();
+        println!(
+            "received {} samples for 2 s of 22,050 Hz audio",
+            received.len()
+        );
+        assert!(
+            (31_000..=33_000).contains(&received.len()),
+            "about 32,000 samples, got {}",
+            received.len()
+        );
+        // Skip the resampler's settling time, then compare the level with the 0.5 sine's.
+        let steady = &received[1_000..received.len() - 1_000];
+        let rms =
+            (steady.iter().map(|sample| sample * sample).sum::<f32>() / steady.len() as f32).sqrt();
+        println!("steady RMS {rms:.3} (0.354 expected)");
+        assert!((0.32..=0.39).contains(&rms), "RMS {rms}");
+    }
+
     #[test]
     fn stop_sends_partials_then_the_final_text_then_stopped() {
         let (mut host, events) = recording_host();
@@ -941,6 +1042,179 @@ mod tests {
         assert_eq!(
             pinned_model_files(r#"{"model":{"files":[]}}"#),
             Err("model-invalid")
+        );
+    }
+
+    /// Reads a PCM WAV file (16-bit integer or 32-bit float, any channel count) as mono samples.
+    fn read_wav(path: &Path) -> (u32, Vec<f32>) {
+        let bytes = fs::read(path).expect("the speech file can be read");
+        assert!(
+            bytes.len() > 12 && &bytes[0..4] == b"RIFF" && &bytes[8..12] == b"WAVE",
+            "a WAV file"
+        );
+        let (mut format, mut channels, mut rate, mut bits, mut data) =
+            (0u16, 0u16, 0u32, 0u16, None);
+        let mut at = 12;
+        while at + 8 <= bytes.len() {
+            let id = &bytes[at..at + 4];
+            let size = u32::from_le_bytes(bytes[at + 4..at + 8].try_into().unwrap()) as usize;
+            let body = &bytes[at + 8..(at + 8 + size).min(bytes.len())];
+            match id {
+                b"fmt " => {
+                    format = u16::from_le_bytes([body[0], body[1]]);
+                    channels = u16::from_le_bytes([body[2], body[3]]);
+                    rate = u32::from_le_bytes(body[4..8].try_into().unwrap());
+                    bits = u16::from_le_bytes([body[14], body[15]]);
+                    if format == 0xFFFE {
+                        // WAVE_FORMAT_EXTENSIBLE carries the real format in its sub-format GUID.
+                        format = u16::from_le_bytes([body[24], body[25]]);
+                    }
+                }
+                b"data" => data = Some(body),
+                _ => {}
+            }
+            at += 8 + size + (size & 1);
+        }
+        let data = data.expect("a data chunk");
+        let channels = usize::from(channels.max(1));
+        let frames: Vec<f32> = match (format, bits) {
+            (1, 16) => data
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .map(|pair| f32::from(i16::from_le_bytes(*pair)) / 32_768.0)
+                .collect(),
+            (3, 32) => data
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .map(|quad| f32::from_le_bytes(*quad))
+                .collect(),
+            other => panic!("unsupported WAV format {other:?}"),
+        };
+        let mono = frames
+            .chunks_exact(channels)
+            .map(|frame| frame.iter().sum::<f32>() / channels as f32)
+            .collect();
+        (rate, mono)
+    }
+
+    fn words(text: &str) -> Vec<String> {
+        text.to_lowercase()
+            .split(|c: char| !(c.is_ascii_alphabetic() || c == '\''))
+            .filter(|word| !word.is_empty())
+            .map(str::to_owned)
+            .collect()
+    }
+
+    /// Runs only when CI points it at a staged dictation pack and a synthetic speech file; it
+    /// loads the real runtime and model through the same checks as Start.
+    #[test]
+    fn the_installed_model_writes_down_synthetic_speech() {
+        let Some(pack) = env::var_os("BRIGHTDESK_DICTATION_SPEECH_PACK") else {
+            eprintln!("skipped: BRIGHTDESK_DICTATION_SPEECH_PACK is not set");
+            return;
+        };
+        let speech =
+            env::var_os("BRIGHTDESK_DICTATION_SPEECH_WAV").expect("the speech file is named");
+        let expected =
+            env::var("BRIGHTDESK_DICTATION_SPEECH_TEXT").expect("the spoken sentence is named");
+
+        let pinned = pinned_model_files(ASSET_MANIFEST).unwrap();
+        let admitted =
+            admit_pack(Path::new(&pack), &pinned).expect("the staged pack passes its checks");
+        for library in admitted
+            .companions
+            .iter()
+            .chain([&admitted.runtime_library])
+        {
+            println!(
+                "Library {}: {}",
+                library.display(),
+                crate::moonshine::describe_library_load(library)
+            );
+        }
+        let runtime = load_runtime(&admitted).expect("the staged runtime loads");
+        let (rate, samples) = read_wav(Path::new(&speech));
+
+        let (mut host, events) = recording_host();
+        let backend = FixtureBackend::default();
+        let session = open_session(
+            &backend,
+            config(rate),
+            LanguageTag::parse("en").unwrap(),
+            &runtime.recognizer,
+        )
+        .unwrap();
+        host.begin("speech-1".to_owned(), session);
+        // Block size in milliseconds; CI also tries the smaller blocks a microphone delivers.
+        let block_ms: u32 = env::var("BRIGHTDESK_DICTATION_SPEECH_BLOCK_MS")
+            .ok()
+            .and_then(|value| value.parse().ok())
+            .unwrap_or(100);
+        let block = (rate * block_ms / 1000).max(1) as usize;
+        // A second of quiet either side, as a microphone would hear before and after speech.
+        let silence = vec![0.0; rate as usize];
+        println!(
+            "Speech: {} samples at {rate} Hz, peak {:.2}",
+            samples.len(),
+            samples
+                .iter()
+                .fold(0.0f32, |peak, sample| peak.max(sample.abs()))
+        );
+        for chunk in silence
+            .chunks(block)
+            .chain(samples.chunks(block))
+            .chain(silence.chunks(block))
+        {
+            // Delivered at the pace a microphone would deliver it.
+            std::thread::sleep(std::time::Duration::from_millis(u64::from(block_ms)));
+            backend.push(chunk);
+            host.poll();
+        }
+        host.stop("speech-1", false).unwrap();
+
+        let events = events.lock().unwrap();
+        for event in events.iter() {
+            println!(
+                "Event: {} {}",
+                event["type"],
+                event.get("text").unwrap_or(&Value::Null)
+            );
+        }
+        let partials = events
+            .iter()
+            .filter(|event| event["type"] == "partial")
+            .count();
+        let transcript = events
+            .iter()
+            .filter(|event| event["type"] == "final")
+            .map(|event| event["text"].as_str().unwrap().to_owned())
+            .collect::<Vec<_>>()
+            .join(" ");
+        assert_eq!(events.last().unwrap()["type"], "stopped");
+
+        let mut heard = words(&transcript);
+        let wanted = words(&expected);
+        let found = wanted
+            .iter()
+            .filter(|word| {
+                heard
+                    .iter()
+                    .position(|candidate| candidate == *word)
+                    .map(|index| heard.remove(index))
+                    .is_some()
+            })
+            .count();
+        let share = found as f64 / wanted.len() as f64;
+        println!("Partial updates: {partials}");
+        println!("Expected:   {expected}");
+        println!("Transcript: {transcript}");
+        println!("Word match: {:.0}%", share * 100.0);
+        assert!(
+            share >= 0.6,
+            "only {:.0}% of the spoken words were written down",
+            share * 100.0
         );
     }
 }
