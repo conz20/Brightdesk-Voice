@@ -7,6 +7,8 @@ export interface NativeVoiceEngineAdapterOptions {
   readonly environment?: Readonly<Record<string, string>>;
   /** Absolute local model-library directory, passed only to the trusted native process. */
   readonly modelDirectory?: string;
+  /** Absolute installed dictation folder (runtime/ and model/), passed only to the trusted native process. */
+  readonly dictationDirectory?: string;
   readonly startupTimeoutMs?: number;
   readonly requestTimeoutMs?: number;
   /** Limit for listing and loading local models, which can be several gigabytes. */
