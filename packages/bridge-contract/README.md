@@ -73,18 +73,29 @@ This is a narrow API: `window.brightdeskDictation`. Do not expose `ipcRenderer` 
 
 The package also contains `electron/native-engine`, a bounded JSON-lines process adapter for a packaged Rust executable. It launches only an explicit absolute executable path with `shell: false`, uses an allow-listed environment, caps line size and outstanding requests, correlates request IDs, validates V1 events and handles process failure/cancellation. It transports control requests and text/state events, never audio or document content.
 
-The required Rust side is specified by [the V1 native-host JSON-lines protocol](../../docs/NATIVE-HOST-JSONL-PROTOCOL.md). The separate `native-host` Rust executable emits the V1 ready message and lists real CPAL input devices. Start deliberately returns `model-unavailable` until a local recognizer/model is approved; it does not open a microphone. Exact-head Linux CI at commit `a75fd6aeef724100d7deaf5b9d73892964fe6daf` (run [#50390960147](https://github.com/conz20/Brightdesk-Voice/actions/runs/50390960147)) passed the Node and Rust test suites, formatting, Clippy and offline release build. The generated Cargo.lock and executable are retained in the CI evidence artifact, not yet committed as product build inputs.
+The required Rust side is specified by [the V1 native-host JSON-lines protocol](../../docs/NATIVE-HOST-JSONL-PROTOCOL.md). The separate `native-host` Rust executable emits the V1 ready message and lists real CPAL input devices. When the product passes `dictationDirectory`, Start opens the microphone and writes down English with the pinned Moonshine model; without it, Start returns `model-unavailable` and opens nothing. See [Offline dictation](../../README.md).
 
 ## Current integration state
 
-This package is a reusable bridge adapter, not a completed app integration:
+- Dictation runs on Linux x64, Apple Silicon macOS and Windows x64. Each was checked in CI with synthetic speech (Brightdesk Voice PR #77). Physical-microphone tests remain with the owner.
+- Intel Macs, Windows on ARM and Linux on ARM have no dictation runtime; on those, Start returns `model-unavailable`.
+- Both ESM (`.mjs`) and CommonJS (`.cjs`) entry points are provided. All ten current Brightdesk products use CommonJS main/preload entry points, so they should use the `require` exports.
 
-- The current stacked CPAL/session/Electron/native-host branch passed exact-head GitHub-hosted Linux CI: 155 Node tests, both Rust workspace test runs, native-host tests, Clippy with warnings denied and the offline native executable build. Physical microphone/hardware tests and Windows/macOS builds remain outstanding.
-- A bounded JSON-lines Rust-to-Node process adapter is implemented. The native host currently lists devices only; Start remains `model-unavailable`, so it does not open the microphone or transcribe speech until an approved offline ASR provider/model is added.
-- The ten product preloads and editor insertion adapters have not been wired to this package. Pages and Sheets still have separate legacy proof-of-concept capture paths.
-- Both ESM (`.mjs`) and CommonJS (`.cjs`) entry points are provided. All ten current Brightdesk products use CommonJS main/preload entry points, so they should use the `require` exports unless their build configuration is deliberately migrated.
+## Backup for a product's own dictation
 
-Do not display a working microphone button until the native host can capture and transcribe locally and the product's end-to-end tests pass.
+The ten products keep their own dictation. `@brightdesk/voice/electron/dictation-backup` lets Brightdesk Voice take over when a product's own speech service cannot start:
+
+```js
+const { registerBackupDictation } = require("@brightdesk/voice/electron/dictation-backup");
+
+const backup = registerBackupDictation({
+  ipcMain,
+  resourcesPath: process.resourcesPath,
+  isTrustedSender: event => event.sender === mainWindow?.webContents
+});
+```
+
+It looks for the host and the `dictation` pack that `prepareNativeHost` staged into `resources/native-host`. If either is missing it registers nothing and reports `available: false`. Nothing is launched until the window starts dictation. The backup accepts English only, the language of the pinned model. The product's preload adds `exposeDictationBridge` with `approvedLanguageTags: new Set(["en"])`, and its window calls `window.brightdeskDictation` only after its own service has failed. Call `backup.ownerDestroyed(webContents.id)` when the window closes and `backup.dispose()` before quitting.
 
 
 ## Separate voice-conversion bridge
