@@ -37,7 +37,7 @@ jobs:
       - name: Install pinned Node.js
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          node-version: 26.14.0
+          node-version: 26.15.1
 
       - name: Test manifest, CRC32C and archive path validation
         run: node --test tests/moonshine-upstream-assets.test.mjs

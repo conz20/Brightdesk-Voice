@@ -34,7 +34,7 @@ A pack cannot be marked approved for local delivery unless it has at least one a
 
 ## Validation
 
-Use the repository's pinned Node.js version, 26.14.0.
+Use the repository's pinned Node.js version, 26.15.1.
 
 - Validate the legacy Sherpa metadata example: `npm run validate:model-packs`
 - Validate the Moonshine Voice streaming metadata example: `npm run validate:moonshine-model-packs`
