@@ -1,0 +1,66 @@
+name: Brightdesk Voice Rust dependency usage
+
+on:
+  pull_request:
+    paths:
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "**/Cargo.toml"
+      - "**/*.rs"
+      - "rust-toolchain.toml"
+      - ".github/workflows/dependency-usage.yml"
+      - "tests/cargo-machete-workflow.test.js"
+  push:
+    branches: [main]
+    paths:
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "**/Cargo.toml"
+      - "**/*.rs"
+      - "rust-toolchain.toml"
+      - ".github/workflows/dependency-usage.yml"
+      - "tests/cargo-machete-workflow.test.js"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: voice-rust-dependency-usage-\${{ github.workflow }}-\${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cargo-machete:
+    name: Check Voice Rust dependency usage
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out Brightdesk Voice
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout v7.0.1
+
+      - name: Install the repository-pinned Rust toolchain
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # Rust 1.100.1
+        with:
+          toolchain: 1.100.1
+
+      - name: Install checksum-verified cargo-machete 0.10.1
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/cargo-machete-v0.10.1-x86_64-unknown-linux-musl.tar.gz"
+          curl --proto '=https' --tlsv1.2 --retry 5 --retry-connrefused --location --fail --silent --show-error \
+            https://github.com/bnjbvr/cargo-machete/releases/download/v0.10.1/cargo-machete-v0.10.1-x86_64-unknown-linux-musl.tar.gz \
+            --output "$archive"
+          echo "785d381985140ffa172246d82089adeb7f2eb9c774d961c48f77a4494023afb5  $archive" | sha256sum --check --status
+          mkdir -p "$RUNNER_TEMP/cargo-machete"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/cargo-machete"
+          binary="$(find "$RUNNER_TEMP/cargo-machete" -type f -name cargo-machete -print -quit)"
+          test -n "$binary"
+          chmod +x "$binary"
+          echo "CARGO_MACHETE_BIN=$binary" >> "$GITHUB_ENV"
+          "$binary" --version
+
+      - name: Verify the dependency audit workflow contract
+        run: node --test tests/cargo-machete-workflow.test.js
+
+      - name: Audit the Voice Rust workspace for unused dependencies
+        run: "$CARGO_MACHETE_BIN" --with-metadata .
