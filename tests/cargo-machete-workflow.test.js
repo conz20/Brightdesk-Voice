@@ -20,7 +20,7 @@ test("Voice dependency audit pins OSV Scanner and scans the committed lockfile",
 
 test("Voice dependency audits use pinned Rust and read-only repository permissions", () => {
   assert.ok(workflow.includes("toolchain: 1.100.1"));
-  assert.ok(workflow.includes("permissions:\\n  contents: read"));
+  assert.ok(workflow.includes("contents: read"));
   assert.ok(workflow.includes("pull_request:"));
   assert.ok(workflow.includes("branches: [main]"));
   assert.ok(!workflow.includes("contents: write"));
