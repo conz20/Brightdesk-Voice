@@ -167,4 +167,4 @@ Its command handlers must map to the already-defined Rust audio API and provider
 - Fuzz/property tests for malformed JSON, unexpected event order, oversized lines and duplicate IDs.
 - Process integration tests for startup timeout, early EOF, malformed stdout, queue exhaustion, cancellation and clean disposal.
 - Native acceptance tests on Windows, macOS and Linux for microphone permission, device enumeration, unplug/reconnect, capture, stop/cancel, shutdown, offline model load and CPU/RAM/latency.
-- Pinned Node 26.14.0 and Rust 1.100.1 exact-head checks and packaged-app tests.
+- Pinned Node 26.15.1 and Rust 1.100.1 exact-head checks and packaged-app tests.
