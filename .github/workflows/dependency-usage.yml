@@ -62,5 +62,18 @@ jobs:
       - name: Verify the dependency audit workflow contract
         run: node --test tests/cargo-machete-workflow.test.js
 
-      - name: Audit the Voice Rust workspace for unused dependencies
-        run: $CARGO_MACHETE_BIN --with-metadata .
+      - name: Install checksum-verified OSV-Scanner 2.8.1
+        shell: bash
+        run: |
+          set -euo pipefail
+          binary="$RUNNER_TEMP/osv-scanner_linux_amd64"
+          curl --proto '=https' --tlsv1.2 --retry 5 --retry-connrefused --location --fail --silent --show-error \
+            https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_linux_amd64 \
+            --output "$binary"
+          echo "57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f  $binary" | sha256sum --check --status
+          chmod +x "$binary"
+          "$binary" --version | grep -F '2.8.1'
+          echo "OSV_SCANNER_BIN=$binary" >> "$GITHUB_ENV"
+
+      - name: Scan the Voice Rust workspace lockfile for known vulnerabilities
+        run: $OSV_SCANNER_BIN scan source --lockfile=Cargo.lock
