@@ -21,8 +21,8 @@ test("Voice dependency audit stays read-only and follows the pinned Rust toolcha
 
 
 test("Voice dependency workflow runs a checksum-pinned OSV vulnerability scan", () => {
-  assert.match(workflow, /OSV-Scanner 2\\.8\\.1/);
-  assert.match(workflow, /releases\\/download\\/v2\\.8\\.1\\/osv-scanner_linux_amd64/);
-  assert.match(workflow, /57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f/);
-  assert.match(workflow, /scan source --lockfile=Cargo\\.lock/);
+  assert.ok(workflow.includes("OSV-Scanner 2.8.1"));
+  assert.ok(workflow.includes("https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_linux_amd64"));
+  assert.ok(workflow.includes("57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f"));
+  assert.ok(workflow.includes("scan source --lockfile=Cargo.lock"));
 });
